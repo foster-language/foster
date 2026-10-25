@@ -2,6 +2,7 @@ mod callables;
 mod check;
 pub mod diagnostics;
 mod effects;
+mod explanations;
 mod future;
 mod lower;
 mod mir;

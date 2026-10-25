@@ -333,6 +333,84 @@ fn malformed_function_does_not_hide_later_function_semantics() {
 }
 
 #[test]
+fn inferred_effect_explanations_follow_edits_and_preserve_related_ranges() {
+    let path = std::env::current_dir()
+        .unwrap()
+        .join("target/lsp-effect-explanations.fos");
+    let uri = path_to_uri(&path).unwrap();
+    let mut workspace = Workspace {
+        root: None,
+        documents: HashMap::new(),
+        published: HashSet::new(),
+        compilations: Default::default(),
+    };
+    let generation = std::sync::atomic::AtomicU64::new(0);
+    let (sender, receiver) = crossbeam_channel::unbounded();
+    for (version, operation, previous) in [(1, "clear()", "push"), (2, "push(30)", "clear")] {
+        let source = format!(
+            "// edited buffer: λ 😀\nimport core.list\nfunc refresh(values: List<Int>) -> () {{ values.{operation} }}\nfunc main() -> Int {{\n    let values = [10, 20]\n    let selected = ref values[0]\n    refresh(values)\n    selected\n}}\n"
+        );
+        workspace.change(uri.clone(), source.clone(), version);
+        workspace
+            .publish_diagnostics(&sender, 0, &generation, None)
+            .unwrap();
+        let Message::Notification(notification) = receiver.recv().unwrap() else {
+            panic!("expected diagnostics");
+        };
+        let published: lsp_types::PublishDiagnosticsParams =
+            serde_json::from_value(notification.params).unwrap();
+        assert_eq!(published.version, Some(version));
+        let diagnostic = published
+            .diagnostics
+            .iter()
+            .find(|diagnostic| {
+                diagnostic.code == Some(lsp_types::NumberOrString::String("E0401".into()))
+            })
+            .expect("expected the borrow invalidation diagnostic");
+        assert!(
+            diagnostic
+                .message
+                .contains("inferred effect `[reshape values.items]`"),
+            "{diagnostic:?}"
+        );
+        let method = operation.split('(').next().unwrap();
+        assert!(
+            diagnostic
+                .message
+                .contains(&format!("core.list::List.{method}")),
+            "{diagnostic:?}"
+        );
+        assert!(
+            !diagnostic
+                .message
+                .contains(&format!("core.list::List.{previous}")),
+            "{diagnostic:?}"
+        );
+        assert!(diagnostic.message.contains("help:"), "{diagnostic:?}");
+        let call = format!("values.{operation}");
+        let start = source.find(&call).unwrap();
+        assert!(
+            diagnostic
+                .related_information
+                .as_ref()
+                .unwrap()
+                .iter()
+                .any(|related| {
+                    related.location.uri == uri
+                        && related.location.range
+                            == byte_range_to_lsp(&source, start..start + call.len())
+                }),
+            "{diagnostic:?}"
+        );
+        let use_start = source.rfind("selected").unwrap();
+        assert_eq!(
+            diagnostic.range,
+            byte_range_to_lsp(&source, use_start..use_start + "selected".len())
+        );
+    }
+}
+
+#[test]
 fn diagnostic_publication_includes_every_recovered_syntax_error() {
     let path = std::env::current_dir()
         .unwrap()

@@ -28,11 +28,35 @@ fn call_effects(
     arguments: &[ExprId],
     include_mut: bool,
 ) -> Vec<(hir::Place, InvalidationKind)> {
+    let mut changes = Vec::new();
+    visit_call_effects(
+        hir,
+        types,
+        callee,
+        arguments,
+        include_mut,
+        |place, kind, _| {
+            changes.push((place, kind));
+        },
+    );
+    changes
+}
+
+/// Share argument/group substitution with diagnostic explanations. The effect
+/// remains in the callee's vocabulary; the place names storage in the caller.
+pub(super) fn visit_call_effects(
+    hir: &hir::PackageHir,
+    types: &TypeInformation,
+    callee: ExprId,
+    arguments: &[ExprId],
+    include_mut: bool,
+    mut visit: impl FnMut(hir::Place, InvalidationKind, &crate::ast::Effect),
+) {
     let Some(ty) = types.expression_type(callee) else {
-        return Vec::new();
+        return;
     };
     let crate::types::Type::Function(signature) = &types.types[ty] else {
-        return Vec::new();
+        return;
     };
     let receiver = match hir.expressions[callee] {
         hir::Expr::Member { object, .. } => Some(object),
@@ -40,7 +64,6 @@ fn call_effects(
     };
     let function = types.resolved_function_for_callee(callee);
 
-    let mut changes = Vec::new();
     for effect in &signature.effects {
         let kind = match effect.kind {
             crate::ast::EffectKind::Mut if include_mut => InvalidationKind::Reshape,
@@ -83,8 +106,7 @@ fn call_effects(
                     .cloned()
                     .map(Projection::Field),
             );
-            changes.push((target, kind));
+            visit(target, kind, effect);
         }
     }
-    changes
 }

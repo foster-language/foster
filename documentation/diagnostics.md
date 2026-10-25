@@ -1,5 +1,9 @@
 # Foster diagnostics
 
+Errors should explain what failed, why the relevant rule applies, and what the developer can do
+next. When inference supplies the rule, expose the inferred contract and its cause rather than
+requiring the developer to reconstruct it from another function's implementation.
+
 Compiler diagnostics are semantic data rather than preformatted strings. A diagnostic can carry:
 
 - a stable error or warning code;
@@ -41,6 +45,15 @@ code. Reassigning a code to a different category requires an ownership-model ver
 For example, `E0401` identifies three distinct events: the invalid use as the primary label, the
 binding that retained the borrow, and the operation whose effect invalidated it. Help recommends
 moving the use before the reshape or reacquiring the reference afterward.
+
+Invalidation errors also explain why the operation ends the borrow. For effectful calls, notes
+name the relevant inferred, declared, or published effect and the caller storage it affects.
+Inferred effects are traced through checked call substitutions and ownership MIR to a declared
+contract or a move/replacement in the body. Explanations follow affected paths rather than unrelated
+mutations, terminate across recursive calls, and stop at explicit or indirect callable contracts.
+Same-module call sites receive secondary labels; cross-module causes retain qualified names in
+notes without attaching foreign source offsets. Traces are bounded for readability and report when
+a deeper implementation cause cannot be shown. These explanations do not change borrow validity.
 
 Ranges are UTF-8 byte offsets internally. Terminal rendering resolves them against module source;
 the LSP boundary converts them to UTF-16 line and column positions. Tests cover both structured

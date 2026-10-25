@@ -738,6 +738,14 @@ fn operation_fact_invalidation(
     invalidation
 }
 
+pub(super) fn invalidation_places(
+    operation: &Operation,
+    function: &Function,
+    before: &ProvenanceState,
+) -> Vec<Place> {
+    operation_fact_invalidation(operation, function, before).places
+}
+
 fn merge_path_conditions(existing: &mut Vec<PathCondition>, incoming: Vec<PathCondition>) -> bool {
     let before = existing.clone();
     for condition in incoming {
@@ -1137,8 +1145,13 @@ pub(super) fn validate_function(
         let borrower_name = place_name(hir, &conflict.required_use.place);
         let is_call = conflict.required_use.mode == super::UseMode::Call;
         let message = if is_call {
+            let cause = match conflict.kind {
+                InvalidationKind::Reshape => "structural mutation",
+                InvalidationKind::Consume => "moving or destroying its owner",
+                InvalidationKind::Replace => "replacement of its origin",
+            };
             format!(
-                "in `{}.{}`: closure `{borrower_name}` is no longer callable; structural mutation invalidated its captured reference into `{origin_name}`",
+                "in `{}.{}`: closure `{borrower_name}` is no longer callable; {cause} invalidated its captured reference into `{origin_name}`",
                 hir.modules[definition.module].name, definition.name
             )
         } else {
@@ -1147,7 +1160,7 @@ pub(super) fn validate_function(
                 hir.modules[definition.module].name, definition.name
             )
         };
-        return Err(FosterError::runtime(message)
+        let error = FosterError::runtime(message)
             .with_code(super::diagnostics::INVALIDATED_LOAN)
             .with_source_module(hir.modules[definition.module].name.clone())
             .with_primary_label(
@@ -1176,7 +1189,15 @@ pub(super) fn validate_function(
                     }
                 },
             )
-            .with_help("use or propagate the borrower before this invalidating operation, or reacquire it afterward"));
+            .with_help("use or propagate the borrower before this invalidating operation, or reacquire it afterward");
+        return Err(super::explanations::explain_invalidation(
+            error,
+            hir,
+            types,
+            program,
+            id,
+            conflict.point,
+        ));
     }
     Ok(())
 }
@@ -1424,6 +1445,7 @@ struct InvalidationConflict {
     kind: InvalidationKind,
     invalidated_at: std::ops::Range<usize>,
     required_use: super::RequiredUse,
+    point: super::MirPoint,
 }
 
 #[cfg(test)]
@@ -1628,6 +1650,10 @@ fn find_conflict_inner(
                     kind,
                     invalidated_at: span.clone(),
                     required_use: required_use.clone(),
+                    point: super::MirPoint {
+                        block,
+                        operation: operation_index,
+                    },
                 });
             }
         }

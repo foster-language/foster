@@ -563,6 +563,10 @@ program outside the implemented model. The current status is:
 | 12 | Partial | Loans remain governed by task ownership and effects; crossing-task storage and exclusivity still require a complete specification. |
 | 15 | Unsupported as a general boundary | Host and foreign interfaces must not retain references until retention contracts are implemented. |
 
+Known exception to rules 1-2 and 9: a direct named-field loan such as `ref item.value` can
+currently remain usable after a helper replaces the whole receiver through `reshape self`.
+This is a checker gap against S-13/S-14, not a supported guarantee that the reference survives.
+
 ## Compiler implementation
 
 Types, effects, parameter modes, and captures settle before region checking.
