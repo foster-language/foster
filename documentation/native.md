@@ -210,17 +210,42 @@ SSA value, and COW mutation is explicit before a field or index store. The bytec
 an independent de-SSA consumer of the same graph.
 
 After native optimization, each prepared instruction has immutable `OwnershipEffects`.
-These record result/source retains, ordinary drops, and frame failure releases with
-resolved layouts. A failure release names either an SSA value or a storage home;
-homes are reloaded on the failure edge because a failing call can replace a binding.
-`NativeFunction::ownership()` exposes these effects alongside its specialized SSA body.
+These record retains, drops, call/storage transfers, copy-on-write owner replacement,
+borrowed results, and frame failure releases with resolved layouts. Managed stores
+through caller references acquire and install the new item, then release the previous
+item. If that release fails, the replacement stays caller-owned while the callee
+cleans its other locals. A loaded local snapshot
+remains borrowed. Dispatch failure cleanup also distinguishes rejection before
+a callee accepts its arguments from failure after the transfer.
+Replacing a local storage home explicitly releases its previous owner after installing
+the computed result; the post-result failure path protects the new owner if that
+release fails. Pattern ownership is a tree keyed by binding position and contract
+layout alternative, with explicit
+retain/release/transfer CFGs for successful and failed matches. Buffer-append temporaries
+and host responses have instruction-local resource identities and ownership CFGs too.
+`NativeFunction::ownership()` exposes these operations alongside specialized SSA;
+`NativeProgram::emit_ir()` renders both.
+
+Ownership verification runs before Cranelift lowering. A dependency worklist follows
+owners through SSA arguments, branches and loop back edges; null storage tokens and
+borrowed snapshots carry no release obligation. It rejects unavailable owners,
+duplicate releases, inconsistent joins, missing transfers/retains, and live owners at
+normal or failure exits. Resource CFGs are checked on every path, including failure
+paths inside helpers. Failure cleanup includes a prepared return value until the frame
+successfully returns. A failure release can name a storage home, reloaded on the failure
+edge because a failing call can replace the caller's binding. Its release layout comes
+from the current owner rather than the first type stored in that stack slot.
 
 `NativeProgram::physical_ir()` then expands the entire program into target-level
 Cranelift SSA, without compiling machine code. This physical native IR includes
-nested pattern binding retains/releases, buffer-growth temporaries, host-response
-cleanup, destructors and thunks. Failure tests branch to explicit cleanup blocks
+nested pattern operations, helper temporary cleanup, destructors and thunks. Lowering
+binds verified ownership identities to physical operands; it does not track owned
+Cranelift values or extend frame cleanup while expanding helpers. Failure tests branch
+to explicit cleanup blocks
 that reload replaced storage homes, release live owners and return the ABI
-placeholder. Each complete function is verified before it enters `PhysicalProgram`.
+placeholder. Each complete function is separately checked by Cranelift before it enters
+`PhysicalProgram`. Native ownership verification checks reference obligations; source
+loan validity remains the frontend ownership checker's responsibility.
 `PhysicalProgram::emit_ir()` renders these CFGs; `functions()` provides read-only
 access. The artifact owns its declarations, data and functions and can outlive the
 source compilation. Machine-code emission consumes it without ownership planning

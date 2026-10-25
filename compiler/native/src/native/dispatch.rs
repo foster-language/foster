@@ -23,6 +23,7 @@ pub(super) fn lower(
     name: &str,
     arguments: &[ClifValue],
     argument_types: &[NativeType],
+    rejected: &[(super::cleanup::CleanupSource, FuncId)],
     backend: &NativeBackend<'_>,
 ) -> Result<ClifValue, FosterError> {
     let environment = backend.ir;
@@ -240,7 +241,7 @@ pub(super) fn lower(
         .iconst(types::I64, abi::failure::CONTRACT_DISPATCH);
     let detail = builder.ins().iconst(types::I64, i64::from(slot.0));
     let limit = zero_i64(builder);
-    runtime_call(
+    super::operations::runtime_call_with_cleanup(
         builder,
         module,
         abi::FAIL,
@@ -249,6 +250,7 @@ pub(super) fn lower(
             result: NativeType::Unit,
         },
         &[kind, detail, limit],
+        rejected,
     )?;
     propagate_native_failure(builder, module)?;
     let zero = if result_type == NativeType::Float {

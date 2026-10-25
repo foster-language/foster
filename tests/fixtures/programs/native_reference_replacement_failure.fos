@@ -1,0 +1,33 @@
+type Note = {
+    value: Int
+}
+impl Note {
+    func deinit() -> () {
+        println(self.value)
+    }
+}
+type Item = {
+    value: Int
+}
+impl Item {
+    func deinit() -> () {
+        println(self.value)
+        assert(self.value != 1, "replacement cleanup failed")
+    }
+    func replace(value: Int) -> () [reshape self] {
+        let note = Note {
+            value: 7
+        }
+        self = Item {
+            value
+        }
+    }
+}
+
+func main() -> Int {
+    let item = Item {
+        value: 1
+    }
+    item.replace(42)
+    item.value
+}

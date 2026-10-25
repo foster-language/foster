@@ -121,7 +121,11 @@ pub use physical::{PhysicalFunction, PhysicalProgram};
 use physical::{PhysicalModule, ordered_entries};
 mod ownership;
 mod ownership_ir;
-pub use ownership_ir::{FailurePath, OwnershipEffects, OwnershipSource, Release};
+pub use ownership_ir::{
+    FailurePath, OwnershipBlock, OwnershipEffects, OwnershipOperation, OwnershipRegion,
+    OwnershipSource, OwnershipTerminator, PatternBinding, PatternOwnership, PatternRetain,
+    ReferenceStore, Release, Resource, ResourceId, ResourceKind,
+};
 mod program;
 mod runtime;
 mod runtime_cache;

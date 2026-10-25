@@ -138,22 +138,7 @@ pub(super) fn lower_native_ir(
                 }
             }
             let effects = &prepared.ownership()[index][instruction_index];
-            builder.cleanup = effects
-                .failure
-                .releases
-                .iter()
-                .map(|release| {
-                    let source = match release.source {
-                        super::OwnershipSource::Value(value) => {
-                            super::cleanup::CleanupSource::Value(values[&value])
-                        }
-                        super::OwnershipSource::Home(home) => {
-                            super::cleanup::CleanupSource::Home(homes[&home])
-                        }
-                    };
-                    (source, backend.release_thunks[&release.layout])
-                })
-                .collect();
+            set_failure_path(builder, &effects.failure, &values, &homes, backend);
             if let ir::Instruction::Portable(ir::PortableInstruction::MatchPattern {
                 destination,
                 subject,
@@ -161,7 +146,10 @@ pub(super) fn lower_native_ir(
                 bindings,
             }) = &instruction.instruction
             {
-                let mut owned_bindings = HashSet::new();
+                let ownership = effects
+                    .pattern
+                    .as_ref()
+                    .expect("verified pattern ownership");
                 let (matched, lowered_bindings) = lower_native_pattern(
                     builder,
                     module,
@@ -173,59 +161,44 @@ pub(super) fn lower_native_ir(
                     backend.objects,
                     backend.ir.runtime_literal_indices,
                     backend,
-                    &mut owned_bindings,
+                    ownership,
                 )?;
                 if lowered_bindings.len() != bindings.len() {
                     return Err(native_error(
                         "native pattern binding arity changed during lowering",
                     ));
                 }
-                values.insert(*destination, matched);
+                lower_pattern_ownership(
+                    builder,
+                    module,
+                    ownership.commit.as_ref().expect("verified pattern commit"),
+                    matched,
+                    &lowered_bindings,
+                    backend.objects,
+                )?;
+                let mut results = vec![(*destination, matched)];
                 for (binding, value) in bindings.iter().zip(lowered_bindings) {
-                    // Bindings are only initialized on a successful match. Cleanup on
-                    // the false edge must never release an unretained payload pointer.
+                    // Failed bindings are null, so later frame cleanup can safely
+                    // handle a branch whose other payload test did not match.
                     let ty = builder.func.dfg.value_type(value);
                     let zero = if ty == types::F64 {
                         builder.ins().f64const(0.0)
                     } else {
                         builder.ins().iconst(ty, 0)
                     };
-                    let original = value;
-                    let already_owned = owned_bindings.contains(&value);
                     let value = builder.ins().select(matched, value, zero);
-                    if let Some(layout) = backend
-                        .objects
-                        .layouts
-                        .managed_layout(function.value_type(*binding))
-                    {
-                        let retain = builder.create_block();
-                        let finish = builder.create_block();
-                        if already_owned {
-                            builder.ins().brif(matched, finish, &[], retain, &[]);
-                        } else {
-                            builder.ins().brif(matched, retain, &[], finish, &[]);
-                        }
-                        builder.switch_to_block(retain);
-                        if already_owned {
-                            backend.objects.release(builder, module, original, layout)?;
-                        } else {
-                            backend.objects.retain(builder, value, layout);
-                        }
-                        builder.ins().jump(finish, &[]);
-                        builder.switch_to_block(finish);
-                    }
-                    values.insert(*binding, value);
-                    // Pattern bindings can be address-taken too (for example a
-                    // list payload passed to List.borrow). Initialize their
-                    // homes before later instructions reload those operands.
-                    if let Some(slot) = function
-                        .values
-                        .hint(binding.index())
-                        .and_then(|home| homes.get(&home).copied())
-                    {
-                        builder.ins().stack_store(pointer_type, value, slot, 0);
-                    }
+                    results.push((*binding, value));
                 }
+                finish_native_results(
+                    builder,
+                    module,
+                    function,
+                    effects,
+                    &results,
+                    &mut values,
+                    &homes,
+                    backend,
+                )?;
                 continue;
             }
             let result = lower_native_instruction(
@@ -258,22 +231,22 @@ pub(super) fn lower_native_ir(
                     .release(builder, module, values[&value], release.layout)?;
                 propagate_native_failure(builder, module)?;
             }
-            let destinations = instruction.destinations();
-            if let Some(destination) = destinations.first() {
-                values.insert(
+            let results = instruction.destinations().first().map(|destination| {
+                (
                     *destination,
                     result.expect("value-producing native instruction"),
-                );
-                if let Some(slot) = function
-                    .values
-                    .hint(destination.index())
-                    .and_then(|home| homes.get(&home).copied())
-                {
-                    builder
-                        .ins()
-                        .stack_store(pointer_type, values[destination], slot, 0);
-                }
-            }
+                )
+            });
+            finish_native_results(
+                builder,
+                module,
+                function,
+                effects,
+                results.as_slice(),
+                &mut values,
+                &homes,
+                backend,
+            )?;
         }
         let operands = match &block.terminator {
             ir::Terminator::Jump { arguments, .. } => arguments.clone(),
@@ -310,6 +283,141 @@ pub(super) fn lower_native_ir(
     Ok(())
 }
 
+fn set_failure_path(
+    builder: &mut FunctionBuilder<'_>,
+    path: &super::FailurePath,
+    values: &HashMap<ir::Value, ClifValue>,
+    homes: &HashMap<u16, super::StackSlot>,
+    backend: &NativeBackend<'_>,
+) {
+    builder.set_cleanup(
+        path.releases
+            .iter()
+            .map(|release| {
+                let source = match release.source {
+                    super::OwnershipSource::Value(value) => {
+                        super::cleanup::CleanupSource::Value(values[&value])
+                    }
+                    super::OwnershipSource::Home(home) => {
+                        super::cleanup::CleanupSource::Home(homes[&home])
+                    }
+                };
+                (source, backend.release_thunks[&release.layout])
+            })
+            .collect(),
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn finish_native_results(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    function: &ir::Function,
+    effects: &super::OwnershipEffects,
+    results: &[(ir::Value, ClifValue)],
+    values: &mut HashMap<ir::Value, ClifValue>,
+    homes: &HashMap<u16, super::StackSlot>,
+    backend: &NativeBackend<'_>,
+) -> Result<(), FosterError> {
+    let pointer = module.target_config().pointer_type();
+    // Read replaced storage after the RHS has completed and before installing
+    // its result. Calls in the RHS may already have changed the caller's home.
+    let overwritten = effects
+        .overwrites
+        .iter()
+        .map(|release| {
+            let value = match release.source {
+                super::OwnershipSource::Value(value) => values[&value],
+                super::OwnershipSource::Home(home) => {
+                    builder.ins().stack_load(pointer, pointer, homes[&home], 0)
+                }
+            };
+            (value, release.layout)
+        })
+        .collect::<Vec<_>>();
+    for &(destination, value) in results {
+        values.insert(destination, value);
+        if let Some(slot) = function
+            .values
+            .hint(destination.index())
+            .and_then(|home| homes.get(&home).copied())
+        {
+            builder.ins().stack_store(pointer, value, slot, 0);
+        }
+    }
+    if !overwritten.is_empty() {
+        set_failure_path(
+            builder,
+            &effects.failure_after_result,
+            values,
+            homes,
+            backend,
+        );
+        for (value, layout) in overwritten {
+            backend.objects.release(builder, module, value, layout)?;
+        }
+        propagate_native_failure(builder, module)?;
+    }
+    Ok(())
+}
+
+fn lower_pattern_ownership(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    region: &super::OwnershipRegion,
+    matched: ClifValue,
+    bindings: &[ClifValue],
+    objects: ObjectRuntime<'_>,
+) -> Result<(), FosterError> {
+    use super::{OwnershipOperation as O, OwnershipTerminator as T, ResourceKind};
+    if region.resources.is_empty() {
+        return Ok(());
+    }
+    let blocks = region
+        .blocks
+        .iter()
+        .map(|_| builder.create_block())
+        .collect::<Vec<_>>();
+    let finish = builder.create_block();
+    builder.ins().jump(blocks[0], &[]);
+    for (index, block) in region.blocks.iter().enumerate() {
+        builder.switch_to_block(blocks[index]);
+        for operation in &block.operations {
+            match *operation {
+                O::Retain(id) | O::Release(id) => {
+                    let resource = &region.resources[id.0];
+                    let ResourceKind::Managed(layout) = resource.kind else {
+                        unreachable!("verified pattern resource");
+                    };
+                    let value = bindings[resource.binding.expect("verified binding ordinal")];
+                    if matches!(operation, O::Retain(_)) {
+                        objects.retain(builder, value, layout);
+                    } else {
+                        objects.release(builder, module, value, layout)?;
+                    }
+                }
+                O::Acquire(_) | O::Borrow(_) | O::Transfer(_) => {}
+            }
+        }
+        match block.terminator {
+            T::Jump(target) => {
+                builder.ins().jump(blocks[target], &[]);
+            }
+            T::Branch { success, failure } => {
+                builder
+                    .ins()
+                    .brif(matched, blocks[success], &[], blocks[failure], &[]);
+            }
+            T::Return => {
+                builder.ins().jump(finish, &[]);
+            }
+            T::Fail => unreachable!("pattern commit cannot exit the frame"),
+        }
+    }
+    builder.switch_to_block(finish);
+    Ok(())
+}
+
 #[allow(clippy::too_many_arguments)]
 fn lower_native_pattern(
     builder: &mut FunctionBuilder<'_>,
@@ -319,7 +427,7 @@ fn lower_native_pattern(
     objects: ObjectRuntime<'_>,
     runtime_literal_indices: &HashMap<String, u64>,
     backend: &NativeBackend<'_>,
-    owned_bindings: &mut HashSet<ClifValue>,
+    ownership: &super::PatternOwnership,
 ) -> Result<(ClifValue, Vec<ClifValue>), FosterError> {
     let pointee = super::dereference_native_type(subject.ty, backend.ir)?;
     let borrowed = pointee != subject.ty;
@@ -366,6 +474,7 @@ fn lower_native_pattern(
                     &mut actual_types,
                     borrowed,
                 )?;
+                let alternative = &ownership.alternatives[&actual];
                 let (matched, bindings) = lower_native_pattern_static(
                     builder,
                     module,
@@ -374,17 +483,19 @@ fn lower_native_pattern(
                     objects,
                     runtime_literal_indices,
                     backend,
-                    owned_bindings,
+                    alternative,
                     borrowed,
                 )?;
                 let mut values = vec![matched];
-                for ((value, actual), expected) in
-                    bindings.into_iter().zip(actual_types).zip(&expected)
+                let mut acquisitions = alternative.adaptations.iter().peekable();
+                for (binding, ((value, actual), expected)) in bindings
+                    .into_iter()
+                    .zip(actual_types)
+                    .zip(&expected)
+                    .enumerate()
                 {
-                    if !owned_bindings.contains(&value)
-                        && let Some(layout) = backend.objects.layouts.managed_layout(actual)
-                    {
-                        backend.objects.retain(builder, value, layout);
+                    if let Some(retain) = acquisitions.next_if(|retain| retain.binding == binding) {
+                        backend.objects.retain(builder, value, retain.layout);
                     }
                     values.push(super::dispatch::adapt_result(
                         builder, module, value, actual, *expected, backend,
@@ -393,7 +504,6 @@ fn lower_native_pattern(
                 Ok(values)
             },
         )?;
-        owned_bindings.extend(values[1..].iter().copied());
         return Ok((values[0], values[1..].to_vec()));
     }
     lower_native_pattern_static(
@@ -404,7 +514,7 @@ fn lower_native_pattern(
         objects,
         runtime_literal_indices,
         backend,
-        owned_bindings,
+        ownership,
         false,
     )
 }
@@ -418,7 +528,7 @@ fn lower_native_pattern_static(
     objects: ObjectRuntime<'_>,
     runtime_literal_indices: &HashMap<String, u64>,
     backend: &NativeBackend<'_>,
-    owned_bindings: &mut HashSet<ClifValue>,
+    ownership: &super::PatternOwnership,
     borrow: bool,
 ) -> Result<(ClifValue, Vec<ClifValue>), FosterError> {
     let layouts = objects.layouts;
@@ -486,7 +596,7 @@ fn lower_native_pattern_static(
                                 objects,
                                 runtime_literal_indices,
                                 backend,
-                                owned_bindings,
+                                ownership,
                             )?;
                             matched = builder.ins().bor(matched, accepts);
                         }
@@ -506,7 +616,7 @@ fn lower_native_pattern_static(
                         objects,
                         runtime_literal_indices,
                         backend,
-                        owned_bindings,
+                        ownership,
                     )?;
                     matched = builder.ins().bor(matched, accepts);
                 }
@@ -526,7 +636,7 @@ fn lower_native_pattern_static(
                             objects,
                             runtime_literal_indices,
                             backend,
-                            owned_bindings,
+                            ownership,
                         )?
                         .1
                     }
@@ -693,7 +803,12 @@ fn lower_native_pattern_static(
                 },
                 &[subject.value, expected],
             )?;
-            objects.release(builder, module, expected, layouts.string_layout())?;
+            objects.release(
+                builder,
+                module,
+                expected,
+                ownership.literal.expect("planned pattern literal release"),
+            )?;
             Ok((matched, Vec::new()))
         }
         Pattern::Record { fields } => {
@@ -717,7 +832,7 @@ fn lower_native_pattern_static(
             };
             let mut matched = true_value(builder);
             let mut bindings = Vec::new();
-            for (name, pattern) in fields {
+            for ((name, pattern), child) in fields.iter().zip(&ownership.children) {
                 let slot = layout_fields
                     .iter()
                     .find(|field| &field.name == name)
@@ -744,7 +859,7 @@ fn lower_native_pattern_static(
                     objects,
                     runtime_literal_indices,
                     backend,
-                    owned_bindings,
+                    child,
                 )?;
                 matched = builder.ins().band(matched, field_matched);
                 bindings.append(&mut field_bindings);
@@ -796,10 +911,11 @@ fn lower_native_pattern_static(
             builder.switch_to_block(payload_block);
             let mut matched = true_value(builder);
             let mut bindings = Vec::new();
-            for ((pattern, field), logical_type) in fields
+            for (((pattern, field), logical_type), child) in fields
                 .iter()
                 .zip(&physical.fields)
                 .zip(&alternative.payload)
+                .zip(&ownership.children)
             {
                 let (value, field_type) = pattern_projection(
                     builder,
@@ -822,7 +938,7 @@ fn lower_native_pattern_static(
                     objects,
                     runtime_literal_indices,
                     backend,
-                    owned_bindings,
+                    child,
                 )?;
                 matched = builder.ins().band(matched, field_matched);
                 bindings.append(&mut field_bindings);
@@ -855,15 +971,6 @@ fn lower_native_pattern_static(
             builder.ins().jump(join_block, &failed_arguments);
             builder.switch_to_block(join_block);
             let parameters = builder.block_params(join_block);
-            let owned = bindings
-                .iter()
-                .map(|binding| owned_bindings.contains(binding))
-                .collect::<Vec<_>>();
-            for (binding, owned) in parameters[1..].iter().zip(owned) {
-                if owned {
-                    owned_bindings.insert(*binding);
-                }
-            }
             Ok((parameters[0], parameters[1..].to_vec()))
         }
         Pattern::Spanned { .. } => unreachable!(),
@@ -1295,6 +1402,24 @@ fn lower_native_instruction(
             arguments,
             ..
         } => {
+            if let Some(store) = context.ownership.store {
+                let source = get(&store.source);
+                let reference = get(&store.reference);
+                backend.objects.retain(builder, source, store.retain_layout);
+                let previous = builder.ins().load(
+                    module.target_config().pointer_type(),
+                    MemFlagsData::trusted(),
+                    reference,
+                    0,
+                );
+                let arguments = arguments.iter().map(get).collect::<Vec<_>>();
+                let result = runtime_call(builder, module, helper, signature, &arguments)?;
+                backend
+                    .objects
+                    .release(builder, module, previous, store.release_layout)?;
+                propagate_native_failure(builder, module)?;
+                return Ok(Some(result));
+            }
             let arguments = arguments.iter().map(get).collect::<Vec<_>>();
             runtime_call(builder, module, helper, signature, &arguments)?
         }

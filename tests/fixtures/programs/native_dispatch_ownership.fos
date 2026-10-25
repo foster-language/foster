@@ -1,0 +1,24 @@
+import core.string
+
+type Apply = {
+    pub func apply(value: String) -> Int [consume value]
+}
+pub type Worker = {
+    id: Int
+}
+impl Worker {
+    pub func apply(value: String) -> Int [consume value] {
+        assert(value == "owned")
+        42
+    }
+}
+
+func invoke(action: Apply, value: String) -> Int [consume value] {
+    action.apply(move value)
+}
+
+func main() -> Int {
+    invoke(Worker {
+        id: 1
+    }, "owned")
+}

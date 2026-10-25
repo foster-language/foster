@@ -1,0 +1,52 @@
+import core.string
+
+pub type View = {
+    pub text: String, pub number: Int
+}
+pub type Wide = {
+    pub text: String, pub number: Int, pub extra: String
+}
+impl Wide {
+    func deinit() -> () {
+        println("drop wide")
+    }
+}
+enum Packet<T> = Value(T) | Empty
+
+func make() -> View {
+    Wide {
+        text: "payload", number: 42, extra: "original"
+    }
+}
+
+func borrowed(packet: Packet<View>) -> Int {
+    branch packet {
+        Packet.Value({
+            text, number: 0
+        }) -> text.length
+        Packet.Value({
+            text, number
+        }) -> {
+            assert(text == "payload")
+            number.copy()
+        }
+        Packet.Empty -> 0
+    }
+}
+
+func main() -> Int {
+    let packet = Packet.Value(make())
+    assert(borrowed(packet) == 42)
+    branch packet {
+        Packet.Value({
+            text, number: 0
+        }) -> text.length
+        Packet.Value({
+            text, number
+        }) -> {
+            println(text)
+            number
+        }
+        Packet.Empty -> 0
+    }
+}

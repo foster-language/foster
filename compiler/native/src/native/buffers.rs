@@ -393,19 +393,18 @@ pub(super) fn append_native_buffer(
     value: ClifValue,
     layout: LayoutId,
     objects: ObjectRuntime<'_>,
+    ownership: &super::OwnershipRegion,
 ) -> Result<ClifValue, FosterError> {
     let target = clone_native_buffer(builder, module, source, layout, objects)?;
-    // The new buffer is still private to this instruction if capacity checking
-    // fails. Its unique reference can be destroyed before cleaning the frame.
-    builder.cleanup.insert(
-        0,
-        (
-            super::cleanup::CleanupSource::Value(target),
-            objects.destructors[&layout],
-        ),
-    );
-    push_native_buffer(builder, module, target, value, layout, objects)?;
-    builder.cleanup.remove(0);
+    let release = super::cleanup::temporary_release(
+        module,
+        target,
+        ownership
+            .failure_kind()
+            .expect("verified append failure release"),
+        objects,
+    )?;
+    push_native_buffer_with_cleanup(builder, module, target, value, layout, objects, &[release])?;
     Ok(target)
 }
 
@@ -416,6 +415,19 @@ pub(super) fn push_native_buffer(
     value: ClifValue,
     layout: LayoutId,
     objects: ObjectRuntime<'_>,
+) -> Result<(), FosterError> {
+    push_native_buffer_with_cleanup(builder, module, object, value, layout, objects, &[])
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_native_buffer_with_cleanup(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    object: ClifValue,
+    value: ClifValue,
+    layout: LayoutId,
+    objects: ObjectRuntime<'_>,
+    cleanup: &[(super::cleanup::CleanupSource, super::FuncId)],
 ) -> Result<(), FosterError> {
     let (data_offset, length_offset, capacity_offset, element) =
         native_buffer_layout(layout, objects)?;
@@ -439,13 +451,14 @@ pub(super) fn push_native_buffer(
         .ins()
         .icmp_imm_s(IntCC::SignedGreaterThanOrEqual, length, maximum);
     let limit = builder.ins().iconst(word, maximum);
-    fail_if(
+    super::operations::fail_if_with_cleanup(
         builder,
         module,
         full,
         abi::failure::INTEGER_OVERFLOW,
         length,
         limit,
+        cleanup,
     )?;
     let new_length = builder.ins().iadd_imm_s(length, 1);
     let grow = builder.create_block();

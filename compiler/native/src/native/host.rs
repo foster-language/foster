@@ -1,10 +1,10 @@
 //! Marshal native host calls and decode their responses.
 use super::{
-    ClifValue, FosterError, FunctionBuilder, InstBuilder, IntCC, LayoutId, Linkage, MemFlagsData,
-    Module, NativeType, ObjectRuntime, PhysicalKind, PhysicalModule, ValueLayout, ValueSemantic,
-    abi, allocate_native_buffer, allocate_native_buffer_dynamic, allocate_native_bytes, ir,
-    native_buffer_layout, native_bytes_layout, native_error, propagate_native_failure,
-    runtime_call, signature, store_physical_value, types,
+    ClifValue, FosterError, FunctionBuilder, InstBuilder, IntCC, LayoutId, MemFlagsData, Module,
+    NativeType, ObjectRuntime, PhysicalKind, PhysicalModule, ValueLayout, ValueSemantic, abi,
+    allocate_native_buffer, allocate_native_buffer_dynamic, allocate_native_bytes, ir,
+    native_buffer_layout, native_bytes_layout, native_error, runtime_call, store_physical_value,
+    types,
 };
 
 #[derive(Clone, Copy)]
@@ -13,6 +13,7 @@ pub(super) struct NativeHostArguments<'a> {
     pub(super) lowered: &'a [ClifValue],
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn lower_native_host_intrinsic(
     builder: &mut FunctionBuilder<'_>,
     module: &mut PhysicalModule,
@@ -21,32 +22,33 @@ pub(super) fn lower_native_host_intrinsic(
     result_type: NativeType,
     function: &ir::Function,
     objects: ObjectRuntime<'_>,
+    ownership: &super::OwnershipRegion,
 ) -> Result<ClifValue, FosterError> {
     use crate::intrinsics::Builtin;
 
     let response = call_native_host(builder, module, builtin, arguments, function, objects)?;
     match builtin {
         Builtin::IoExists | Builtin::IoIsFile | Builtin::IoIsDirectory => {
-            require_native_host_response(builder, module, response)?;
+            require_native_host_response(builder, module, response, objects, ownership)?;
             let value = native_host_integer(builder, module, response, 0)?;
             let value = builder.ins().icmp_imm_s(IntCC::NotEqual, value, 0);
-            release_native_host_response(builder, module, response)?;
+            release_native_host_response(builder, module, response, objects, ownership)?;
             Ok(value)
         }
         Builtin::IoJoin | Builtin::IoParent | Builtin::IoFileName | Builtin::IoExtension => {
-            require_native_host_response(builder, module, response)?;
+            require_native_host_response(builder, module, response, objects, ownership)?;
             let value = native_host_string(builder, module, response, abi::host_string::VALUE, 0)?;
-            release_native_host_response(builder, module, response)?;
+            release_native_host_response(builder, module, response, objects, ownership)?;
             Ok(value)
         }
         Builtin::TimeMonotonicNow => {
-            require_native_host_response(builder, module, response)?;
+            require_native_host_response(builder, module, response, objects, ownership)?;
             let value = native_host_integer(builder, module, response, 0)?;
-            release_native_host_response(builder, module, response)?;
+            release_native_host_response(builder, module, response, objects, ownership)?;
             Ok(value)
         }
         Builtin::TimeWallNow => {
-            require_native_host_response(builder, module, response)?;
+            require_native_host_response(builder, module, response, objects, ownership)?;
             let NativeType::Object(layout) = result_type else {
                 return Err(native_error("wall-clock result has no native list layout"));
             };
@@ -70,7 +72,7 @@ pub(super) fn lower_native_host_intrinsic(
                     value,
                 );
             }
-            release_native_host_response(builder, module, response)?;
+            release_native_host_response(builder, module, response, objects, ownership)?;
             Ok(object)
         }
         _ => {
@@ -79,7 +81,9 @@ pub(super) fn lower_native_host_intrinsic(
                     "host intrinsic `{builtin:?}` has a non-object Result ABI"
                 )));
             };
-            lower_native_host_result(builder, module, builtin, response, layout, objects)
+            lower_native_host_result(
+                builder, module, builtin, response, layout, objects, ownership,
+            )
         }
     }
 }
@@ -285,6 +289,7 @@ fn lower_native_host_result(
     response: ClifValue,
     layout: LayoutId,
     objects: ObjectRuntime<'_>,
+    ownership: &super::OwnershipRegion,
 ) -> Result<ClifValue, FosterError> {
     let PhysicalKind::Variant {
         tag_offset,
@@ -346,7 +351,7 @@ fn lower_native_host_result(
         objects,
     )?;
     store_physical_value(builder, object, success.fields[0].offset, value);
-    release_native_host_response(builder, module, response)?;
+    release_native_host_response(builder, module, response, objects, ownership)?;
     builder.ins().jump(finish, &[object.into()]);
 
     builder.switch_to_block(failure_block);
@@ -361,7 +366,7 @@ fn lower_native_host_result(
         .ok_or_else(|| native_error("native host Result error has no record layout"))?;
     let error = lower_native_host_error(builder, module, response, error_layout, objects)?;
     store_physical_value(builder, object, failure.fields[0].offset, error);
-    release_native_host_response(builder, module, response)?;
+    release_native_host_response(builder, module, response, objects, ownership)?;
     builder.ins().jump(finish, &[object.into()]);
 
     builder.switch_to_block(finish);
@@ -657,6 +662,8 @@ fn require_native_host_response(
     builder: &mut FunctionBuilder<'_>,
     module: &mut PhysicalModule,
     response: ClifValue,
+    objects: ObjectRuntime<'_>,
+    ownership: &super::OwnershipRegion,
 ) -> Result<(), FosterError> {
     runtime_call(
         builder,
@@ -668,40 +675,33 @@ fn require_native_host_response(
         },
         &[response],
     )?;
-    // This opaque response is owned inside the current IR instruction, so it
-    // needs a failure-only release in addition to that instruction's live values.
-    let release_signature = signature(
+    let release = super::cleanup::temporary_release(
         module,
-        &ir::Signature {
-            parameters: vec![NativeType::Opaque],
-            result: NativeType::Unit,
-        },
-    );
-    let release = module
-        .declare_function(abi::HOST_RELEASE, Linkage::Import, &release_signature)
-        .map_err(|error| native_error(format!("cannot declare host response cleanup: {error}")))?;
-    builder
-        .cleanup
-        .insert(0, (super::cleanup::CleanupSource::Value(response), release));
-    propagate_native_failure(builder, module)?;
-    builder.cleanup.remove(0);
-    Ok(())
+        response,
+        ownership
+            .failure_kind()
+            .expect("verified host failure release"),
+        objects,
+    )?;
+    super::operations::propagate_native_failure_with_cleanup(builder, module, &[release])
 }
 
 fn release_native_host_response(
     builder: &mut FunctionBuilder<'_>,
     module: &mut PhysicalModule,
     response: ClifValue,
+    objects: ObjectRuntime<'_>,
+    ownership: &super::OwnershipRegion,
 ) -> Result<(), FosterError> {
-    runtime_call(
-        builder,
+    let (_, release) = super::cleanup::temporary_release(
         module,
-        abi::HOST_RELEASE,
-        &ir::Signature {
-            parameters: vec![NativeType::Opaque],
-            result: NativeType::Unit,
-        },
-        &[response],
+        response,
+        ownership
+            .success_release()
+            .expect("verified host success release"),
+        objects,
     )?;
+    let release = module.declare_func_in_func(release, builder.func);
+    builder.ins().call(release, &[response]);
     Ok(())
 }

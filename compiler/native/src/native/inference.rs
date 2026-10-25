@@ -10,6 +10,7 @@ mod representations;
 mod tests;
 pub(super) use instructions::native_pattern_binding_types;
 pub(super) use instructions::native_pattern_binding_types_with_borrow;
+pub(super) use instructions::pattern_projection_type;
 use instructions::{infer_instruction, representation_operand};
 use representations::join_representation;
 pub(super) use representations::{

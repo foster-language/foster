@@ -493,8 +493,19 @@ pub(super) fn lower_portable_native(
             let NativeType::Object(layout) = function.value_type(*destination) else {
                 return Err(native_error("native append requires a buffer"));
             };
-            let appended =
-                append_native_buffer(builder, module, get(object), get(value), layout, objects)?;
+            let appended = append_native_buffer(
+                builder,
+                module,
+                get(object),
+                get(value),
+                layout,
+                objects,
+                context
+                    .ownership
+                    .temporary
+                    .as_ref()
+                    .expect("verified append ownership"),
+            )?;
             Ok(Some(appended))
         }
         ir::PortableInstruction::Push { object, value, .. } => {
@@ -988,6 +999,21 @@ pub(super) fn lower_portable_native(
             &arguments
                 .iter()
                 .map(|argument| function.value_type(*argument))
+                .collect::<Vec<_>>(),
+            &context
+                .ownership
+                .dispatch_failure
+                .releases
+                .iter()
+                .map(|release| {
+                    let super::OwnershipSource::Value(value) = release.source else {
+                        unreachable!("verified dispatch argument");
+                    };
+                    (
+                        super::cleanup::CleanupSource::Value(get(&value)),
+                        backend.release_thunks[&release.layout],
+                    )
+                })
                 .collect::<Vec<_>>(),
             backend,
         )
@@ -1566,6 +1592,11 @@ pub(super) fn lower_portable_native(
                     function.value_type(*destination),
                     function,
                     objects,
+                    context
+                        .ownership
+                        .temporary
+                        .as_ref()
+                        .expect("verified host ownership"),
                 )?,
                 NativeIntrinsic::Unavailable => {
                     return Err(native_error(format!(

@@ -335,7 +335,8 @@ fn prepare_shared(
                     .collect()
             })
             .collect();
-        let ownership = super::ownership_ir::plan(&lowered, &failure_cleanup, layouts);
+        let ownership = super::ownership_ir::plan(&lowered, &failure_cleanup, environment)?;
+        super::ownership_ir::verify(&lowered, &ownership, &home_types, environment)?;
         prepared.functions.push(NativeFunction {
             instance: instance.clone(),
             ir: lowered,
@@ -409,6 +410,12 @@ impl NativeProgram<'_> {
                         || effects.retain_source.is_some()
                         || effects.release.is_some()
                         || !effects.failure.releases.is_empty()
+                        || effects.pattern.is_some()
+                        || effects.temporary.is_some()
+                        || !effects.transfers.is_empty()
+                        || effects.replacement.is_some()
+                        || effects.store.is_some()
+                        || !effects.overwrites.is_empty()
                     {
                         // Rendering must not expose randomized live-home map iteration.
                         // Keep the execution plan's cleanup order unchanged.

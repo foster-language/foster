@@ -237,6 +237,17 @@ pub(super) fn runtime_call(
     source_signature: &ir::Signature,
     arguments: &[ClifValue],
 ) -> Result<ClifValue, FosterError> {
+    runtime_call_with_cleanup(builder, module, name, source_signature, arguments, &[])
+}
+
+pub(super) fn runtime_call_with_cleanup(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    name: &str,
+    source_signature: &ir::Signature,
+    arguments: &[ClifValue],
+    cleanup: &[(super::cleanup::CleanupSource, super::FuncId)],
+) -> Result<ClifValue, FosterError> {
     if arguments.len() != source_signature.parameters.len() {
         return Err(native_error(format!(
             "runtime helper `{name}` has inconsistent argument count"
@@ -247,15 +258,15 @@ pub(super) fn runtime_call(
     let result = builder.inst_results(call)[0];
     if name == abi::CANCELLATION_POINT {
         // The poll already queried failure after handling cooperative scheduling.
-        propagate_native_failure_status(builder, module, result);
+        propagate_native_failure_status(builder, module, result, cleanup);
     } else if name == abi::FAIL {
         // FAIL always records a failure. Re-querying it would also force a
         // frame-state acquisition onto successful arithmetic paths merely
         // because their cold overflow branch can fail.
         let pending = builder.ins().iconst(types::I8, 1);
-        propagate_native_failure_status(builder, module, pending);
+        propagate_native_failure_status(builder, module, pending, cleanup);
     } else if matches!(name, abi::ASSERT | abi::STRING_GET | abi::PARSE_FLOAT) {
-        propagate_native_failure(builder, module)?;
+        propagate_native_failure_with_cleanup(builder, module, cleanup)?;
     }
     Ok(result)
 }
@@ -296,6 +307,14 @@ fn runtime_reference(
 pub(super) fn propagate_native_failure(
     builder: &mut FunctionBuilder<'_>,
     module: &mut PhysicalModule,
+) -> Result<(), FosterError> {
+    propagate_native_failure_with_cleanup(builder, module, &[])
+}
+
+pub(super) fn propagate_native_failure_with_cleanup(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    cleanup: &[(super::cleanup::CleanupSource, super::FuncId)],
 ) -> Result<(), FosterError> {
     let state = if let Some(state) = builder.failure_state {
         state
@@ -357,7 +376,7 @@ pub(super) fn propagate_native_failure(
         unreachable!("failure status is returned by a call")
     };
     builder.failure_reads.push(read);
-    propagate_native_failure_status(builder, module, pending);
+    propagate_native_failure_status(builder, module, pending, cleanup);
     Ok(())
 }
 
@@ -365,12 +384,18 @@ fn propagate_native_failure_status(
     builder: &mut FunctionBuilder<'_>,
     module: &mut PhysicalModule,
     pending: ClifValue,
+    cleanup: &[(super::cleanup::CleanupSource, super::FuncId)],
 ) {
     let failed = builder.create_block();
     let continuation = builder.create_block();
     builder.ins().brif(pending, failed, &[], continuation, &[]);
     builder.switch_to_block(failed);
-    for (value, release) in builder.cleanup.clone() {
+    for (value, release) in cleanup
+        .iter()
+        .chain(builder.cleanup())
+        .copied()
+        .collect::<Vec<_>>()
+    {
         let value = match value {
             super::cleanup::CleanupSource::Value(value) => value,
             super::cleanup::CleanupSource::Home(home) => {
@@ -401,6 +426,19 @@ pub(super) fn fail_if(
     detail: ClifValue,
     limit: ClifValue,
 ) -> Result<(), FosterError> {
+    fail_if_with_cleanup(builder, module, condition, kind, detail, limit, &[])
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn fail_if_with_cleanup(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    condition: ClifValue,
+    kind: i64,
+    detail: ClifValue,
+    limit: ClifValue,
+    cleanup: &[(super::cleanup::CleanupSource, super::FuncId)],
+) -> Result<(), FosterError> {
     let failed = builder.create_block();
     let continuation = builder.create_block();
     builder
@@ -408,7 +446,7 @@ pub(super) fn fail_if(
         .brif(condition, failed, &[], continuation, &[]);
     builder.switch_to_block(failed);
     let kind = builder.ins().iconst(types::I64, kind);
-    runtime_call(
+    runtime_call_with_cleanup(
         builder,
         module,
         abi::FAIL,
@@ -417,6 +455,7 @@ pub(super) fn fail_if(
             result: NativeType::Unit,
         },
         &[kind, detail, limit],
+        cleanup,
     )?;
     builder.ins().jump(continuation, &[]);
     builder.switch_to_block(continuation);

@@ -2,6 +2,44 @@
 use foster::{native, vm};
 
 #[test]
+fn nested_contract_patterns_clean_partial_bindings_in_both_backends() {
+    check_stdout(
+        "native-pattern-ownership",
+        include_str!("../fixtures/programs/native_pattern_ownership.fos"),
+        "payload\ndrop wide\n42",
+    );
+}
+
+#[test]
+fn failed_local_cleanup_releases_the_prepared_contract_result() {
+    check_process_output(
+        "prepared-return-cleanup",
+        include_str!("../fixtures/programs/native_return_cleanup.fos"),
+        "",
+        Some("local cleanup failed"),
+    );
+}
+
+#[test]
+fn managed_reference_replacement_releases_the_original_item() {
+    check_stdout(
+        "reference-replacement-cleanup",
+        include_str!("../fixtures/programs/native_reference_replacement_cleanup.fos"),
+        "1\n42\n42",
+    );
+}
+
+#[test]
+fn managed_reference_replacement_failure_keeps_the_transferred_item() {
+    check_process_output(
+        "reference-replacement-failure",
+        include_str!("../fixtures/programs/native_reference_replacement_failure.fos"),
+        "1\n7\n42",
+        Some("replacement cleanup failed"),
+    );
+}
+
+#[test]
 fn owned_contract_results_preserve_original_items_and_destructors() {
     check_stdout(
         "contract-owned-results",

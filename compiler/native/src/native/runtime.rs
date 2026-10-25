@@ -530,6 +530,112 @@ check_reclamation();
     }
 
     #[test]
+    fn nested_contract_patterns_release_partial_bindings() {
+        check_contract_result_allocations(
+            include_str!("../../../../tests/fixtures/programs/native_pattern_ownership.fos"),
+            "payload\ndrop wide\n42",
+            "pattern-ownership",
+        );
+    }
+
+    #[test]
+    fn receiver_replacement_keeps_loaded_snapshots_borrowed() {
+        check_contract_result_allocations(
+            include_str!("../../../../tests/fixtures/programs/contract_reference_parameters.fos"),
+            "42",
+            "replacement-ownership",
+        );
+        check_contract_result_allocations(
+            include_str!(
+                "../../../../tests/fixtures/programs/native_reference_replacement_cleanup.fos"
+            ),
+            "1\n42\n42",
+            "replacement-destructor",
+        );
+        check_contract_result_allocations(
+            include_str!("../../../../tests/fixtures/programs/native_dispatch_ownership.fos"),
+            "42",
+            "dispatch-ownership",
+        );
+        check_contract_result_allocations(
+            include_str!("../../../../tests/fixtures/programs/branch_coverage.fos"),
+            "42",
+            "local-replacement-ownership",
+        );
+    }
+
+    #[test]
+    fn prepared_returns_are_released_when_local_cleanup_fails() {
+        let compilation = crate::compile(include_str!(
+            "../../../../tests/fixtures/programs/native_return_cleanup.fos"
+        ))
+        .unwrap();
+        let temporary = TemporaryDirectory::create().unwrap();
+        for optimize in [false, true] {
+            let options = CompileOptions { optimize };
+            let artifact = prepare_with_options(&compilation, options)
+                .unwrap()
+                .compile_object(options)
+                .unwrap();
+            let source = track_allocations(entry_source(
+                artifact.result,
+                artifact.accepts_arguments,
+                &artifact.runtime_strings,
+                artifact.releases_result,
+            ));
+            let executable = temporary.path.join(format!(
+                "return-cleanup-{optimize}{}",
+                std::env::consts::EXE_SUFFIX
+            ));
+            link_source(artifact, &executable, options, &source, None).unwrap();
+            let output = Command::new(executable).output().unwrap();
+            assert_eq!(
+                output.status.code(),
+                Some(2),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert!(String::from_utf8_lossy(&output.stderr).contains("local cleanup failed"));
+        }
+    }
+
+    #[test]
+    fn failed_caller_replacement_preserves_the_transferred_owner() {
+        let compilation = crate::compile(include_str!(
+            "../../../../tests/fixtures/programs/native_reference_replacement_failure.fos"
+        ))
+        .unwrap();
+        let temporary = TemporaryDirectory::create().unwrap();
+        for optimize in [false, true] {
+            let options = CompileOptions { optimize };
+            let artifact = prepare_with_options(&compilation, options)
+                .unwrap()
+                .compile_object(options)
+                .unwrap();
+            let source = track_allocations(entry_source(
+                artifact.result,
+                artifact.accepts_arguments,
+                &artifact.runtime_strings,
+                artifact.releases_result,
+            ));
+            let executable = temporary.path.join(format!(
+                "replace-failure-{optimize}{}",
+                std::env::consts::EXE_SUFFIX
+            ));
+            link_source(artifact, &executable, options, &source, None).unwrap();
+            let output = Command::new(executable).output().unwrap();
+            assert_eq!(
+                output.status.code(),
+                Some(2),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "1\n7\n42");
+            assert!(String::from_utf8_lossy(&output.stderr).contains("replacement cleanup failed"));
+        }
+    }
+
+    #[test]
     fn mixed_interface_joins_preserve_dispatch_and_release_native_allocations() {
         let compilation = crate::compile(include_str!(
             "../../../../tests/fixtures/programs/interface_join.fos"

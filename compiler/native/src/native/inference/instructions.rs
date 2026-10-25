@@ -738,7 +738,7 @@ pub(in crate::native) fn native_pattern_binding_types_with_borrow(
     Ok(())
 }
 
-fn pattern_projection_type(
+pub(in crate::native) fn pattern_projection_type(
     program: &crate::codegen::metadata::ProgramMetadata,
     layouts: &LayoutRegistry,
     ty: &ExecutableType,

@@ -15,9 +15,41 @@ pub(super) enum CleanupSource {
     Home(StackSlot),
 }
 
+/// Translate a verified resource release without deciding whether it is owned.
+pub(super) fn temporary_release(
+    module: &mut PhysicalModule,
+    value: ClifValue,
+    kind: ResourceKind,
+    objects: ObjectRuntime<'_>,
+) -> Result<(CleanupSource, FuncId), FosterError> {
+    let release = match kind {
+        ResourceKind::UniqueBuffer(layout) => objects.destructors[&layout],
+        ResourceKind::HostResponse => {
+            let signature = signature(
+                module,
+                &ir::Signature {
+                    parameters: vec![NativeType::Opaque],
+                    result: NativeType::Unit,
+                },
+            );
+            module
+                .declare_function(abi::HOST_RELEASE, Linkage::Import, &signature)
+                .map_err(|error| {
+                    native_error(format!("cannot declare host response release: {error}"))
+                })?
+        }
+        ResourceKind::Managed(_) => {
+            return Err(native_error(
+                "managed pattern owner used as a helper temporary",
+            ));
+        }
+    };
+    Ok((CleanupSource::Value(value), release))
+}
+
 pub(super) struct NativeBuilder<'a> {
     inner: cranelift_frontend::FunctionBuilder<'a>,
-    pub cleanup: Vec<(CleanupSource, FuncId)>,
+    cleanup: Vec<(CleanupSource, FuncId)>,
     /// Provisional borrowed execution-state handle, initially defined in entry.
     /// Finalization removes it or chooses a dominating acquisition block.
     pub failure_state: Option<ClifValue>,
@@ -26,6 +58,15 @@ pub(super) struct NativeBuilder<'a> {
 }
 
 impl<'a> NativeBuilder<'a> {
+    /// Bind an already verified instruction failure path to physical operands.
+    /// Nested lowering never adds or removes owners from this path.
+    pub fn set_cleanup(&mut self, cleanup: Vec<(CleanupSource, FuncId)>) {
+        self.cleanup = cleanup;
+    }
+
+    pub fn cleanup(&self) -> &[(CleanupSource, FuncId)] {
+        &self.cleanup
+    }
     pub fn new(
         function: &'a mut cranelift_codegen::ir::Function,
         context: &'a mut FunctionBuilderContext,

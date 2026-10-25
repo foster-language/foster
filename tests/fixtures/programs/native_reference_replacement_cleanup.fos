@@ -1,0 +1,21 @@
+type Item = {
+    value: Int
+}
+impl Item {
+    func deinit() -> () {
+        println(self.value)
+    }
+    func replace(value: Int) -> () [reshape self] {
+        self = Item {
+            value
+        }
+    }
+}
+
+func main() -> Int {
+    let item = Item {
+        value: 1
+    }
+    item.replace(42)
+    item.value
+}

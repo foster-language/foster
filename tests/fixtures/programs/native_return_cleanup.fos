@@ -1,0 +1,30 @@
+import core.string
+
+pub type View = {
+    pub text: String
+}
+pub type Returned = {
+    pub text: String, pub extra: String
+}
+type Local = {
+    text: String
+}
+impl Local {
+    func deinit() -> () {
+        panic("local cleanup failed")
+    }
+}
+
+func build() -> View {
+    let local = Local {
+        text: "local owner"
+    }
+    Returned {
+        text: "prepared result", extra: "original storage"
+    }
+}
+
+func main() -> Int {
+    let result = build()
+    result.text.length
+}
