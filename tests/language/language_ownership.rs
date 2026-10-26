@@ -1334,6 +1334,33 @@ func main() -> Int {
 }
 
 #[test]
+fn vm_parameter_access_follows_helper_receiver_replacement() {
+    let source = r#"
+type Item = { value: Int }
+impl Item {
+    func reset() -> () [reshape self] { self = Item { value: 42 } }
+}
+func update(item: Item) -> () { item.reset() }
+func inspect(item: Item) -> Int {
+    update(item)
+    item.value
+}
+func main() -> Int {
+    let item = Item { value: 1 }
+    inspect(item)
+}
+"#;
+    for optimize in [false, true] {
+        let compilation = foster::compile(source).unwrap();
+        assert_eq!(
+            foster::vm::run_with_options(&compilation, foster::vm::CompileOptions { optimize })
+                .unwrap(),
+            Value::Integer(42)
+        );
+    }
+}
+
+#[test]
 fn preserves_group_effects_when_callable_representation_is_inferred() {
     use foster::types::Type;
 

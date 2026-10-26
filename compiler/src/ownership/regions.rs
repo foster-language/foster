@@ -149,6 +149,12 @@ fn collect_reborrow_parents(
     definitions: &mut [super::LoanDefinition],
 ) {
     match value {
+        BorrowValue::CapturedReference { group, value } => {
+            collect_reborrow_parents(value, state, definitions);
+            for loan in evaluate(value, &mut state.clone()) {
+                definitions[loan.0].capture_groups.insert(group.clone());
+            }
+        }
         BorrowValue::Callable { environment, .. } => {
             collect_reborrow_parents(environment, state, definitions)
         }
@@ -315,6 +321,7 @@ fn transfer_requirement(
         | Operation::ForgetPathFacts { .. }
         | Operation::ForgetCallableTargets
         | Operation::Invalidate { .. }
+        | Operation::InvalidateCaptures { .. }
         | Operation::RemoteScopeEnd { .. }
         | Operation::RemoteConsume { .. }
         | Operation::RemoteOwner { .. }
@@ -674,6 +681,7 @@ fn mutated_place(operation: &Operation) -> Option<&Place> {
         | Operation::Initialize { place, .. }
         | Operation::DeferField { place, .. }
         | Operation::Invalidate { place, .. }
+        | Operation::InvalidateCaptures { place, .. }
         | Operation::Destroy { place, .. } => Some(place),
         Operation::StoreBorrower { destination, .. } => Some(destination),
         Operation::Use { .. }
@@ -742,8 +750,96 @@ pub(super) fn invalidation_places(
     operation: &Operation,
     function: &Function,
     before: &ProvenanceState,
+    reference_places: &HashSet<Place>,
 ) -> Vec<Place> {
-    operation_fact_invalidation(operation, function, before).places
+    let Some(changed) = mutated_place(operation) else {
+        return Vec::new();
+    };
+    let mut places = Vec::new();
+    let mut seen = HashSet::new();
+    let mut projected_references = HashSet::new();
+    let capture_group = match operation {
+        Operation::InvalidateCaptures { group, .. } => Some(group),
+        _ => None,
+    };
+    let mut pending = vec![(changed.clone(), Vec::new(), capture_group.is_some())];
+    while let Some((place, ancestry, captures)) = pending.pop() {
+        if !seen.insert((place.clone(), captures)) {
+            continue;
+        }
+        // Calling a closure changes its captured storage, not the binding
+        // holding the callable. Resolve that environment before checking loans.
+        if !captures {
+            places.push(place.clone());
+        }
+        for (stored, loans) in &before.contents {
+            if !places_overlap(stored, &place) {
+                continue;
+            }
+            for loan in loans {
+                let definition = &function.loans[loan.0];
+                let mut origin = definition.origin.clone();
+                let reference = (reference_places.contains(stored)
+                    || projected_references.contains(stored))
+                    && place_contains(stored, &place)
+                    && !definition.may_target_descendants;
+                let next_captures = captures && reference;
+                if captures && !reference {
+                    let group = capture_group.unwrap();
+                    if !definition.capture_groups.is_empty() {
+                        if !definition.capture_groups.contains(&group.root)
+                            && group.root != "captures"
+                        {
+                            continue;
+                        }
+                        if !definition.may_target_descendants {
+                            origin
+                                .projections
+                                .extend(group.children.iter().cloned().map(Projection::Field));
+                        }
+                    }
+                    // An owned capture can contain loans at arbitrary depths;
+                    // retain its conservative footprint instead of appending
+                    // a child path to unrelated pointee storage.
+                } else if reference {
+                    // A reference field accessed through an alias may have no
+                    // source expression at its translated owner path. Carry
+                    // its checked reference classification across that step.
+                    for end in stored.projections.len() + 1..=place.projections.len() {
+                        let prefix = Place {
+                            root: place.root,
+                            projections: place.projections[..end].to_vec(),
+                        };
+                        if reference_places.contains(&prefix)
+                            || projected_references.contains(&prefix)
+                        {
+                            let mut translated = origin.clone();
+                            translated.projections.extend_from_slice(
+                                &place.projections[stored.projections.len()..end],
+                            );
+                            projected_references.insert(translated);
+                        }
+                    }
+                    origin
+                        .projections
+                        .extend_from_slice(&place.projections[stored.projections.len()..]);
+                }
+                if seen.contains(&(origin.clone(), next_captures)) {
+                    continue;
+                }
+                if ancestry.contains(loan) {
+                    // A loop can make a loan its own possible ancestor. Widen
+                    // such a cycle instead of growing projection paths forever.
+                    places.extend(operation_fact_invalidation(operation, function, before).places);
+                    return places;
+                }
+                let mut path = ancestry.clone();
+                path.push(*loan);
+                pending.push((origin, path, next_captures));
+            }
+        }
+    }
+    places
 }
 
 fn merge_path_conditions(existing: &mut Vec<PathCondition>, incoming: Vec<PathCondition>) -> bool {
@@ -987,6 +1083,7 @@ fn transfer_guarded_requirement(
         | Operation::ForgetPathFacts { .. }
         | Operation::ForgetCallableTargets
         | Operation::Invalidate { .. }
+        | Operation::InvalidateCaptures { .. }
         | Operation::RemoteScopeEnd { .. }
         | Operation::RemoteConsume { .. }
         | Operation::RemoteOwner { .. }
@@ -1139,6 +1236,7 @@ pub(super) fn validate_function(
         function,
         &program.provenance[function_id],
         requirements,
+        &program.reference_places,
     ) {
         let definition = &hir.functions[*function_id];
         let origin_name = place_name(hir, &conflict.loan.origin);
@@ -1454,7 +1552,7 @@ fn find_conflict(
     provenance: &ProvenanceAnalysis,
     requirements: &RequirementAnalysis,
 ) -> Option<InvalidationConflict> {
-    find_conflict_inner(None, function, provenance, requirements)
+    find_conflict_inner(None, function, provenance, requirements, &HashSet::new())
 }
 
 fn find_conflict_with_hir(
@@ -1463,12 +1561,14 @@ fn find_conflict_with_hir(
     function: &Function,
     provenance: &ProvenanceAnalysis,
     requirements: &RequirementAnalysis,
+    reference_places: &HashSet<Place>,
 ) -> Option<InvalidationConflict> {
     find_conflict_inner(
         Some((hir, &types.member_kinds)),
         function,
         provenance,
         requirements,
+        reference_places,
     )
 }
 
@@ -1477,6 +1577,9 @@ fn invalidating_operation(
 ) -> Option<(&Place, InvalidationKind, &std::ops::Range<usize>)> {
     match operation {
         Operation::Invalidate { place, kind, span } => Some((place, *kind, span)),
+        Operation::InvalidateCaptures { place, span, .. } => {
+            Some((place, InvalidationKind::Reshape, span))
+        }
         Operation::Use {
             place,
             mode: super::UseMode::Move,
@@ -1498,6 +1601,7 @@ fn find_conflict_inner(
     function: &Function,
     provenance: &ProvenanceAnalysis,
     requirements: &RequirementAnalysis,
+    reference_places: &HashSet<Place>,
 ) -> Option<InvalidationConflict> {
     if function.loans.is_empty() {
         return None;
@@ -1521,12 +1625,12 @@ fn find_conflict_inner(
                         return false;
                     };
                     let aliases = if kind == InvalidationKind::Reshape {
-                        operation_fact_invalidation(
+                        invalidation_places(
                             operation,
                             function,
                             &provenance.points[block].as_ref().unwrap()[index],
+                            reference_places,
                         )
-                        .places
                     } else {
                         vec![place.clone()]
                     };
@@ -1586,12 +1690,12 @@ fn find_conflict_inner(
             };
             let required_after = &points[operation_index + 1];
             let aliases = if kind == InvalidationKind::Reshape {
-                operation_fact_invalidation(
+                invalidation_places(
                     operation,
                     function,
                     &provenance.points[block].as_ref().unwrap()[operation_index],
+                    reference_places,
                 )
-                .places
             } else {
                 vec![place.clone()]
             };
@@ -1608,33 +1712,38 @@ fn find_conflict_inner(
                     {
                         return None;
                     }
-                    let place = aliases
-                        .iter()
-                        .find(|place| invalidates(place, kind, loan))?;
                     let issued_here = loan.issued_at.block == block
                         && loan.issued_at.operation == operation_index;
+                    // The incoming parameter is an access path to the caller's
+                    // binding, not a child loan into the replaced item.
                     let replacement_through_parameter =
-                        kind == InvalidationKind::Replace && is_parameter_reborrow(function, loan);
+                        matches!(kind, InvalidationKind::Replace | InvalidationKind::Reshape)
+                            && is_parameter_reborrow(function, loan);
                     if issued_here
                         || replacement_through_parameter
-                        || !invalidates(place, kind, loan)
+                        || !aliases.iter().any(|place| invalidates(place, kind, loan))
                     {
                         return None;
                     }
                     let compatible_use = guarded_after.get(id).and_then(|uses| {
                         uses.iter().find(|guarded| {
-                            let mut condition = guarded.condition.clone();
-                            condition.forget(place);
-                            reaching.iter().any(|reach| {
-                                reach.compatible_with(&condition)
-                                    && !places_proven_disjoint(
-                                        semantics,
-                                        place,
-                                        &loan.origin,
-                                        reach,
-                                        &condition,
-                                    )
-                            })
+                            aliases
+                                .iter()
+                                .filter(|place| invalidates(place, kind, loan))
+                                .any(|place| {
+                                    let mut condition = guarded.condition.clone();
+                                    condition.forget(place);
+                                    reaching.iter().any(|reach| {
+                                        reach.compatible_with(&condition)
+                                            && !places_proven_disjoint(
+                                                semantics,
+                                                place,
+                                                &loan.origin,
+                                                reach,
+                                                &condition,
+                                            )
+                                    })
+                                })
                         })
                     });
                     compatible_use
@@ -1738,6 +1847,9 @@ fn invalidates(invalidated: &Place, kind: InvalidationKind, loan: &super::LoanDe
     let origin = &loan.origin;
     places_overlap(invalidated, origin)
         && (matches!(kind, InvalidationKind::Consume | InvalidationKind::Replace)
+            // A reshape of this place permits replacing it wholesale. A
+            // narrower child-group reshape does not replace its container.
+            || place_contains(invalidated, origin)
             || loan.may_target_descendants
             || origin
                 .projections
@@ -1855,6 +1967,7 @@ fn callable_fields(
     state: &ProvenanceState,
 ) -> Vec<(Vec<Projection>, bool, CallableTargets)> {
     match value {
+        BorrowValue::CapturedReference { value, .. } => callable_fields(value, state),
         BorrowValue::Callable { targets, .. } => vec![(vec![], false, targets.clone())],
         BorrowValue::Tracked { loans, .. } => callable_fields(loans, state),
         BorrowValue::Place(place) | BorrowValue::MovePlace(place) => {
@@ -1938,6 +2051,7 @@ fn callable_fields(
 
 fn evaluate(value: &BorrowValue, state: &mut ProvenanceState) -> HashSet<LoanId> {
     match value {
+        BorrowValue::CapturedReference { value, .. } => evaluate(value, state),
         BorrowValue::Callable { environment, .. } => evaluate(environment, state),
         BorrowValue::Invocation {
             callee,
@@ -2206,6 +2320,7 @@ mod tests {
         };
         let loan = super::super::LoanDefinition {
             may_target_descendants: false,
+            capture_groups: Default::default(),
             id: LoanId(0),
             origin: Place {
                 root: PlaceRoot::Local(owner),
@@ -2300,6 +2415,7 @@ mod tests {
             }],
             loans: vec![super::super::LoanDefinition {
                 may_target_descendants: false,
+                capture_groups: Default::default(),
                 id: LoanId(0),
                 origin: Place {
                     root: PlaceRoot::Local(owner),
@@ -2364,6 +2480,7 @@ mod tests {
             ],
             loans: vec![super::super::LoanDefinition {
                 may_target_descendants: false,
+                capture_groups: Default::default(),
                 id: LoanId(0),
                 origin: Place {
                     root: PlaceRoot::Local(owner),
@@ -2440,6 +2557,7 @@ mod tests {
             }],
             loans: vec![super::super::LoanDefinition {
                 may_target_descendants: false,
+                capture_groups: Default::default(),
                 id: LoanId(0),
                 origin: Place {
                     root: PlaceRoot::Local(owner),

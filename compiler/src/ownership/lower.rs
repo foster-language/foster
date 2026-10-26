@@ -23,20 +23,38 @@ pub(super) fn lower(
     result_provenance: &std::collections::HashMap<FunctionId, super::ResultProvenance>,
 ) -> Result<Program, crate::error::FosterError> {
     let mut program = Program::default();
-    let captures = hir
-        .expressions
-        .iter()
-        .filter_map(|(_, expression)| match expression {
-            hir::Expr::Closure { function, captures } => Some((
+    // Reading a reference local may already have an auto-dereferenced expression
+    // type. Retain its storage classification from the checked local type too.
+    program.reference_places.extend(
+        types
+            .locals
+            .iter()
+            .filter(|(_, ty)| matches!(types.types[**ty], crate::types::Type::Reference { .. }))
+            .map(|(local, _)| Place::local(*local)),
+    );
+    let mut captures = std::collections::HashMap::new();
+    for (id, expression) in hir.expressions.iter() {
+        if types
+            .expression_type(id)
+            .is_some_and(|ty| matches!(types.types[ty], crate::types::Type::Reference { .. }))
+            && let Some(place) = crate::semantics::expression_place(hir, &types.member_kinds, id)
+        {
+            program.reference_places.insert(Place::from_hir(place));
+        }
+        if let hir::Expr::Closure {
+            function,
+            captures: values,
+        } = expression
+        {
+            captures.insert(
                 *function,
-                captures
+                values
                     .iter()
                     .map(|capture| capture.local)
                     .collect::<Vec<_>>(),
-            )),
-            _ => None,
-        })
-        .collect::<std::collections::HashMap<_, _>>();
+            );
+        }
+    }
     for (function, _) in hir.functions.iter() {
         crate::compiler::cancellation::check()?;
         program.functions.insert(
@@ -1200,27 +1218,30 @@ impl<'a> Builder<'a> {
                 environment: Box::new(BorrowValue::Merge(
                     captures
                         .iter()
-                        .filter_map(|capture| match (capture.mode, capture.source) {
-                            (CaptureMode::Ref, Some(source)) => {
-                                let origin = self
-                                    .owned_place(source)
-                                    .or_else(|| self.active_temporaries.get(&source).cloned())?;
-                                Some(self.issue_reborrow(origin, self.span(expression)))
+                        .filter_map(|capture| {
+                            if capture.mode == CaptureMode::Copy {
+                                return None;
                             }
-                            (CaptureMode::Move | CaptureMode::Pending, Some(source)) => Some(
-                                self.owned_place(source)
+                            let value = match (capture.mode, capture.source) {
+                                (CaptureMode::Ref, Some(source)) => {
+                                    let origin = self.owned_place(source).or_else(|| {
+                                        self.active_temporaries.get(&source).cloned()
+                                    })?;
+                                    self.issue_reborrow(origin, self.span(expression))
+                                }
+                                (_, Some(source)) => self
+                                    .owned_place(source)
                                     .map(BorrowValue::MovePlace)
                                     .unwrap_or_else(|| self.borrow_value(source)),
-                            ),
-                            (CaptureMode::Copy, Some(_)) => None,
-                            (CaptureMode::Ref, None) => {
-                                let origin = Self::local_place(capture.local);
-                                Some(self.issue_reborrow(origin, self.span(expression)))
-                            }
-                            (CaptureMode::Move | CaptureMode::Pending, None) => {
-                                Some(BorrowValue::MovePlace(Self::local_place(capture.local)))
-                            }
-                            (CaptureMode::Copy, None) => None,
+                                (CaptureMode::Ref, None) => {
+                                    let origin = Self::local_place(capture.local);
+                                    self.issue_reborrow(origin, self.span(expression))
+                                }
+                                (_, None) => {
+                                    BorrowValue::MovePlace(Self::local_place(capture.local))
+                                }
+                            };
+                            Some(self.capture_reference(capture, value))
                         })
                         .collect(),
                 )),
@@ -1470,6 +1491,7 @@ impl<'a> Builder<'a> {
             id,
             origin: origin.clone(),
             may_target_descendants: false,
+            capture_groups: Default::default(),
             issued_at: MirPoint {
                 block: self.current,
                 operation: self.blocks[self.current].operations.len(),
@@ -1478,6 +1500,32 @@ impl<'a> Builder<'a> {
             span,
         });
         BorrowValue::Reborrow { loan: id, origin }
+    }
+
+    fn capture_reference(&self, capture: &hir::Capture, value: BorrowValue) -> BorrowValue {
+        let group =
+            self.types
+                .locals
+                .get(&capture.local)
+                .and_then(|ty| match &self.types.types[*ty] {
+                    crate::types::Type::Reference { group, .. } => Some(group),
+                    _ => None,
+                });
+        if capture.mode != CaptureMode::Ref
+            && !capture
+                .source
+                .map_or(group.is_some(), |source| self.reference_expression(source))
+        {
+            return value;
+        }
+        let group = group
+            .filter(|group| group.as_str() != "<frame>")
+            .cloned()
+            .unwrap_or_else(|| self.hir.locals[capture.local].name.clone());
+        BorrowValue::CapturedReference {
+            group,
+            value: Box::new(value),
+        }
     }
 
     fn emit_return(&mut self, expression: ExprId) {
@@ -1510,6 +1558,15 @@ impl<'a> Builder<'a> {
         arguments: &[ExprId],
         expression: ExprId,
     ) {
+        let mut invalidations = Vec::new();
+        let capture_groups = super::effects::visit_call_effects(
+            self.hir,
+            self.types,
+            callee,
+            arguments,
+            false,
+            |place, kind, _| invalidations.push((Place::from_hir(place), kind)),
+        );
         // Temporary receivers can retain borrowed callback environments too.
         // Apply their structural effects before the full expression destroys them.
         if let hir::Expr::Member { object, .. } = self.hir.expressions[callee]
@@ -1569,13 +1626,17 @@ impl<'a> Builder<'a> {
             );
         if indirect {
             self.emit(Operation::ForgetPathFacts { place: None });
-            if self.types.expression_type(callee).is_some_and(|ty| {
-                matches!(&self.types.types[ty], crate::types::Type::Function(signature)
-                    if signature.effects.iter().any(|effect| effect.kind == crate::ast::EffectKind::Reshape))
-            }) && let Some(place) = self.owned_place(callee) {
-                self.emit(Operation::Invalidate {
-                    place, kind: InvalidationKind::Reshape, span: self.span(expression),
-                });
+            if let Some(place) = self
+                .owned_place(callee)
+                .or_else(|| self.active_temporaries.get(&callee).cloned())
+            {
+                for group in capture_groups {
+                    self.emit(Operation::InvalidateCaptures {
+                        place: place.clone(),
+                        group,
+                        span: self.span(expression),
+                    });
+                }
             }
         }
         for (place, _) in super::effects::call_mutations(self.hir, self.types, callee, arguments) {
@@ -1583,11 +1644,9 @@ impl<'a> Builder<'a> {
                 place: Some(Place::from_hir(place)),
             });
         }
-        for (place, kind) in
-            super::effects::call_invalidations(self.hir, self.types, callee, arguments)
-        {
+        for (place, kind) in invalidations {
             self.emit(Operation::Invalidate {
-                place: Place::from_hir(place),
+                place,
                 kind,
                 span: self.span(expression),
             });

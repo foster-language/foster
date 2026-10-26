@@ -21,7 +21,7 @@ mod transactions;
 mod unify;
 mod variants;
 use context::*;
-use effects::EffectDerivation;
+use effects::{EffectDerivation, reference_capture_group};
 use predicates::{
     FRAME_GROUP, callable_effects, callable_effects_are_subset, contains_variable,
     effect_kind_name, effects_are_subset, function_parameter_modes, reference_group,
@@ -393,6 +393,33 @@ impl<'a> Checker<'a> {
     }
 
     fn validate_derived_effects(&mut self) -> Result<(), FosterError> {
+        // A captured reference retains its outer group. Reusing that name for
+        // a parameter would bind effects to the argument instead of its capture.
+        for (_, expression) in self.hir.expressions.iter() {
+            let hir::Expr::Closure { function, captures } = expression else {
+                continue;
+            };
+            let definition = &self.hir.functions[*function];
+            for capture in captures {
+                let Some(group) = reference_capture_group(self, capture) else {
+                    continue;
+                };
+                if let Some(parameter) = definition
+                    .parameters
+                    .iter()
+                    .find(|parameter| self.hir.locals[parameter.local].name == group)
+                {
+                    let captured = &self.hir.locals[capture.local];
+                    return Err(self.error(*function, format!(
+                        "parameter `{group}` shadows the storage group borrowed by capture `{}`", captured.name
+                    ))
+                    .with_primary_label(self.hir.locals[parameter.local].span.clone(), "this parameter creates a conflicting storage group")
+                    .with_label(captured.span.clone(), format!("this captured reference already borrows group `{group}`"))
+                    .with_note("Capturing a reference preserves its original storage group; a parameter cannot rebind that group.")
+                    .with_help("rename the parameter to give its argument a distinct storage group"));
+                }
+            }
+        }
         for (function, definition) in self.hir.functions.iter() {
             crate::compiler::cancellation::check()?;
             if definition.intrinsic.is_some()

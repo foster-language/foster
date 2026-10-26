@@ -10,6 +10,8 @@ mod mir;
 mod model;
 mod regions;
 mod remote;
+#[cfg(test)]
+mod replacement_tests;
 
 pub use mir::{
     BasicBlock, BlockId, BorrowValue, Comparison, ComparisonKind, ComparisonOperand,

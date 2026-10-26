@@ -28,7 +28,8 @@ pub(super) fn explain_invalidation(
         Operation::Invalidate {
             kind: InvalidationKind::Reshape,
             ..
-        } => {
+        }
+        | Operation::InvalidateCaptures { .. } => {
             "A structural change may move or remove the borrowed contents. Their references become invalid even if this execution would not reallocate storage."
         }
         Operation::Invalidate {
@@ -48,6 +49,11 @@ pub(super) fn explain_invalidation(
         }
     };
     error.notes.push(explanation.into());
+    if let Operation::InvalidateCaptures { group, .. } = operation {
+        return error.with_note(format!(
+            "This call applies `[reshape {group}]` to its captured storage."
+        ));
+    }
     let Operation::Invalidate { place, kind, span } = operation else {
         return error;
     };
@@ -248,14 +254,18 @@ impl<'a> Context<'a> {
                     else {
                         continue;
                     };
-                    if !super::regions::invalidation_places(operation, function, &points[index])
-                        .iter()
-                        .any(|place| {
-                            affected
-                                .iter()
-                                .any(|affected| super::mir::places_overlap(place, affected))
-                        })
-                    {
+                    if !super::regions::invalidation_places(
+                        operation,
+                        function,
+                        &points[index],
+                        &self.program.reference_places,
+                    )
+                    .iter()
+                    .any(|place| {
+                        affected
+                            .iter()
+                            .any(|affected| super::mir::places_overlap(place, affected))
+                    }) {
                         continue;
                     }
                     if let Some(next) = self.call_cause(target, span, changed, kind) {

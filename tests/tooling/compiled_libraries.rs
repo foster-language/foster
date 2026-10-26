@@ -785,6 +785,43 @@ pub func append(values: List<Int>) -> () { values.push(30) }
 }
 
 #[test]
+fn imported_receiver_replacement_invalidates_named_field_borrows() {
+    let w = Workspace::new();
+    w.library(
+        r#"
+pub type Reset = { pub func reset(value: Int) -> () [reshape self] }
+pub type Item = & Reset & { pub value: Int }
+impl Item {
+    pub func reset(value: Int) -> () [reshape self] { self = Item { value } }
+}
+pub func update(item: Reset, value: Int) -> () { item.reset(value) }
+"#,
+    );
+    let prefix = "import api\nimport api.Item\nfunc main() -> Int {\nlet item = Item { value: 1 }\nlet selected = ref item.value\n";
+    let valid = w
+        .consumer(&format!(
+            "{prefix}assert(selected == 1)\napi::update(item, 42)\nitem.value\n}}"
+        ))
+        .unwrap();
+    assert_eq!(run(&valid), Value::Integer(42));
+    let error = w
+        .consumer(&format!("{prefix}api::update(item, 42)\nselected\n}}"))
+        .unwrap_err();
+    assert_eq!(
+        error.code.as_deref(),
+        Some(foster::ownership::diagnostics::INVALIDATED_LOAN),
+        "{error:#?}"
+    );
+    assert!(
+        error
+            .notes
+            .iter()
+            .any(|note| note.contains("published effect `[reshape item]`")),
+        "{error:#?}"
+    );
+}
+
+#[test]
 fn enum_payloads_are_relocated() {
     let w = Workspace::new();
     w.library("pub enum Choice<T> = Value(T) | Empty\npub func boxed(x: Int) -> Choice<Int> { Choice.Value(x) }");

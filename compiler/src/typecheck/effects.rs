@@ -4,6 +4,21 @@ use super::*;
 
 mod latent;
 
+pub(super) fn reference_capture_group(
+    checker: &Checker<'_>,
+    capture: &hir::Capture,
+) -> Option<String> {
+    let group = checker
+        .locals
+        .get(&capture.local)
+        .and_then(|ty| reference_group(&checker.resolved(ty.clone())));
+    (capture.mode == hir::CaptureMode::Ref || group.is_some()).then(|| {
+        group
+            .filter(|group| group != FRAME_GROUP)
+            .unwrap_or_else(|| checker.hir.locals[capture.local].name.clone())
+    })
+}
+
 pub(super) struct EffectDerivation<'a, 'hir> {
     checker: &'a Checker<'hir>,
     function: FunctionId,
@@ -55,26 +70,17 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
         let mut owners = HashMap::new();
         if !definition.effects_explicit && definition.name.contains('$') {
             for (_, expression) in checker.hir.expressions.iter() {
-                let hir::Expr::Closure {
+                if let hir::Expr::Closure {
                     function: closure,
                     captures,
                 } = expression
-                else {
-                    continue;
-                };
-                if *closure != function {
-                    continue;
-                }
-                for capture in captures {
-                    if capture.mode == hir::CaptureMode::Ref {
-                        let name = checker
-                            .locals
-                            .get(&capture.local)
-                            .and_then(|ty| reference_group(&checker.resolved(ty.clone())))
-                            .filter(|group| group != FRAME_GROUP)
-                            .unwrap_or_else(|| checker.hir.locals[capture.local].name.clone());
-                        contract.insert(name.clone());
-                        owners.insert(capture.local, crate::ast::GroupPath::root(name));
+                    && *closure == function
+                {
+                    for capture in captures {
+                        if let Some(group) = reference_capture_group(checker, capture) {
+                            contract.insert(group.clone());
+                            owners.insert(capture.local, crate::ast::GroupPath::root(group));
+                        }
                     }
                 }
             }

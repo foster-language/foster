@@ -391,6 +391,10 @@ An owner must not contain a borrower whose lifetime requires that same owner to 
 structural mutation invalidate affected loans. Reshaping list storage invalidates its indexed
 loans even if an allocator happens not to relocate the buffer. Ordinary permitted mutation through
 a valid place is distinct from replacing an origin on which a derived loan depends.
+A `reshape` effect on a place permits replacing that whole place, invalidating loans to it and its
+named descendants. Reshaping a narrower child group preserves the enclosing container's identity
+and disjoint siblings. Incoming parameter access still addresses the caller's binding after
+replacement; this does not preserve child loans into the previous item.
 
 Different named fields and different constant indices can be disjoint. Dynamic indices overlap
 unless a live fact establishes otherwise. Mutation of a predicate operand invalidates reasoning

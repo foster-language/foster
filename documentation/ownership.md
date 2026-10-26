@@ -218,6 +218,10 @@ stored reference observes the current value in that place while the loan remains
 consuming, or structurally invalidating an overlapping origin ends the loan; the reference does not
 retarget to replacement storage. When no capture mode is written, type checking resolves the
 pending mode to `copy` for copy types and `move` otherwise.
+Moving a reference into a closure transfers its existing loan, not ownership of its pointee or a
+borrow of the former reference binding. The closure still exposes effects on that borrowed storage.
+The compiler currently rejects a parameter name that shadows a captured reference's storage group;
+rename the parameter to keep its argument group distinct from the captured group.
 
 ## References and groups
 
@@ -386,6 +390,12 @@ sequenceDiagram
 
 The reshape is allowed after the old loan's last required use. Code that needs the element again
 must acquire a new reference after the reshape.
+
+An effect such as `reshape self` permits replacing the whole item. It invalidates
+direct references to the item and its named fields, including through helpers and aliases.
+A narrower effect such as `reshape self.items` preserves references to the container and disjoint
+fields. A parameter's own incoming access path remains connected to the caller's binding; child
+loans into the previous item must end before replacement or be reacquired afterward.
 
 Borrow provenance follows values stored in records, lists, variants, pattern bindings, closures,
 and nested branch results. If any such value contains a projected reference and its origin is later
@@ -563,11 +573,11 @@ program outside the implemented model. The current status is:
 | 12 | Partial | Loans remain governed by task ownership and effects; crossing-task storage and exclusivity still require a complete specification. |
 | 15 | Unsupported as a general boundary | Host and foreign interfaces must not retain references until retention contracts are implemented. |
 
-Known exception to rules 1-2 and 9: a direct named-field loan such as `ref item.value` can
-currently remain usable after a helper replaces the whole receiver through `reshape self`.
-This is a checker gap against S-13/S-14, not a supported guarantee that the reference survives.
-
 ## Compiler implementation
+
+Native limitation: reading a borrowed parameter after a helper replaces its whole binding can
+still read the old loaded value. The VM follows the updated caller binding; native parameter
+reads need reloading from that binding after replacement. This is separate from loan invalidation.
 
 Types, effects, parameter modes, and captures settle before region checking.
 `compiler/src/ownership/` lowers canonical places into MIR with distinct loan

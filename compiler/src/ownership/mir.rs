@@ -123,6 +123,9 @@ pub struct Program {
     pub functions: HashMap<FunctionId, Function>,
     pub provenance: HashMap<FunctionId, ProvenanceAnalysis>,
     pub requirements: HashMap<FunctionId, RequirementAnalysis>,
+    /// Places holding references, as opposed to aggregates containing borrowers.
+    /// Alias invalidation can preserve a projected suffix only for these places.
+    pub(crate) reference_places: std::collections::HashSet<Place>,
 }
 
 impl Program {
@@ -241,6 +244,10 @@ pub struct LoanDefinition {
     /// A method result may target storage anywhere below its receiver when
     /// its public contract does not expose the implementation's field path.
     pub may_target_descendants: bool,
+    /// A reference captured directly by a closure, in its effect vocabulary.
+    /// Owned captures remain opaque because their contained loans need not
+    /// start at the captured value's root.
+    pub capture_groups: std::collections::HashSet<String>,
     pub issued_at: MirPoint,
     /// Loans contained by the place from which this loan was derived. There
     /// may be more than one after a control-flow join.
@@ -250,6 +257,12 @@ pub struct LoanDefinition {
 
 #[derive(Debug, Clone)]
 pub enum BorrowValue {
+    /// Capturing a reference transfers its existing pointee provenance; it
+    /// does not borrow the local slot that previously held the reference.
+    CapturedReference {
+        group: String,
+        value: Box<BorrowValue>,
+    },
     /// A callable's result parameter dependencies, distinct from its captured loans.
     Callable {
         targets: CallableTargets,
@@ -410,6 +423,13 @@ pub enum Operation {
     Invalidate {
         place: Place,
         kind: InvalidationKind,
+        span: Range<usize>,
+    },
+    /// Invoke a structural effect on borrowed captures, preserving the group's
+    /// child path instead of treating every call as whole-capture replacement.
+    InvalidateCaptures {
+        place: Place,
+        group: crate::ast::GroupPath,
         span: Range<usize>,
     },
     Suspend {

@@ -172,6 +172,7 @@ pub(super) fn check_function(
                 Operation::StoreBorrower { .. }
                 | Operation::ReturnBorrower { .. }
                 | Operation::Invalidate { .. }
+                | Operation::InvalidateCaptures { .. }
                 | Operation::RemoteScopeEnd { .. }
                 | Operation::RemoteConsume { .. }
                 | Operation::ForgetPathFacts { .. }

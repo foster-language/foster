@@ -61,6 +61,7 @@ impl State {
     fn value(&mut self, value: &BorrowValue) -> Vec<(Vec<hir::Projection>, BTreeSet<Identity>)> {
         match value {
             BorrowValue::Callable { environment, .. } => self.value(environment),
+            BorrowValue::CapturedReference { value, .. } => self.value(value),
             BorrowValue::Invocation {
                 callee, arguments, ..
             } => {

@@ -3648,6 +3648,15 @@ fn implicit_receiver_replacement_preserves_caller_storage() {
 }
 
 #[test]
+fn receiver_replacement_preserves_disjoint_and_reacquired_borrows() {
+    check(
+        "receiver-replacement-borrows",
+        include_str!("../fixtures/programs/receiver_replacement_borrows.fos"),
+        Ok("42"),
+    );
+}
+
+#[test]
 fn contract_reference_parameters_preserve_argument_storage() {
     check(
         "contract-reference-parameters",
