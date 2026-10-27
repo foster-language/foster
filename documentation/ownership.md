@@ -1,6 +1,6 @@
 # Foster Ownership and Borrowing
 
-Language version 24, ownership-model version 6.
+Language version 24, ownership-model version 7.
 
 This document describes Foster's ownership model, its source-level behavior, and how the compiler
 implements it today. It is intentionally separate from
@@ -245,6 +245,11 @@ storage layout. A parameter such as `item: Replace` validates the
 argument against `Replace` and preserves its original place. The body uses the
 contract's guaranteed operations; specialization keeps the argument's layout
 without copying it or borrowing a converted temporary.
+Stored field types must match because the view permits writes as well as reads.
+For example, a field declared as `Large` cannot be exposed as a stored `Small`
+field merely because `Large` satisfies `Small`: replacing it through that view
+could violate the original field's contract. Methods can expose narrower read
+results, and generic parameters can preserve the original field type.
 The same rule applies to return contracts. An owned result transfers the original
 item, nested storage, and cleanup obligation. A borrowed result keeps its original
 storage; the result annotation restricts accessible operations and its group restricts

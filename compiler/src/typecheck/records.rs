@@ -408,7 +408,23 @@ impl Checker<'_> {
                     ),
                 ));
             };
-            self.coerce(field.ty.clone(), actual_type, function)?;
+            // A stored field can be both read and replaced through the contract.
+            // Value coercion would lose the original slot's write obligations.
+            self.unify(field.ty.clone(), actual_type.clone(), function)
+                .and_then(|()| self.unify(actual_type.clone(), field.ty.clone(), function))
+                .map_err(|mut error| {
+                    error.message = format!(
+                        "type `{}` cannot adapt to `{}`: writable field `{}` must have matching types; expected `{}`, found `{}`",
+                        self.describe(&actual),
+                        expected_definition.name,
+                        field.name,
+                        self.describe(&field.ty),
+                        self.describe(&actual_type),
+                    );
+                    error.notes.push("Stored fields permit both reads and writes. A narrower field type could allow a replacement that violates the original field's contract.".into());
+                    error.help = Some("Use a matching stored field type, or expose a narrower read result through a method.".into());
+                    error
+                })?;
         }
         let expected_methods = self.effective_record_methods(expected, expected_arguments)?;
         for method in expected_methods {

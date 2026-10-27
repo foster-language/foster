@@ -848,6 +848,53 @@ pub func replace(owner: Owner) -> () { owner.child = Child { value: 42 } }
 }
 
 #[test]
+fn imported_structural_fields_preserve_write_obligations() {
+    let workspace = Workspace::new();
+    workspace.library(
+        r#"
+pub type Small = { pub value: Int }
+pub type Large = { pub value: Int, pub extra: Int }
+pub type View = { pub child: Small }
+pub func replace(owner: View) -> () { owner.child = Small { value: 42 } }
+"#,
+    );
+    let error = workspace
+        .consumer(
+            r#"
+import api
+import api.*
+type Owner = { pub child: Large }
+func main() -> Int {
+    let owner = Owner { child: Large { value: 1, extra: 7 } }
+    api::replace(owner)
+    owner.child.extra
+}
+"#,
+        )
+        .unwrap_err();
+    assert!(
+        error.message.contains("writable field `child`"),
+        "{error:#?}"
+    );
+    let valid = workspace
+        .consumer(
+            r#"
+import api
+import api.*
+type Owner = { pub child: Small, pub extra: Int }
+func main() -> Int {
+    let owner = Owner { child: Small { value: 1 }, extra: 7 }
+    api::replace(owner)
+    assert(owner.extra == 7)
+    owner.child.value
+}
+"#,
+        )
+        .unwrap();
+    assert_eq!(run(&valid), Value::Integer(42));
+}
+
+#[test]
 fn enum_payloads_are_relocated() {
     let w = Workspace::new();
     w.library("pub enum Choice<T> = Value(T) | Empty\npub func boxed(x: Int) -> Choice<Int> { Choice.Value(x) }");

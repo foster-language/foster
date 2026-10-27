@@ -1,0 +1,76 @@
+pub type Small = {
+    pub value: Int
+}
+pub type Large = {
+    pub value: Int, pub extra: Int
+}
+pub type View = {
+    pub child: Small
+}
+pub type Owner = {
+    pub child: Small, pub extra: Int
+}
+pub type Slot<T> = {
+    pub child: T
+}
+
+func replace(owner: View) -> () {
+    owner.child = Small {
+        value: 42
+    }
+}
+
+pub type Reader = {
+    pub func view() -> ref[self] Small
+}
+pub type Source = {
+    pub child: Large
+}
+
+impl Source {
+    pub func view() -> ref[self] Small {
+        ref self.child
+    }
+}
+
+func inspect(reader: Reader) -> Int {
+    reader.view().value
+}
+
+func assign<T>(owner: Slot<T>, value: T) -> () {
+    owner.child = move value
+}
+
+func main() -> Int {
+    let owner = Owner {
+        child: Small {
+            value: 1
+        }, extra: 7
+    }
+    replace(owner)
+    assert(owner.child.value == 42)
+    assert(owner.extra == 7)
+    let source = Source {
+        child: Large {
+            value: 42, extra: 9
+        }
+    }
+    assert(inspect(source) == 42)
+    let view = source.view()
+    view.value = 41
+    assert(source.child.value == 41)
+    assert(source.child.extra == 9)
+    assign(source, Large {
+        value: 42, extra: 13
+    })
+    assert(source.child.value == 42)
+    assert(source.child.extra == 13)
+    let constructed = View {
+        child: Large {
+            value: 1, extra: 11
+        }
+    }
+    replace(constructed)
+    assert(constructed.child.value == 42)
+    42
+}

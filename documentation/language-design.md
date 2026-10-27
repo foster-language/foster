@@ -1140,6 +1140,14 @@ func display(value: Named) -> Int {
 display(User { name: "Mina", email: "mina@example.com" })
 ```
 
+Stored fields are writable, so their types are invariant, including nested types
+and callable effects. A stored `child: Large` does not satisfy `child: Small`,
+even when a `Large` value can be read through `Small`: a write through the view
+could otherwise violate the original slot's contract. Use matching field types,
+a generic parameter that retains the field type, or a method exposing a narrower
+read result. Value construction and method results still use ordinary structural
+conformance.
+
 Adaptation is resolved entirely during type checking. It performs no runtime shape test, allocation,
 or field copy. Borrowed arguments borrow the original value. A consuming destination moves the
 original value and narrows the fields visible through the resulting type.

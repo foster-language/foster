@@ -1,7 +1,7 @@
 # Foster semantic specification
 
 Status: **draft normative specification**, revision 12, 2026-10-26.
-Baseline: **language version 24, ownership-model version 6**.
+Baseline: **language version 24, ownership-model version 7**.
 
 This specification states the observable meaning of Foster programs independently of the VM,
 Cranelift, reference counting, or physical layouts. It consolidates existing contracts; publishing
@@ -90,7 +90,10 @@ Runtime `is` against contracts with conditional method implementations, and cond
 
 **S-04 — Conformance.** Structural conformance requires compatible accessible fields and methods,
 including their ownership modes, effects, and suspension requirements. It does not require nominal
-inheritance. Adapting a value to a narrower contract must preserve its ownership and loan origins;
+inheritance. Stored fields are writable, so their types must match in both directions,
+including nested types and callable permissions. Structural conformance of values or method
+results does not authorize weakening a stored field's write contract.
+Adapting a value to a narrower contract must preserve its ownership and loan origins;
 the adaptation does not manufacture an independent owner. An intersection requires every component
 contract. Type definitions do not admit alternatives; a transparent alias names one target type.
 An enum has distinct cases and zero or more positional payload values per case, constructed explicitly.

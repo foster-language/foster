@@ -210,4 +210,105 @@ func invoke(updater: Updater, item: Replace) -> () [reshape item] {
 func main() -> Int"#).replace("pair(holder.first, holder.second)", "let updater = Implementation {}\ninvoke(updater, holder.first)\ninvoke(updater, holder.second)");
         check(&source);
     }
+
+    #[test]
+    fn structural_fields_preserve_original_write_obligations() {
+        let definitions = r#"
+type Small = { pub value: Int }
+type Large = { pub value: Int, pub extra: Int }
+type View = { pub child: Small }
+type Owner = { pub child: Large }
+type Alias = View
+type Marker = { pub child: Small }
+type GenericView<T> = { pub child: T }
+"#;
+        for (parameter, body) in [
+            ("View", "owner.child = Small { value: 42 }"),
+            ("Alias", "owner.child = Small { value: 42 }"),
+            ("View & Marker", "owner.child = Small { value: 42 }"),
+            ("GenericView<Small>", "owner.child = Small { value: 42 }"),
+            (
+                "View",
+                "let alias = ref owner\nalias.child = Small { value: 42 }",
+            ),
+        ] {
+            let source = format!(
+                "{definitions}\nfunc replace(owner: {parameter}) -> () {{ {body} }}\nfunc forward(owner: Owner) -> () {{ replace(owner) }}\nfunc main() -> Int {{ 42 }}"
+            );
+            let error = crate::compile(&source).unwrap_err();
+            assert!(
+                error.message.contains("writable field `child`"),
+                "{error:#?}"
+            );
+            assert!(
+                error.message.contains("Small") && error.message.contains("Large"),
+                "{error:#?}"
+            );
+            assert!(
+                error
+                    .notes
+                    .iter()
+                    .any(|note| note.contains("both reads and writes")),
+                "{error:#?}"
+            );
+            assert!(
+                error
+                    .help
+                    .as_deref()
+                    .is_some_and(|help| help.contains("method")),
+                "{error:#?}"
+            );
+            assert!(!error.message.contains("$reference:"), "{error:#?}");
+        }
+        for result in ["View", "ref[owner] View"] {
+            let source = if result == "View" {
+                format!(
+                    "{definitions}\nfunc invalid() -> View {{ Owner {{ child: Large {{ value: 1, extra: 7 }} }} }}\nfunc main() -> Int {{ 42 }}"
+                )
+            } else {
+                format!(
+                    "{definitions}\nfunc invalid(owner: Owner) -> {result} {{ ref owner }}\nfunc main() -> Int {{ 42 }}"
+                )
+            };
+            let error = crate::compile(&source).unwrap_err();
+            assert!(
+                error.message.contains("writable field `child`"),
+                "{error:#?}"
+            );
+        }
+        let private_fields = format!(
+            "{}\nfunc replace(owner: View) -> () {{ owner.child = Small {{ value: 42 }} }}\nfunc forward(owner: Owner) -> () {{ replace(owner) }}\nfunc main() -> Int {{ 42 }}",
+            definitions.replace("pub ", ""),
+        );
+        let error = crate::compile(&private_fields).unwrap_err();
+        assert!(
+            error.message.contains("writable field `child`"),
+            "{error:#?}"
+        );
+    }
+
+    #[test]
+    fn structural_callable_fields_preserve_effect_obligations_in_both_directions() {
+        let error = crate::compile(
+            r#"
+type View = { pub action: func() -> Int [suspend] }
+type Owner = { pub action: func() -> Int }
+func accept(view: View) -> () { () }
+func invalid(owner: Owner) -> () { accept(owner) }
+func main() -> Int { 42 }
+"#,
+        )
+        .unwrap_err();
+        assert!(
+            error.message.contains("writable field `action`"),
+            "{error:#?}"
+        );
+    }
+
+    #[test]
+    fn structural_fields_allow_matching_storage_and_method_views() {
+        check(include_str!(
+            "../../../tests/fixtures/programs/structural_field_contracts.fos"
+        ));
+    }
 }

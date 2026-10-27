@@ -3724,6 +3724,15 @@ fn nested_scalar_read_modify_write_preserves_aliases() {
 }
 
 #[test]
+fn structural_field_contracts_preserve_storage_obligations() {
+    check(
+        "structural-field-contracts",
+        include_str!("../fixtures/programs/structural_field_contracts.fos"),
+        Ok("42"),
+    );
+}
+
+#[test]
 fn receiver_replacement_preserves_disjoint_and_reacquired_borrows() {
     check(
         "receiver-replacement-borrows",
