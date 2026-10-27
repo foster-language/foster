@@ -626,6 +626,12 @@ pub(in crate::native) fn lower_shared_to_native_ir(
         entry = ir::Block(0);
         entry_arguments = Vec::new();
     }
+    reload_reference_homes(
+        &mut blocks,
+        &mut values,
+        &reference_homes,
+        &mut failure_cleanup,
+    );
     Ok((
         ir::Function {
             name: shared.name.clone(),
@@ -640,6 +646,91 @@ pub(in crate::native) fn lower_shared_to_native_ir(
         },
         failure_cleanup,
     ))
+}
+
+/// Parameter homes are access paths to caller storage, not entry-time snapshots.
+/// Resolve reads after address-sensitive operations have been legalized, so
+/// reborrows and assignments still use the original reference itself.
+fn reload_reference_homes(
+    blocks: &mut [ir::BlockData],
+    values: &mut ir::ValueBuilder,
+    references: &HashMap<u16, ir::Value>,
+    cleanup: &mut FailureCleanup,
+) {
+    if references.is_empty() {
+        return;
+    }
+    let previous_cleanup = std::mem::take(&mut cleanup.values);
+    for (block_index, block) in blocks.iter_mut().enumerate() {
+        let mut instructions = Vec::new();
+        for (index, mut entry) in std::mem::take(&mut block.instructions)
+            .into_iter()
+            .enumerate()
+        {
+            // Lifetime markers release storage; they do not read its contents.
+            if !matches!(
+                entry.instruction,
+                ir::Instruction::Portable(ir::PortableInstruction::Drop { .. })
+            ) {
+                let operands = entry.operands();
+                entry.instruction.rewrite_values(|value| {
+                    if operands.contains(&value) {
+                        reload_reference(value, values, references, &mut instructions, &entry.span)
+                    } else {
+                        value
+                    }
+                });
+            }
+            if let Some(live) = previous_cleanup.get(&(block_index, index)) {
+                cleanup
+                    .values
+                    .insert((block_index, instructions.len()), live.clone());
+            }
+            instructions.push(entry);
+        }
+        block.terminator.rewrite_values(|value| {
+            reload_reference(
+                value,
+                values,
+                references,
+                &mut instructions,
+                &block.terminator_span,
+            )
+        });
+        block.instructions = instructions;
+    }
+}
+
+fn reload_reference(
+    value: ir::Value,
+    values: &mut ir::ValueBuilder,
+    references: &HashMap<u16, ir::Value>,
+    instructions: &mut Vec<ir::SpannedInstruction>,
+    span: &Range<usize>,
+) -> ir::Value {
+    let Some(reference) = values
+        .hint(value.index())
+        .and_then(|home| references.get(&home))
+        .copied()
+        .filter(|reference| *reference != value)
+    else {
+        return value;
+    };
+    let ty = values[value.index()];
+    let loaded = allocate_shared_value(values, ty);
+    instructions.push(ir::SpannedInstruction {
+        instruction: ir::Instruction::RuntimeCall {
+            destination: loaded,
+            helper: reference_load_helper(ty),
+            signature: ir::Signature {
+                parameters: vec![values[reference.index()]],
+                result: ty,
+            },
+            arguments: vec![reference],
+        },
+        span: span.clone(),
+    });
+    loaded
 }
 
 // Prune impossible arms before inferring their representations. Preserve value

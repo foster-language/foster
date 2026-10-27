@@ -3648,6 +3648,64 @@ fn implicit_receiver_replacement_preserves_caller_storage() {
 }
 
 #[test]
+fn borrowed_parameter_reads_follow_helper_replacement() {
+    check(
+        "parameter-replacement-reads",
+        r#"
+type Item = { value: Int }
+impl Item {
+    func reset() -> () [reshape self] { self = Item { value: 42 } }
+}
+func update(item: Item) -> () { item.reset() }
+func inspect(item: Item) -> Int {
+    update(item)
+    item.value
+}
+func inspect_branch(item: Item) -> Int {
+    if item.value == 1 update(item)
+    item.value
+}
+func inspect_capture(item: Item) -> Int {
+    let observe = [ref item] () -> {
+        update(item)
+        item.value
+    }
+    observe()
+}
+func replaced(item: Item) -> ref[item] Item {
+    update(item)
+    ref item
+}
+func replace_number(number: Int) -> () { number = 42 }
+func inspect_number(number: Int) -> Int {
+    replace_number(number)
+    number
+}
+func replace_text(text: String) -> () { text = "after" }
+func inspect_text(text: String) -> Bool {
+    replace_text(text)
+    text == "after"
+}
+func main() -> Int {
+    let item = Item { value: 1 }
+    let saved = item.value
+    assert(inspect(item) == 42)
+    assert(saved == 1)
+    assert(inspect_branch(Item { value: 1 }) == 42)
+    assert(inspect_capture(Item { value: 1 }) == 42)
+    assert(replaced(Item { value: 1 }).value == 42)
+    assert(inspect_number(1) == 42)
+    let text = "before"
+    assert(inspect_text(text))
+    assert(text == "after")
+    inspect(item)
+}
+"#,
+        Ok("42"),
+    );
+}
+
+#[test]
 fn receiver_replacement_preserves_disjoint_and_reacquired_borrows() {
     check(
         "receiver-replacement-borrows",

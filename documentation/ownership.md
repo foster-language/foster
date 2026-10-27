@@ -575,9 +575,9 @@ program outside the implemented model. The current status is:
 
 ## Compiler implementation
 
-Native limitation: reading a borrowed parameter after a helper replaces its whole binding can
-still read the old loaded value. The VM follows the updated caller binding; native parameter
-reads need reloading from that binding after replacement. This is separate from loan invalidation.
+Native IR reloads borrowed parameters and reference captures from their original storage when
+read, including after a helper replaces the whole binding. These loads borrow the current item;
+they do not acquire ownership or keep invalidated child loans alive.
 
 Types, effects, parameter modes, and captures settle before region checking.
 `compiler/src/ownership/` lowers canonical places into MIR with distinct loan

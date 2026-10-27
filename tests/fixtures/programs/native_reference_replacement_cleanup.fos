@@ -12,10 +12,14 @@ impl Item {
     }
 }
 
+func inspect(item: Item) -> Int {
+    item.replace(42)
+    item.value
+}
+
 func main() -> Int {
     let item = Item {
         value: 1
     }
-    item.replace(42)
-    item.value
+    inspect(item)
 }
