@@ -98,6 +98,19 @@ pub(super) fn reachable_instances(
                     continue;
                 };
                 match instruction {
+                    // Built-in scalar reads lower directly and cannot dispatch to user Copy methods.
+                    ir::PortableInstruction::CallContractMethod {
+                        slot, result_type, ..
+                    } if *slot == crate::types::COPY_SLOT
+                        && matches!(
+                            result_type,
+                            ExecutableType::Unit
+                                | ExecutableType::Bool
+                                | ExecutableType::Integer
+                                | ExecutableType::Float
+                                | ExecutableType::Byte
+                                | ExecutableType::CodePoint
+                        ) => {}
                     ir::PortableInstruction::CallContractMethod {
                         slot, arguments, ..
                     } => {

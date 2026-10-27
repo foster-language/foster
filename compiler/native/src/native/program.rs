@@ -633,6 +633,23 @@ mod tests {
     }
 
     #[test]
+    fn scalar_reads_do_not_specialize_unrelated_copy_methods() {
+        let compilation = crate::compile(
+            "type Item = { value: Int }\n\
+             impl Item { func copy() -> Self { Item { value: self.value } } }\n\
+             func add(value: Int) -> Int { value + 1 }\n\
+             func main() -> Int { let item = Item { value: 41 }\nadd(item.value) }",
+        )
+        .unwrap();
+        for optimize in [false, true] {
+            let prepared = prepare_with_options(&compilation, CompileOptions { optimize }).unwrap();
+            assert!(prepared.functions.iter().all(|function| {
+                prepared.program.functions[&function.source_function()].name != "Item.copy"
+            }));
+        }
+    }
+
+    #[test]
     fn shared_optimization_precedes_native_specialization_and_cleanup() {
         let compilation = crate::compile("func choose(flag: Bool) -> Int { return 20 + 22 if flag\n 1 / 0 }\nfunc main() -> Int { choose(true) }").unwrap();
         let baseline =

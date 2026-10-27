@@ -1,0 +1,144 @@
+import core.byte
+
+func update(number: Int) -> Int {
+    number = 40
+    2
+}
+func arithmetic(number: Int) -> Int {
+    number + update(number)
+}
+func saved(number: Int) -> Int {
+    let before = number
+    before + update(number)
+}
+func comparison(number: Int) -> Bool {
+    number < update(number)
+}
+
+type Pair = {
+    first: Int, second: Int
+}
+enum Values = Pair(Int, Int)
+
+func aggregates(number: Int) -> () {
+    let values = [number, update(number)]
+    assert(values[0] == 1 && values[1] == 2)
+    number = 1
+    let pair = Pair {
+        second: number, first: update(number)
+    }
+    assert(pair.second == 1 && pair.first == 2)
+    number = 1
+    branch Values.Pair(number, update(number)) {
+        Values.Pair(first, second) -> {
+            assert(first == 1 && second == 2)
+        }
+    }
+}
+
+func sum(left: Int, right: Int) -> Int {
+    left + right
+}
+func consuming(left: Int, right: Int) -> Int [consume left] {
+    left + right
+}
+func partial(number: Int) -> Int {
+    let invoke = sum(number, _)
+    update(number)
+    invoke(2)
+}
+
+impl Int {
+    pub func copied_sum(other: Int) -> Int [consume self] {
+        self + other
+    }
+    pub func borrowed_sum(other: Int) -> Int {
+        self + other
+    }
+}
+
+func index_after_update(number: Int) -> Int {
+    number = 40
+    0
+}
+func assignment(number: Int) -> Int {
+    let values = [0]
+    values[index_after_update(number)] = number
+    values[0]
+}
+
+func update_float(value: Float) -> Float {
+    value = 40.0
+    2.0
+}
+func floating(value: Float) -> Float {
+    value + update_float(value)
+}
+func signed_zero(value: Float) -> Bool {
+    let saved = value
+    value = 1.0
+    1.0 / saved < 0.0
+}
+func update_bool(value: Bool) -> Bool {
+    value = false
+    true
+}
+func boolean(value: Bool) -> Bool {
+    value == update_bool(value)
+}
+func update_byte(value: Byte) -> Byte {
+    value = Byte.unchecked(40)
+    Byte.unchecked(2)
+}
+func byte_value(value: Byte) -> Byte {
+    value | update_byte(value)
+}
+func update_point(value: CodePoint) -> CodePoint {
+    value = 'Z'
+    'B'
+}
+func code_point(value: CodePoint) -> Int {
+    value + update_point(value)
+}
+
+func receiver_order(number: Int) -> () {
+    assert(number.copied_sum(update(number)) == 3 && number == 40)
+    number = 1
+    assert(number.borrowed_sum(update(number)) == 42)
+}
+
+func main() -> Int {
+    let number = 1
+    assert(arithmetic(number) == 3 && number == 40)
+    number = 1
+    assert(saved(number) == 3)
+    number = 1
+    assert(comparison(number))
+    number = 1
+    aggregates(number)
+    number = 1
+    assert(partial(number) == 3)
+    number = 1
+    assert(consuming(number, update(number)) == 3 && number == 40)
+    number = 1
+    receiver_order(number)
+    number = 1
+    assert(sum(number, update(number)) == 42)
+    number = 1
+    assert(assignment(number) == 1 && number == 40)
+    let floating_number = 1.0
+    assert(floating(floating_number) == 3.0)
+    let zero = -0.0
+    assert(signed_zero(zero))
+    let flag = true
+    assert(boolean(flag) && not flag)
+    let byte_number = Byte.unchecked(1)
+    assert(byte_value(byte_number) == Byte.unchecked(3))
+    let point = 'A'
+    assert(code_point(point) == 131 && point == 'Z')
+    let symbol = :before
+    let saved_symbol = symbol
+    symbol = :after
+    assert(saved_symbol == :before && symbol == :after)
+    42
+}

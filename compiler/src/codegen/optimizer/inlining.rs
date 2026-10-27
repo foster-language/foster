@@ -59,7 +59,7 @@ fn eligible(body: &ir::Function, declaration: &super::super::program::FunctionDe
                             | P::Drop { .. }
                             | P::Assert { .. }
                     )
-                )
+                ) || scalar_copy(&entry.instruction)
             })
         })
 }

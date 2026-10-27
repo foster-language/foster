@@ -141,6 +141,15 @@ impl Scalar {
     }
 }
 
+fn scalar_copy(instruction: &I) -> bool {
+    matches!(instruction, I::Portable(P::CallContractMethod { slot, arguments, result_type, .. })
+        if *slot == crate::types::COPY_SLOT && arguments.is_empty()
+            && matches!(result_type,
+                super::types::ExecutableType::Unit | super::types::ExecutableType::Bool
+                | super::types::ExecutableType::Integer | super::types::ExecutableType::Float
+                | super::types::ExecutableType::CodePoint | super::types::ExecutableType::Byte))
+}
+
 fn scalar_instruction(instruction: &I) -> bool {
     matches!(
         instruction,
@@ -150,7 +159,7 @@ fn scalar_instruction(instruction: &I) -> bool {
             | I::Portable(
                 P::LoadConstant { .. } | P::Move { .. } | P::Unary { .. } | P::Binary { .. }
             )
-    )
+    ) || scalar_copy(instruction)
 }
 
 fn exposed_homes(function: &ir::Function) -> HashSet<u16> {
@@ -337,6 +346,11 @@ fn evaluate(
             destination,
             source,
         }) => (*destination, *known.get(source)?),
+        I::Portable(P::CallContractMethod {
+            destination,
+            receiver,
+            ..
+        }) if scalar_copy(instruction) => (*destination, *known.get(receiver)?),
         I::Unary {
             destination,
             operator,

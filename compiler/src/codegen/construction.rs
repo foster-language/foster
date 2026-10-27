@@ -720,6 +720,13 @@ impl FunctionCompiler<'_> {
     }
 
     fn owned_expression(&mut self, expression: ExprId) -> Result<Slot, FosterError> {
+        if self
+            .types
+            .expression_type(expression)
+            .is_some_and(|ty| self.types.is_copy(ty))
+        {
+            return self.value_expression(expression);
+        }
         if self.observable_cleanup
             && self
                 .types
@@ -928,7 +935,7 @@ impl FunctionCompiler<'_> {
                 hir::Stmt::Assert { condition, message } => {
                     let always_fails =
                         matches!(self.hir.expressions[*condition], hir::Expr::Bool(false));
-                    let condition = self.expression(*condition)?;
+                    let condition = self.value_expression(*condition)?;
                     let message = message
                         .map(|message| self.expression(message))
                         .transpose()?;
@@ -1019,7 +1026,7 @@ impl FunctionCompiler<'_> {
                     );
                     *result = destination;
                 }
-                hir::Stmt::Expr(value) => *result = self.expression(*value)?,
+                hir::Stmt::Expr(value) => *result = self.value_expression(*value)?,
                 hir::Stmt::Set { place, value } => {
                     // Foster assignments evaluate the complete right-hand side
                     // before selecting the left-hand destination.
@@ -1031,6 +1038,13 @@ impl FunctionCompiler<'_> {
             self.end_temporaries(false, Some(*result), statement_span.clone());
             self.temporary_scopes.pop();
             self.temporary_scope_depths.pop();
+        }
+        if matches!(
+            statements.last(),
+            Some(hir::Stmt::Return { guard: None, .. })
+        ) {
+            self.scopes.pop();
+            return Ok(());
         }
         if self.observable_cleanup && self.scopes.last().unwrap().contains(result) {
             let destination = self.allocate();

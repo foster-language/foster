@@ -80,9 +80,13 @@ pub(super) fn simplify(
     let mut changed = false;
     for block in &mut function.blocks {
         for entry in &mut block.instructions {
-            if let I::Portable(P::Unary { destination, .. } | P::Binary { destination, .. }) =
-                &entry.instruction
-                && let Some(value) = known.get(destination)
+            let fold = matches!(
+                entry.instruction,
+                I::Portable(P::Unary { .. } | P::Binary { .. })
+            ) || scalar_copy(&entry.instruction);
+            if fold
+                && let Some(destination) = entry.destinations().first().copied()
+                && let Some(value) = known.get(&destination)
             {
                 let index = pool.get(value).copied().or_else(|| {
                     let index = u16::try_from(constants.len()).ok()?;
@@ -92,7 +96,7 @@ pub(super) fn simplify(
                 });
                 if let Some(constant) = index {
                     entry.instruction = I::Portable(P::LoadConstant {
-                        destination: *destination,
+                        destination,
                         constant,
                     });
                     changed = true;

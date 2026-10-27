@@ -146,6 +146,28 @@ pub(super) fn run(
     let mut retained = HashSet::new();
     for block in order {
         for entry in &function.blocks[block].instructions {
+            if let I::Portable(P::Move {
+                destination,
+                source,
+            }) = entry.instruction
+                && safe(destination)
+                && safe(source)
+                && function.values[destination.index()] == function.values[source.index()]
+                && matches!(
+                    function.values[source.index()],
+                    ir::Type::Unit
+                        | ir::Type::Bool
+                        | ir::Type::Int
+                        | ir::Type::Float
+                        | ir::Type::Byte
+                        | ir::Type::CodePoint
+                )
+            {
+                let source = resolve(&aliases, source);
+                aliases.insert(destination, source);
+                retained.insert(source);
+                continue;
+            }
             let Some((destination, mut key)) =
                 candidate(&entry.instruction, &function.values, constants)
             else {

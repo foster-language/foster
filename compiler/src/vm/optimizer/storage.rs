@@ -17,6 +17,22 @@ pub(super) fn pinned(function: &BytecodeFunction) -> HashSet<Register> {
             | Instruction::JumpIfFalse { .. }
             | Instruction::Return { .. }
             | Instruction::Assert { .. } => {}
+            Instruction::CallContractMethod {
+                slot,
+                arguments,
+                result_type,
+                ..
+            } if *slot == crate::types::COPY_SLOT
+                && arguments.is_empty()
+                && matches!(
+                    result_type,
+                    crate::codegen::types::ExecutableType::Unit
+                        | crate::codegen::types::ExecutableType::Bool
+                        | crate::codegen::types::ExecutableType::Integer
+                        | crate::codegen::types::ExecutableType::Float
+                        | crate::codegen::types::ExecutableType::Byte
+                        | crate::codegen::types::ExecutableType::CodePoint
+                ) => {}
             Instruction::MakeClosure { captures, .. } => {
                 pinned.extend(captures.iter().filter_map(|(mode, source)| {
                     (*mode == crate::hir::CaptureMode::Ref).then_some(*source)

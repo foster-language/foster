@@ -123,6 +123,13 @@ pub(super) fn transfer(
                 }
                 let result = if *slot == crate::types::CAN_COPY_SLOT {
                     ExecutableType::Bool
+                } else if !matches!(result_type, ExecutableType::Unknown) {
+                    let mut value = &receiver_type;
+                    while let ExecutableType::Reference(pointee) = value {
+                        value = pointee;
+                    }
+                    require_type(function, index, value, result_type, "copy result")?;
+                    result_type.clone()
                 } else {
                     receiver_type
                 };

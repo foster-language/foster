@@ -204,7 +204,8 @@ and verifies definitions, dominance, types, call signatures, block arguments, an
 
 The compiler exposes its first sealed, typed SSA graph as a reusable compilation artifact. Native
 reachability and specialization consume that graph directly; they do not de-SSA it to bytecode or
-reconstruct control flow from a register program. Copyable scalars remain SSA aliases,
+reconstruct control flow from a register program. Scalar reads from borrowed storage are explicit;
+copies of captured scalar values can remain SSA aliases,
 ownership-bearing object copies become explicit retain operations, consuming calls transfer their
 SSA value, and COW mutation is explicit before a field or index store. The bytecode backend remains
 an independent de-SSA consumer of the same graph.
@@ -560,6 +561,10 @@ Locals passed by reference retain addressable storage across control-flow edges.
 instruction operands and branch arguments reload that storage after possible alias mutations,
 including replacement of aggregate storage during copy-on-write. Nested indexed writes preserve
 their projected destination and detach shared ancestors before taking child addresses.
+Shared lowering captures scalar value reads before evaluating later operands or running
+cleanup. Native legalization implements those captures with direct loads or scalar moves;
+later storage reloads cannot change an already-captured operand. Borrowed arguments and
+receivers continue to identify their original storage.
 Projected record and list receivers are borrowed during field, index, and read-only method
 access. Reading a nested scalar therefore does not retain an intermediate record or
 list snapshot that would force a later write to detach from existing aliases.

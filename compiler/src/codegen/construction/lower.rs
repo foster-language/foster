@@ -113,6 +113,57 @@ impl FunctionCompiler<'_> {
         Ok(destination)
     }
 
+    // Read a scalar now, before evaluating any later operand. Storage receivers
+    // and borrowed arguments use expression/reference_expression directly.
+    pub(super) fn value_expression(&mut self, id: ExprId) -> Result<Slot, FosterError> {
+        let source = self.expression(id)?;
+        let Some(ty) = self
+            .types
+            .expression_type(id)
+            .filter(|ty| self.types.is_copy(*ty))
+        else {
+            return Ok(source);
+        };
+        let local = self
+            .locals
+            .iter()
+            .find_map(|(local, slot)| (*slot == source).then_some(*local));
+        if local.is_none() && !matches!(self.hir.expressions[id], hir::Expr::Branch { .. }) {
+            return Ok(source);
+        }
+        let borrowed = local.is_none_or(|local| {
+            self.reference_binding(local)
+                || self.hir.functions[self.function]
+                    .parameters
+                    .iter()
+                    .any(|parameter| parameter.local == local)
+        });
+        let destination = self.allocate();
+        let instruction = if borrowed {
+            Instruction::CallContractMethod {
+                destination,
+                receiver: source,
+                slot: crate::types::COPY_SLOT,
+                name: "copy".into(),
+                arguments: Vec::new(),
+                result_type: verification_type(self.hir, self.types, ty, 0),
+            }
+        } else {
+            Instruction::Move {
+                destination,
+                source,
+            }
+        };
+        let span = self
+            .hir
+            .expression_spans
+            .get(&id)
+            .cloned()
+            .unwrap_or_else(|| self.hir.functions[self.function].span.clone());
+        self.emit(instruction, span);
+        Ok(destination)
+    }
+
     // Escaping borrows pass the caller's place for every parameter, including self.
     fn parameter_argument(
         &mut self,
@@ -121,6 +172,15 @@ impl FunctionCompiler<'_> {
         argument: ExprId,
         span: std::ops::Range<usize>,
     ) -> Result<Slot, FosterError> {
+        if self.types.function_type(function).is_some_and(|signature| {
+            signature.parameters[index].mode == crate::ast::ParameterMode::Consume
+        }) && self
+            .types
+            .expression_type(argument)
+            .is_some_and(|ty| self.types.is_copy(ty))
+        {
+            return self.value_expression(argument);
+        }
         if index == 0
             && self.intrinsic(function).and_then(Intrinsic::opcode)
                 == Some(OpcodeIntrinsic::BufferWrite)
@@ -378,8 +438,8 @@ impl FunctionCompiler<'_> {
                 operator,
                 right,
             } => {
-                let left = self.expression(*left)?;
-                let right = self.expression(*right)?;
+                let left = self.value_expression(*left)?;
+                let right = self.value_expression(*right)?;
                 let destination = self.allocate();
                 self.emit(
                     Instruction::Binary {
@@ -417,7 +477,7 @@ impl FunctionCompiler<'_> {
                 {
                     let arguments = arguments
                         .iter()
-                        .map(|argument| self.expression(*argument))
+                        .map(|argument| self.value_expression(*argument))
                         .collect::<Result<Vec<_>, _>>()?;
                     let destination = self.allocate();
                     self.emit(
@@ -473,44 +533,58 @@ impl FunctionCompiler<'_> {
                         let remote = *remote;
                         let receiver_mode =
                             self.intrinsic(function).and_then(Intrinsic::receiver_mode);
-                        let receiver = if self.intrinsic(function).and_then(Intrinsic::opcode)
-                            == Some(OpcodeIntrinsic::BufferWrite)
-                        {
-                            // An existing reference already identifies the buffer's place.
-                            // Reborrowing its field would produce ref<ref<Buffer<T>>>.
-                            if self.types.expression_type(*object).is_some_and(|ty| {
-                                matches!(self.types.types[ty], crate::types::Type::Reference { .. })
-                            }) {
+                        let receiver =
+                            if self.types.function_type(function).is_some_and(|signature| {
+                                signature.parameters[0].mode == crate::ast::ParameterMode::Consume
+                            }) && self
+                                .types
+                                .expression_type(*object)
+                                .is_some_and(|ty| self.types.is_copy(ty))
+                            {
+                                self.value_expression(*object)?
+                            } else if self.intrinsic(function).and_then(Intrinsic::opcode)
+                                == Some(OpcodeIntrinsic::BufferWrite)
+                            {
+                                // An existing reference already identifies the buffer's place.
+                                // Reborrowing its field would produce ref<ref<Buffer<T>>>.
+                                if self.types.expression_type(*object).is_some_and(|ty| {
+                                    matches!(
+                                        self.types.types[ty],
+                                        crate::types::Type::Reference { .. }
+                                    )
+                                }) {
+                                    self.expression(*object)?
+                                } else {
+                                    self.method_receiver(*object)?
+                                }
+                            } else if self.intrinsic(function).and_then(Intrinsic::opcode)
+                                == Some(OpcodeIntrinsic::ListClear)
+                                || (!remote
+                                    && (crate::hir::queries::receiver_requires_storage(
+                                        self.hir, function,
+                                    ) || crate::hir::queries::type_exposes_group(
+                                        self.hir.functions[function].return_type.as_ref(),
+                                        "self",
+                                    ) || matches!(
+                                        self.hir.functions[function]
+                                            .parameters
+                                            .first()
+                                            .and_then(|parameter| parameter.ty.as_ref()),
+                                        Some(crate::ast::TypeExpr::Reference { .. })
+                                    )))
+                            {
+                                self.reference_expression(*object, span.clone())?
+                            } else if remote
+                                || receiver_mode == Some(IntrinsicReceiverMode::Consume)
+                            {
                                 self.expression(*object)?
+                            } else if receiver_mode == Some(IntrinsicReceiverMode::Read)
+                                || self.read_only_method(function)
+                            {
+                                self.read_receiver(*object, span.clone())?
                             } else {
                                 self.method_receiver(*object)?
-                            }
-                        } else if self.intrinsic(function).and_then(Intrinsic::opcode)
-                            == Some(OpcodeIntrinsic::ListClear)
-                            || (!remote
-                                && (crate::hir::queries::receiver_requires_storage(
-                                    self.hir, function,
-                                ) || crate::hir::queries::type_exposes_group(
-                                    self.hir.functions[function].return_type.as_ref(),
-                                    "self",
-                                ) || matches!(
-                                    self.hir.functions[function]
-                                        .parameters
-                                        .first()
-                                        .and_then(|parameter| parameter.ty.as_ref()),
-                                    Some(crate::ast::TypeExpr::Reference { .. })
-                                )))
-                        {
-                            self.reference_expression(*object, span.clone())?
-                        } else if remote || receiver_mode == Some(IntrinsicReceiverMode::Consume) {
-                            self.expression(*object)?
-                        } else if receiver_mode == Some(IntrinsicReceiverMode::Read)
-                            || self.read_only_method(function)
-                        {
-                            self.read_receiver(*object, span.clone())?
-                        } else {
-                            self.method_receiver(*object)?
-                        };
+                            };
                         let mut specialization_arguments = vec![*object];
                         specialization_arguments.extend(arguments.iter().copied());
                         let specialization =
@@ -620,7 +694,13 @@ impl FunctionCompiler<'_> {
                                     matches!(&self.types.types[ty], crate::types::Type::Function(signature)
                                         if matches!(self.types.types[signature.parameters[index].ty], crate::types::Type::Reference { .. }))
                                 });
-                                if reference && !matches!(self.hir.expressions[*argument], hir::Expr::Reference(_)) {
+                                let consuming_scalar = self.types.expression_type(*callee).is_some_and(|ty| {
+                                    matches!(&self.types.types[ty], crate::types::Type::Function(signature)
+                                        if signature.parameters[index].mode == crate::ast::ParameterMode::Consume)
+                                }) && self.types.expression_type(*argument).is_some_and(|ty| self.types.is_copy(ty));
+                                if consuming_scalar {
+                                    self.value_expression(*argument)
+                                } else if reference && !matches!(self.hir.expressions[*argument], hir::Expr::Reference(_)) {
                                     self.reference_expression(*argument, span.clone())
                                 } else {
                                     self.expression(*argument)
@@ -666,11 +746,17 @@ impl FunctionCompiler<'_> {
                         Some(function) if index == 0 && self.intrinsic(function).and_then(Intrinsic::opcode) == Some(OpcodeIntrinsic::ListClear) => self.reference_expression(*argument, span.clone()),
                         Some(function) => self.parameter_argument(function, index, *argument, span.clone()),
                         None => {
+                            let consuming_scalar = self.types.expression_type(*callee).is_some_and(|ty| {
+                                matches!(&self.types.types[ty], crate::types::Type::Function(signature)
+                                    if signature.parameters.get(index).is_some_and(|parameter| parameter.mode == crate::ast::ParameterMode::Consume))
+                            }) && self.types.expression_type(*argument).is_some_and(|ty| self.types.is_copy(ty));
                             let expects_place = self.types.expression_type(*callee).is_some_and(|ty| {
                                 matches!(&self.types.types[ty], crate::types::Type::Function(signature)
                                     if signature.parameters.get(index).is_some_and(|p| matches!(self.types.types[p.ty], crate::types::Type::Reference { .. })))
                             });
-                            if expects_place && !matches!(self.hir.expressions[*argument], hir::Expr::Reference(_)) {
+                            if consuming_scalar {
+                                self.value_expression(*argument)
+                            } else if expects_place && !matches!(self.hir.expressions[*argument], hir::Expr::Reference(_)) {
                                 self.reference_expression(*argument, span.clone())
                             } else { self.expression(*argument) }
                         },
@@ -748,7 +834,11 @@ impl FunctionCompiler<'_> {
                     .iter()
                     .map(|capture| {
                         let register = if let Some(source) = capture.source {
-                            self.expression(source)?
+                            if capture.mode == hir::CaptureMode::Copy {
+                                self.value_expression(source)?
+                            } else {
+                                self.expression(source)?
+                            }
                         } else {
                             self.locals
                                 .get(&capture.local)
@@ -1578,6 +1668,13 @@ impl FunctionCompiler<'_> {
             .unwrap_or(ExecutableType::Unknown);
         let subject = subject
             .map(|subject| {
+                if self
+                    .types
+                    .expression_type(subject)
+                    .is_some_and(|ty| self.types.is_copy(ty))
+                {
+                    return self.value_expression(subject);
+                }
                 // Reference parameters are loaded as values by the native prologue.
                 // Reborrow their place explicitly so pattern bindings keep the caller's storage.
                 let borrowed =

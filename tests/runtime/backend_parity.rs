@@ -702,6 +702,58 @@ func main() -> Int {
 }
 
 #[test]
+fn scalar_operands_are_read_before_later_mutations() {
+    check(
+        "scalar-operand-order",
+        include_str!("../fixtures/programs/scalar_operand_order.fos"),
+        Ok("42"),
+    );
+}
+
+#[test]
+fn scalar_values_are_read_before_cleanup_and_builtin_arguments() {
+    check_stdout(
+        "scalar-value-cleanup",
+        r#"
+type Owner = { value: Int }
+impl Owner { func deinit() -> () { println(self.value) } }
+func implicit() -> Int { let owner = Owner { value: 42 }
+    let selected = ref owner.value
+    selected }
+func explicit() -> Int { let owner = Owner { value: 7 }
+    let selected = ref owner.value
+    return selected }
+func update(number: Int) -> Int { number = 40
+    2 }
+func print_values(number: Int) -> () { println(number, update(number)) }
+func main() -> Int {
+    assert(explicit() == 7)
+    let number = 1
+    print_values(number)
+    implicit()
+}
+"#,
+        "7\n1 2\n42\n42",
+    );
+}
+
+#[test]
+fn assertion_condition_is_read_before_message_effects() {
+    check(
+        "assert-condition-order",
+        r#"
+func message(flag: Bool) -> String { flag = true
+    "expected failure" }
+func verify(flag: Bool) -> Int { assert(flag, message(flag))
+    42 }
+func main() -> Int { let flag = false
+    verify(flag) }
+"#,
+        Err("expected failure"),
+    );
+}
+
+#[test]
 fn ssa_callable_joins_convert_branch_and_loop_arguments() {
     check(
         "ssa-callable-joins",

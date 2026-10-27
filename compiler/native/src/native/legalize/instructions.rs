@@ -852,6 +852,42 @@ pub(super) fn lower_shared_instruction(
             destination,
             receiver,
             slot,
+            ..
+        } if *slot == crate::types::COPY_SLOT
+            && matches!(
+                ty(*destination),
+                NativeType::Unit
+                    | NativeType::Bool
+                    | NativeType::Int
+                    | NativeType::Float
+                    | NativeType::Byte
+                    | NativeType::CodePoint
+            ) =>
+        {
+            let result = ty(*destination);
+            if ty(*receiver) == result {
+                Ok(one(ir::Instruction::Portable(
+                    ir::PortableInstruction::Move {
+                        destination: *destination,
+                        source: *receiver,
+                    },
+                )))
+            } else {
+                Ok(one(ir::Instruction::RuntimeCall {
+                    destination: *destination,
+                    helper: reference_load_helper(result),
+                    signature: ir::Signature {
+                        parameters: vec![ty(*receiver)],
+                        result,
+                    },
+                    arguments: vec![*receiver],
+                }))
+            }
+        }
+        ir::PortableInstruction::CallContractMethod {
+            destination,
+            receiver,
+            slot,
             name,
             arguments,
             result_type,

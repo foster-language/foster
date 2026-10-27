@@ -736,6 +736,11 @@ fn register_type_hints(
             | storage::Instruction::MatchPattern { destination, .. } => {
                 (Some(*destination), Type::Bool)
             }
+            storage::Instruction::CallContractMethod {
+                destination,
+                result_type,
+                ..
+            } => (Some(*destination), shared_type(result_type)),
             storage::Instruction::Call {
                 destination,
                 function,

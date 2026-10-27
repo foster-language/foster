@@ -102,6 +102,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn scalar_operands_are_read_before_later_mutations() {
+        let compilation = crate::compile(
+            "func update(number: Int) -> Int { number = 40\n2 }\n\
+             func calculate(number: Int) -> Int { number + update(number) }\n\
+             func saved(number: Int) -> Int { let before = number\nbefore + update(number) }\n\
+             func main() -> Int { let number = 1\nassert(calculate(number) == 3)\n\
+             number = 1\nassert(saved(number) == 3)\n42 }",
+        )
+        .unwrap();
+        for optimize in [false, true] {
+            assert_eq!(
+                crate::vm::run_with_options(&compilation, crate::vm::CompileOptions { optimize })
+                    .unwrap(),
+                crate::vm::Value::Integer(42)
+            );
+        }
+    }
+
+    #[test]
     fn checked_compilation_reuses_each_verified_optimization_mode() {
         let compilation = crate::compile("func main() -> Int { 20 + 22 }").unwrap();
         let baseline = compilation.shared_program(false).unwrap();

@@ -257,6 +257,13 @@ and member access evaluates its receiver before accessing the member. A branch e
 subject once, then considers tests and guards in source order. If an evaluation fails or transfers
 control, operands that follow it are not evaluated.
 
+A scalar value read captures the value at that point in evaluation. For example,
+`number + update(number)` reads the left operand before calling `update`; a write
+inside that call cannot change the already-read operand. Scalar bindings, aggregate
+initializers, consuming arguments, and owned returns likewise keep the value read.
+Ordinary borrowed call arguments and receivers still designate the original storage:
+evaluating an argument's place does not copy its contents.
+
 A partial application evaluates its callee first and then each supplied, non-placeholder operand
 from left to right when the partial is created. Those results are captured once. Copy, ownership
 transfer, and borrowing begin at creation according to ordinary closure-capture rules. A later
