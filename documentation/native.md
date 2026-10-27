@@ -560,6 +560,11 @@ Locals passed by reference retain addressable storage across control-flow edges.
 instruction operands and branch arguments reload that storage after possible alias mutations,
 including replacement of aggregate storage during copy-on-write. Nested indexed writes preserve
 their projected destination and detach shared ancestors before taking child addresses.
+Projected record and list receivers are borrowed during field, index, and read-only method
+access. Reading a nested scalar therefore does not retain an intermediate record or
+list snapshot that would force a later write to detach from existing aliases.
+Immutable built-in wrappers keep their value accessors. Final owned reads and
+independent iterator snapshots retain their value semantics.
 Loaded reference parameters remain borrowed during cleanup. Failure cleanup reloads address-taken
 owners after a failing call, releasing replacement storage rather than its pre-call pointer.
 

@@ -502,14 +502,12 @@ impl FunctionCompiler<'_> {
                                 )))
                         {
                             self.reference_expression(*object, span.clone())?
-                        } else if remote
-                            || matches!(
-                                receiver_mode,
-                                Some(IntrinsicReceiverMode::Read | IntrinsicReceiverMode::Consume)
-                            )
+                        } else if remote || receiver_mode == Some(IntrinsicReceiverMode::Consume) {
+                            self.expression(*object)?
+                        } else if receiver_mode == Some(IntrinsicReceiverMode::Read)
                             || self.read_only_method(function)
                         {
-                            self.expression(*object)?
+                            self.read_receiver(*object, span.clone())?
                         } else {
                             self.method_receiver(*object)?
                         };
@@ -773,7 +771,7 @@ impl FunctionCompiler<'_> {
                 Ok(destination)
             }
             hir::Expr::Index { object, index } => {
-                let object = self.expression(*object)?;
+                let object = self.read_receiver(*object, span.clone())?;
                 let index = self.expression(*index)?;
                 let destination = self.allocate();
                 self.emit(
@@ -1100,7 +1098,7 @@ impl FunctionCompiler<'_> {
                     );
                     return Ok(destination);
                 }
-                let object = self.expression(*object)?;
+                let object = self.read_receiver(*object, span.clone())?;
                 let destination = self.allocate();
                 self.emit(
                     Instruction::LoadField {
@@ -1166,6 +1164,39 @@ impl FunctionCompiler<'_> {
         Ok(())
     }
 
+    // Borrow intermediate aggregates instead of retaining snapshots that could
+    // force a later write to detach from aliases. Immutable built-in wrappers
+    // still use their value accessors rather than addresses of encoded fields.
+    fn read_receiver(
+        &mut self,
+        expression: ExprId,
+        span: std::ops::Range<usize>,
+    ) -> Result<Slot, FosterError> {
+        let aggregate = self
+            .types
+            .expression_type(expression)
+            .is_some_and(|mut ty| {
+                while let crate::types::Type::Reference { value, .. } = self.types.types[ty] {
+                    ty = value;
+                }
+                match &self.types.types[ty] {
+                    crate::types::Type::Record { record, .. } => {
+                        Some(*record) != self.types.core.string
+                            && Some(*record) != self.types.core.bytes
+                    }
+                    crate::types::Type::Variant { .. }
+                    | crate::types::Type::Generic(_)
+                    | crate::types::Type::Intersection(_) => true,
+                    _ => false,
+                }
+            });
+        if aggregate {
+            self.assignment_receiver(expression, span)
+        } else {
+            self.expression(expression)
+        }
+    }
+
     // An assignment's receiver is storage, even when reaching it traverses
     // indexed values. An owned read here would detach the eventual write.
     fn assignment_receiver(
@@ -1203,7 +1234,7 @@ impl FunctionCompiler<'_> {
             .get(&id)
             .cloned()
             .unwrap_or_else(|| self.hir.functions[self.function].span.clone());
-        let object = self.expression(*object)?;
+        let object = self.read_receiver(*object, span.clone())?;
         let destination = self.allocate();
         self.emit(
             Instruction::LoadField {

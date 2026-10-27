@@ -584,9 +584,6 @@ Remaining work is organized in the [roadmap](roadmap.md). The main semantic limi
   callable relationships are not proved. See [analysis precision](analysis-precision.md).
 - Generic sequence head/rest adapters can copy tails; structural conformance and slicing do not
   promise zero-copy traversal.
-- Native nested-record read-modify-write can detach child storage through copy-on-write while
-  a scalar alias still addresses the previous child. That stale read violates S-14 and S-22;
-  scalar mutation must preserve the alias's storage relationship.
 
 Resolving an open decision requires a documented rule, implementation, and conformance tests.
 Fixing an implementation violation should restore the contract without redefining the violating

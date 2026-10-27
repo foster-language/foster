@@ -329,7 +329,8 @@ pub(super) fn infer_instruction(
             object,
             ..
         } => {
-            let object = value_type(result, *object, function)?;
+            let object =
+                dereference_native_type(value_type(result, *object, function)?, environment)?;
             result[destination.index()] = Some(match object {
                 NativeType::String => NativeType::CodePoint,
                 NativeType::Object(layout) => {

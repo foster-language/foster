@@ -3715,6 +3715,15 @@ fn nested_record_replacement_preserves_unaffected_borrows_and_cleanup() {
 }
 
 #[test]
+fn nested_scalar_read_modify_write_preserves_aliases() {
+    check(
+        "nested-scalar-aliases",
+        include_str!("../fixtures/programs/nested_scalar_aliases.fos"),
+        Ok("42"),
+    );
+}
+
+#[test]
 fn receiver_replacement_preserves_disjoint_and_reacquired_borrows() {
     check(
         "receiver-replacement-borrows",

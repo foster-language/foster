@@ -730,7 +730,27 @@ pub(super) fn lower_shared_instruction(
             object,
             index,
         } => {
-            let helper = match ty(*object) {
+            let receiver_type = dereference_native_type(ty(*object), environment)?;
+            let mut lowered = Vec::new();
+            let object = if ty(*object) != receiver_type {
+                let loaded = allocate_shared_value(values, receiver_type);
+                lowered.push((
+                    ir::Instruction::RuntimeCall {
+                        destination: loaded,
+                        helper: reference_load_helper(receiver_type),
+                        signature: ir::Signature {
+                            parameters: vec![values[object.index()]],
+                            result: receiver_type,
+                        },
+                        arguments: vec![*object],
+                    },
+                    Vec::new(),
+                ));
+                loaded
+            } else {
+                *object
+            };
+            let helper = match receiver_type {
                 NativeType::String => Some(abi::STRING_GET),
                 NativeType::Object(layout)
                     if matches!(
@@ -747,15 +767,27 @@ pub(super) fn lower_shared_instruction(
                 }
             };
             let Some(helper) = helper else {
-                return Ok(one(instruction.clone()));
+                lowered.push((
+                    ir::Instruction::Portable(ir::PortableInstruction::Index {
+                        destination: *destination,
+                        object,
+                        index: *index,
+                    }),
+                    Vec::new(),
+                ));
+                return Ok(lowered);
             };
-            let arguments = vec![*object, *index];
-            Ok(one(ir::Instruction::RuntimeCall {
-                destination: *destination,
-                helper,
-                signature: runtime_signature(*destination, &arguments, values),
-                arguments,
-            }))
+            let arguments = vec![object, *index];
+            lowered.push((
+                ir::Instruction::RuntimeCall {
+                    destination: *destination,
+                    helper,
+                    signature: runtime_signature(*destination, &arguments, values),
+                    arguments,
+                },
+                Vec::new(),
+            ));
+            Ok(lowered)
         }
         ir::PortableInstruction::LoadField {
             destination,

@@ -19,6 +19,10 @@ impl Owner {
             value
         }
     }
+
+    func increment() -> () [mut self.child.value] {
+        self.child.value = self.child.value + 1
+    }
 }
 
 func update(owner: Owner, value: Int) -> () {
@@ -34,7 +38,7 @@ func main() -> Int {
     let alias = ref owner
     let selected = ref alias.child.value
     owner.child.value = 2
-    owner.child.value = 3
+    alias.increment()
     assert(selected == 3)
     let flag = false
     let flag_view = ref flag

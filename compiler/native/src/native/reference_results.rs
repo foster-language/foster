@@ -276,9 +276,6 @@ mod tests {
         for optimize in [false, true] {
             let options = crate::native::CompileOptions { optimize };
             let prepared = crate::native::prepare_with_options(&compilation, options).unwrap();
-            if optimize {
-                assert!(prepared.emit_ir().contains("borrowed_field_index"));
-            }
             prepared.compile_object(options).unwrap();
         }
     }
@@ -295,10 +292,15 @@ mod tests {
                 .message
                 .contains("extra")
         );
-        let invalidated = OWNED.replace(
-            "    assert(result.borrowed.copy()",
-            "    number = 0\n    assert(result.borrowed.copy()",
-        );
+        let invalidated = OWNED
+            .replace(
+                "    let number = 42",
+                "    let numbers = [42]\n    let number = ref numbers[0]",
+            )
+            .replace(
+                "    assert(result.borrowed.copy()",
+                "    numbers = [0]\n    assert(result.borrowed.copy()",
+            );
         let error = crate::compile(&invalidated).unwrap_err();
         assert_eq!(error.code.as_deref(), Some("E0401"), "{error}");
     }

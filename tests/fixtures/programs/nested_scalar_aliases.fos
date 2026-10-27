@@ -1,0 +1,64 @@
+type Child = {
+    value: Int
+}
+
+impl Child {
+    func read() -> Int {
+        self.value
+    }
+}
+
+type Owner = {
+    child: Child, values: List<Int>
+}
+
+impl Owner {
+    func increment() -> () {
+        self.child.value = self.child.value + 1
+        self.values[0] = self.values[0] + 1
+    }
+
+    func increment_through_method() -> () {
+        self.child.value = self.child.read() + 1
+    }
+}
+
+type Root = {
+    owner: Owner
+}
+
+func advance(owner: Owner) -> () {
+    owner.increment()
+}
+
+func main() -> Int {
+    let root = Root {
+        owner: Owner {
+            child: Child {
+                value: 1
+            }, values: [10]
+        }
+    }
+    let view = ref root
+    let child = ref view.owner.child.value
+    let element = ref view.owner.values[0]
+    advance(root.owner)
+    assert(child == 2)
+    assert(element == 11)
+    view.owner.increment_through_method()
+    assert(child == 3)
+    let items = [Owner {
+        child: Child {
+            value: 20
+        }, values: [30]
+    }]
+    let selected = ref items[0].child.value
+    let selected_element = ref items[0].values[0]
+    items[0].child.value = items[0].child.value + 1
+    items[0].values[0] = items[0].values[0] + 1
+    assert(selected == 21)
+    assert(selected_element == 31)
+    items[0].increment_through_method()
+    assert(selected == 22)
+    42
+}
