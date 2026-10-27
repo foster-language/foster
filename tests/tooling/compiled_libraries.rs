@@ -822,6 +822,32 @@ pub func update(item: Reset, value: Int) -> () { item.reset(value) }
 }
 
 #[test]
+fn imported_nested_replacement_invalidates_child_borrows() {
+    let w = Workspace::new();
+    w.library(
+        r#"
+pub type Child = { pub value: Int }
+pub type Owner = { pub child: Child, pub sibling: Int }
+pub func replace(owner: Owner) -> () { owner.child = Child { value: 42 } }
+"#,
+    );
+    let prefix = "import api\nimport api.Child\nimport api.Owner\nfunc main() -> Int {\nlet owner = Owner { child: Child { value: 1 }, sibling: 7 }\nlet selected = ref owner.child.value\n";
+    let error = w
+        .consumer(&format!("{prefix}api::replace(owner)\nselected\n}}"))
+        .unwrap_err();
+    assert_eq!(error.code.as_deref(), Some("E0401"), "{error:#?}");
+    assert!(
+        error
+            .notes
+            .iter()
+            .any(|note| note.contains("published") && note.contains("reshape owner.child")),
+        "{error:#?}"
+    );
+    let valid = w.consumer(&format!("{prefix}assert(selected == 1)\nlet sibling = ref owner.sibling\napi::replace(owner)\nassert(sibling == 7)\nowner.child.value\n}}")).unwrap();
+    assert_eq!(run(&valid), Value::Integer(42));
+}
+
+#[test]
 fn enum_payloads_are_relocated() {
     let w = Workspace::new();
     w.library("pub enum Choice<T> = Value(T) | Empty\npub func boxed(x: Int) -> Choice<Int> { Choice.Value(x) }");

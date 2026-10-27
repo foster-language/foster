@@ -1,0 +1,49 @@
+type Child = {
+    value: Int
+}
+
+impl Child {
+    func deinit() -> () {
+        println(self.value)
+    }
+}
+
+type Owner = {
+    child: Child
+    sibling: Int
+}
+
+impl Owner {
+    func replace(value: Int) -> () {
+        self.child = Child {
+            value
+        }
+    }
+}
+
+func update(owner: Owner, value: Int) -> () {
+    owner.replace(value)
+}
+
+func main() -> Int {
+    let owner = Owner {
+        child: Child {
+            value: 1
+        }, sibling: 7
+    }
+    let alias = ref owner
+    let selected = ref alias.child.value
+    owner.child.value = 2
+    owner.child.value = 3
+    assert(selected == 3)
+    let flag = false
+    let flag_view = ref flag
+    flag = selected == 3
+    assert(flag_view == true)
+    let sibling = ref alias.sibling
+    update(owner, 42)
+    assert(sibling == 7)
+    let current = ref owner.child.value
+    assert(current == 42)
+    current.copy()
+}

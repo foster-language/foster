@@ -995,7 +995,14 @@ impl FunctionCompiler<'_> {
                 hir::Stmt::Assign { local, value } => {
                     let value = self.owned_expression(*value)?;
                     let destination = self.locals[local];
-                    if self.observable_cleanup && !self.reference_binding(*local) {
+                    // Scalar writes preserve their slot and any aliases to it.
+                    if self.observable_cleanup
+                        && !self.reference_binding(*local)
+                        && !self
+                            .types
+                            .local_type(*local)
+                            .is_some_and(|ty| self.types.is_copy(ty))
+                    {
                         self.emit(
                             Instruction::Drop {
                                 register: destination,

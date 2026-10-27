@@ -282,7 +282,7 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
                     let kind = if borrowed_receiver {
                         crate::ast::EffectKind::Reshape
                     } else {
-                        crate::ast::EffectKind::Mut
+                        self.assignment_effect(self.checker.locals.get(local))
                     };
                     self.add(kind, self.local_group(*local));
                 }
@@ -301,7 +301,8 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
                         self.remember_latent(place.root, *value);
                     }
                     self.walk_place_address(*place);
-                    self.add(crate::ast::EffectKind::Mut, self.place_group(*place));
+                    let kind = self.assignment_effect(self.checker.expressions.get(place));
+                    self.add(kind, self.place_group(*place));
                 }
             }
         }
@@ -419,6 +420,20 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
                 }
             }
             _ => self.walk_expr(expression),
+        }
+    }
+
+    // Scalar writes keep their slot. Replacing an owned value can destroy
+    // storage reached by descendant loans, including through a parameter.
+    fn assignment_effect(&self, ty: Option<&Ty>) -> crate::ast::EffectKind {
+        let mut ty = ty.map(|ty| self.checker.resolved(ty.clone()));
+        while let Some(Ty::Reference(_, value)) = ty {
+            ty = Some(*value);
+        }
+        if ty.as_ref().is_some_and(|ty| self.checker.is_copy_type(ty)) {
+            crate::ast::EffectKind::Mut
+        } else {
+            crate::ast::EffectKind::Reshape
         }
     }
 

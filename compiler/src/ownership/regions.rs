@@ -60,6 +60,71 @@ pub(super) fn populate_reborrow_parents(program: &mut Program) {
                 collect_reborrow_parents(value, &points[operation_index], &mut function.loans);
             }
         }
+        project_reborrow_parents(function, analysis, &program.reference_places);
+    }
+}
+
+// A borrow through `alias.child` depends on the original owner's child, not
+// merely its root. Keep that projected dependency as an ordinary parent loan.
+fn project_reborrow_parents(
+    function: &mut Function,
+    analysis: &ProvenanceAnalysis,
+    references: &HashSet<Place>,
+) {
+    let mut work = (0..function.loans.len())
+        .map(|index| (LoanId(index), HashSet::new()))
+        .collect::<VecDeque<_>>();
+    while let Some((id, ancestry)) = work.pop_front() {
+        let child = function.loans[id.0].clone();
+        let mut projected = HashSet::new();
+        for parent_id in &child.parents {
+            let parent = function.loans[parent_id.0].clone();
+            if parent.may_target_descendants {
+                continue;
+            }
+            // The current state covers moved/stored reference values. The
+            // parent's issuance state also preserves aliases rebound later.
+            let states = [
+                analysis.points[child.issued_at.block]
+                    .as_ref()
+                    .map(|points| &points[child.issued_at.operation]),
+                analysis.points[parent.issued_at.block]
+                    .as_ref()
+                    .and_then(|points| points.get(parent.issued_at.operation + 1)),
+            ];
+            for state in states.into_iter().flatten() {
+                for (stored, loans) in &state.contents {
+                    if !references.contains(stored)
+                        || !loans.contains(parent_id)
+                        || !place_contains(stored, &child.origin)
+                        || stored.projections.len() == child.origin.projections.len()
+                    {
+                        continue;
+                    }
+                    let mut origin = parent.origin.clone();
+                    origin
+                        .projections
+                        .extend_from_slice(&child.origin.projections[stored.projections.len()..]);
+                    if origin == child.origin || !projected.insert(origin.clone()) {
+                        continue;
+                    }
+                    if ancestry.contains(parent_id) {
+                        function.loans[parent_id.0].may_target_descendants = true;
+                        continue;
+                    }
+                    let mut dependency = child.clone();
+                    dependency.id = LoanId(function.loans.len());
+                    dependency.origin = origin;
+                    dependency.parents = parent.parents.clone();
+                    dependency.parents.insert(*parent_id);
+                    function.loans[id.0].parents.insert(dependency.id);
+                    let mut path = ancestry.clone();
+                    path.insert(*parent_id);
+                    work.push_back((dependency.id, path));
+                    function.loans.push(dependency);
+                }
+            }
+        }
     }
 }
 
@@ -741,6 +806,39 @@ fn operation_fact_invalidation(
                 .places
                 .push(function.loans[loan.0].origin.clone());
             work.extend(function.loans[loan.0].parents.iter().copied());
+        }
+    }
+    // Facts can name a reference alias instead of the storage being written.
+    // Forget those names too, following precise projected dependencies.
+    let mut pending = invalidation.places.clone();
+    let mut aliases = pending.iter().cloned().collect::<HashSet<_>>();
+    while let Some(changed) = pending.pop() {
+        for (stored, loans) in &before.contents {
+            if aliases.contains(stored) || place_contains(stored, &changed) {
+                continue;
+            }
+            let mut dependencies = loans.iter().copied().collect::<Vec<_>>();
+            let mut seen = HashSet::new();
+            let mut affected = false;
+            while let Some(id) = dependencies.pop() {
+                if !seen.insert(id) {
+                    continue;
+                }
+                let loan = &function.loans[id.0];
+                if places_overlap(&loan.origin, &changed) {
+                    affected = true;
+                    break;
+                }
+                dependencies.extend(loan.parents.iter().copied().filter(|parent| {
+                    loan.origin.projections.is_empty()
+                        || function.loans[parent.0].issued_at == loan.issued_at
+                }));
+            }
+            if affected {
+                aliases.insert(stored.clone());
+                pending.push(stored.clone());
+                invalidation.places.push(stored.clone());
+            }
         }
     }
     invalidation

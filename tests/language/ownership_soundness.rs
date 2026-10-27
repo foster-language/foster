@@ -285,13 +285,14 @@ func main() -> Int {
         (
             "replace-through-parameter-invalidates-derived-loan",
             r#"
-func replace(value: Int) -> Int [mut value] {
-    let first = ref value
-    value = 42
+type Item = { number: Int }
+func replace(value: Item) -> Int [reshape value] {
+    let first = ref value.number
+    value = Item { number: 42 }
     first
 }
 func main() -> Int {
-    let values = [1]
+    let values = [Item { number: 1 }]
     replace(ref values[0])
 }
 "#,
@@ -374,15 +375,16 @@ func main() -> Int {
         (
             "model-3-mutated-dynamic-index-inequality",
             r#"
+type Item = { value: Int }
 func main() -> Int {
-    let values = [10, 20]
+    let values = [Item { value: 10 }, Item { value: 20 }]
     let left = 0
     let right = 1
-    let selected = ref values[left]
+    let selected = ref values[left].value
     branch {
         left != right -> {
             right = left
-            values[right] = 30
+            values[right] = Item { value: 30 }
             ()
         }
         _ -> ()
@@ -450,7 +452,7 @@ func main() -> Int {
 fn whole_place_mutable_ref_parameter_survives_optimization() {
     let source = r#"
 type Vals = { value: Int }
-func set(box: Vals) -> Int [mut box] {
+func set(box: Vals) -> Int [reshape box] {
     box = Vals { value: 7 }
     box.value
 }
@@ -571,7 +573,7 @@ func main() -> Int {
 #[test]
 fn ownership_revision_and_diagnostic_catalog_match_current_contract() {
     assert_eq!(foster::ownership::LANGUAGE_VERSION, 24);
-    assert_eq!(foster::ownership::MODEL_VERSION, 5);
+    assert_eq!(foster::ownership::MODEL_VERSION, 6);
     assert_eq!(
         foster::ownership::diagnostics::CATALOG
             .iter()

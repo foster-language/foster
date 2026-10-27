@@ -25,7 +25,7 @@ pub use mir::{
 pub const LANGUAGE_VERSION: u16 = 24;
 
 /// Current ownership-contract revision; does not select older semantics.
-pub const MODEL_VERSION: u16 = 5;
+pub const MODEL_VERSION: u16 = 6;
 
 use crate::error::FosterError;
 use crate::hir::PackageHir;

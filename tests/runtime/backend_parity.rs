@@ -3010,7 +3010,7 @@ import core.string.*
 import static core.string.*
 type Item = { text: String, number: Int }
 impl Item { func copy() -> Self { Item { text: self.text.copy(), number: self.number } } }
-func rename(items: List<Item>) -> () [mut items] {
+func rename(items: List<Item>) -> () [reshape items] {
     items[0].text = "after"
     ()
 }
@@ -3106,7 +3106,7 @@ fn nested_indexed_writes_support_generic_and_callable_fields() {
         "nested-index-generic",
         r#"
 type Box<T> = { value: T }
-func set<T>(items: List<Box<T>>, value: T) -> () [mut items, consume value] { items[0].value = value
+func set<T>(items: List<Box<T>>, value: T) -> () [reshape items, consume value] { items[0].value = value
 () }
 func first(value: Int) -> Int { value }
 func second(value: Int) -> Int { value + 1 }
@@ -3702,6 +3702,15 @@ func main() -> Int {
 }
 "#,
         Ok("42"),
+    );
+}
+
+#[test]
+fn nested_record_replacement_preserves_unaffected_borrows_and_cleanup() {
+    check_stdout(
+        "nested-record-replacement",
+        include_str!("../fixtures/programs/nested_record_replacement.fos"),
+        "3\n42\n42",
     );
 }
 

@@ -1,6 +1,6 @@
 # Foster Ownership and Borrowing
 
-Language version 24, ownership-model version 5.
+Language version 24, ownership-model version 6.
 
 This document describes Foster's ownership model, its source-level behavior, and how the compiler
 implements it today. It is intentionally separate from
@@ -250,7 +250,7 @@ item, nested storage, and cleanup obligation. A borrowed result keeps its origin
 storage; the result annotation restricts accessible operations and its group restricts
 provenance. That group need not contain only values with
 the input's shape: a reference to a child can use its parent's incoming group.
-The inferred `mut person.name` effect says the body may replace that field. A mutable reference
+The inferred `reshape person.name` effect says the body may replace that field. A mutable reference
 parameter remains connected to the caller's place, so `rename(person, "new name")` updates the
 caller's `person.name`; it does not detach a callee-local copy. Group names are part of the function contract:
 using a name that is not a parameter is an error in a signature. There is no separate
@@ -323,22 +323,22 @@ read < mut < reshape
 ```
 
 - `read group` observes borrowed data.
-- `mut group` may replace values without changing the container's structure.
-- `reshape group` may structurally change a collection, potentially relocating elements.
+- `mut group` permits in-place scalar writes without replacing borrowed storage.
+- `reshape group` may replace ownership-bearing storage or change collection structure.
 - `consume group-or-parameter` is independent of that ordering and permits ownership to be
   extracted. Naming a parameter is the ordinary ownership-taking function contract.
 - `suspend` is a separate function property, not an ownership effect.
 
-`mut owner` also covers extracting an owned descendant when the operation replaces that part of
-the owner, which is how `Iterator.next()` yields `T` while advancing its cursor. It never covers
-consuming `owner` itself.
+Descendant extraction under `mut owner` does not authorize replacing ownership-bearing
+child storage. Such replacement requires `reshape` on that child. Transferring
+the complete owner still requires `consume owner`.
 
 The access effects form a ladder. Each step includes the permissions to its left. `consume` sits
 beside the ladder because transferring ownership is different from gaining stronger access:
 
 ```mermaid
 flowchart LR
-    read["<code>read group</code><br/>observe"] --> mut["<code>mut group</code><br/>replace values"]
+    read["<code>read group</code><br/>observe"] --> mut["<code>mut group</code><br/>scalar writes"]
     mut --> reshape["<code>reshape group</code><br/>change structure"]
     consume["<code>consume place</code><br/>transfer ownership"]
 
@@ -396,6 +396,11 @@ direct references to the item and its named fields, including through helpers an
 A narrower effect such as `reshape self.items` preserves references to the container and disjoint
 fields. A parameter's own incoming access path remains connected to the caller's binding; child
 loans into the previous item must end before replacement or be reacquired afterward.
+Replacing an ownership-bearing child, such as `self.child = Child { ... }`, derives
+`reshape self.child` and invalidates references into that child's previous storage.
+The enclosing owner and disjoint siblings remain valid. Scalar writes such as
+`self.child.value = 42` remain `mut self.child.value` and preserve valid references
+to the scalar slot. The same distinction applies to indexed assignment.
 
 Borrow provenance follows values stored in records, lists, variants, pattern bindings, closures,
 and nested branch results. If any such value contains a projected reference and its origin is later
@@ -443,13 +448,13 @@ exposes the same group:
 
 ```foster
 func make_renamer(person: Person)
-    -> func(String) -> () [mut person]
+    -> func(String) -> () [reshape person.name]
 {
     [ref person] (name: String) -> person.name = name
 }
 ```
 
-The returned callable's effect contract communicates that invoking it may mutate `person`.
+The returned callable's effect contract communicates that invoking it replaces `person.name`.
 
 Borrowed values cannot be stored back into the place from which they borrow. For example, assigning
 a `[ref object]` closure into a field of `object` is rejected. This prevents an object from owning a

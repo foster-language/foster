@@ -1,7 +1,7 @@
 # Foster semantic specification
 
-Status: **draft normative specification**, revision 11, 2026-10-06.
-Baseline: **language version 24, ownership-model version 5**.
+Status: **draft normative specification**, revision 12, 2026-10-26.
+Baseline: **language version 24, ownership-model version 6**.
 
 This specification states the observable meaning of Foster programs independently of the VM,
 Cranelift, reference counting, or physical layouts. It consolidates existing contracts; publishing
@@ -395,6 +395,9 @@ A `reshape` effect on a place permits replacing that whole place, invalidating l
 named descendants. Reshaping a narrower child group preserves the enclosing container's identity
 and disjoint siblings. Incoming parameter access still addresses the caller's binding after
 replacement; this does not preserve child loans into the previous item.
+Replacing an ownership-bearing field or indexed element requires `reshape` on
+that child place. Ordinary scalar writes remain `mut` and preserve the scalar
+slot's valid loans. Reborrows through aliases retain these projected dependencies.
 
 Different named fields and different constant indices can be disjoint. Dynamic indices overlap
 unless a live fact establishes otherwise. Mutation of a predicate operand invalidates reasoning
@@ -406,8 +409,9 @@ than at lexical scope end; a fresh loan after mutation does not revive the old l
 
 **S-15 — Permissions.** Access permissions are ordered `read < mut < reshape`; `consume` is
 separate. A permission on a root covers its descendants, not vice versa. `suspend` is a callable
-property, not a group permission. `mut owner` and `reshape owner` permit extracting and replacing an owned descendant,
-but does not permit consuming the owner itself.
+property, not a group permission. Descendant extraction under `mut owner` does not
+authorize replacing ownership-bearing child storage; that replacement requires
+`reshape` on the child. Neither permission permits consuming the owner itself.
 
 Inferred effects are the callable's contract. An explicit contract must cover the body's required
 effects; over-declaration may warn, while missing permission is an error. Calls substitute actual
@@ -580,6 +584,9 @@ Remaining work is organized in the [roadmap](roadmap.md). The main semantic limi
   callable relationships are not proved. See [analysis precision](analysis-precision.md).
 - Generic sequence head/rest adapters can copy tails; structural conformance and slicing do not
   promise zero-copy traversal.
+- Native nested-record read-modify-write can detach child storage through copy-on-write while
+  a scalar alias still addresses the previous child. That stale read violates S-14 and S-22;
+  scalar mutation must preserve the alias's storage relationship.
 
 Resolving an open decision requires a documented rule, implementation, and conformance tests.
 Fixing an implementation violation should restore the contract without redefining the violating

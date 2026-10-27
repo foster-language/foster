@@ -367,15 +367,16 @@ impl<'a> Builder<'a> {
                     span: self.span(*value),
                 });
                 if let Some(destination) = destination {
-                    self.emit(Operation::StoreBorrower {
+                    self.store_borrower(
                         destination,
-                        value: if copy {
+                        if copy {
                             BorrowValue::Empty
                         } else {
                             BorrowValue::MovePlace(value_temporary)
                         },
-                        span: self.span(*value),
-                    });
+                        self.types.expression_type(*place),
+                        self.span(*value),
+                    );
                 }
                 self.place_use(*place, UseMode::Write);
                 self.end_full_expression(self.span(*value));
@@ -483,12 +484,40 @@ impl<'a> Builder<'a> {
             } else {
                 self.borrow_value(expression)
             };
-            self.emit(Operation::StoreBorrower {
+            let ty = destination
+                .local_root()
+                .filter(|_| destination.projections.is_empty())
+                .and_then(|local| self.types.local_type(local));
+            self.store_borrower(destination, value, ty, self.span(expression));
+        }
+    }
+
+    // Empty provenance in a scalar write changes data and predicates, not the
+    // storage identity. Keep existing loans, including incoming scalar aliases.
+    fn store_borrower(
+        &mut self,
+        destination: Place,
+        value: BorrowValue,
+        ty: Option<crate::types::TypeId>,
+        span: std::ops::Range<usize>,
+    ) {
+        let scalar = ty.is_some_and(|mut ty| {
+            while let crate::types::Type::Reference { value, .. } = self.types.types[ty] {
+                ty = value;
+            }
+            self.types.is_copy(ty)
+        });
+        self.emit(if scalar && matches!(value, BorrowValue::Empty) {
+            Operation::ForgetPathFacts {
+                place: Some(destination),
+            }
+        } else {
+            Operation::StoreBorrower {
                 destination,
                 value,
-                span: self.span(expression),
-            });
-        }
+                span,
+            }
+        });
     }
 
     fn expression(&mut self, expression: ExprId, context: Context) {
@@ -1699,11 +1728,12 @@ impl<'a> Builder<'a> {
         self.condition(value, paths);
         for (index, path) in paths.into_iter().enumerate() {
             self.current = path;
-            self.emit(Operation::StoreBorrower {
-                destination: Self::local_place(local),
-                value: BorrowValue::Empty,
-                span: self.span(value),
-            });
+            self.store_borrower(
+                Self::local_place(local),
+                BorrowValue::Empty,
+                self.types.local_type(local),
+                self.span(value),
+            );
             self.initialize(local, self.span(value));
             self.terminate(Terminator::BooleanValue {
                 destination: Self::local_place(local),

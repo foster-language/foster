@@ -808,7 +808,7 @@ type Cursor = {
 }
 
 impl Cursor {
-    func advance() -> () [mut self] {
+    func advance() -> () [reshape self] {
         self.remaining = self.remaining.rest
         self.column = self.column + 1
         ()
@@ -826,9 +826,9 @@ func main() { 0 }
     assert!(
         warning
             .message
-            .contains("declared `mut self` is overly broad")
+            .contains("declared `reshape self` is overly broad")
     );
-    assert!(warning.message.contains("`mut self.remaining`"));
+    assert!(warning.message.contains("`reshape self.remaining`"));
     assert!(warning.message.contains("`mut self.column`"));
     assert!(warning.labels[0].message.contains("grants broader access"));
 }
@@ -1258,7 +1258,7 @@ func main() -> Int {
         "{moved:?}"
     );
 
-    let borrowed = foster::compile(
+    let borrowed = foster::run(
         r#"
 func observe(item: Int, extra: Int) -> Int { item + extra }
 func main() -> Int {
@@ -1269,12 +1269,8 @@ func main() -> Int {
 }
 "#,
     )
-    .unwrap_err();
-    assert_eq!(
-        borrowed.code.as_deref(),
-        Some(foster::ownership::diagnostics::INVALIDATED_LOAN),
-        "{borrowed:?}"
-    );
+    .unwrap();
+    assert_eq!(borrowed, Value::Integer(5));
 
     let temporary = foster::compile(
         r#"
@@ -1926,15 +1922,16 @@ func main() -> Int {
 #[test]
 fn dynamic_indices_still_overlap_without_a_live_inequality_fact() {
     let source = r#"
+type Item = { value: Int }
 func main() -> Int {
-    let values = [10, 20]
+    let values = [Item { value: 10 }, Item { value: 20 }]
     let left = 0
     let right = 1
-    let selected = ref values[left]
+    let selected = ref values[left].value
     branch {
         left != right -> {
             right = left
-            values[right] = 30
+            values[right] = Item { value: 30 }
             ()
         }
         _ -> ()
@@ -2300,7 +2297,7 @@ func main() -> Int {
         .flat_map(|(_, loans)| loans)
         .copied()
         .collect::<std::collections::HashSet<_>>();
-    assert_eq!(moved_loans.len(), 1);
+    assert_eq!(moved_loans.len(), 2);
 }
 
 #[test]

@@ -277,7 +277,7 @@ A borrowed closure can escape only if its group relationship appears in the resu
 
 ```foster
 func make_renamer(person: Person)
-    -> func(String) -> () [mut person]
+    -> func(String) -> () [reshape person.name]
 {
     [ref person] (name: String) -> {
         person.name = name

@@ -1298,7 +1298,7 @@ Reference types do not contain mutability. Mutation is an effect performed by a 
 func rename(
     person: Person,
     name: String,
-) -> () [mut person] {
+) -> () [reshape person.name] {
     person.name = name
 }
 ```

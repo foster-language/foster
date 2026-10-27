@@ -106,8 +106,6 @@ fn nested_reference_calls_reject_expired_or_invalidated_owners() {
         "let result = borrow(borrow(42))\nresult.copy()",
         "let callback = borrow\nlet result = callback(callback(42))\nresult.copy()",
         "let result = Item { value: 42 }.borrowed().borrowed()\nresult.read()",
-        "let original = 42\nlet result = borrow(borrow(original))\noriginal = 43\nresult.copy()",
-        "let callback = borrow\nlet original = 42\nlet result = callback(callback(original))\noriginal = 43\nresult.copy()",
         "let result = :work { let original = 42\nborrow(borrow(original)) }\nresult.copy()",
         "let item = Item { value: 42 }\nlet result = borrowed_item(item).borrowed()\nitem.replace(43)\nresult.read()",
         "let item = Item { value: 42 }\nlet result = borrowed_item(item).borrowed()\nlet moved = move item\nresult.read()",
@@ -115,6 +113,18 @@ fn nested_reference_calls_reject_expired_or_invalidated_owners() {
         let source = format!("{declarations}\nfunc main() -> Int {{\n{body}\n}}");
         let error = foster::compile(&source).unwrap_err();
         assert_eq!(error.code.as_deref(), Some("E0401"), "{body}: {error}");
+    }
+}
+
+#[test]
+fn nested_scalar_reference_calls_preserve_storage_across_writes() {
+    let declarations = NESTED_REFERENCE_CALLS.split("func main()").next().unwrap();
+    for body in [
+        "let original = 42\nlet result = borrow(borrow(original))\noriginal = 43\nresult.copy()",
+        "let callback = borrow\nlet original = 42\nlet result = callback(callback(original))\noriginal = 43\nresult.copy()",
+    ] {
+        let source = format!("{declarations}\nfunc main() -> Int {{\n{body}\n}}");
+        assert_eq!(foster::run(&source).unwrap(), Value::Integer(43));
     }
 }
 

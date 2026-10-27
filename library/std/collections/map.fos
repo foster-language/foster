@@ -62,7 +62,7 @@ pub type Map<K, V> = & Collection<Entry<K, V>> & MapLookup<K, V> & KeyMembership
     pub func remove(key: K) -> Option<V> [read key, reshape self]
     /// Consumes the map, `key`, and `value`, returning the updated concrete implementation.
     /// Replaces an equal key and releases its previous entry; iteration order depends on the implementation.
-    pub func put(key: K, value: V) -> Self [mut self, consume self, consume key, consume value]
+    pub func put(key: K, value: V) -> Self [reshape self, consume self, consume key, consume value]
     /// Consumes the map and returns its keys in iteration order.
     pub func keys() -> List<K> [consume self]
     /// Consumes the map and returns its values in iteration order.
@@ -131,7 +131,7 @@ impl ListMap<K, V> {
 
     /// Consumes the map, `key`, and `value`, returning the updated map.
     /// Replacing an equal key releases the old entry and preserves its insertion position.
-    pub func put(key: K, value: V) -> ListMap<K, V> [mut self.entries, consume key, consume self, consume value] {
+    pub func put(key: K, value: V) -> ListMap<K, V> [reshape self.entries, consume key, consume self, consume value] {
         let index = find_index(self.entries, key)
         branch {
             index >= 0 -> {

@@ -29,16 +29,17 @@ read < mut < reshape
 ```
 
 - `read group` observes values owned by the group.
-- `mut group` may replace values while preserving container structure.
+- `mut group` permits in-place scalar writes while preserving borrowed storage.
 - `reshape group` may change storage structure and invalidate projected references.
 - `consume group-or-parameter` permits ownership extraction and is independent of the access
   ordering.
 - `suspend` is a function property rather than an effect on one group.
 
-One scoped exception supports stateful containers: `mut owner` permits consuming a descendant
-while replacing that descendant as part of the mutation. It does not permit consuming `owner`
-itself. For example, an iterator may yield its current element under `[mut self]` while advancing
-its cursor; transferring ownership of the complete iterator still requires `[consume self]`.
+The descendant-extraction permission of `mut owner` does not authorize replacing
+ownership-bearing storage. Assigning a record, collection, or other non-copy value
+to a field requires `reshape` on that field, because the previous value's storage
+can be destroyed. Scalar assignment remains `mut`. Transferring ownership of the
+complete owner still requires `consume owner`.
 
 Effects use structured paths. A root permission covers its descendants, while a child permission
 does not cover its parent or siblings.
@@ -116,8 +117,9 @@ impl Counter {
 
 A non-method declaration containing `mut self` is rejected. Assigning a new value
 to the whole borrowed receiver (`self = value`) derives `reshape self`, so an
-explicit effect bound must permit reshaping. Ordinary field assignment remains
-mutation of that field.
+explicit effect bound must permit reshaping. Field and indexed assignments derive
+`mut` for built-in copy values and `reshape` for ownership-bearing or unconstrained
+generic values. A broad `mut self` clause does not cover `reshape self.child`.
 
 ## Operations that derive effects
 
@@ -126,8 +128,9 @@ The effect walker covers every implemented HIR expression and statement. The imp
 | Operation | Derived capability |
 | --- | --- |
 | Read through a borrowed place | `read` on its structured group path |
-| Assignment through a reference | `mut` on the reference group |
-| Field or indexed assignment | `mut` on the rooted place path |
+| Assignment through a reference | `mut` for built-in copy values, otherwise `reshape`, on the reference group |
+| Scalar field or indexed assignment | `mut` on the rooted place path |
+| Ownership-bearing field or indexed replacement | `reshape` on the rooted place path |
 | In-place list `push` | `reshape <group>.items` |
 | `move place` | `consume` on the place path |
 | `await expression` | `suspend` plus effects needed to produce the future |

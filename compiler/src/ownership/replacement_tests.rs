@@ -121,6 +121,157 @@ fn replacement_allows_last_use_reacquisition_and_current_parameter_access() {
 }
 
 #[test]
+fn nested_record_replacement_invalidates_its_field_borrows() {
+    for effects in ["", "[reshape self.child]", "[reshape self]"] {
+        for destructor in ["", "impl Child { func deinit() -> () { () } }"] {
+            for call in [
+                "owner.replace()",
+                "forward(owner)",
+                "let alias = ref owner\nalias.replace()",
+                "let action = [ref owner] () -> owner.replace()\naction()",
+                "replace_child(owner.child)",
+            ] {
+                reject(&format!(
+                    r#"
+type Child = {{ value: Int }}
+{destructor}
+type Owner = {{ child: Child, sibling: Int }}
+impl Owner {{ func replace() -> () {effects} {{ self.child = Child {{ value: 42 }} }} }}
+func forward(owner: Owner) -> () {{ owner.replace() }}
+func replace_child(child: Child) -> () {{ child = Child {{ value: 42 }} }}
+func main() -> Int {{
+    let owner = Owner {{ child: Child {{ value: 1 }}, sibling: 7 }}
+    let selected = ref owner.child.value
+    {call}
+    selected
+}}
+"#
+                ));
+            }
+        }
+    }
+}
+
+#[test]
+fn nested_replacement_preserves_scalar_and_sibling_borrows() {
+    accept(
+        r#"
+type Child = { value: Int }
+type Owner = { child: Child, sibling: Int }
+impl Owner {
+    func replace() -> () { self.child = Child { value: 42 } }
+    func increment() -> () [mut self.child.value] { self.child.value = self.child.value + 1 }
+}
+func main() -> Int {
+    let owner = Owner { child: Child { value: 1 }, sibling: 7 }
+    let selected = ref owner.child.value
+    owner.increment()
+    assert(selected == 2)
+    owner.child.value = 3
+    assert(selected == 3)
+    let sibling = ref owner.sibling
+    owner.replace()
+    let current = ref owner.child.value
+    sibling + current
+}
+"#,
+    );
+}
+
+#[test]
+fn direct_scalar_assignment_preserves_loans_and_updates_predicates() {
+    accept(
+        r#"
+func replace(number: Int) -> Int {
+    let selected = ref number
+    number = 42
+    selected
+}
+func main() -> Int {
+    let number = 1
+    let selected = ref number
+    number = 42
+    assert(selected == 42)
+    let flag = false
+    let selected_flag = ref flag
+    flag = number == 42
+    assert(selected_flag)
+    replace(number)
+}
+"#,
+    );
+}
+
+#[test]
+fn nested_replacement_tracks_borrows_issued_through_aliases() {
+    for aliases in [
+        "let alias = ref owner",
+        "let first = ref owner\nlet alias = ref first",
+    ] {
+        let source = format!(
+            r#"
+type Child = {{ value: Int }}
+type Owner = {{ child: Child, sibling: Child }}
+impl Owner {{ func replace() -> () {{ self.child = Child {{ value: 42 }} }} }}
+func main() -> Int {{
+    let owner = Owner {{ child: Child {{ value: 1 }}, sibling: Child {{ value: 7 }} }}
+    {aliases}
+    let selected = ref alias.child.value
+    owner.replace()
+    selected
+}}
+"#
+        );
+        reject(&source);
+        accept(&source.replace("ref alias.child.value", "ref alias.sibling.value"));
+    }
+}
+
+#[test]
+fn explicit_scalar_mutation_does_not_authorize_record_replacement() {
+    let source = r#"
+type Child = { value: Int }
+type Owner = { child: Child }
+impl Owner { func replace() -> () [mut self] { self.child = Child { value: 42 } } }
+func main() -> Int { 0 }
+"#;
+    let error = match crate::compile(source) {
+        Err(error) => error,
+        Ok(_) => panic!("record replacement requires a structural effect"),
+    };
+    assert!(error.message.contains("reshape self.child"), "{error:#?}");
+}
+
+#[test]
+fn scalar_writes_forget_comparison_facts_through_aliases() {
+    for mutation in ["i = j", "change(i, j)"] {
+        let source = format!(
+            r#"
+type Item = {{ value: Int }}
+impl Item {{ func reset() -> () [reshape self] {{ self = Item {{ value: 42 }} }} }}
+func change(number: Int, next: Int) -> () {{ number = next }}
+func inspect(i: Int, j: Int) -> Int {{
+    let items = [Item {{ value: 1 }}, Item {{ value: 2 }}]
+    let alias = ref i
+    branch alias != j {{
+        true -> {{
+            let selected = ref items[j].value
+            {mutation}
+            items[alias].reset()
+            selected
+        }}
+        false -> 0
+    }}
+}}
+func main() -> Int {{ inspect(0, 1) }}
+"#
+        );
+        reject(&source);
+        accept(&source.replace(mutation, "let unrelated = 0\nunrelated = 1"));
+    }
+}
+
+#[test]
 fn ordinary_field_mutation_preserves_named_field_loans() {
     accept(&source(
         "let selected = ref item.value\nitem.increment()\nselected",
