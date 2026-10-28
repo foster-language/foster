@@ -1,0 +1,68 @@
+import core.string
+
+func replace(value: Symbol) -> Symbol {
+    value = :after
+    :before
+}
+
+func compare(value: Symbol) -> Bool {
+    value == replace(value)
+}
+
+func borrowed(value: Symbol) -> ref[value] Symbol {
+    ref value
+}
+func forwarded(value: Symbol) -> ref[value] Symbol {
+    borrowed(value)
+}
+
+func assign<T>(value: T, replacement: T) -> () [reshape value, consume replacement] {
+    value = move replacement
+}
+
+type Holder<T> = {
+    value: T
+}
+func update_holder<T>(holder: Holder<T>, replacement: T) -> () [reshape holder.value, consume replacement] {
+    holder.value = move replacement
+}
+
+func borrow_field<T>(holder: Holder<T>) -> ref[holder] T {
+    ref holder.value
+}
+
+func is_symbol<T>(value: T) -> Bool {
+    branch value {
+        is Symbol -> true _ -> false
+    }
+}
+
+func main() -> Int {
+    let symbol = :before
+    assert(compare(symbol) && symbol == :after)
+    symbol = :before
+    let alias = forwarded(symbol)
+    replace(alias)
+    assert(symbol == :after && is_symbol(symbol))
+    let holder = Holder {
+        value: :initial
+    }
+    update_holder(holder, :field)
+    assert(holder.value == :field && is_symbol(holder.value))
+    let field = borrow_field(holder)
+    replace(field)
+    assert(holder.value == :after)
+    let values = [:initial]
+    assign(values[0], :element)
+    assert(values[0] == :element)
+    let text = "before"
+    assign(text, "after")
+    assert(text == "after" && not is_symbol(text))
+    let text_holder = Holder {
+        value: "before"
+    }
+    update_holder(text_holder, "after")
+    let text_field = borrow_field(text_holder)
+    assert(text_field.copy() == "after" && not is_symbol(text_holder.value))
+    42
+}

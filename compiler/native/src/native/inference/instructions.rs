@@ -380,12 +380,11 @@ pub(super) fn infer_instruction(
         Instruction::MakeWholeReference {
             destination,
             object,
-            ..
+            pointee_type,
         } => {
             let value = value_type(result, *object, function)?;
             let pointee = dereference_native_type(value, environment)?;
-            let pointee =
-                executable_type_for_native(pointee, environment.program, environment.layouts);
+            let pointee = reference_pointee_type(pointee, pointee_type, instance, environment);
             let layout = environment
                 .layouts
                 .pointer(&pointee, crate::codegen::layout::Ownership::Borrowed)
@@ -396,7 +395,7 @@ pub(super) fn infer_instruction(
             destination,
             object,
             field,
-            ..
+            pointee_type,
         } => {
             let pointee = field_type(
                 &environment.program.metadata,
@@ -405,8 +404,7 @@ pub(super) fn infer_instruction(
                 value_type(result, *object, function)?,
                 field,
             )?;
-            let pointee =
-                executable_type_for_native(pointee, environment.program, environment.layouts);
+            let pointee = reference_pointee_type(pointee, pointee_type, instance, environment);
             let layout = environment
                 .layouts
                 .pointer(&pointee, crate::codegen::layout::Ownership::Borrowed)
@@ -770,4 +768,23 @@ fn value_type(
             function.name
         ))
     })
+}
+
+fn reference_pointee_type(
+    representation: NativeType,
+    declared: &ExecutableType,
+    instance: &SpecializationKey,
+    environment: NativeIrEnvironment<'_>,
+) -> ExecutableType {
+    // String and Symbol share an ABI; its pointer alone cannot recover Symbol's identity.
+    // Other pointees still follow their actual storage layout, including wider contracts.
+    if representation == NativeType::String {
+        let declared = declared.specialize(&instance.substitutions);
+        if matches!(&declared, ExecutableType::Record { record, .. }
+            if Some(*record) == environment.program.metadata.symbol_record)
+        {
+            return declared;
+        }
+    }
+    executable_type_for_native(representation, environment.program, environment.layouts)
 }

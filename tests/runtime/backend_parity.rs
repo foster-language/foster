@@ -720,6 +720,15 @@ fn scalar_operands_are_read_before_later_mutations() {
 }
 
 #[test]
+fn mutable_symbol_reborrows_preserve_identity_and_caller_storage() {
+    check(
+        "symbol-reborrows",
+        include_str!("../fixtures/programs/symbol_reborrows.fos"),
+        Ok("42"),
+    );
+}
+
+#[test]
 fn scalar_values_are_read_before_cleanup_and_builtin_arguments() {
     check_stdout(
         "scalar-value-cleanup",

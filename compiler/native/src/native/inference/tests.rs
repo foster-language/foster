@@ -1,6 +1,72 @@
 use super::*;
 
 #[test]
+fn text_reborrows_keep_symbol_and_string_pointee_identities() {
+    use crate::codegen::{layout::LayoutKind, types::ExecutableType};
+    let compilation = crate::compile(include_str!(
+        "../../../../../tests/fixtures/programs/symbol_reborrows.fos"
+    ))
+    .unwrap();
+    let prepared = crate::native::prepare_with_options(
+        &compilation,
+        crate::native::CompileOptions { optimize: false },
+    )
+    .unwrap();
+    let shared = compilation.shared_program(false).unwrap();
+    let mut found = [[false; 2]; 2];
+    for instance in &prepared.instances {
+        let function = &shared.functions()[&instance.key.function];
+        let inferred = infer_value_types(
+            function,
+            &prepared.function_types[&instance.ir_function].parameters,
+            &instance.key,
+            prepared.environment(),
+            &HashMap::new(),
+        )
+        .unwrap();
+        for entry in function.blocks.iter().flat_map(|block| &block.instructions) {
+            let (destination, declared, kind) = match &entry.instruction {
+                ir::Instruction::Portable(Instruction::MakeWholeReference {
+                    destination,
+                    pointee_type,
+                    ..
+                }) => (*destination, pointee_type, 0),
+                ir::Instruction::Portable(Instruction::MakeFieldReference {
+                    destination,
+                    pointee_type,
+                    ..
+                }) => (*destination, pointee_type, 1),
+                _ => continue,
+            };
+            let declared = declared.specialize(&instance.key.substitutions);
+            let ExecutableType::Record { record, .. } = &declared else {
+                continue;
+            };
+            let identity = if Some(*record) == prepared.program.metadata.symbol_record {
+                0
+            } else if Some(*record) == prepared.program.metadata.string_record {
+                1
+            } else {
+                continue;
+            };
+            let NativeType::Object(layout) = inferred.types[destination.index()] else {
+                panic!("text reference must retain its pointee layout");
+            };
+            assert!(
+                matches!(&prepared.layouts.get(layout).kind,
+                LayoutKind::Pointer { pointee, .. } if pointee == &declared),
+                "{declared:?}"
+            );
+            found[identity][kind] = true;
+        }
+    }
+    assert!(
+        found.into_iter().flatten().all(|found| found),
+        "must cover whole and field references for both text identities"
+    );
+}
+
+#[test]
 fn unavailable_arguments_in_unreachable_blocks_use_the_callee_abi() {
     let compilation = crate::compile(
         "func identity(value: List<Int>) -> List<Int> { value }\nfunc main() -> List<Int> { identity([42]) }",
