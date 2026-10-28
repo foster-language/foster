@@ -112,7 +112,16 @@ impl Checker<'_> {
                 if self.occurs(variable, &ty) {
                     return Err(self.error(function, "type contains itself"));
                 }
-                self.substitutions.insert(variable, ty);
+                self.substitutions.insert(variable, ty.clone());
+                for bound in self.substitutions.take_layout_bounds(variable) {
+                    if let Ty::Variable(other) = ty {
+                        self.substitutions.add_layout_bound(other, bound);
+                    } else {
+                        // Infer the contract's generic arguments from the item;
+                        // the variable itself keeps the item's original type.
+                        self.coerce_constraint(bound, ty.clone(), function)?;
+                    }
+                }
                 Ok(())
             }
             (Ty::RawList(a), Ty::RawList(b)) | (Ty::Sequence(a), Ty::Sequence(b)) => {

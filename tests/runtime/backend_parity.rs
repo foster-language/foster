@@ -729,6 +729,15 @@ fn mutable_symbol_reborrows_preserve_identity_and_caller_storage() {
 }
 
 #[test]
+fn generic_contract_results_preserve_items_and_reference_storage() {
+    check_stdout(
+        "generic-contract-results",
+        include_str!("../fixtures/programs/generic_contract_results.fos"),
+        "9\n7\n42",
+    );
+}
+
+#[test]
 fn scalar_values_are_read_before_cleanup_and_builtin_arguments() {
     check_stdout(
         "scalar-value-cleanup",

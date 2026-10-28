@@ -1,0 +1,67 @@
+import core.string
+
+type Holder<T> = {
+    value: T
+}
+type Extra<T> = {
+    padding: Int, value: T
+}
+type Reader = {}
+
+impl Extra<T> {
+    func deinit() -> () {
+        println(self.padding)
+    }
+}
+
+func borrow_field<T>(holder: Holder<T>) -> ref[holder] T {
+    ref holder.value
+}
+func borrow_other<T>(other: Holder<T>) -> ref[other] T {
+    ref other.value
+}
+func forwarded<T>(item: Holder<T>) -> ref[item] T {
+    borrow_field(item)
+}
+func nested<T>(item: Holder<Holder<T>>) -> ref[item] T {
+    borrow_field(item.value)
+}
+func replace(value: Int) -> () {
+    value = 42
+}
+impl Reader {
+    func borrowed<T>(item: Holder<T>) -> ref[item] T {
+        borrow_field(item)
+    }
+}
+
+func main() -> Int {
+    let holder = Holder {
+        value: "direct"
+    }
+    assert(borrow_field(holder).copy() == "direct")
+    let extra = Extra {
+        padding: 7, value: "retained"
+    }
+    assert(forwarded(extra).copy() == "retained")
+    let callback = borrow_field
+    assert(callback(extra).copy() == "retained")
+    let callbacks = [borrow_field, borrow_other]
+    assert(callbacks[1](extra).copy() == "retained")
+    let reader = Reader {}
+    assert(reader.borrowed(extra).copy() == "retained")
+    let outer = Holder {
+        value: Holder {
+            value: "nested"
+        }
+    }
+    assert(nested(outer).copy() == "nested")
+    assert(extra.padding == 7 && extra.value == "retained")
+    let numbers = Extra {
+        padding: 9, value: 40
+    }
+    let selected = forwarded(numbers)
+    replace(selected)
+    assert(numbers.padding == 9 && numbers.value == 42)
+    selected.copy()
+}

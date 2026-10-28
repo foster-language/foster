@@ -360,6 +360,11 @@ temporaries do not need that marker. Borrowed parameters with mutation effects a
 place rather than an independently detached callee copy. Consuming an adapted structural view
 consumes its underlying value, including ownership not exposed by the narrower contract.
 
+The contract determines permitted operations. The actual item determines storage, implementation,
+and cleanup. References retain the original storage relationship. Generic arguments appearing only
+in a borrowed parameter's contract are inferred from the actual argument before operations on its
+result are checked; inference must not replace the item's type or storage with the contract's shape.
+
 Each parameter implicitly names its incoming storage group. Its outer type must
 not redundantly repeat that group. Explicit reference groups remain available in
 results, nested types, and parameters tied to another parameter's group.
@@ -610,6 +615,8 @@ Remaining work is organized in the [roadmap](roadmap.md). The main semantic limi
   promise zero-copy traversal.
 - Native compilation still rejects some returned contracts combining stored fields and required
   methods. The VM supports these programs; native field access through such results remains incomplete.
+- Native calls with consuming field contracts can still reject a conforming wider item's layout.
+  The VM preserves the original item and its cleanup when ownership is transferred.
 
 Resolving an open decision requires a documented rule, implementation, and conformance tests.
 Fixing an implementation violation should restore the contract without redefining the violating

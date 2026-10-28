@@ -144,6 +144,41 @@ mod tests {
     }
 
     #[test]
+    fn generic_contract_results_are_available_to_member_inference() {
+        check(include_str!(
+            "../../../tests/fixtures/programs/symbol_reborrows.fos"
+        ));
+        let source = include_str!("../../../tests/fixtures/programs/generic_contract_results.fos");
+        check(source);
+        check(&source.replace("value: T", "pub value: T"));
+    }
+
+    #[test]
+    fn generic_result_inference_preserves_contract_and_loan_checks() {
+        let source = include_str!("../../../tests/fixtures/programs/generic_contract_results.fos");
+        let hidden = source.replacen("ref holder.value", "ref holder.padding", 1);
+        let error = crate::compile(&hidden).unwrap_err();
+        assert!(error.message.contains("padding"), "{error}");
+        let invalidated = source.replace(
+            "replace(selected)",
+            "numbers = Extra { padding: 9, value: 0 }\nreplace(selected)",
+        );
+        let error = crate::compile(&invalidated).unwrap_err();
+        assert_eq!(error.code.as_deref(), Some("E0401"), "{error}");
+        let error = crate::compile(
+            r#"
+type Pair<T> = { left: T, right: T }
+type Different = { left: Int, right: String }
+func first<T>(item: Pair<T>) -> ref[item] T { ref item.left }
+func main() -> Int { first(Different { left: 42, right: "wrong" }).copy() }
+"#,
+        )
+        .unwrap_err();
+        assert!(error.message.contains("writable field `right`"), "{error}");
+        assert!(!error.message.contains("$reference:"), "{error}");
+    }
+
+    #[test]
     fn private_contract_parameter_loops_converge() {
         for source in [
             include_str!("../../../tools/driver/format.fos"),

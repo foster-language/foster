@@ -1339,7 +1339,24 @@ impl Checker<'_> {
 
     pub(super) fn instantiate(&mut self, ty: Ty, generics: &mut HashMap<String, Ty>) -> Ty {
         match ty {
-            Ty::Generic(name) => generics.entry(name).or_insert_with(|| self.fresh()).clone(),
+            Ty::Generic(name) => {
+                if let Some(ty) = generics.get(&name) {
+                    return ty.clone();
+                }
+                let ty = self.fresh();
+                generics.insert(name.clone(), ty.clone());
+                if let Some(bound) = self.reference_contracts.get(&name).cloned() {
+                    // The retained item and its contract use the same generic
+                    // bindings, including arguments mentioned only in the bound.
+                    let bound = self.instantiate(bound, generics);
+                    if contains_variable(&bound)
+                        && let Ty::Variable(variable) = ty
+                    {
+                        self.substitutions.add_layout_bound(variable, bound);
+                    }
+                }
+                ty
+            }
             Ty::RawList(element) => Ty::RawList(Box::new(self.instantiate(*element, generics))),
             Ty::Sequence(element) => Ty::Sequence(Box::new(self.instantiate(*element, generics))),
             Ty::Remote(value) => Ty::Remote(Box::new(self.instantiate(*value, generics))),
