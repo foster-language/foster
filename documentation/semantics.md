@@ -79,6 +79,14 @@ Specialized implementations use explicit generic bindings before the target, as 
 storage group, never a type. Blocks share the existing member namespace and do
 not declare conformance; visibility remains per member. Module functions remain at module scope.
 
+A nested `ref[self]` in an implementation target matches the actual reference's
+storage group. For example, methods on `BufferView<ref[self] Buffer<T>>` also apply
+to `BufferView<ref[owner] Buffer<Int>>`, retaining `owner` as the stored origin and
+inferring `T` as `Int`. Repeated occurrences retain their group relationship;
+ordinary argument, result, and ownership checks still apply.
+Groups used by another input type are bound at calls as well, so forwarding a view
+through parameters with different names preserves its original storage dependency.
+
 An implementation header may constrain a generic parameter, as in `impl Box<T & Copy>`.
 Each member requires structural conformance of its bound arguments and may use those
 requirements in its body. The argument's concrete identity and ownership remain intact.

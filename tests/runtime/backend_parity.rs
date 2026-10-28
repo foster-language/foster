@@ -110,6 +110,15 @@ fn buffer_read_requirements_are_callable_through_a_composed_view() {
 }
 
 #[test]
+fn buffer_view_methods_match_named_owner_groups() {
+    check(
+        "buffer-view-named-groups",
+        include_str!("../fixtures/programs/buffer_view_named_groups.fos"),
+        Ok("42"),
+    );
+}
+
+#[test]
 fn c_argument_packets_preserve_layout_growth_and_snapshots() {
     check(
         "c-argument-packets",

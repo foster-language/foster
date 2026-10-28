@@ -1091,10 +1091,7 @@ impl Checker<'_> {
             .first()
             .cloned()
             .ok_or_else(|| self.error(caller, format!("function `{name}` is not a method")))?;
-        let receiver_type = match expected_receiver.ty {
-            Ty::Reference(_, value) => *value,
-            value => value,
-        };
+        let (receiver_type, receiver) = self.receiver_types(expected_receiver.ty, receiver);
         self.unify(receiver_type, receiver, caller)?;
         self.check_constraints_with_bindings(caller, function, &generics)?;
         parameters.remove(0);
@@ -1235,7 +1232,8 @@ impl Checker<'_> {
             .first()
             .cloned()
             .ok_or_else(|| self.error(caller, format!("function `{name}` is not a method")))?;
-        self.unify(expected_receiver.ty, receiver, caller)?;
+        let (expected_receiver, receiver) = self.receiver_types(expected_receiver.ty, receiver);
+        self.unify(expected_receiver, receiver, caller)?;
         parameters.remove(0);
         let result = self.instantiate(signature.result, &mut generics);
         self.check_constraints_with_bindings(caller, method_function, &generics)?;
@@ -1428,11 +1426,9 @@ impl Checker<'_> {
                 }
             }
         }
-        let receiver_type = match receiver.ty {
-            Ty::Reference(_, value) => *value,
-            value => value,
-        };
-        self.unify(receiver_type, Ty::Record(record, arguments), caller)?;
+        let (receiver_type, actual) =
+            self.receiver_types(receiver.ty, Ty::Record(record, arguments));
+        self.unify(receiver_type, actual, caller)?;
         self.check_constraints_with_bindings(caller, method, &generics)?;
         let result = self.instantiate(signature.result, &mut generics);
         if remote
@@ -1497,11 +1493,8 @@ impl Checker<'_> {
             .map(|parameter| parameter.map(|ty| self.instantiate(ty, &mut generics)))
             .collect::<Vec<_>>();
         let receiver = parameters.remove(0);
-        let receiver = match receiver.ty {
-            Ty::Reference(_, value) => *value,
-            value => value,
-        };
-        self.unify(receiver, Ty::Variant(variant, arguments), caller)?;
+        let (receiver, actual) = self.receiver_types(receiver.ty, Ty::Variant(variant, arguments));
+        self.unify(receiver, actual, caller)?;
         self.check_constraints_with_bindings(caller, method, &generics)?;
         let result = self.instantiate(signature.result, &mut generics);
         Ok(Ty::Callable {

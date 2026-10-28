@@ -1,6 +1,26 @@
 use super::*;
 
 impl Checker<'_> {
+    pub(super) fn receiver_types(&self, expected: Ty, actual: Ty) -> (Ty, Ty) {
+        let value = |ty| match self.resolved(ty) {
+            Ty::Reference(_, value) => *value,
+            value => value,
+        };
+        let expected = value(expected);
+        let actual = value(actual);
+        // The nested self group in an implementation target is instantiated by
+        // the receiver's storage argument. Reuse one binding for every occurrence;
+        // ordinary unification still rejects inconsistent group relationships.
+        let expected = match receiver_group(&expected, &actual) {
+            Some(group) => super::calls::substitute_groups(
+                expected,
+                &HashMap::from([("self".into(), group.to_owned())]),
+            ),
+            None => expected,
+        };
+        (expected, actual)
+    }
+
     pub(super) fn fresh(&mut self) -> Ty {
         let variable = self.next_variable;
         self.next_variable += 1;
@@ -368,5 +388,126 @@ impl Checker<'_> {
             Ty::Intersection(members) => members.iter().any(|member| self.occurs(variable, member)),
             _ => false,
         }
+    }
+}
+
+fn receiver_group<'a>(expected: &Ty, actual: &'a Ty) -> Option<&'a str> {
+    match (expected, actual) {
+        (Ty::Reference(group, _), Ty::Reference(actual, _)) if group == "self" => Some(actual),
+        (Ty::Reference(_, expected), Ty::Reference(_, actual))
+        | (Ty::RawList(expected), Ty::RawList(actual))
+        | (Ty::Sequence(expected), Ty::Sequence(actual))
+        | (Ty::Remote(expected), Ty::Remote(actual))
+        | (Ty::Future(expected), Ty::Future(actual)) => receiver_group(expected, actual),
+        (Ty::Record(a, expected), Ty::Record(b, actual)) if a == b => expected
+            .iter()
+            .zip(actual)
+            .find_map(|(a, b)| receiver_group(a, b)),
+        (Ty::Variant(a, expected), Ty::Variant(b, actual)) if a == b => expected
+            .iter()
+            .zip(actual)
+            .find_map(|(a, b)| receiver_group(a, b)),
+        (Ty::Intersection(expected), Ty::Intersection(actual)) => expected
+            .iter()
+            .zip(actual)
+            .find_map(|(a, b)| receiver_group(a, b)),
+        (
+            Ty::Function(_, expected_result)
+            | Ty::Callable {
+                result: expected_result,
+                ..
+            },
+            Ty::Function(_, actual_result)
+            | Ty::Callable {
+                result: actual_result,
+                ..
+            },
+        ) => expected
+            .parameter_types()
+            .zip(actual.parameter_types())
+            .find_map(|(a, b)| receiver_group(a, b))
+            .or_else(|| receiver_group(expected_result, actual_result)),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod receiver_tests {
+    #[test]
+    fn named_groups_match_specialized_and_overloaded_receivers() {
+        let source = r#"
+type Item = { value: Int }
+type View<S> = { source: S }
+impl<> View<ref[self] Item> {
+    func size() -> Int { self.source.value }
+    func pick(index: Int) -> Int { self.source.value }
+    func pick(flag: Bool) -> Int { self.source.value }
+}
+func inspect(owner: Item, view: View<ref[owner] Item>) -> Int {
+    view.size() + view.pick(0) + view.pick(false)
+}
+func relay(source: Item, window: View<ref[source] Item>) -> Int { inspect(source, window) }
+func main() -> Int { let owner = Item { value: 14 }
+    relay(owner, View { source: ref owner }) }
+"#;
+        assert_eq!(crate::run(source).unwrap(), crate::vm::Value::Integer(42));
+    }
+
+    #[test]
+    fn named_receiver_groups_preserve_implementation_constraints() {
+        let source = r#"
+type Item = { value: Int }
+type View<S, T> = { source: S, extra: T }
+impl<T & Item> View<ref[self] Item, T> {
+    func read() -> Int { self.source.value + self.extra.value }
+}
+func inspect(owner: Item, view: View<ref[owner] Item, Item>) -> Int { view.read() }
+func main() -> Int { let owner = Item { value: 20 }
+    inspect(owner, View { source: ref owner, extra: Item { value: 22 } }) }
+"#;
+        assert_eq!(crate::run(source).unwrap(), crate::vm::Value::Integer(42));
+    }
+
+    #[test]
+    fn receiver_group_matching_keeps_repeated_group_relationships() {
+        let error = crate::compile(
+            r#"
+type Item = { value: Int }
+type Pair<A, B> = { left: A, right: B }
+impl<> Pair<ref[self] Item, ref[self] Item> {
+    func read() -> Int { self.left.value + self.right.value }
+}
+func read(left: Item, right: Item, pair: Pair<ref[left] Item, ref[right] Item>) -> Int {
+    pair.read()
+}
+func main() -> Int { 42 }
+"#,
+        )
+        .unwrap_err();
+        assert!(
+            error.message.contains("ref[left]") && error.message.contains("ref[right]"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn receiver_matching_does_not_relax_argument_groups() {
+        let error = crate::compile(
+            r#"
+type Item = { value: Int }
+type View<S> = { source: S }
+impl<> View<ref[self] Item> { func size() -> Int { self.source.value } }
+func inspect(owner: Item, view: View<ref[owner] Item>) -> Int { view.size() }
+func wrong(owner: Item, other: Item, view: View<ref[other] Item>) -> Int {
+    inspect(owner, view)
+}
+func main() -> Int { 42 }
+"#,
+        )
+        .unwrap_err();
+        assert!(
+            error.message.contains("ref[owner]") && error.message.contains("ref[other]"),
+            "{error}"
+        );
     }
 }

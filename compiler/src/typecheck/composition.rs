@@ -793,11 +793,13 @@ impl Checker<'_> {
                     crate::ast::ParameterMode::Borrow
                 };
                 let ty = if mode == crate::ast::ParameterMode::Borrow
-                    && crate::hir::queries::parameter_requires_storage(
+                    && (crate::hir::queries::parameter_requires_storage(
                         &parameter.name,
                         requirement.return_type.as_ref(),
                         &requirement.effects,
-                    )
+                    ) || requirement.parameters.iter().any(|other| {
+                        other.name != parameter.name && crate::hir::queries::type_exposes_group(other.ty.as_ref(), &parameter.name)
+                    }))
                     && !matches!(ty, Ty::Reference(..))
                 {
                     Ty::Reference(parameter.name.clone(), Box::new(ty))
@@ -1188,15 +1190,10 @@ impl Checker<'_> {
             {
                 continue;
             }
+            let (expected_receiver, actual_receiver) =
+                self.receiver_types(signature.parameters[0].ty.clone(), receiver.clone());
             let compatible_receiver = self
-                .unify(
-                    receiver.clone(),
-                    match signature.parameters[0].ty.clone() {
-                        Ty::Reference(_, value) => *value,
-                        value => value,
-                    },
-                    *function,
-                )
+                .unify(expected_receiver, actual_receiver, *function)
                 .is_ok();
             let compatible_parameters = compatible_receiver
                 && required_parameters

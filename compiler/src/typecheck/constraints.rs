@@ -291,6 +291,7 @@ impl Checker<'_> {
             Ty::Remote(value) => *value,
             ty => ty,
         });
+        let has_receiver = receiver.is_some();
         let actual = receiver
             .into_iter()
             .chain(callable.parameter_types().cloned())
@@ -298,7 +299,12 @@ impl Checker<'_> {
         if expected.len() != actual.len() {
             return Err(self.error(caller, "constrained callable has inconsistent arity"));
         }
-        for (expected, actual) in expected.into_iter().zip(actual) {
+        for (index, (expected, actual)) in expected.into_iter().zip(actual).enumerate() {
+            let (expected, actual) = if index == 0 && has_receiver {
+                self.receiver_types(expected, actual)
+            } else {
+                (expected, actual)
+            };
             self.unify(expected, actual, caller)?;
         }
         if !remote && let Ty::Callable { result, .. } | Ty::Function(_, result) = callable {

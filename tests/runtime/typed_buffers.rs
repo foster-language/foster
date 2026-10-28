@@ -8,12 +8,34 @@ func escaped(owner: Buffer<Int>) -> BufferView<ref[owner] Buffer<Int>> {
     let local = buffer::integers(4, 0)
     local.view(0, 4)
 }
+
 func main() -> Int {
     let owner = buffer::integers(4, 0)
     escaped(ref owner).read(0)
 }
 "#;
     assert!(foster::compile(source).is_err());
+}
+
+#[test]
+fn named_buffer_view_groups_preserve_owner_lifetimes() {
+    let source =
+        include_str!("../fixtures/programs/buffer_view_named_groups.fos").replace("\r\n", "\n");
+    foster::compile(&source).unwrap();
+    // A successful method match must not hide the live view's owner dependency.
+    let moved = source
+        .replace("assert(owner.read(0) == 7)", "let moved = move owner")
+        .replace("    owner.read(1)\n", "    42\n");
+    let error = foster::compile(&moved).unwrap_err();
+    assert_eq!(error.code.as_deref(), Some("E0401"), "{error}");
+    let wrong = format!(
+        "{source}\nfunc wrong(owner: Buffer<Int>, other: Buffer<Int>, window: BufferView<ref[other] Buffer<Int>>) -> Int {{ inspect(owner, window) }}"
+    );
+    let error = foster::compile(&wrong).unwrap_err();
+    assert!(
+        error.message.contains("ref[owner]") && error.message.contains("ref[other]"),
+        "{error}"
+    );
 }
 
 #[test]

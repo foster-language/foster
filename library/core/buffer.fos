@@ -66,6 +66,7 @@ impl Buffer<T> {
 
 /// A bounded, zero-copy view whose Storage reference retains the buffer lifetime.
 /// Indexes are relative to the view. Writes update the owner in place.
+/// Methods also accept views whose stored reference names an incoming owner group.
 pub type BufferView<Storage> = {
     source: Storage
     start: Int

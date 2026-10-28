@@ -435,15 +435,10 @@ impl Checker<'_> {
                 unreachable!("declared methods have callable types")
             };
             let expected_receiver = parameters.remove(0);
+            let (expected_receiver, actual_receiver) =
+                self.receiver_types(expected_receiver.ty, receiver.clone());
             if self
-                .coerce(
-                    match expected_receiver.ty {
-                        Ty::Reference(_, value) => *value,
-                        value => value,
-                    },
-                    receiver.clone(),
-                    function,
-                )
+                .coerce(expected_receiver, actual_receiver, function)
                 .is_err()
             {
                 continue;

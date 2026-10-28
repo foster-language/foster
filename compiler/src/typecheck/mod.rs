@@ -762,6 +762,14 @@ impl<'a> Checker<'a> {
                         && (crate::hir::queries::type_exposes_group(
                             function.return_type.as_ref(),
                             name,
+                        ) || function.parameters.iter().enumerate().any(
+                            |(other, parameter)| {
+                                other != index
+                                    && crate::hir::queries::type_exposes_group(
+                                        parameter.ty.as_ref(),
+                                        name,
+                                    )
+                            },
                         ) || required_storage[index]
                             || (function.receiver != Some(parameter.local)
                                 && crate::hir::queries::parameter_requires_storage(

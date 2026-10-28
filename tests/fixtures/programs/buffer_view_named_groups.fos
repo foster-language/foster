@@ -1,0 +1,32 @@
+import core.buffer
+import core.buffer.Buffer
+import core.buffer.BufferView
+import core.option.Option
+
+func inspect(owner: Buffer<Int>, view: BufferView<ref[owner] Buffer<Int>>) -> Int {
+    assert(view.length() == 1)
+    view.write(0, 40)
+    branch view.borrow(0) {
+        Option.Some(item) -> {
+            item = item + 2
+        }
+        Option.None -> {
+            assert(false, "view must borrow its element")
+        }
+    }
+    assert(owner.read(1) == 42)
+    view.read(0)
+}
+
+func relay(source: Buffer<Int>, window: BufferView<ref[source] Buffer<Int>>) -> Int {
+    inspect(source, window)
+}
+
+func main() -> Int {
+    let owner = buffer::integers(2, 7)
+    let view = owner.view(1, 2)
+    assert(relay(owner, view) == 42)
+    assert(owner.read(0) == 7)
+    assert(view.read(0) == 42)
+    owner.read(1)
+}
