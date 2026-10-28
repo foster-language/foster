@@ -137,8 +137,9 @@ type Child = {{ value: Int }}
 {destructor}
 type Owner = {{ child: Child, sibling: Int }}
 impl Owner {{ func replace() -> () {effects} {{ self.child = Child {{ value: 42 }} }} }}
+impl Child {{ func replace() -> () {{ self = Child {{ value: 42 }} }} }}
 func forward(owner: Owner) -> () {{ owner.replace() }}
-func replace_child(child: Child) -> () {{ child = Child {{ value: 42 }} }}
+func replace_child(child: Child) -> () {{ child.replace() }}
 func main() -> Int {{
     let owner = Owner {{ child: Child {{ value: 1 }}, sibling: 7 }}
     let selected = ref owner.child.value

@@ -1,0 +1,39 @@
+pub type Value = {
+    pub value: Int
+}
+pub type First = {
+    extra: String, pub value: Int
+}
+pub type Second = {
+    pub value: Int, tail: String
+}
+impl First {
+    func deinit() -> () {
+        println(self.extra)
+    }
+}
+impl Second {
+    func deinit() -> () {
+        println(self.tail)
+    }
+}
+func chosen(first: Bool) -> Value {
+    branch {
+        first -> First {
+            extra: "drop first", value: 20
+        }
+        _ -> Second {
+            value: 22, tail: "drop second"
+        }
+    }
+}
+func inspect(first: Bool) -> Int {
+    let item = chosen(first)
+    println("selected")
+    item.value
+}
+func main() -> Int {
+    let first = inspect(true)
+    let second = inspect(false)
+    first + second
+}

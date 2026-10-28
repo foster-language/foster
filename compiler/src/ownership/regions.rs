@@ -295,8 +295,17 @@ fn analyze_function_requirements(
         }
         reverse_points.reverse();
         points[block] = Some(reverse_points);
-        if entries[block].as_ref() != Some(&state) {
-            entries[block] = Some(state);
+        // Liveness is a set of loans. Representative diagnostic uses can change
+        // around a cycle without changing that set, and must not keep it running.
+        let changed = entries[block].as_ref().is_none_or(|previous| {
+            previous.loans.len() != state.loans.len()
+                || previous
+                    .loans
+                    .keys()
+                    .any(|loan| !state.loans.contains_key(loan))
+        });
+        entries[block] = Some(state);
+        if changed {
             work.extend(predecessors[block].iter().copied());
         }
     }
@@ -991,9 +1000,14 @@ fn merge_guarded_uses(
 ) -> bool {
     let before = existing.clone();
     for guarded in incoming {
-        if !existing.contains(&guarded) {
-            existing.push(guarded);
+        if existing
+            .iter()
+            .any(|known| known.condition.subsumes(&guarded.condition))
+        {
+            continue;
         }
+        existing.retain(|known| !guarded.condition.subsumes(&known.condition));
+        existing.push(guarded);
     }
     if existing.len() > MAX_PATH_ALTERNATIVES {
         let mut representative = existing[0].clone();
@@ -1024,6 +1038,24 @@ fn merge_guarded_requirements(
     for (loan, uses) in incoming {
         let _ = merge_guarded_uses(existing.entry(loan).or_default(), uses);
     }
+}
+
+fn same_guarded_requirements(
+    left: &GuardedRequirementState,
+    right: &GuardedRequirementState,
+) -> bool {
+    fn covers(left: &[GuardedRequiredUse], right: &[GuardedRequiredUse]) -> bool {
+        right.iter().all(|required| {
+            left.iter()
+                .any(|known| known.condition.subsumes(&required.condition))
+        })
+    }
+    left.len() == right.len()
+        && left.iter().all(|(loan, uses)| {
+            right
+                .get(loan)
+                .is_some_and(|other| covers(uses, other) && covers(other, uses))
+        })
 }
 
 fn constrain_guarded_requirements(
@@ -1102,8 +1134,12 @@ fn analyze_guarded_requirements(
         }
         reverse_points.reverse();
         points[block] = Some(reverse_points);
-        if entries[block].as_ref() != Some(&state) {
-            entries[block] = Some(state);
+        // Conditions determine liveness; the representative use only explains it.
+        let changed = entries[block]
+            .as_ref()
+            .is_none_or(|previous| !same_guarded_requirements(previous, &state));
+        entries[block] = Some(state);
+        if changed {
             work.extend(predecessors[block].iter().copied());
         }
     }

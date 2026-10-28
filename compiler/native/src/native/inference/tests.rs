@@ -166,7 +166,33 @@ func main() -> Int {
         .iter()
         .find(|instance| instance.key.function == prepared.main)
         .unwrap();
-    let mut function = source_program.bodies[&prepared.main].clone();
+    assert_inference_order(&prepared, &source_program.bodies[&prepared.main], instance);
+}
+
+#[test]
+fn structural_return_joins_are_independent_of_storage_hints_and_block_order() {
+    let compilation = crate::compile(include_str!(
+        "../../../../../tests/fixtures/programs/structural_return_branches.fos"
+    ))
+    .unwrap();
+    let prepared = crate::native::prepare(&compilation).unwrap();
+    let mut checked = 0;
+    for instance in &prepared.instances {
+        let function = &prepared.program.bodies[&instance.key.function];
+        if matches!(function.name.as_str(), "choose_owned" | "choose_borrowed") {
+            assert_inference_order(&prepared, function, instance);
+            checked += 1;
+        }
+    }
+    assert!(checked >= 2);
+}
+
+fn assert_inference_order(
+    prepared: &crate::native::NativeProgram<'_>,
+    source: &ir::Function,
+    instance: &crate::native::NativeInstance,
+) {
+    let mut function = source.clone();
     let infer = |function: &ir::Function| {
         infer_value_types(
             function,

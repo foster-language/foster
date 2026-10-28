@@ -391,12 +391,18 @@ and storage layout. Its annotation constrains the operations available to the
 body; conformance is checked at calls. Passing the reference must not copy the
 value into a temporary with the contract's declared layout. Independent parameters
 may refer to different layouts satisfying the same contract.
+This also applies to private fields accessible within their defining module.
+Field visibility controls access, not storage layout; a private-field contract does
+not authorize replacing a wider incoming item with a newly constructed narrower one.
 
 Return annotations validate conformance without choosing a replacement storage layout.
 A conforming owned result transfers the original item and its cleanup obligation;
 nested records and enums are not rebuilt to match the annotation. Borrowed results
 keep their original place and provenance. The caller sees the operations guaranteed
 by the declared return contract, while execution uses the item's original layout.
+Different `branch` arms may return different layouts satisfying that contract.
+Merging the arms must preserve the selected item, including its descriptor,
+borrowed place, and cleanup obligation; it must not rebuild the contract's shape.
 Storage groups constrain origins independently of the referenced value's shape.
 Default implementations do not change these input or output obligations.
 
@@ -602,6 +608,8 @@ Remaining work is organized in the [roadmap](roadmap.md). The main semantic limi
   callable relationships are not proved. See [analysis precision](analysis-precision.md).
 - Generic sequence head/rest adapters can copy tails; structural conformance and slicing do not
   promise zero-copy traversal.
+- Native compilation still rejects some returned contracts combining stored fields and required
+  methods. The VM supports these programs; native field access through such results remains incomplete.
 
 Resolving an open decision requires a documented rule, implementation, and conformance tests.
 Fixing an implementation violation should restore the contract without redefining the violating

@@ -77,6 +77,50 @@ pub(super) fn infer_value_types(
             }
         }
     }
+    // Follow only unchanged values back from returns. A merge on one of these
+    // paths may use the return contract as a view of each original allocation.
+    let mut sources = HashMap::<ir::Value, Vec<ir::Value>>::new();
+    for &(argument, parameter, _) in &edges {
+        sources.entry(parameter).or_default().push(argument);
+    }
+    for entry in function.blocks.iter().flat_map(|block| &block.instructions) {
+        if let ir::Instruction::Portable(
+            Instruction::Move {
+                destination,
+                source,
+            }
+            | Instruction::MoveOut {
+                destination,
+                source,
+                by_reference: false,
+            }
+            | Instruction::CopyOnWrite {
+                destination,
+                source,
+            },
+        ) = &entry.instruction
+        {
+            sources.entry(*destination).or_default().push(*source);
+        }
+    }
+    let mut pending = function
+        .blocks
+        .iter()
+        .filter_map(|block| {
+            if let ir::Terminator::Return(value) = block.terminator {
+                Some(value)
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<_>>();
+    let mut returned = std::collections::HashSet::new();
+    while let Some(value) = pending.pop() {
+        if returned.insert(value) {
+            pending.extend(sources.get(&value).into_iter().flatten().copied());
+        }
+    }
+    let return_type = environment.function_types[&environment.instances[instance]].result;
     let mut empty = function
         .blocks
         .iter()
@@ -152,7 +196,7 @@ pub(super) fn infer_value_types(
         for (argument, ty) in arguments.iter().zip(expected) {
             if empty.contains(argument) {
                 result[argument.index()] = Some(match result[argument.index()] {
-                    Some(previous) => join_representation(previous, *ty, environment)?,
+                    Some(previous) => join_representation(previous, *ty, None, environment)?,
                     None => *ty,
                 });
             }
@@ -170,7 +214,12 @@ pub(super) fn infer_value_types(
                     ty = dereference_native_type(ty, environment)?;
                 }
                 result[parameter.index()] = Some(match result[parameter.index()] {
-                    Some(current) => join_representation(current, ty, environment)?,
+                    Some(current) => join_representation(
+                        current,
+                        ty,
+                        returned.contains(&parameter).then_some(return_type),
+                        environment,
+                    )?,
                     None => ty,
                 });
             }

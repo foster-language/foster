@@ -1,6 +1,6 @@
 //! Local call, closure, return, and argument/capture ownership rules.
 use super::state::readable_type;
-use super::state::{FlowState, bound_type, read_type, take_type, write_type};
+use super::state::{FlowState, bound_type, merge_state, read_type, take_type, write_type};
 use super::types::{
     callable_type, compatible, invalid_instruction, require_type, type_error,
     verification_field_type,
@@ -234,41 +234,7 @@ pub(super) fn transfer(
             arguments,
         } => {
             let callee = read_type(function, index, &state, *callee)?;
-            let ExecutableType::Function { parameters, result } = callee else {
-                if callee == ExecutableType::Unknown {
-                    for argument in arguments {
-                        read_type(function, index, &state, *argument)?;
-                    }
-                    write_type(
-                        function,
-                        index,
-                        &mut state,
-                        *destination,
-                        ExecutableType::Unknown,
-                    )?;
-                    return Ok(vec![(next, state)]);
-                }
-                return type_error(function, index, "callable value", &callee);
-            };
-            if arguments.len() != parameters.len() {
-                return invalid_instruction(
-                    function,
-                    index,
-                    "calls a closure with the wrong arity",
-                );
-            }
-            verify_arguments(
-                function,
-                index,
-                &mut state,
-                parameters
-                    .iter()
-                    .map(|p| p.mode)
-                    .zip(arguments.iter().copied()),
-                parameters.iter().map(|p| p.mode),
-                parameters.iter().map(|p| &p.ty),
-            )?;
-            write_type(function, index, &mut state, *destination, *result)?;
+            state = call_value(function, index, state, callee, arguments, *destination)?;
         }
         Instruction::CallClosure {
             destination,
@@ -341,6 +307,70 @@ pub(super) fn transfer(
     }
     Ok(vec![(next, state)])
 }
+
+fn call_value(
+    function: &Body,
+    index: usize,
+    mut state: FlowState,
+    callee: ExecutableType,
+    arguments: &[Value],
+    destination: Value,
+) -> Result<FlowState, FosterError> {
+    let result = match callee {
+        ExecutableType::Alternatives(members) => {
+            // Each possible callee must accept the arguments. Join its result
+            // and consumption state without merging distinct input contracts.
+            let mut joined = None;
+            for member in members {
+                let incoming = call_value(
+                    function,
+                    index,
+                    state.clone(),
+                    member,
+                    arguments,
+                    destination,
+                )?;
+                if let Some(current) = &mut joined {
+                    merge_state(function, index, current, &incoming)?;
+                } else {
+                    joined = Some(incoming);
+                }
+            }
+            return Ok(joined.expect("canonical alternatives are nonempty"));
+        }
+        ExecutableType::Function { parameters, result } => {
+            if arguments.len() != parameters.len() {
+                return invalid_instruction(
+                    function,
+                    index,
+                    "calls a closure with the wrong arity",
+                );
+            }
+            verify_arguments(
+                function,
+                index,
+                &mut state,
+                parameters
+                    .iter()
+                    .map(|p| p.mode)
+                    .zip(arguments.iter().copied()),
+                parameters.iter().map(|p| p.mode),
+                parameters.iter().map(|p| &p.ty),
+            )?;
+            *result
+        }
+        ExecutableType::Unknown => {
+            for argument in arguments {
+                read_type(function, index, &state, *argument)?;
+            }
+            ExecutableType::Unknown
+        }
+        callee => return type_error(function, index, "callable value", &callee),
+    };
+    write_type(function, index, &mut state, destination, result)?;
+    Ok(state)
+}
+
 pub(super) fn verify_arguments<'a>(
     function: &Body,
     index: usize,
@@ -418,4 +448,77 @@ pub(super) fn verify_captures(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::codegen::flow::{FunctionSchema, engine::StoragePolicy};
+    use crate::types::Parameter;
+    use std::collections::HashMap;
+
+    #[test]
+    fn indirect_calls_check_every_candidate_and_join_consumption() {
+        let schema = FunctionSchema {
+            name: "indirect".into(),
+            parameters: vec![],
+            captures: vec![],
+            result_type: ExecutableType::Integer,
+            returns_reference: false,
+            intrinsic_stub: false,
+        };
+        let function = Body {
+            schema: &schema,
+            instructions: vec![],
+            value_count: 2,
+            entry_values: vec![],
+            write_bindings: &HashMap::new(),
+            storage_policy: StoragePolicy::ConsumingSlots,
+        };
+        let state = FlowState {
+            bindings: vec![Some(ExecutableType::Integer), None],
+            boolean_constants: HashMap::new(),
+            pending_pattern: None,
+            excluded_variants: HashMap::new(),
+        };
+        let callable = |ty, mode| ExecutableType::Function {
+            parameters: vec![Parameter { ty, mode }],
+            result: Box::new(ExecutableType::Integer),
+        };
+        let candidates = ExecutableType::alternatives(vec![
+            callable(ExecutableType::Integer, ParameterMode::Borrow),
+            callable(ExecutableType::Integer, ParameterMode::Consume),
+        ]);
+        let result = call_value(
+            &function,
+            0,
+            state.clone(),
+            candidates,
+            &[Value(0)],
+            Value(1),
+        )
+        .unwrap();
+        assert_eq!(result.bindings, [None, Some(ExecutableType::Integer)]);
+
+        for other in [
+            callable(ExecutableType::Bool, ParameterMode::Borrow),
+            ExecutableType::Integer,
+        ] {
+            let candidates = ExecutableType::alternatives(vec![
+                callable(ExecutableType::Integer, ParameterMode::Borrow),
+                other,
+            ]);
+            assert!(
+                call_value(
+                    &function,
+                    0,
+                    state.clone(),
+                    candidates,
+                    &[Value(0)],
+                    Value(1)
+                )
+                .is_err()
+            );
+        }
+    }
 }

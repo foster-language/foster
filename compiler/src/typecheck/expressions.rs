@@ -213,9 +213,15 @@ impl Checker<'_> {
                     Ty::Reference(_, value) => (**value).clone(),
                     ty => ty.clone(),
                 };
+                let contract_parameter = matches!(&local_type, Ty::Generic(name)
+                    if crate::types::is_reference_parameter(name));
                 let value = self
                     .check_expression(function, *value_expression, local_type)
-                    .map_err(|error| {
+                    .map_err(|mut error| {
+                        if contract_parameter {
+                            error.notes.push("This parameter borrows the original item. Its contract may hide additional fields, so constructing the contract type does not preserve the item's actual type.".into());
+                            error.help = Some("Update the permitted fields, or call a replacement operation supplied by the contract.".into());
+                        }
                         self.error_at_expression(
                             error,
                             function,
@@ -986,10 +992,19 @@ impl Checker<'_> {
                     self.local_groups.insert(capture.local, group);
                 }
                 self.infer_partial_parameter_modes(closure)?;
-                let signature = &self.functions[&closure];
+                let signature = self.functions[&closure].clone();
+                let mut generics = self.hir.functions[function]
+                    .type_parameters
+                    .iter()
+                    .map(|name| (name.clone(), Ty::Generic(name.clone())))
+                    .collect();
                 Ty::Callable {
-                    parameters: signature.parameters.clone(),
-                    result: Box::new(signature.result.clone()),
+                    parameters: signature
+                        .parameters
+                        .into_iter()
+                        .map(|parameter| parameter.map(|ty| self.instantiate(ty, &mut generics)))
+                        .collect(),
+                    result: Box::new(self.instantiate(signature.result, &mut generics)),
                     erased: false,
                     effects: callable_effects(self.hir, closure),
                     suspends: self.hir.functions[closure].suspends,

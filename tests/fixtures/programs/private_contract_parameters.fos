@@ -1,0 +1,87 @@
+type Value = {
+    value: Int
+}
+type Alias = Value
+type Composed = & Value & {
+    value: Int
+}
+type Item = {
+    extra: String, value: Int
+}
+type Other = {
+    padding: Int, value: Int
+}
+type Owner = {
+    item: Item
+}
+type Reader = {}
+impl Reader {
+    func borrowed(item: Value) -> ref[item] Value {
+        ref item
+    }
+}
+
+func update(item: Value) -> () {
+    item.value = 40
+}
+func alias_update(item: Alias) -> () {
+    update(item)
+}
+func composed_update(item: Composed) -> () {
+    update(item)
+}
+func borrowed(item: Value) -> ref[item] Value {
+    ref item
+}
+func forwarded(item: Value) -> ref[item] Value {
+    borrowed(item)
+}
+func nested(owner: Owner) -> ref[owner] Value {
+    forwarded(owner.item)
+}
+func increment(item: Value) -> () {
+    let action = [ref item] () -> {
+        item.value = item.value + 1
+    }
+    action()
+}
+func pair(first: Value, second: Value) -> () {
+    first.value = 20
+    second.value = 22
+}
+
+func main() -> Int {
+    let item = Item {
+        extra: "preserve", value: 1
+    }
+    alias_update(item)
+    assert(item.value == 40)
+    composed_update(item)
+    let view = forwarded(item)
+    view.value = 41
+    increment(item)
+    assert(item.value == 42 && item.extra == "preserve")
+    let action = (value: Value) -> {
+        value.value = 42
+    }
+    action(item)
+    assert(item.value == 42 && item.extra == "preserve")
+    let reader = Reader {}
+    let passed = reader.borrowed(item)
+    passed.value = 42
+    assert(item.value == 42 && item.extra == "preserve")
+    let other = Other {
+        padding: 99, value: 0
+    }
+    pair(item, other)
+    assert(item.value == 20 && other.value == 22 && other.padding == 99)
+    let owner = Owner {
+        item: Item {
+            extra: "nested", value: 41
+        }
+    }
+    let child = nested(owner)
+    child.value = 42
+    assert(owner.item.value == 42 && owner.item.extra == "nested")
+    item.value + other.value
+}

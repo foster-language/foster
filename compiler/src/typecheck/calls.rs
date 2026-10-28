@@ -1093,7 +1093,7 @@ impl Checker<'_> {
             .ok_or_else(|| self.error(caller, format!("function `{name}` is not a method")))?;
         let (receiver_type, receiver) = self.receiver_types(expected_receiver.ty, receiver);
         self.unify(receiver_type, receiver, caller)?;
-        self.check_constraints_with_bindings(caller, function, &generics)?;
+        self.check_receiver_constraints(caller, function, &generics)?;
         parameters.remove(0);
         let result = self.instantiate(signature.result, &mut generics);
         Ok(Ty::Callable {
@@ -1236,7 +1236,7 @@ impl Checker<'_> {
         self.unify(expected_receiver, receiver, caller)?;
         parameters.remove(0);
         let result = self.instantiate(signature.result, &mut generics);
-        self.check_constraints_with_bindings(caller, method_function, &generics)?;
+        self.check_receiver_constraints(caller, method_function, &generics)?;
         Ok(Some((
             method_function,
             Ty::Callable {
@@ -1429,7 +1429,7 @@ impl Checker<'_> {
         let (receiver_type, actual) =
             self.receiver_types(receiver.ty, Ty::Record(record, arguments));
         self.unify(receiver_type, actual, caller)?;
-        self.check_constraints_with_bindings(caller, method, &generics)?;
+        self.check_receiver_constraints(caller, method, &generics)?;
         let result = self.instantiate(signature.result, &mut generics);
         if remote
             && (!remote_transferable(&self.resolved(result.clone()), self.hir)
@@ -1495,7 +1495,7 @@ impl Checker<'_> {
         let receiver = parameters.remove(0);
         let (receiver, actual) = self.receiver_types(receiver.ty, Ty::Variant(variant, arguments));
         self.unify(receiver, actual, caller)?;
-        self.check_constraints_with_bindings(caller, method, &generics)?;
+        self.check_receiver_constraints(caller, method, &generics)?;
         let result = self.instantiate(signature.result, &mut generics);
         Ok(Ty::Callable {
             parameters,

@@ -3821,6 +3821,15 @@ fn contract_reference_parameters_preserve_argument_storage() {
 }
 
 #[test]
+fn private_contract_parameters_preserve_argument_storage() {
+    check(
+        "private-contract-parameters",
+        include_str!("../fixtures/programs/private_contract_parameters.fos"),
+        Ok("42"),
+    );
+}
+
+#[test]
 fn structural_reference_parameters_preserve_field_layouts() {
     check(
         "structural-reference-fields",
@@ -3845,6 +3854,43 @@ fn contract_reference_results_preserve_returned_storage() {
         include_str!("../fixtures/programs/contract_reference_results.fos"),
         Ok("42"),
     );
+}
+
+#[test]
+fn structural_return_branches_preserve_original_items() {
+    check(
+        "structural-return-branches",
+        include_str!("../fixtures/programs/structural_return_branches.fos"),
+        Ok("42"),
+    );
+}
+
+#[test]
+fn structural_return_branches_keep_original_cleanup() {
+    check_stdout(
+        "structural-return-branch-cleanup",
+        include_str!("../fixtures/programs/structural_return_branch_cleanup.fos"),
+        "selected\ndrop first\nselected\ndrop second\n42",
+    );
+}
+
+#[test]
+fn structural_return_branches_keep_original_cleanup_on_failure() {
+    let declarations = include_str!("../fixtures/programs/structural_return_branch_cleanup.fos")
+        .split("func main()")
+        .next()
+        .unwrap();
+    for (first, expected) in [(true, "drop first"), (false, "drop second")] {
+        let source = format!(
+            "{declarations}\nfunc main() -> Int {{\nlet item = chosen({first})\nassert(false, \"selected branch failed\")\nitem.value\n}}"
+        );
+        check_process_output(
+            &format!("structural-return-branch-failure-{first}"),
+            &source,
+            expected,
+            Some("selected branch failed"),
+        );
+    }
 }
 
 #[test]

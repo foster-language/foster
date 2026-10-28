@@ -286,9 +286,12 @@ func main() -> Int {
             "replace-through-parameter-invalidates-derived-loan",
             r#"
 type Item = { number: Int }
+impl Item {
+    func reset() -> () { self = Item { number: 42 } }
+}
 func replace(value: Item) -> Int [reshape value] {
     let first = ref value.number
-    value = Item { number: 42 }
+    value.reset()
     first
 }
 func main() -> Int {
@@ -400,6 +403,11 @@ func main() -> Int {
             Ok(_) => panic!("{rule} should be rejected"),
         };
         if rule.starts_with("replace-") {
+            let operation = if rule == "replace-through-parameter-invalidates-derived-loan" {
+                "reshaped"
+            } else {
+                "replaces"
+            };
             assert_eq!(
                 error.code.as_deref(),
                 Some("E0401"),
@@ -409,7 +417,7 @@ func main() -> Int {
                 error
                     .labels
                     .iter()
-                    .any(|label| label.message.contains("replaces")),
+                    .any(|label| label.message.contains(operation)),
                 "{rule} should identify the replacing operation: {error:?}"
             );
         }
@@ -452,8 +460,11 @@ func main() -> Int {
 fn whole_place_mutable_ref_parameter_survives_optimization() {
     let source = r#"
 type Vals = { value: Int }
+impl Vals {
+    func reset() -> () { self = Vals { value: 7 } }
+}
 func set(box: Vals) -> Int [reshape box] {
-    box = Vals { value: 7 }
+    box.reset()
     box.value
 }
 func main() -> Int {

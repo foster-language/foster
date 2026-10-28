@@ -254,6 +254,15 @@ impl<'a> Context<'a> {
                     else {
                         continue;
                     };
+                    // A generic incoming loan can expand to the whole parameter.
+                    // Keep a direct, disjoint sibling write out of the explanation.
+                    if affected.iter().any(|place| place.root == changed.root)
+                        && !affected
+                            .iter()
+                            .any(|place| super::mir::places_overlap(changed, place))
+                    {
+                        continue;
+                    }
                     if !super::regions::invalidation_places(
                         operation,
                         function,

@@ -4,6 +4,7 @@ use crate::ast;
 
 pub(super) fn lower(hir: &mut hir::PackageHir) -> Result<(), FosterError> {
     let mut plans = Vec::new();
+    let core = crate::types::CoreRecords::resolve(hir);
     {
         let mut checker = Checker::new(hir);
         checker.declare_signatures()?;
@@ -20,7 +21,7 @@ pub(super) fn lower(hir: &mut hir::PackageHir) -> Result<(), FosterError> {
                 else {
                     continue;
                 };
-                if checker.reference_parameter_contract(&pointee)? {
+                if checker.reference_parameter_contract(&pointee, &core) {
                     let requirement = match annotation {
                         ast::TypeExpr::Reference { value, .. } => value.as_ref().clone(),
                         annotation => annotation.clone(),
@@ -75,20 +76,23 @@ pub(super) fn lower(hir: &mut hir::PackageHir) -> Result<(), FosterError> {
 }
 
 impl Checker<'_> {
-    fn reference_parameter_contract(&mut self, ty: &Ty) -> Result<bool, FosterError> {
+    fn reference_parameter_contract(&self, ty: &Ty, core: &crate::types::CoreRecords) -> bool {
         match ty {
-            Ty::Intersection(_) => Ok(true),
-            Ty::Record(record, arguments) => {
-                let definition = &self.hir.records[*record];
-                if definition.intrinsic || definition.fields.iter().any(|field| !field.public) {
-                    return Ok(false);
-                }
-                Ok(self
-                    .effective_record_fields(*record, arguments)?
-                    .iter()
-                    .all(|field| field.public))
+            Ty::Intersection(_) => true,
+            Ty::Record(record, _) => {
+                // Visibility limits access, not the incoming item's layout. Only
+                // intrinsic storage and compiler-backed builtins have a fixed ABI.
+                !self.hir.records[*record].intrinsic
+                    && ![
+                        core.string,
+                        core.symbol,
+                        core.bytes,
+                        core.byte_buffer,
+                        core.list,
+                    ]
+                    .contains(&Some(*record))
             }
-            _ => Ok(false),
+            _ => false,
         }
     }
 }
@@ -130,6 +134,101 @@ mod tests {
         check(include_str!(
             "../../../tests/fixtures/programs/structural_reference_fields.fos"
         ));
+    }
+
+    #[test]
+    fn private_contract_parameters_preserve_argument_storage() {
+        check(include_str!(
+            "../../../tests/fixtures/programs/private_contract_parameters.fos"
+        ));
+    }
+
+    #[test]
+    fn private_contract_parameter_loops_converge() {
+        for source in [
+            include_str!("../../../tools/driver/format.fos"),
+            include_str!("../../../tools/driver/project.fos"),
+        ] {
+            crate::compile(source).unwrap();
+        }
+    }
+
+    #[test]
+    fn private_contract_method_parameters_preserve_groups() {
+        check(include_str!(
+            "../../../tests/fixtures/programs/parameter_groups.fos"
+        ));
+        let source = r#"
+type Item = { value: Int }
+type Reader = { pub func borrow(item: Item) -> ref[item] Item }
+type Implementation = & Reader & {}
+impl Implementation {
+    func borrow(other: Item) -> ref[other] Item { ref other }
+}
+impl Item {
+    func choose(item: Item) -> ref[item] Item { ref item }
+    func forward(other: Item) -> ref[self] Item { other.choose(self) }
+}
+func main() -> Int {
+    let reader = Implementation {}
+    let item = Item { value: 42 }
+    reader.borrow(item).value
+}
+"#;
+        crate::compile(source).unwrap();
+        let error = crate::compile(&source.replace("reader.borrow(item)", "reader.borrow(42)"))
+            .unwrap_err();
+        assert!(!error.message.contains("$reference:"), "{error}");
+    }
+
+    #[test]
+    fn private_contract_parameters_reject_replacing_an_unknown_shape() {
+        for (annotation, replacement) in [
+            ("Value", "item = Value { value: 42 }"),
+            ("Alias", "item = Value { value: 42 }"),
+            ("Composed", "item = Composed { value: 42 }"),
+            (
+                "Value",
+                "let action = [ref item] () -> { item = Value { value: 42 } }\naction()",
+            ),
+        ] {
+            let source = format!(
+                "type Value = {{ value: Int }}\n\
+                 type Alias = Value\n\
+                 type Composed = & Value & {{ value: Int }}\n\
+                 type Item = {{ extra: String, value: Int }}\n\
+                 func replace(item: {annotation}) -> () {{ {replacement} }}\n\
+                 func main() -> Int {{ let item = Item {{ extra: \"preserve\", value: 1 }}\n\
+                 replace(item)\nitem.extra.length }}"
+            );
+            let error = crate::compile(&source).unwrap_err();
+            assert!(error.message.contains("type mismatch"), "{error:#?}");
+            assert!(
+                error
+                    .notes
+                    .iter()
+                    .any(|note| note.contains("original item")),
+                "{error:#?}"
+            );
+            assert!(
+                error
+                    .help
+                    .as_deref()
+                    .is_some_and(|help| help.contains("replacement operation")),
+                "{error:#?}"
+            );
+            assert!(!error.message.contains("$reference:"), "{error:#?}");
+        }
+    }
+
+    #[test]
+    fn private_contract_parameters_do_not_expose_extra_fields() {
+        let source =
+            include_str!("../../../tests/fixtures/programs/private_contract_parameters.fos")
+                .replace("item.value = 40", "item.extra");
+        let error = crate::compile(&source).unwrap_err();
+        assert!(error.message.contains("extra"), "{error:#?}");
+        assert!(!error.message.contains("$reference:"), "{error:#?}");
     }
 
     #[test]

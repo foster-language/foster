@@ -1,0 +1,106 @@
+pub type Value = {
+    pub value: Int
+}
+pub type Answer = {
+    pub func answer() -> Int
+}
+pub type First = {
+    pub extra: Int, pub value: Int
+}
+pub type Second = {
+    pub value: Int, pub tail: String
+}
+pub type Owner = {
+    pub first: First, pub second: Second
+}
+pub type Envelope<T> = {
+    pub value: T
+}
+
+impl First {
+    pub func answer() -> Int {
+        self.extra + self.value
+    }
+}
+impl Second {
+    pub func answer() -> Int {
+        assert(self.tail == "tail")
+        self.value
+    }
+}
+
+func choose_owned(first: Bool) -> Value {
+    branch {
+        first -> First {
+            extra: 0, value: 20
+        }
+        _ -> Second {
+            value: 22, tail: "tail"
+        }
+    }
+}
+func choose_method(first: Bool) -> Answer {
+    branch {
+        first -> First {
+            extra: 0, value: 20
+        }
+        _ -> Second {
+            value: 22, tail: "tail"
+        }
+    }
+}
+func choose_borrowed(owner: Owner, first: Bool) -> ref[owner] Value {
+    branch {
+        first -> ref owner.first
+        _ -> ref owner.second
+    }
+}
+func forwarded(owner: Owner, first: Bool) -> ref[owner] Value {
+    choose_borrowed(owner, first)
+}
+func choose_nested_branches(first: Bool) -> Value {
+    branch {
+        first -> branch {
+            first -> First {
+                extra: 0, value: 20
+            }
+            _ -> Second {
+                value: 22, tail: "tail"
+            }
+        }
+        _ -> Second {
+            value: 22, tail: "tail"
+        }
+    }
+}
+func choose_nested(first: Bool) -> Envelope<Value> {
+    Envelope {
+        value: choose_owned(first)
+    }
+}
+func main() -> Int {
+    let left = choose_owned(true)
+    let right = choose_owned(false)
+    assert(left.value + right.value == 42)
+    left.value = 21
+    right.value = 21
+    assert(left.value + right.value == 42)
+    assert(choose_method(true).answer() + choose_method(false).answer() == 42)
+    assert(choose_nested_branches(true).value + choose_nested_branches(false).value == 42)
+    assert(choose_nested(true).value.value + choose_nested(false).value.value == 42)
+    let owner = Owner {
+        first: First {
+            extra: 0, value: 20
+        },
+        second: Second {
+            value: 22, tail: "tail"
+        }
+    }
+    let first = forwarded(owner, true)
+    let second = forwarded(owner, false)
+    first.value = 21
+    second.value = 21
+    assert(owner.first.value == 21 && owner.second.value == 21)
+    assert(owner.first.extra == 0 && owner.second.tail == "tail")
+    first.value + second.value
+}

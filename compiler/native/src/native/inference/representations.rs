@@ -7,6 +7,7 @@ use crate::native::{
 pub(super) fn join_representation(
     left: NativeType,
     right: NativeType,
+    contract: Option<NativeType>,
     environment: NativeIrEnvironment<'_>,
 ) -> Result<NativeType, FosterError> {
     if left == right {
@@ -61,6 +62,16 @@ pub(super) fn join_representation(
         && left == right
     {
         return Ok(left);
+    }
+    if let Some(contract) = contract {
+        let conforms = |ty| -> Result<bool, FosterError> {
+            Ok(ty == contract
+                || crate::native::legalize::ReturnConversion::between(ty, contract, environment)?
+                    .is_some())
+        };
+        if conforms(left)? && conforms(right)? {
+            return Ok(contract);
+        }
     }
     Err(native_error(format!(
         "incompatible native representations at SSA join: {left:?} and {right:?}"

@@ -180,6 +180,27 @@ impl Checker<'_> {
         target: FunctionId,
         bindings: &HashMap<String, Ty>,
     ) -> Result<(), FosterError> {
+        self.check_constraint_bindings(caller, target, bindings, false)
+    }
+
+    pub(super) fn check_receiver_constraints(
+        &mut self,
+        caller: FunctionId,
+        target: FunctionId,
+        bindings: &HashMap<String, Ty>,
+    ) -> Result<(), FosterError> {
+        // Member lookup precedes argument inference. The final callable check
+        // proves parameter layout bounds after the arguments have been checked.
+        self.check_constraint_bindings(caller, target, bindings, true)
+    }
+
+    fn check_constraint_bindings(
+        &mut self,
+        caller: FunctionId,
+        target: FunctionId,
+        bindings: &HashMap<String, Ty>,
+        receiver_only: bool,
+    ) -> Result<(), FosterError> {
         if self.hir.functions[target].constraints.is_empty() {
             return Ok(());
         }
@@ -205,7 +226,7 @@ impl Checker<'_> {
             ));
         }
         self.constraint_proofs.push(key);
-        let result = self.prove_constraints(caller, target, &bindings);
+        let result = self.prove_constraints(caller, target, &bindings, receiver_only);
         self.constraint_proofs.pop();
         result
     }
@@ -215,6 +236,7 @@ impl Checker<'_> {
         caller: FunctionId,
         target: FunctionId,
         bindings: &HashMap<String, Ty>,
+        receiver_only: bool,
     ) -> Result<(), FosterError> {
         let definition = &self.hir.functions[target];
         // Layout bounds can infer type parameters that no longer occur directly
@@ -249,6 +271,9 @@ impl Checker<'_> {
             let expected =
                 self.annotation_type(definition.module, &constraint.requirement, bindings)?;
             if contains_variable(&actual) {
+                if receiver_only && crate::types::is_reference_parameter(&constraint.parameter) {
+                    continue;
+                }
                 return Err(self.error(
                     caller,
                     format!(
@@ -271,6 +296,17 @@ impl Checker<'_> {
         callable: &Ty,
         receiver: Option<Ty>,
     ) -> Result<HashMap<String, Ty>, FosterError> {
+        self.check_callable_constraints_in_context(caller, target, callable, receiver, false)
+    }
+
+    fn check_callable_constraints_in_context(
+        &mut self,
+        caller: FunctionId,
+        target: FunctionId,
+        callable: &Ty,
+        receiver: Option<Ty>,
+        closure: bool,
+    ) -> Result<HashMap<String, Ty>, FosterError> {
         if self.hir.functions[target].constraints.is_empty() {
             return Ok(HashMap::new());
         }
@@ -280,6 +316,15 @@ impl Checker<'_> {
             .iter()
             .map(|name| (name.clone(), self.fresh()))
             .collect::<HashMap<_, _>>();
+        if closure {
+            // Captured parameters retain their enclosing layout bounds even
+            // when they do not occur in the closure's callable signature.
+            for name in &self.hir.functions[caller].type_parameters {
+                if bindings.contains_key(name) {
+                    bindings.insert(name.clone(), Ty::Generic(name.clone()));
+                }
+            }
+        }
         let expected = signature
             .parameters
             .iter()
@@ -299,7 +344,19 @@ impl Checker<'_> {
         if expected.len() != actual.len() {
             return Err(self.error(caller, "constrained callable has inconsistent arity"));
         }
+        let groups = expected
+            .iter()
+            .zip(&actual)
+            .skip(usize::from(has_receiver))
+            .filter_map(|(expected, actual)| match (expected, actual) {
+                (Ty::Reference(expected, _), Ty::Reference(actual, _)) => {
+                    Some((actual.clone(), expected.clone()))
+                }
+                _ => None,
+            })
+            .collect();
         for (index, (expected, actual)) in expected.into_iter().zip(actual).enumerate() {
+            let actual = super::calls::substitute_groups(actual, &groups);
             let (expected, actual) = if index == 0 && has_receiver {
                 self.receiver_types(expected, actual)
             } else {
@@ -308,7 +365,11 @@ impl Checker<'_> {
             self.unify(expected, actual, caller)?;
         }
         if !remote && let Ty::Callable { result, .. } | Ty::Function(_, result) = callable {
-            self.unify(expected_result, (**result).clone(), caller)?;
+            self.unify(
+                expected_result,
+                super::calls::substitute_groups((**result).clone(), &groups),
+                caller,
+            )?;
         }
         self.check_constraints_with_bindings(caller, target, &bindings)?;
         Ok(bindings)
@@ -355,11 +416,17 @@ impl Checker<'_> {
             arguments.insert(expression, bindings);
         }
         for (expression, value) in self.hir.expressions.iter() {
-            if arguments.contains_key(&expression) {
+            // A resolved overload may differ from the name's representative,
+            // including selecting a target with no constraints at all.
+            if self.resolved_calls.contains_key(&expression) {
                 continue;
             }
-            let hir::Expr::Name(ResolvedName::Function(target)) = value else {
-                continue;
+            let target = match value {
+                hir::Expr::Name(ResolvedName::Function(target))
+                | hir::Expr::Closure {
+                    function: target, ..
+                } => target,
+                _ => continue,
             };
             if self.hir.functions[*target].constraints.is_empty() {
                 continue;
@@ -367,11 +434,12 @@ impl Checker<'_> {
             let Some(callable) = self.expressions.get(&expression).cloned() else {
                 continue;
             };
-            let bindings = self.check_callable_constraints(
+            let bindings = self.check_callable_constraints_in_context(
                 self.hir.expression_functions[&expression],
                 *target,
                 &callable,
                 None,
+                matches!(value, hir::Expr::Closure { .. }),
             )?;
             arguments.insert(expression, bindings);
         }

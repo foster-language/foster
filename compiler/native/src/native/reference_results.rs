@@ -263,6 +263,50 @@ pub(super) fn resolve_reference_results(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn structural_return_branches_keep_original_layouts() {
+        for source in [
+            include_str!("../../../../tests/fixtures/programs/structural_return_branches.fos"),
+            include_str!(
+                "../../../../tests/fixtures/programs/structural_return_branch_cleanup.fos"
+            ),
+        ] {
+            let compilation = crate::compile(source).unwrap();
+            for optimize in [false, true] {
+                assert_eq!(
+                    crate::vm::run_with_options(
+                        &compilation,
+                        crate::vm::CompileOptions { optimize }
+                    )
+                    .unwrap(),
+                    crate::vm::Value::Integer(42)
+                );
+                crate::native::compile_object(
+                    &compilation,
+                    crate::native::CompileOptions { optimize },
+                )
+                .unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn structural_return_branches_keep_contract_visibility() {
+        let source =
+            include_str!("../../../../tests/fixtures/programs/structural_return_branches.fos");
+        for assignment in ["left.value = 21", "first.value = 21"] {
+            let hidden = source.replace(assignment, &assignment.replace("value", "extra"));
+            let error = crate::compile(&hidden).unwrap_err();
+            assert!(error.message.contains("extra"), "{error}");
+        }
+        let invalid = source.replace(
+            "let first = forwarded(owner, true)",
+            "let first = forwarded(owner, true)\nowner.second = Second { value: 0, tail: \"tail\" }",
+        );
+        let error = crate::compile(&invalid).unwrap_err();
+        assert_eq!(error.code.as_deref(), Some("E0401"), "{error}");
+    }
+
     const OWNED: &str =
         include_str!("../../../../tests/fixtures/programs/contract_owned_results.fos");
 
