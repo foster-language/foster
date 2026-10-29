@@ -86,6 +86,10 @@ inferring `T` as `Int`. Repeated occurrences retain their group relationship;
 ordinary argument, result, and ownership checks still apply.
 Groups used by another input type are bound at calls as well, so forwarding a view
 through parameters with different names preserves its original storage dependency.
+The same group substitution applies when checking inferred input constraints.
+A reference to the same record, with matching type arguments, satisfies its storage
+constraint without inspecting private fields. This proves identity rather than
+granting field access; nested groups and method `Self` results retain their checks.
 
 An implementation header may constrain a generic parameter, as in `impl Box<T & Copy>`.
 Each member requires structural conformance of its bound arguments and may use those
@@ -399,6 +403,12 @@ may refer to different layouts satisfying the same contract.
 This also applies to private fields accessible within their defining module.
 Field visibility controls access, not storage layout; a private-field contract does
 not authorize replacing a wider incoming item with a newly constructed narrower one.
+The same restriction applies to an implementation method that can replace its
+whole receiver. A field-only contract cannot authorize that method on an unknown
+incoming shape. Declare a required replacement method to dispatch to the original
+item's implementation, even when the contract also has its own implementation.
+Borrowed results and reborrows must not expose a narrowing receiver replacement
+through a different contract either.
 
 Return annotations validate conformance without choosing a replacement storage layout.
 A conforming owned result transfers the original item and its cleanup obligation;

@@ -1,0 +1,8 @@
+import core.string
+
+func main() -> Int {
+    let lines = ["  Foster  ", "other"]
+    assert(lines.head.trim() == "Foster")
+    assert(lines.head == "  Foster  ")
+    42
+}

@@ -443,24 +443,31 @@ impl Checker<'_> {
             {
                 continue;
             }
+            let callable = Ty::Callable {
+                parameters,
+                result,
+                erased,
+                effects,
+                suspends,
+            };
+            let groups = self.call_constraint_groups(&callable, arguments);
+            let Ty::Callable { parameters, .. } = &callable else {
+                unreachable!("declared methods have callable types")
+            };
             if let Some(conversions) = self.overload_argument_conversions(
                 function,
-                parameters.iter().map(|p| p.ty.clone()),
+                parameters.iter().map(|parameter| {
+                    super::calls::substitute_groups(parameter.ty.clone(), &groups)
+                }),
                 &argument_types,
             ) {
-                let callable = Ty::Callable {
-                    parameters,
-                    result,
-                    erased,
-                    effects,
-                    suspends,
-                };
                 if self
                     .check_callable_constraints(
                         function,
                         candidate,
                         &callable,
                         Some(receiver.clone()),
+                        &groups,
                     )
                     .is_err()
                 {
@@ -663,13 +670,16 @@ impl Checker<'_> {
             let Ty::Callable { parameters, .. } = self.resolved(callable.clone()) else {
                 unreachable!("declared functions have callable types")
             };
+            let groups = self.call_constraint_groups(&callable, arguments);
             if let Some(conversions) = self.overload_argument_conversions(
                 function,
-                parameters.iter().map(|p| p.ty.clone()),
+                parameters
+                    .iter()
+                    .map(|p| super::calls::substitute_groups(p.ty.clone(), &groups)),
                 &argument_types,
             ) {
                 if self
-                    .check_callable_constraints(function, candidate, &callable, None)
+                    .check_callable_constraints(function, candidate, &callable, None, &groups)
                     .is_err()
                 {
                     continue;

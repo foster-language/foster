@@ -126,6 +126,19 @@ fn match_generic_types(
         | (Type::Future(left), Type::Future(right)) => {
             match_generic_types(information, *left, *right, substitutions);
         }
+        (Type::Reference { value, .. }, _) => {
+            match_generic_types(information, *value, actual, substitutions);
+        }
+        (_, Type::Reference { value, .. }) => {
+            match_generic_types(information, schema, *value, substitutions);
+        }
+        (_, Type::Generic(name)) => {
+            // A retained contract can infer an implementation's type arguments;
+            // matching a generic schema above still keeps the original item type.
+            if let Some(contract) = information.reference_contracts.get(name) {
+                match_generic_types(information, schema, *contract, substitutions);
+            }
+        }
         (
             Type::Record {
                 record: left,

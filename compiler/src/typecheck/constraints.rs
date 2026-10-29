@@ -180,7 +180,7 @@ impl Checker<'_> {
         target: FunctionId,
         bindings: &HashMap<String, Ty>,
     ) -> Result<(), FosterError> {
-        self.check_constraint_bindings(caller, target, bindings, false)
+        self.check_constraint_bindings(caller, target, bindings, false, &HashMap::new())
     }
 
     pub(super) fn check_receiver_constraints(
@@ -191,7 +191,7 @@ impl Checker<'_> {
     ) -> Result<(), FosterError> {
         // Member lookup precedes argument inference. The final callable check
         // proves parameter layout bounds after the arguments have been checked.
-        self.check_constraint_bindings(caller, target, bindings, true)
+        self.check_constraint_bindings(caller, target, bindings, true, &HashMap::new())
     }
 
     fn check_constraint_bindings(
@@ -200,6 +200,7 @@ impl Checker<'_> {
         target: FunctionId,
         bindings: &HashMap<String, Ty>,
         receiver_only: bool,
+        groups: &HashMap<String, String>,
     ) -> Result<(), FosterError> {
         if self.hir.functions[target].constraints.is_empty() {
             return Ok(());
@@ -226,7 +227,7 @@ impl Checker<'_> {
             ));
         }
         self.constraint_proofs.push(key);
-        let result = self.prove_constraints(caller, target, &bindings, receiver_only);
+        let result = self.prove_constraints(caller, target, &bindings, receiver_only, groups);
         self.constraint_proofs.pop();
         result
     }
@@ -237,6 +238,7 @@ impl Checker<'_> {
         target: FunctionId,
         bindings: &HashMap<String, Ty>,
         receiver_only: bool,
+        groups: &HashMap<String, String>,
     ) -> Result<(), FosterError> {
         let definition = &self.hir.functions[target];
         // Layout bounds can infer type parameters that no longer occur directly
@@ -270,6 +272,7 @@ impl Checker<'_> {
             let actual = self.resolved(actual);
             let expected =
                 self.annotation_type(definition.module, &constraint.requirement, bindings)?;
+            let expected = super::calls::substitute_groups(expected, groups);
             if contains_variable(&actual) {
                 if receiver_only && crate::types::is_reference_parameter(&constraint.parameter) {
                     continue;
@@ -295,8 +298,16 @@ impl Checker<'_> {
         target: FunctionId,
         callable: &Ty,
         receiver: Option<Ty>,
+        call_groups: &HashMap<String, String>,
     ) -> Result<HashMap<String, Ty>, FosterError> {
-        self.check_callable_constraints_in_context(caller, target, callable, receiver, false)
+        self.check_callable_constraints_in_context(
+            caller,
+            target,
+            callable,
+            receiver,
+            false,
+            call_groups,
+        )
     }
 
     fn check_callable_constraints_in_context(
@@ -306,6 +317,7 @@ impl Checker<'_> {
         callable: &Ty,
         receiver: Option<Ty>,
         closure: bool,
+        call_groups: &HashMap<String, String>,
     ) -> Result<HashMap<String, Ty>, FosterError> {
         if self.hir.functions[target].constraints.is_empty() {
             return Ok(HashMap::new());
@@ -371,14 +383,59 @@ impl Checker<'_> {
                 caller,
             )?;
         }
-        self.check_constraints_with_bindings(caller, target, &bindings)?;
+        // Validate bounds in the caller's storage names, just like the call's
+        // parameter/result types. A bound behind a layout generic retains those names.
+        let mut groups: HashMap<_, _> = groups
+            .into_iter()
+            .map(|(actual, formal)| (formal, actual))
+            .collect();
+        groups.extend(
+            call_groups
+                .iter()
+                .map(|(formal, actual)| (formal.clone(), actual.clone())),
+        );
+        self.check_constraint_bindings(caller, target, &bindings, false, &groups)?;
         Ok(bindings)
+    }
+
+    pub(super) fn call_constraint_groups(
+        &self,
+        callable: &Ty,
+        arguments: &[ExprId],
+    ) -> HashMap<String, String> {
+        let mut actual = arguments
+            .iter()
+            .map(|argument| self.expressions[argument].clone())
+            .collect::<Vec<_>>();
+        self.borrow_argument_types(callable, arguments, &mut actual);
+        callable
+            .parameter_types()
+            .zip(actual)
+            .filter_map(|(formal, actual)| match (formal, actual) {
+                (Ty::Reference(formal, _), Ty::Reference(actual, _)) => {
+                    Some((formal.clone(), actual))
+                }
+                _ => None,
+            })
+            .collect()
     }
 
     pub(super) fn validate_constraint_uses(
         &mut self,
     ) -> Result<HashMap<ExprId, HashMap<String, Ty>>, FosterError> {
         let mut arguments = HashMap::new();
+        let call_arguments = self
+            .hir
+            .expressions
+            .iter()
+            .filter_map(|(_, expression)| {
+                if let hir::Expr::Call { callee, arguments } = expression {
+                    Some((*callee, arguments.as_slice()))
+                } else {
+                    None
+                }
+            })
+            .collect::<HashMap<_, _>>();
         let calls = self
             .resolved_calls
             .iter()
@@ -388,13 +445,20 @@ impl Checker<'_> {
             let Some(target) = call.function() else {
                 continue;
             };
+            let caller = self.hir.expression_functions[&expression];
+            if matches!(call, ResolvedCall::Method { .. }) {
+                self.check_contract_receiver_replacement(caller, expression, target)?;
+            }
             if self.hir.functions[target].constraints.is_empty() {
                 continue;
             }
             let Some(callable) = self.expressions.get(&expression).cloned() else {
                 continue;
             };
-            let caller = self.hir.expression_functions[&expression];
+            let groups = call_arguments
+                .get(&expression)
+                .map(|arguments| self.call_constraint_groups(&callable, arguments))
+                .unwrap_or_default();
             let receiver = if matches!(call, ResolvedCall::Method { .. }) {
                 match self.hir.expressions[expression] {
                     hir::Expr::Member { object, .. } => self.expressions.get(&object).cloned(),
@@ -404,7 +468,7 @@ impl Checker<'_> {
                 None
             };
             let bindings = self
-                .check_callable_constraints(caller, target, &callable, receiver)
+                .check_callable_constraints(caller, target, &callable, receiver, &groups)
                 .map_err(|error| {
                     self.error_at_expression(
                         error,
@@ -440,6 +504,7 @@ impl Checker<'_> {
                 &callable,
                 None,
                 matches!(value, hir::Expr::Closure { .. }),
+                &HashMap::new(),
             )?;
             arguments.insert(expression, bindings);
         }

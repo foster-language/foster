@@ -161,6 +161,7 @@ impl Checker<'_> {
                     || expected_group == FRAME_GROUP
                     || actual_group == FRAME_GROUP =>
             {
+                self.check_reference_contract_replacement(function, &expected, &actual)?;
                 self.coerce(*expected, *actual, function)
             }
             (Ty::Record(expected, expected_arguments), Ty::Record(actual, actual_arguments))
@@ -382,7 +383,29 @@ impl Checker<'_> {
         self.body_cacheable = false;
         let caller_module = self.hir.functions[function].module;
         let expected_definition = self.hir.records[expected].clone();
-        let expected_fields = self.effective_record_fields(expected, expected_arguments)?;
+        let mut pointee = self.resolved(actual.clone());
+        while let Ty::Reference(_, value) = pointee {
+            pointee = self.resolved(*value);
+        }
+        let pointee = self.constraint_view(function, pointee)?;
+        let pointee = match &pointee {
+            Ty::Intersection(requirements) => requirements.iter().find(|requirement| {
+                matches!(requirement, Ty::Record(record, _) if *record == expected)
+            }).cloned().unwrap_or(pointee),
+            _ => pointee,
+        };
+        let expected_fields = if matches!(&pointee, Ty::Record(record, _) if *record == expected) {
+            // Identity proves private storage without exposing its fields. Keep
+            // `actual` intact below: Self results still refer to the original type.
+            self.unify(
+                Ty::Record(expected, expected_arguments.to_vec()),
+                pointee,
+                function,
+            )?;
+            Vec::new()
+        } else {
+            self.effective_record_fields(expected, expected_arguments)?
+        };
 
         for field in &expected_fields {
             if !field.public && expected_definition.module != caller_module {

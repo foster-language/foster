@@ -1,6 +1,85 @@
 use super::*;
 
 #[test]
+fn indexed_contract_references_keep_the_element_storage_layout() {
+    use crate::codegen::{layout::LayoutKind, types::ExecutableType};
+    let compilation = crate::compile(include_str!(
+        "../../../../../tests/fixtures/programs/native_indexed_contract_storage.fos"
+    ))
+    .unwrap();
+    for optimize in [false, true] {
+        let prepared = crate::native::prepare_with_options(
+            &compilation,
+            crate::native::CompileOptions { optimize },
+        )
+        .unwrap();
+        for instance in &prepared.instances {
+            let function = &prepared.program.bodies[&instance.key.function];
+            if function.name == "inspect" {
+                assert_inference_order(&prepared, function, instance);
+            }
+            if function.name == "inspect_text" {
+                let inferred = infer_value_types(
+                    function,
+                    &prepared.function_types[&instance.ir_function].parameters,
+                    &instance.key,
+                    prepared.environment(),
+                    &HashMap::new(),
+                )
+                .unwrap();
+                let mut checked = 0;
+                for entry in function.blocks.iter().flat_map(|block| &block.instructions) {
+                    let ir::Instruction::Portable(Instruction::MakeReference {
+                        destination,
+                        object,
+                        ..
+                    }) = &entry.instruction
+                    else {
+                        continue;
+                    };
+                    let NativeType::Object(collection) = dereference_native_type(
+                        inferred.types[object.index()],
+                        prepared.environment(),
+                    )
+                    .unwrap() else {
+                        panic!("indexed collection")
+                    };
+                    let LayoutKind::Builtin {
+                        ty: ExecutableType::List(item),
+                    } = &prepared.layouts.get(collection).kind
+                    else {
+                        panic!("list layout")
+                    };
+                    let NativeType::Object(pointer) = inferred.types[destination.index()] else {
+                        panic!("indexed reference")
+                    };
+                    assert!(
+                        matches!(&prepared.layouts.get(pointer).kind, LayoutKind::Pointer { pointee, .. } if pointee == item.as_ref())
+                    );
+                    checked += 1;
+                }
+                assert_eq!(checked, 2);
+            }
+        }
+    }
+}
+
+#[test]
+fn computed_member_receivers_keep_their_value_semantics() {
+    let compilation = crate::compile(include_str!(
+        "../../../../../tests/fixtures/programs/native_computed_member_receivers.fos"
+    ))
+    .unwrap();
+    for optimize in [false, true] {
+        crate::native::prepare_with_options(
+            &compilation,
+            crate::native::CompileOptions { optimize },
+        )
+        .unwrap();
+    }
+}
+
+#[test]
 fn text_reborrows_keep_symbol_and_string_pointee_identities() {
     use crate::codegen::{layout::LayoutKind, types::ExecutableType};
     let compilation = crate::compile(include_str!(

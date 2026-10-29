@@ -76,7 +76,117 @@ pub(super) fn lower(hir: &mut hir::PackageHir) -> Result<(), FosterError> {
 }
 
 impl Checker<'_> {
-    fn reference_parameter_contract(&self, ty: &Ty, core: &crate::types::CoreRecords) -> bool {
+    fn receiver_may_replace(&self, target: FunctionId) -> bool {
+        let method = &self.hir.functions[target];
+        method
+            .effects
+            .iter()
+            .chain(&method.result_effects)
+            .any(|effect| {
+                effect.kind == ast::EffectKind::Reshape
+                    && effect.target == ast::GroupPath::root("self")
+            })
+            && hir::queries::receiver_requires_storage(self.hir, target)
+    }
+
+    pub(super) fn layout_generic_receiver(&self, ty: &Ty) -> bool {
+        match self.resolved(ty.clone()) {
+            Ty::Reference(_, value) | Ty::Remote(value) => self.layout_generic_receiver(&value),
+            Ty::Generic(_) => true,
+            _ => false,
+        }
+    }
+
+    pub(super) fn check_contract_receiver_replacement(
+        &mut self,
+        caller: FunctionId,
+        callee: ExprId,
+        target: FunctionId,
+    ) -> Result<(), FosterError> {
+        let hir::Expr::Member { object, .. } = self.hir.expressions[callee] else {
+            return Ok(());
+        };
+        let actual = self.expressions[&object].clone();
+        if !self.layout_generic_receiver(&actual) {
+            return Ok(());
+        }
+        if !self.receiver_may_replace(target) {
+            // A whole-receiver reborrow must not expose the same narrowing
+            // operation through a returned alias or a captured callback.
+            if hir::queries::receiver_requires_storage(self.hir, target) {
+                let receiver = self.functions[&target].parameters[0].ty.clone();
+                let (expected, actual) = self.receiver_types(receiver, actual);
+                self.check_reference_contract_replacement(caller, &expected, &actual)?;
+            }
+            return Ok(());
+        }
+        let definition = &self.hir.functions[target];
+        let mut error = self.error(
+            caller,
+            format!(
+                "method `{}` cannot replace a receiver whose actual type is known only through a contract",
+                definition.name
+            ),
+        );
+        error.notes.push("An implementation attached to the contract can construct its own receiver type, but the original item may have additional fields and different cleanup obligations.".into());
+        error.help = Some("Declare the replacement method in the contract and implement it on the actual item, or update the permitted fields individually.".into());
+        Err(self.error_at_expression(
+            error,
+            caller,
+            callee,
+            "this implementation cannot guarantee preservation of the original item's type and storage",
+        ))
+    }
+
+    pub(super) fn check_reference_contract_replacement(
+        &mut self,
+        function: FunctionId,
+        expected: &Ty,
+        actual: &Ty,
+    ) -> Result<(), FosterError> {
+        if self.resolved(expected.clone()) == self.resolved(actual.clone()) {
+            return Ok(());
+        }
+        let (record, arguments) = match self.resolved(expected.clone()) {
+            Ty::Record(record, arguments) => (record, arguments),
+            Ty::Intersection(members) => {
+                for member in members {
+                    self.check_reference_contract_replacement(function, &member, actual)?;
+                }
+                return Ok(());
+            }
+            _ => return Ok(()),
+        };
+        let required = self.effective_record_methods(record, &arguments)?;
+        let owner = &self.hir.records[record];
+        let prefix = format!("{}.", owner.name);
+        for target in self.hir.modules[owner.module]
+            .functions
+            .range(prefix.clone()..)
+            .take_while(|(name, _)| name.starts_with(&prefix))
+            .flat_map(|(_, overloads)| overloads)
+        {
+            let method = &self.hir.functions[*target];
+            if method.receiver.is_some()
+                && self.receiver_may_replace(*target)
+                && !required.iter().any(|requirement| {
+                    method.name.rsplit('.').next() == Some(requirement.name.as_str())
+                })
+            {
+                let mut error = self.error(function, format!("reference contract `{}` exposes method `{}` that can replace the original item with a different type", owner.name, method.name));
+                error.notes.push("A borrowed result keeps the original item's storage. Its contract must not make a narrower receiver replacement available to the caller.".into());
+                error.help = Some("Declare the replacement method in the contract and implement it on the actual item, or expose field mutation instead.".into());
+                return Err(error);
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn reference_parameter_contract(
+        &self,
+        ty: &Ty,
+        core: &crate::types::CoreRecords,
+    ) -> bool {
         match ty {
             Ty::Intersection(_) => true,
             Ty::Record(record, _) => {
@@ -141,6 +251,80 @@ mod tests {
         check(include_str!(
             "../../../tests/fixtures/programs/private_contract_parameters.fos"
         ));
+    }
+
+    #[test]
+    fn private_record_reference_constraints_preserve_forwarded_storage() {
+        let source = include_str!("../../../tests/fixtures/programs/buffer_view_named_groups.fos");
+        check(source);
+        check(&source.replace(
+            "inspect(source, window)",
+            "let borrowed = ref source\ninspect(borrowed, window)",
+        ));
+        check(&source.replace(
+            "func relay(source: Buffer<Int>",
+            "type Marker = {}\nfunc relay<T & Buffer<Int> & Marker>(source: T",
+        ));
+        check(&format!(
+            "{source}\nfunc inspect(owner: Bool, view: Bool) -> Int {{ 0 }}"
+        ));
+    }
+
+    #[test]
+    fn private_record_reference_constraints_preserve_privacy_and_type_arguments() {
+        let source = r#"
+import core.buffer
+import core.buffer.Buffer
+func length<T & Buffer<Int>>(item: T) -> Int { item.length() }
+func main() -> Int {
+    let owner = buffer::integers(42, 0)
+    length(ref owner)
+}
+"#;
+        check(source);
+        let wrong_element = source.replace("buffer::integers(42, 0)", "buffer::floats(42, 0.0)");
+        let error = crate::compile(&wrong_element).unwrap_err();
+        assert!(
+            error.message.contains("Int") && error.message.contains("Float"),
+            "{error:#?}"
+        );
+        let different_record = source
+            .replace(
+                "func main()",
+                "type Fake = { pub storage: List<Int> }\nfunc main()",
+            )
+            .replace("buffer::integers(42, 0)", "Fake { storage: [42] }");
+        let error = crate::compile(&different_record).unwrap_err();
+        assert!(
+            error.message.contains("storage") && error.message.contains("private"),
+            "{error:#?}"
+        );
+        let private_access = source.replace("item.length()", "item.storage.length");
+        let error = crate::compile(&private_access).unwrap_err();
+        assert!(
+            error.message.contains("storage") && error.message.contains("private"),
+            "{error:#?}"
+        );
+    }
+
+    #[test]
+    fn private_record_reference_constraints_preserve_named_groups() {
+        let source = include_str!("../../../tests/fixtures/programs/buffer_view_named_groups.fos");
+        let invalidated = source.replace(
+            "assert(relay(owner, view) == 42)",
+            "owner = buffer::integers(2, 0)\nassert(relay(owner, view) == 42)",
+        );
+        let error = crate::compile(&invalidated).unwrap_err();
+        assert_eq!(error.code.as_deref(), Some("E0401"), "{error:#?}");
+        let declarations = source.split("func main()").next().unwrap();
+        let source = format!(
+            "{declarations}\nfunc wrong(owner: Buffer<Int>, other: Buffer<Int>, view: BufferView<ref[other] Buffer<Int>>) -> Int {{ inspect(owner, view) }}\nfunc main() -> Int {{ 42 }}"
+        );
+        let error = crate::compile(&source).unwrap_err();
+        assert!(
+            error.message.contains("ref[owner]") && error.message.contains("ref[other]"),
+            "{error:#?}"
+        );
     }
 
     #[test]
@@ -254,6 +438,154 @@ func main() -> Int {
             );
             assert!(!error.message.contains("$reference:"), "{error:#?}");
         }
+    }
+
+    #[test]
+    fn contract_methods_cannot_replace_an_unknown_receiver_shape() {
+        for effects in ["", "[reshape self]"] {
+            for (methods, call) in [
+                ("", "item.reset()"),
+                ("func forward() -> () { self.reset() }", "item.forward()"),
+                (
+                    "func reset(value: Int) -> () { self = Value { value } }",
+                    "item.reset(42)",
+                ),
+                (
+                    "",
+                    "let action = [ref item] () -> { item.reset() }\naction()",
+                ),
+                (
+                    "func reset_captured() -> () { let action = [ref self] () -> { self = Value { value: 42 } }\naction() }",
+                    "item.reset_captured()",
+                ),
+            ] {
+                for receiver in ["item", "alias"] {
+                    let source = format!(
+                        "type Value = {{ pub value: Int }}\n\
+                         impl Value {{ func reset() -> () {effects} {{ self = Value {{ value: 42 }} }}\n{methods} }}\n\
+                         type Item = {{ pub extra: String, pub value: Int }}\n\
+                         func reset_item(item: Value) -> () {{ let alias = ref item\n{} }}\n\
+                         func main() -> Int {{ let item = Item {{ extra: \"preserve\", value: 1 }}\nreset_item(item)\nitem.extra.length }}",
+                        call.replace("item", receiver),
+                    );
+                    let error = crate::compile(&source).unwrap_err();
+                    assert!(
+                        error.message.contains("replace") && error.message.contains("receiver")
+                            || error.message.contains("reference contract"),
+                        "{error:#?}"
+                    );
+                    assert!(
+                        error
+                            .notes
+                            .iter()
+                            .any(|note| note.contains("original item")),
+                        "{error:#?}"
+                    );
+                    assert!(
+                        error
+                            .help
+                            .as_deref()
+                            .is_some_and(|help| help.contains("Declare the replacement method")),
+                        "{error:#?}"
+                    );
+                    assert!(!error.message.contains("$reference:"), "{error:#?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn contract_receiver_replacement_dispatches_to_the_original_item() {
+        let source =
+            include_str!("../../../tests/fixtures/programs/contract_receiver_replacement.fos");
+        check(source);
+        let error = crate::compile(&source.replace(
+            "reset_item(item)",
+            "reset_item(item)\nassert(borrowed == 2)",
+        ))
+        .unwrap_err();
+        assert_eq!(error.code.as_deref(), Some("E0401"), "{error:#?}");
+    }
+
+    #[test]
+    fn borrowed_contract_results_cannot_expose_narrowing_receiver_methods() {
+        let definitions = r#"
+pub type Value = { pub value: Int }
+impl Value {
+    pub func reset() -> () { self = Value { value: 42 } }
+    pub func borrow() -> ref[self] Value { ref self }
+}
+pub type Item = { pub extra: String, pub value: Int }
+"#;
+        for declaration in [
+            "func borrowed(item: Value) -> ref[item] Value { ref item }",
+            "func borrowed(item: Value) -> ref[item] Value { item.borrow() }",
+            "func borrowed(item: Value) -> ref[item] Value { let alias = ref item\nref alias }",
+        ] {
+            let source = format!(
+                "{definitions}\n{declaration}\nfunc main() -> Int {{ let item = Item {{ extra: \"preserve\", value: 1 }}\nborrowed(item).reset()\nitem.extra.length }}"
+            );
+            let error = crate::compile(&source).unwrap_err();
+            assert!(error.message.contains("reference contract"), "{error:#?}");
+            assert!(error.message.contains("original item"), "{error:#?}");
+            assert!(
+                error
+                    .help
+                    .as_deref()
+                    .is_some_and(|help| help.contains("Declare the replacement method")),
+                "{error:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn overloaded_contract_replacement_uses_the_original_implementation() {
+        check(
+            r#"
+type Value = {
+    pub value: Int
+    pub func reset() -> () [reshape self]
+    pub func reset(value: Int) -> () [reshape self]
+}
+impl Value {
+    func reset() -> () [reshape self] { self = Value { value: 0 } }
+    func reset(value: Int) -> () [reshape self] { self = Value { value } }
+}
+type Item = & Value & { pub extra: Int }
+impl Item {
+    func reset() -> () [reshape self] { self = Item { extra: 9, value: 1 } }
+    func reset(value: Int) -> () [reshape self] { self = Item { extra: 9, value } }
+}
+func update(item: Value) -> () {
+    item.reset()
+    item.reset(42)
+}
+func main() -> Int {
+    let item = Item { extra: 9, value: 0 }
+    update(item)
+    assert(item.extra == 9)
+    item.value
+}
+"#,
+        );
+    }
+
+    #[test]
+    fn contract_receiver_field_mutation_remains_valid() {
+        check(
+            r#"
+type Value = { pub value: Int }
+impl Value { func bump() -> () { self.value = self.value + 1 } }
+type Item = { pub extra: String, pub value: Int }
+func update(item: Value) -> () { item.bump() }
+func main() -> Int {
+    let item = Item { extra: "preserve", value: 41 }
+    update(item)
+    assert(item.extra == "preserve")
+    item.value
+}
+"#,
+        );
     }
 
     #[test]

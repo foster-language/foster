@@ -1,0 +1,51 @@
+type Value = {
+    pub value: Int
+    func reset() -> () [reshape self]
+}
+impl Value {
+    func reset() -> () {
+        self = Value {
+            value: 42
+        }
+    }
+}
+type Item = {
+    pub extra: String, pub value: Int
+}
+impl Item {
+    func reset() -> () {
+        self = Item {
+            extra: "preserve", value: 42
+        }
+    }
+    func deinit() -> () {
+        println(self.extra)
+    }
+}
+func reset_item(item: Value) -> () {
+    item.reset()
+}
+func borrow_item(item: Value) -> ref[item] Value {
+    ref item
+}
+func main() -> Int {
+    let plain = Value {
+        value: 1
+    }
+    reset_item(plain)
+    assert(plain.value == 42)
+    let item = Item {
+        extra: "preserve", value: 1
+    }
+    let borrowed = ref item.value
+    item.value = 2
+    assert(borrowed == 2)
+    reset_item(item)
+    assert(item.extra == "preserve")
+    borrow_item(item).reset()
+    assert(item.extra == "preserve")
+    let current = ref item.value
+    item.value = 42
+    assert(current == 42)
+    item.value
+}

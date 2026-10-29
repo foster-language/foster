@@ -30,6 +30,7 @@ pub(super) fn representation_operand(instruction: &Instruction) -> Option<ir::Va
         } => Some(*left),
         Instruction::CallValue { callee, .. } => Some(*callee),
         Instruction::LoadField { object, .. }
+        | Instruction::MakeReference { object, .. }
         | Instruction::MakeWholeReference { object, .. }
         | Instruction::MakeFieldReference { object, .. }
         | Instruction::Index { object, .. }
@@ -48,7 +49,6 @@ pub(super) fn representation_operand(instruction: &Instruction) -> Option<ir::Va
         | Instruction::MakeList { .. }
         | Instruction::MakeRecord { .. }
         | Instruction::MakeVariant { .. }
-        | Instruction::MakeReference { .. }
         | Instruction::Push { .. }
         | Instruction::Contains { .. }
         | Instruction::Builtin { .. }
@@ -328,10 +328,15 @@ pub(super) fn infer_instruction(
             destination,
             object,
             ..
+        }
+        | Instruction::MakeReference {
+            destination,
+            object,
+            ..
         } => {
             let object =
                 dereference_native_type(value_type(result, *object, function)?, environment)?;
-            result[destination.index()] = Some(match object {
+            let element = match object {
                 NativeType::String => NativeType::CodePoint,
                 NativeType::Object(layout) => {
                     match &environment.physical_layouts.get(layout).kind {
@@ -363,19 +368,33 @@ pub(super) fn infer_instruction(
                         function.name
                     )));
                 }
-            });
-        }
-        Instruction::MakeReference {
-            destination,
-            pointee_type,
-            ..
-        } => {
-            let pointee = pointee_type.specialize(&instance.substitutions);
-            let layout = environment
-                .layouts
-                .pointer(&pointee, crate::codegen::layout::Ownership::Borrowed)
-                .ok_or_else(|| native_error("reference has no concrete native layout"))?;
-            result[destination.index()] = Some(NativeType::Object(layout));
+            };
+            result[destination.index()] = Some(
+                if let Instruction::MakeReference { pointee_type, .. } = instruction {
+                    // Text values share a native ABI; the collection still records
+                    // whether its original element is a String or a Symbol.
+                    let pointee_type = match object {
+                        NativeType::Object(layout) => match &environment.layouts.get(layout).kind {
+                            LayoutKind::Builtin {
+                                ty: ExecutableType::List(item),
+                            } => item.as_ref(),
+                            _ => pointee_type,
+                        },
+                        _ => pointee_type,
+                    };
+                    let pointee =
+                        reference_pointee_type(element, pointee_type, instance, environment);
+                    let layout = environment
+                        .layouts
+                        .pointer(&pointee, crate::codegen::layout::Ownership::Borrowed)
+                        .ok_or_else(|| {
+                            native_error("retained indexed reference has no native layout")
+                        })?;
+                    NativeType::Object(layout)
+                } else {
+                    element
+                },
+            );
         }
         Instruction::MakeWholeReference {
             destination,

@@ -111,9 +111,32 @@ impl Checker<'_> {
             }
             let object_type = self.infer_expression(function, object)?;
             let original_type = object_type.clone();
-            let object_type = self.refined_receiver(object, object_type);
+            let borrowed_receiver =
+                matches!(self.resolved(original_type.clone()), Ty::Reference(..));
+            let object_type = self.resolved(self.refined_receiver(object, object_type));
+            let object_type = match object_type {
+                Ty::Reference(_, value) => *value,
+                value => value,
+            };
             let object_type = self.constraint_view(function, object_type)?;
-            let refinement = (object_type != original_type).then_some(original_type);
+            let refinement =
+                (object_type != original_type).then(|| match self.resolved(original_type) {
+                    Ty::Reference(_, value) => *value,
+                    value => value,
+                });
+            let mut contract_overloads =
+                self.contract_method_overloads(function, object_type.clone(), &name)?;
+            // A constraint supplies operations, not the implementation belonging
+            // to its declaration. Keep dispatch on the original receiver.
+            let contract_dispatch = ((borrowed_receiver
+                && self.reference_parameter_contract(
+                    &object_type,
+                    &crate::types::CoreRecords::resolve(self.hir),
+                ))
+                || refinement
+                    .as_ref()
+                    .is_some_and(|receiver| self.layout_generic_receiver(receiver)))
+                && !contract_overloads.is_empty();
             if name == "freeze"
                 && self.is_byte_buffer_type(&object_type)
                 && !matches!(self.hir.expressions[object], hir::Expr::MoveOut(_))
@@ -123,11 +146,11 @@ impl Checker<'_> {
                     "method `freeze` consumes its receiver; call `(move buffer).freeze()`",
                 ));
             }
-            let method_overloads = self.inherent_method_overloads(
-                function,
-                &self.resolved(object_type.clone()),
-                &name,
-            );
+            let method_overloads = if contract_dispatch {
+                Vec::new()
+            } else {
+                self.inherent_method_overloads(function, &self.resolved(object_type.clone()), &name)
+            };
             if method_overloads.len() > 1 {
                 return self.infer_overloaded_method_call(
                     function,
@@ -139,8 +162,11 @@ impl Checker<'_> {
                 );
             }
             let selected_inherent_method = method_overloads.first().copied();
-            let extension_overloads =
-                self.extension_method_candidates(function, object_type.clone(), &name)?;
+            let extension_overloads = if contract_dispatch {
+                Vec::new()
+            } else {
+                self.extension_method_candidates(function, object_type.clone(), &name)?
+            };
             if extension_overloads.len() > 1 {
                 return self.infer_overloaded_method_call(
                     function,
@@ -151,8 +177,6 @@ impl Checker<'_> {
                     &extension_overloads,
                 );
             }
-            let mut contract_overloads =
-                self.contract_method_overloads(function, object_type.clone(), &name)?;
             if let Some(receiver) = &refinement {
                 for method in &mut contract_overloads {
                     method.result = self.method_result_for_receiver(method, receiver.clone());
@@ -1168,6 +1192,7 @@ impl Checker<'_> {
                 let Some(method) = method else {
                     return Ok(None);
                 };
+                let method = self.instantiate_required_method(method);
                 let result = self.method_result_for_receiver(&method, receiver);
                 Ok(Some(Ty::Callable {
                     parameters: method.parameters,

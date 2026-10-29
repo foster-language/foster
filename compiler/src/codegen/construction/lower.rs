@@ -1318,6 +1318,9 @@ impl FunctionCompiler<'_> {
         let hir::Expr::Member { object, name } = &self.hir.expressions[id] else {
             return self.expression(id);
         };
+        if self.types.member_kinds.get(&id) != Some(&crate::semantics::MemberKind::StoredPlace) {
+            return self.expression(id);
+        }
         let span = self
             .hir
             .expression_spans

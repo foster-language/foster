@@ -1,5 +1,5 @@
 const DEFINITIONS: &str = r#"
-type Reset = { func reset() -> () [reshape self] }
+type Reset = { pub func reset() -> () [reshape self] }
 type Nested = { value: Int }
 type Item = & Reset & { value: Int, nested: Nested }
 impl Item {
@@ -133,7 +133,7 @@ fn nested_record_replacement_invalidates_its_field_borrows() {
             ] {
                 reject(&format!(
                     r#"
-type Child = {{ value: Int }}
+type Child = {{ value: Int, func replace() -> () [reshape self] }}
 {destructor}
 type Owner = {{ child: Child, sibling: Int }}
 impl Owner {{ func replace() -> () {effects} {{ self.child = Child {{ value: 42 }} }} }}
@@ -429,7 +429,7 @@ func main() -> Int {
 
 #[test]
 fn captured_storage_groups_cannot_be_shadowed_by_parameters() {
-    let definitions = "type Root = { value: Int }\nimpl Root { func reset() -> () [reshape self] { self = Root { value: 42 } } }\n";
+    let definitions = "type Root = { value: Int, func reset() -> () [reshape self] }\nimpl Root { func reset() -> () [reshape self] { self = Root { value: 42 } } }\n";
     for mode in ["ref", "move"] {
         let source = format!(
             "{definitions}

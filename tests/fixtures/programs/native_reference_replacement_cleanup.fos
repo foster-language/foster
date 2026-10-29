@@ -1,5 +1,6 @@
 type Item = {
     value: Int
+    func replace(value: Int) -> () [reshape self]
 }
 impl Item {
     func deinit() -> () {

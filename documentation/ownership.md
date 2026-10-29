@@ -285,7 +285,10 @@ rule as every other parameter. Module and static functions cannot name that grou
 An ordinary implicit receiver borrows by default and can replace the caller's whole
 binding with `self = value`. Replacement and escaping borrows retain caller storage;
 replacement requires `reshape self` (inferred when effects are omitted) and
-invalidates overlapping borrows. `Self` remains the implemented
+invalidates overlapping borrows. Through a structural borrow, declare replacement
+as a required method so it uses the actual item's implementation. A field-only
+contract's own `impl` cannot replace an unknown wider item, including through a
+returned alias. `Self` remains the implemented
 value type, and `self` retains its storage group.
 Compiler-created closure functions derive group effects from their reference captures.
 Method results may expose `ref[self] T`, including inside `Option`, to borrow from

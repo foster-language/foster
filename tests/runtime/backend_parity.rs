@@ -2,6 +2,33 @@
 use foster::{native, vm};
 
 #[test]
+fn indexed_contract_references_preserve_the_original_element_storage() {
+    check(
+        "indexed-contract-storage",
+        include_str!("../fixtures/programs/native_indexed_contract_storage.fos"),
+        Ok("42"),
+    );
+}
+
+#[test]
+fn computed_member_receivers_preserve_value_semantics() {
+    check(
+        "computed-member-receivers",
+        include_str!("../fixtures/programs/native_computed_member_receivers.fos"),
+        Ok("42"),
+    );
+}
+
+#[test]
+fn contract_receiver_replacement_preserves_original_items_and_storage() {
+    check_stdout(
+        "contract-receiver-replacement",
+        include_str!("../fixtures/programs/contract_receiver_replacement.fos"),
+        "preserve\npreserve\npreserve\n42",
+    );
+}
+
+#[test]
 fn nested_contract_patterns_clean_partial_bindings_in_both_backends() {
     check_stdout(
         "native-pattern-ownership",
@@ -111,9 +138,14 @@ fn buffer_read_requirements_are_callable_through_a_composed_view() {
 
 #[test]
 fn buffer_view_methods_match_named_owner_groups() {
+    let source = include_str!("../fixtures/programs/buffer_view_named_groups.fos");
+    check("buffer-view-named-groups", source, Ok("42"));
     check(
-        "buffer-view-named-groups",
-        include_str!("../fixtures/programs/buffer_view_named_groups.fos"),
+        "buffer-view-forwarded-borrow",
+        &source.replace(
+            "inspect(source, window)",
+            "let borrowed = ref source\ninspect(borrowed, window)",
+        ),
         Ok("42"),
     );
 }

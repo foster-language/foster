@@ -1,0 +1,54 @@
+import core.list.List
+
+type Item = {
+    pub value: Int
+}
+type Batch = {
+    pub items: List<Item>
+}
+type StoredBatch = {
+    pub prefix: String, pub items: List<Item>, pub suffix: Int
+}
+type TextBatch = {
+    pub symbols: List<Symbol>, pub strings: List<String>
+}
+
+func inspect_text<T & TextBatch>(batch: T) -> Int {
+    let symbol = ref batch.symbols[0]
+    let text = ref batch.strings[0]
+    assert(symbol == :original && text == "original")
+    42
+}
+
+func inspect<T & Batch>(batch: T) -> Int {
+    let index = 0
+    let total = 0
+    while index < batch.items.length {
+        total = total + batch.items[index].value
+        index = index + 1
+    }
+    total
+}
+
+func increment<T & Batch>(batch: T) -> () {
+    let item = ref batch.items[0]
+    item.value = item.value + 1
+}
+
+func main() -> Int {
+    let batch = StoredBatch {
+        prefix: "original", items: [Item {
+            value: 20
+        }, Item {
+            value: 22
+        }], suffix: 7
+    }
+    assert(inspect(batch) == 42)
+    increment(batch)
+    assert(batch.items[0].value == 21 && inspect(batch) == 43)
+    assert(batch.prefix == "original" && batch.suffix == 7)
+    assert(inspect_text(TextBatch {
+        symbols: [:original], strings: ["original"]
+    }) == 42)
+    42
+}

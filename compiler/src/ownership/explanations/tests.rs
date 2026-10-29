@@ -150,11 +150,10 @@ type Item = { values: List<Int> }
 impl Item {
     func reset() -> () { self = Item { values: [42] } }
 }
-func refresh(item: Item) -> () { item.reset() }
 func main() -> Int {
     let item = Item { values: [10] }
     let selected = ref item.values[0]
-    refresh(item)
+    item.reset()
     selected
 }
 "#;

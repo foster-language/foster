@@ -143,7 +143,7 @@ fn prepare_shared(
             facts,
         )
     })?;
-    // Projected mutable fields are addresses, not the objects stored at those addresses.
+    // Projected fields and indexed elements are addresses, not their stored objects.
     // Materialize typed borrowed pointers before freezing the physical-layout registry.
     let field_types = layouts
         .layouts()
@@ -158,6 +158,9 @@ fn prepare_shared(
                 .iter()
                 .flat_map(|alternative| alternative.payload.iter().cloned())
                 .collect(),
+            LayoutKind::Builtin {
+                ty: ExecutableType::List(element),
+            } => vec![(**element).clone()],
             _ => Vec::new(),
         })
         .collect::<BTreeSet<_>>();
@@ -489,6 +492,17 @@ impl NativeProgram<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn forwarded_buffer_views_have_consistent_call_layouts() {
+        let compilation = crate::compile(include_str!(
+            "../../../../tests/fixtures/programs/buffer_view_named_groups.fos"
+        ))
+        .unwrap();
+        for optimize in [false, true] {
+            prepare_with_options(&compilation, CompileOptions { optimize }).unwrap();
+        }
+    }
 
     #[test]
     fn contract_storage_is_planned_from_portable_ssa_before_lowering() {
