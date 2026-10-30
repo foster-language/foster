@@ -224,6 +224,7 @@ pub(super) fn preserve(shared: &mut SharedProgram) -> Result<(), FosterError> {
         // Only revised graphs and users of changed result evidence need new flow.
         for id in affected {
             let body = &program.bodies[&id];
+            super::places::validate_bindings(body, shared.write_bindings(id))?;
             let evidence = crate::codegen::flow::analyze(
                 &program.metadata,
                 &schemas,

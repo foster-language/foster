@@ -12,7 +12,8 @@ use super::conversions::{
     shared_call_arguments, shared_capture_arguments,
 };
 pub(super) struct NativeFunctionFacts<'a> {
-    pub(super) reference_homes: &'a HashMap<u16, ir::Value>,
+    pub(super) places: &'a crate::codegen::shared::PlaceFacts,
+    pub(super) reference_homes: &'a HashMap<crate::codegen::shared::PlaceId, ir::Value>,
     pub(super) remote_calls: &'a HashMap<ir::Value, VerifiedRemoteCall>,
 }
 
@@ -230,8 +231,9 @@ pub(super) fn lower_shared_instruction(
             destination,
             source,
         } => {
-            let Some(reference) = values
-                .hint(source.index())
+            let Some(reference) = facts
+                .places
+                .place(*source)
                 .and_then(|home| facts.reference_homes.get(&home).copied())
             else {
                 return Ok(one(instruction.clone()));
@@ -268,8 +270,9 @@ pub(super) fn lower_shared_instruction(
             object,
             ..
         } => {
-            if let Some(reference) = values
-                .hint(object.index())
+            if let Some(reference) = facts
+                .places
+                .place(*object)
                 .and_then(|home| facts.reference_homes.get(&home).copied())
             {
                 // A reborrow of a reference parameter/capture must keep the caller's
@@ -288,8 +291,9 @@ pub(super) fn lower_shared_instruction(
             destination,
             source,
         } => {
-            let Some(reference) = values
-                .hint(destination.index())
+            let Some(reference) = facts
+                .places
+                .place(*destination)
                 .and_then(|home| facts.reference_homes.get(&home).copied())
             else {
                 return Ok(one(instruction.clone()));
@@ -443,6 +447,7 @@ pub(super) fn lower_shared_instruction(
                     .map(|p| p.mode),
                 &environment.function_types[&target].parameters,
                 environment,
+                facts.places,
                 values,
                 &mut result,
             )?;
@@ -487,6 +492,7 @@ pub(super) fn lower_shared_instruction(
                 modes.iter().copied(),
                 &environment.function_types[&target].parameters,
                 environment,
+                facts.places,
                 values,
                 &mut result,
             )?;
@@ -520,7 +526,7 @@ pub(super) fn lower_shared_instruction(
                 expected_captures,
                 environment,
                 values,
-                facts.reference_homes,
+                facts.places,
                 &mut result,
                 &metadata.name,
             )?;
@@ -532,6 +538,7 @@ pub(super) fn lower_shared_instruction(
                     .map(|p| p.mode),
                 &environment.function_types[&target].parameters[captures.len()..],
                 environment,
+                facts.places,
                 values,
                 &mut result,
             )?;
@@ -567,7 +574,7 @@ pub(super) fn lower_shared_instruction(
                 expected_captures,
                 environment,
                 values,
-                facts.reference_homes,
+                facts.places,
                 &mut result,
                 &metadata.name,
             )?;
@@ -672,6 +679,7 @@ pub(super) fn lower_shared_instruction(
                 modes.iter().copied(),
                 &expected,
                 environment,
+                facts.places,
                 values,
                 &mut result,
             )?;
@@ -923,6 +931,7 @@ pub(super) fn lower_shared_instruction(
                     modes[1..].iter().copied(),
                     &target.parameters[1..],
                     environment,
+                    facts.places,
                     values,
                     &mut lowered,
                 )?
@@ -1029,6 +1038,7 @@ pub(super) fn lower_shared_instruction(
                 modes.iter().copied(),
                 &environment.function_types[&target].parameters[1..],
                 environment,
+                facts.places,
                 values,
                 &mut result,
             )?;

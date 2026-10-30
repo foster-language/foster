@@ -2,6 +2,61 @@ use super::*;
 use crate::compiler::profile::collect_counters as collect;
 
 #[test]
+fn native_lowering_uses_shared_places_independently_of_allocation_hints() {
+    for source in [
+        include_str!("../../../../tests/fixtures/programs/shared_contract_storage.fos"),
+        include_str!("../../../../tests/fixtures/programs/symbol_reborrows.fos"),
+        include_str!("../../../../tests/fixtures/programs/native_pattern_ownership.fos"),
+        include_str!("../../../../tests/fixtures/programs/contract_reference_parameters.fos"),
+    ] {
+        let compilation = crate::compile(source).unwrap();
+        for optimize in [false, true] {
+            let shared = compilation.shared_program(optimize).unwrap();
+            let prepared = prepare_with_options(&compilation, CompileOptions { optimize }).unwrap();
+            for instance in &prepared.instances {
+                let id = instance.key.function;
+                let body = &shared.functions()[&id];
+                let signature = &prepared.function_types[&instance.ir_function];
+                let lower = |function: &ir::Function| {
+                    let representations = legalize::plan_function(
+                        function,
+                        shared.facts(id),
+                        signature,
+                        &instance.key,
+                        prepared.environment(),
+                    )
+                    .unwrap();
+                    let (lowered, _) = lower_shared_to_native_ir(
+                        representations,
+                        &prepared.program.functions[&id],
+                        shared.places(id),
+                        signature,
+                        &instance.key,
+                        prepared.environment(),
+                    )
+                    .unwrap();
+                    lowered.verify(&prepared.function_types).unwrap();
+                    format!("{lowered:?}")
+                };
+                let expected = lower(body);
+                let mut changed = body.clone();
+                let mut values = changed.values.into_builder();
+                for index in 0..body.values.len() {
+                    values.set_storage_hint(body.values.value(index).unwrap(), Some(u16::MAX));
+                }
+                changed.values = values.finish();
+                assert_eq!(
+                    lower(&changed),
+                    expected,
+                    "{} optimize={optimize}",
+                    body.name
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn physical_native_ir_owns_complete_failure_cfgs_before_emission() {
     use cranelift_codegen::ir::{ExternalName, InstructionData, Opcode};
     for optimize in [false, true] {

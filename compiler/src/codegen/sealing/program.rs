@@ -43,6 +43,7 @@ pub fn seal_program(mut construction: storage::Program) -> Result<SharedProgram,
         schemas,
         facts,
         write_bindings,
+        places: HashMap::new(),
     };
     shared
         .preserve_storage()
@@ -104,6 +105,8 @@ fn seal_construction(construction: &storage::Program) -> Result<SealedFunctions,
         })?;
     }
     for (id, shared) in &functions {
+        crate::codegen::shared::places::validate_bindings(shared, &source_maps[id].write_bindings)
+            .map_err(|error| LowerError(error.to_string()))?;
         let analyzed = crate::compiler::profile::measure("shared.flow", || {
             crate::compiler::profile::count("shared.flow_analysis");
             crate::codegen::flow::analyze(

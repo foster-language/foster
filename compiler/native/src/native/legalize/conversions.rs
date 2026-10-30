@@ -151,6 +151,7 @@ pub(super) fn shared_call_arguments(
     modes: impl ExactSizeIterator<Item = ParameterMode>,
     expected_types: &[NativeType],
     environment: NativeIrEnvironment<'_>,
+    places: &crate::codegen::shared::PlaceFacts,
     values: &mut ir::ValueBuilder,
     instructions: &mut Vec<(ir::Instruction, Vec<ir::Value>)>,
 ) -> Result<(Vec<ir::Value>, Vec<ir::Value>), FosterError> {
@@ -264,7 +265,7 @@ pub(super) fn shared_call_arguments(
     consumed.extend(
         lowered
             .iter()
-            .filter(|value| values.hint(value.index()).is_none()),
+            .filter(|value| places.place(**value).is_none()),
     );
     Ok((lowered, consumed))
 }
@@ -315,7 +316,7 @@ pub(super) fn shared_capture_arguments(
     expected_types: &[NativeType],
     environment: NativeIrEnvironment<'_>,
     values: &mut ir::ValueBuilder,
-    reference_homes: &std::collections::HashMap<u16, ir::Value>,
+    places: &crate::codegen::shared::PlaceFacts,
     instructions: &mut Vec<(ir::Instruction, Vec<ir::Value>)>,
     function: &str,
 ) -> Result<(Vec<ir::Value>, Vec<ir::Value>), FosterError> {
@@ -331,9 +332,9 @@ pub(super) fn shared_capture_arguments(
         // slot contains an erased value. Unboxing first mistakes that value
         // for a reference handle and produces an invalid callback environment.
         if *mode == crate::hir::CaptureMode::Ref {
-            if let Some(reference) = values
-                .hint(value.index())
-                .and_then(|home| reference_homes.get(&home).copied())
+            if let Some(reference) = places
+                .place(*value)
+                .and_then(|home| places.references().get(&home).copied())
             {
                 // Capturing a borrowed parameter must retain its caller's address,
                 // rather than taking the address of this frame's loaded snapshot.
@@ -443,7 +444,7 @@ pub(super) fn shared_capture_arguments(
     consumed.extend(
         lowered
             .iter()
-            .filter(|value| values.hint(value.index()).is_none()),
+            .filter(|value| places.place(**value).is_none()),
     );
     Ok((lowered, consumed))
 }

@@ -297,6 +297,13 @@ return layouts remain distinct flow possibilities. References keep their origina
 and storage identities. Native preparation consumes this shared evidence directly, selecting
 storage, field offsets, and cleanup from the original item rather than its visible contract.
 
+The shared boundary also publishes verified place facts: logical storage roots, incoming
+reference targets, borrowed bindings, and pattern assignment targets. Reference writes must
+retain their storage root; field and index projections retain their explicit SSA operands.
+Optimization rebuilds these facts before publication. Native lowering queries them for
+reborrows, replacement, closure capture, and reads through caller storage. Allocation hints
+only select backend homes and cannot establish those relationships.
+
 The flow engine entry module owns the worklist. Its `state` module owns availability and state
 joins; `types` owns logical type rules; `transfer` and `calls` own operation and call transfer;
 `operations` defines the existing logical operation vocabulary. Together they track pattern-binding

@@ -260,6 +260,7 @@ fn prepare_shared(
                 lower_shared_to_native_ir(
                     representations,
                     source,
+                    shared.places(instance.key.function),
                     &prepared.function_types[&instance.ir_function],
                     &instance.key,
                     environment,

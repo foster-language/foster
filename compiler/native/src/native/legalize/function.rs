@@ -8,6 +8,7 @@ use crate::native::{
 use super::conversions::{ReturnConversion, allocate_shared_value};
 use super::edges::{adapt_arguments, record_cleanup};
 use super::instructions::{NativeFunctionFacts, lower_shared_instruction};
+use crate::codegen::shared::{PlaceFacts, PlaceId};
 pub(in crate::native) fn inference_body(
     shared: &ir::Function,
     source_states: &crate::codegen::flow::FunctionFacts,
@@ -76,6 +77,7 @@ pub(in crate::native) fn plan_function(
 pub(in crate::native) fn lower_shared_to_native_ir(
     representations: FunctionRepresentations,
     metadata: &FunctionDeclaration,
+    places: &PlaceFacts,
     function_signature: &ir::Signature,
     instance: &SpecializationKey,
     environment: NativeIrEnvironment<'_>,
@@ -87,50 +89,16 @@ pub(in crate::native) fn lower_shared_to_native_ir(
         ..
     } = representations;
     let shared = &body;
-    let external_values = shared
-        .captures
-        .iter()
-        .map(|capture| &capture.value)
-        .chain(&shared.parameters);
-    let external_types = metadata
-        .capture_types
-        .iter()
-        .chain(metadata.parameters.iter().map(|p| &p.ty));
-    let reference_homes = external_values
-        .zip(external_types)
-        .filter_map(|(value, ty)| {
-            matches!(ty, crate::codegen::types::ExecutableType::Reference(_))
-                .then(|| shared.values.hint(value.index()).map(|home| (home, *value)))
-                .flatten()
-        })
-        .collect::<HashMap<_, _>>();
-    let borrowed_homes = shared
-        .parameters
-        .iter()
-        .zip(&metadata.parameters)
-        .filter(|(_, parameter)| parameter.mode == crate::ast::ParameterMode::Borrow)
-        .filter_map(|(value, _)| shared.values.hint(value.index()))
-        .chain(reference_homes.keys().copied())
-        .collect::<BTreeSet<_>>();
-    // A reference extracted from a variant remains the assignment target for
-    // its local, just like an explicit reference parameter.
-    let mut assignment_references = reference_homes.clone();
-    for instruction in shared.blocks.iter().flat_map(|block| &block.instructions) {
-        if let ir::Instruction::Portable(ir::PortableInstruction::MatchPattern {
-            bindings, ..
-        }) = &instruction.instruction
-        {
-            for binding in bindings {
-                let ty = inferred.types[binding.index()];
-                if crate::native::dereference_native_type(ty, environment)? != ty
-                    && let Some(home) = shared.values.hint(binding.index())
-                {
-                    assignment_references.insert(home, *binding);
-                }
-            }
-        }
-    }
+    let reference_homes = places.references();
+    let borrowed_homes = places.borrowed();
+    let assignment_references = places.assignment_references(&instance.substitutions);
     let mut values = shared.values.clone().into_builder();
+    // Allocation hints are derived from the verified binding identities. They
+    // select native homes; they cannot establish a source storage relationship.
+    for index in 0..shared.values.len() {
+        let value = shared.values.value(index).unwrap();
+        values.set_storage_hint(value, places.place(value).map(PlaceId::storage_hint));
+    }
     let empty = inferred.empty;
     for (index, ty) in inferred.types.into_iter().enumerate() {
         values[index] = ty;
@@ -167,10 +135,10 @@ pub(in crate::native) fn lower_shared_to_native_ir(
     }
 
     for (block_index, block) in shared.blocks.iter().enumerate() {
-        let mut state = HashMap::<u16, ir::Value>::new();
+        let mut state = HashMap::<PlaceId, ir::Value>::new();
         let mut temporaries = BTreeSet::new();
         for value in &block.parameters {
-            if let Some(home) = shared.values.hint(value.index()) {
+            if let Some(home) = places.place(*value) {
                 state.insert(home, *value);
             }
         }
@@ -179,7 +147,7 @@ pub(in crate::native) fn lower_shared_to_native_ir(
         let poll = values.allocate(NativeType::Bool, None);
         failure_cleanup.values.insert(
             (block_index, 0),
-            owned_home_values(&state, &reference_homes).collect(),
+            owned_home_values(&state, reference_homes).collect(),
         );
         instructions.push(ir::Instruction::RuntimeCall {
             destination: poll,
@@ -198,7 +166,8 @@ pub(in crate::native) fn lower_shared_to_native_ir(
             &mut values,
             &uses,
             &mut entry_seeds,
-            &borrowed_homes,
+            borrowed_homes,
+            places,
             environment,
         );
         for (instruction, span) in borrowed_reads
@@ -212,13 +181,14 @@ pub(in crate::native) fn lower_shared_to_native_ir(
                 environment,
                 &mut values,
                 NativeFunctionFacts {
+                    places,
                     reference_homes: if matches!(
                         instruction,
                         ir::Instruction::Portable(ir::PortableInstruction::Move { .. })
                     ) {
                         &assignment_references
                     } else {
-                        &reference_homes
+                        reference_homes
                     },
                     remote_calls: &remote_calls,
                 },
@@ -227,12 +197,12 @@ pub(in crate::native) fn lower_shared_to_native_ir(
                 if let ir::Instruction::Portable(ir::PortableInstruction::Drop { value }) =
                     &instruction
                 {
-                    if !remove_shared_home(&mut state, &values, *value) {
+                    if !remove_shared_home(&mut state, places, *value) {
                         continue;
                     }
                     temporaries.remove(value);
-                    if values
-                        .hint(value.index())
+                    if places
+                        .place(*value)
                         .is_some_and(|home| reference_homes.contains_key(&home))
                     {
                         // A loaded reference parameter never owns its caller's value.
@@ -240,12 +210,12 @@ pub(in crate::native) fn lower_shared_to_native_ir(
                     }
                 }
                 for value in consumed {
-                    remove_shared_home(&mut state, &values, value);
+                    remove_shared_home(&mut state, places, value);
                     temporaries.remove(&value);
                 }
                 // ABI argument copies and conversions have no construction home,
                 // but own references until transferred to a call or closure.
-                let live = owned_home_values(&state, &reference_homes)
+                let live = owned_home_values(&state, reference_homes)
                     .chain(temporaries.iter().copied())
                     .filter(|value| {
                         matches!(
@@ -261,7 +231,7 @@ pub(in crate::native) fn lower_shared_to_native_ir(
                     .values
                     .insert((block_index, instructions.len()), live);
                 for destination in instruction.destinations() {
-                    if let Some(home) = values.hint(destination.index()) {
+                    if let Some(home) = places.place(destination) {
                         state.insert(home, destination);
                     } else if !matches!(
                         &instruction,
@@ -285,8 +255,8 @@ pub(in crate::native) fn lower_shared_to_native_ir(
                 if matches!(
                     values[argument.index()],
                     NativeType::String | NativeType::Object(_)
-                ) && values
-                    .hint(argument.index())
+                ) && places
+                    .place(*argument)
                     .is_some_and(|home| !state.contains_key(&home))
                 {
                     let ty = values[argument.index()];
@@ -332,14 +302,14 @@ pub(in crate::native) fn lower_shared_to_native_ir(
                             ir::PortableInstruction::Drop { value: returned },
                         ));
                         spans.push(block.terminator_span.clone());
-                        remove_shared_home(&mut state, &values, returned);
+                        remove_shared_home(&mut state, places, returned);
                     }
                     _ => {}
                 }
                 returned = converted;
             }
             terminator = ir::Terminator::Return(returned);
-            for value in owned_home_values(&state, &reference_homes)
+            for value in owned_home_values(&state, reference_homes)
                 .collect::<BTreeSet<_>>()
                 .into_iter()
                 .rev()
@@ -350,8 +320,8 @@ pub(in crate::native) fn lower_shared_to_native_ir(
                         NativeType::Object(_) | NativeType::String
                     )
                 {
-                    remove_shared_home(&mut state, &values, value);
-                    let live = owned_home_values(&state, &reference_homes)
+                    remove_shared_home(&mut state, places, value);
+                    let live = owned_home_values(&state, reference_homes)
                         .chain(temporaries.iter().copied())
                         .filter(|value| {
                             matches!(
@@ -375,7 +345,7 @@ pub(in crate::native) fn lower_shared_to_native_ir(
         }
         // Pruned SSA block arguments no longer carry dead storage into the successor.
         // Release that storage on the particular edge where its lifetime ends.
-        let owned = owned_home_values(&state, &reference_homes).collect::<BTreeSet<_>>();
+        let owned = owned_home_values(&state, reference_homes).collect::<BTreeSet<_>>();
         let dying = |arguments: &[ir::Value], values: &ir::ValueTable| {
             owned
                 .iter()
@@ -515,21 +485,7 @@ pub(in crate::native) fn lower_shared_to_native_ir(
             }));
             prologue_spans.push(Range::default());
         }
-        for (input, input_type) in shared
-            .captures
-            .iter()
-            .map(|capture| &capture.value)
-            .chain(&shared.parameters)
-            .zip(
-                metadata
-                    .capture_types
-                    .iter()
-                    .chain(metadata.parameters.iter().map(|p| &p.ty)),
-            )
-        {
-            let crate::codegen::types::ExecutableType::Reference(pointee) = input_type else {
-                continue;
-            };
+        for (input, pointee) in places.reference_inputs() {
             // Pruned reference inputs were released above and have no pointee users.
             if !shared.entry_arguments.contains(input) {
                 continue;
@@ -629,7 +585,8 @@ pub(in crate::native) fn lower_shared_to_native_ir(
     reload_reference_homes(
         &mut blocks,
         &mut values,
-        &reference_homes,
+        reference_homes,
+        places,
         &mut failure_cleanup,
     );
     Ok((
@@ -654,7 +611,8 @@ pub(in crate::native) fn lower_shared_to_native_ir(
 fn reload_reference_homes(
     blocks: &mut [ir::BlockData],
     values: &mut ir::ValueBuilder,
-    references: &HashMap<u16, ir::Value>,
+    references: &HashMap<PlaceId, ir::Value>,
+    places: &PlaceFacts,
     cleanup: &mut FailureCleanup,
 ) {
     if references.is_empty() {
@@ -675,7 +633,14 @@ fn reload_reference_homes(
                 let operands = entry.operands();
                 entry.instruction.rewrite_values(|value| {
                     if operands.contains(&value) {
-                        reload_reference(value, values, references, &mut instructions, &entry.span)
+                        reload_reference(
+                            value,
+                            values,
+                            references,
+                            places,
+                            &mut instructions,
+                            &entry.span,
+                        )
                     } else {
                         value
                     }
@@ -693,6 +658,7 @@ fn reload_reference_homes(
                 value,
                 values,
                 references,
+                places,
                 &mut instructions,
                 &block.terminator_span,
             )
@@ -704,12 +670,13 @@ fn reload_reference_homes(
 fn reload_reference(
     value: ir::Value,
     values: &mut ir::ValueBuilder,
-    references: &HashMap<u16, ir::Value>,
+    references: &HashMap<PlaceId, ir::Value>,
+    places: &PlaceFacts,
     instructions: &mut Vec<ir::SpannedInstruction>,
     span: &Range<usize>,
 ) -> ir::Value {
-    let Some(reference) = values
-        .hint(value.index())
+    let Some(reference) = places
+        .place(value)
         .and_then(|home| references.get(&home))
         .copied()
         .filter(|reference| *reference != value)
@@ -886,8 +853,8 @@ fn shift_native_blocks(terminator: &mut ir::Terminator, offset: u32) {
 
 /// Loaded reference parameters belong to the caller, not this frame.
 fn owned_home_values<'a>(
-    state: &'a HashMap<u16, ir::Value>,
-    reference_homes: &'a HashMap<u16, ir::Value>,
+    state: &'a HashMap<PlaceId, ir::Value>,
+    reference_homes: &'a HashMap<PlaceId, ir::Value>,
 ) -> impl Iterator<Item = ir::Value> + 'a {
     state
         .iter()
@@ -895,11 +862,11 @@ fn owned_home_values<'a>(
 }
 
 fn remove_shared_home(
-    state: &mut HashMap<u16, ir::Value>,
-    values: &ir::ValueTable,
+    state: &mut HashMap<PlaceId, ir::Value>,
+    places: &PlaceFacts,
     value: ir::Value,
 ) -> bool {
-    let Some(home) = values.hint(value.index()) else {
+    let Some(home) = places.place(value) else {
         return true;
     };
     if state.get(&home) == Some(&value) {
@@ -915,7 +882,8 @@ fn borrow_scalar_field_reads(
     values: &mut ir::ValueBuilder,
     uses: &HashMap<ir::Value, usize>,
     entry_seeds: &mut Vec<ir::Value>,
-    borrowed_homes: &BTreeSet<u16>,
+    borrowed_homes: &BTreeSet<PlaceId>,
+    places: &PlaceFacts,
     environment: NativeIrEnvironment<'_>,
 ) -> Vec<ir::SpannedInstruction> {
     let mut result = Vec::with_capacity(instructions.len());
@@ -934,7 +902,7 @@ fn borrow_scalar_field_reads(
             && let Some(read_position) = remaining.iter().position(|entry| !matches!(
                 &entry.instruction,
                 ir::Instruction::Portable(ir::PortableInstruction::Drop { value })
-                    if values.hint(value.index()).is_some_and(|home| borrowed_homes.contains(&home))
+                    if places.place(*value).is_some_and(|home| borrowed_homes.contains(&home))
             ))
             && let read = &remaining[read_position]
             && let ir::Instruction::Portable(ir::PortableInstruction::Index {

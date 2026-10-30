@@ -11,7 +11,9 @@ use crate::{error::FosterError, hir::FunctionId};
 use std::collections::HashMap;
 use std::sync::Arc;
 
+pub(crate) mod places;
 mod storage;
+pub use places::{PlaceFacts, PlaceId};
 
 /// The canonical executable boundary contains no retained construction bytecode.
 /// Transformations consume a boundary and publish new evidence only after verification.
@@ -25,12 +27,29 @@ pub struct SharedProgram {
     pub(crate) schemas: HashMap<FunctionId, FunctionSchema>,
     pub(crate) facts: HashMap<FunctionId, Arc<FunctionFacts>>,
     pub(crate) write_bindings: HashMap<FunctionId, HashMap<ir::Value, ir::Value>>,
+    pub(crate) places: HashMap<FunctionId, Arc<PlaceFacts>>,
 }
 
 impl SharedProgram {
     /// Resolve storage evidence without changing source contracts or SSA place identities.
     pub(crate) fn preserve_storage(&mut self) -> Result<(), FosterError> {
-        storage::preserve(self)
+        storage::preserve(self)?;
+        for (id, function) in &self.program.bodies {
+            let places = PlaceFacts::build(
+                function,
+                &self.schemas[id],
+                &self.facts[id],
+                &self.write_bindings[id],
+            )?;
+            if self
+                .places
+                .get(id)
+                .is_none_or(|previous| previous.as_ref() != &places)
+            {
+                self.places.insert(*id, Arc::new(places));
+            }
+        }
+        Ok(())
     }
     /// Immutable declarations and SSA bodies shared with backend preparation.
     pub fn program(&self) -> &Arc<Program> {
@@ -55,6 +74,9 @@ impl SharedProgram {
     }
     pub fn facts(&self, function: FunctionId) -> &FunctionFacts {
         &self.facts[&function]
+    }
+    pub fn places(&self, function: FunctionId) -> &PlaceFacts {
+        &self.places[&function]
     }
     /// Flow evidence tied to this graph; backend revisions must rebuild affected entries.
     pub fn all_facts(&self) -> &HashMap<FunctionId, Arc<FunctionFacts>> {
@@ -86,6 +108,7 @@ impl SharedProgram {
             let function = &self.program.bodies[&id];
             // run_shared verifies every rewritten graph before returning it.
             previous.remove(&id);
+            places::validate_bindings(function, &self.write_bindings[&id])?;
             let facts = crate::compiler::profile::measure("shared.rebuild_flow", || {
                 crate::compiler::profile::count("shared.flow_analysis");
                 super::flow::analyze(
@@ -213,6 +236,7 @@ mod tests {
             assert!(Arc::ptr_eq(&shared.program, &repeated.program));
             for id in shared.functions().keys() {
                 assert!(Arc::ptr_eq(&shared.facts[id], &repeated.facts[id]));
+                assert!(Arc::ptr_eq(&shared.places[id], &repeated.places[id]));
             }
         }
     }
