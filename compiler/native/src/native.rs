@@ -170,6 +170,7 @@ impl ObjectArtifact {
 struct NativeIrEnvironment<'a> {
     compilation: &'a Compilation,
     program: &'a Program,
+    projections: &'a HashMap<FunctionId, std::sync::Arc<crate::codegen::shared::ProjectionFacts>>,
     function_types: &'a HashMap<FunctionId, ir::Signature>,
     runtime_string_indices: &'a HashMap<u16, u64>,
     runtime_literal_indices: &'a HashMap<String, u64>,

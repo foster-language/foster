@@ -67,6 +67,7 @@ pub(crate) fn lower_shared_program(shared: SharedProgram) -> Result<vm::Program,
                 &source.bodies[&id],
                 &mut program.metadata.constants,
                 FunctionMetadata::from_declaration(declaration),
+                Some(&shared.projections[&id]),
             )?
         };
         program.functions.insert(id, function);

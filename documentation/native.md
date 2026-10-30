@@ -304,6 +304,14 @@ Optimization rebuilds these facts before publication. Native lowering queries th
 reborrows, replacement, closure capture, and reads through caller storage. Allocation hints
 only select backend homes and cannot establish those relationships.
 
+Field and index uses also publish one verified projection plan: the original base and
+index operands, storage root, access mode, logical item type, and stored-field,
+computed-property, or element meaning. Loads, stores, and borrows consume that plan;
+computed properties cannot become borrowed fields by changing an instruction flag.
+Generic plans specialize from logical type substitutions, and erased receivers retain
+explicit dynamic descriptor access. Each backend still selects offsets, element storage,
+and cleanup from the original item. Sealing and optimization rebuild projection evidence.
+
 The flow engine entry module owns the worklist. Its `state` module owns availability and state
 joins; `types` owns logical type rules; `transfer` and `calls` own operation and call transfer;
 `operations` defines the existing logical operation vocabulary. Together they track pattern-binding

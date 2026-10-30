@@ -89,8 +89,8 @@ pub(in crate::native) fn lower_shared_to_native_ir(
         ..
     } = representations;
     let shared = &body;
+    let projections = &inferred.projections;
     let reference_homes = places.references();
-    let borrowed_homes = places.borrowed();
     let assignment_references = places.assignment_references(&instance.substitutions);
     let mut values = shared.values.clone().into_builder();
     // Allocation hints are derived from the verified binding identities. They
@@ -166,8 +166,8 @@ pub(in crate::native) fn lower_shared_to_native_ir(
             &mut values,
             &uses,
             &mut entry_seeds,
-            borrowed_homes,
             places,
+            projections,
             environment,
         );
         for (instruction, span) in borrowed_reads
@@ -182,6 +182,7 @@ pub(in crate::native) fn lower_shared_to_native_ir(
                 &mut values,
                 NativeFunctionFacts {
                     places,
+                    projections,
                     reference_homes: if matches!(
                         instruction,
                         ir::Instruction::Portable(ir::PortableInstruction::Move { .. })
@@ -877,19 +878,39 @@ fn remove_shared_home(
     }
 }
 
+fn verified_storage_projection(
+    instruction: &ir::Instruction,
+    projections: &crate::codegen::shared::SpecializedProjections,
+) -> bool {
+    let ir::Instruction::Portable(op) = instruction else {
+        return false;
+    };
+    projections.get(op).is_ok_and(|projection| {
+        projection.is_some_and(|projection| {
+            matches!(
+                projection.projected.meaning,
+                crate::codegen::projection::Meaning::StoredField
+                    | crate::codegen::projection::Meaning::Elements(_)
+                    | crate::codegen::projection::Meaning::Dynamic
+            )
+        })
+    })
+}
+
 fn borrow_scalar_field_reads(
     instructions: &[ir::SpannedInstruction],
     values: &mut ir::ValueBuilder,
     uses: &HashMap<ir::Value, usize>,
     entry_seeds: &mut Vec<ir::Value>,
-    borrowed_homes: &BTreeSet<PlaceId>,
     places: &PlaceFacts,
+    projections: &crate::codegen::shared::SpecializedProjections,
     environment: NativeIrEnvironment<'_>,
 ) -> Vec<ir::SpannedInstruction> {
     let mut result = Vec::with_capacity(instructions.len());
     let mut cursor = 0;
     while cursor < instructions.len() {
         if let [load, remaining @ ..] = &instructions[cursor..]
+            && verified_storage_projection(&load.instruction, projections)
             && let ir::Instruction::Portable(ir::PortableInstruction::LoadField {
                 destination: storage,
                 object,
@@ -902,9 +923,10 @@ fn borrow_scalar_field_reads(
             && let Some(read_position) = remaining.iter().position(|entry| !matches!(
                 &entry.instruction,
                 ir::Instruction::Portable(ir::PortableInstruction::Drop { value })
-                    if places.place(*value).is_some_and(|home| borrowed_homes.contains(&home))
+                    if places.place(*value).is_some_and(|home| places.borrowed().contains(&home))
             ))
             && let read = &remaining[read_position]
+            && verified_storage_projection(&read.instruction, projections)
             && let ir::Instruction::Portable(ir::PortableInstruction::Index {
                 destination,
                 object: indexed,

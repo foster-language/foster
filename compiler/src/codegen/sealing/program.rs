@@ -44,6 +44,7 @@ pub fn seal_program(mut construction: storage::Program) -> Result<SharedProgram,
         facts,
         write_bindings,
         places: HashMap::new(),
+        projections: HashMap::new(),
     };
     shared
         .preserve_storage()

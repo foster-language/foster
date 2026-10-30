@@ -65,9 +65,19 @@ pub(super) fn infer_instruction(
     function: &ir::Function,
     instance: &SpecializationKey,
     environment: NativeIrEnvironment<'_>,
+    projections: &crate::codegen::shared::SpecializedProjections,
     remote_calls: &HashMap<ir::Value, VerifiedRemoteCall>,
     result: &mut [Option<NativeType>],
 ) -> Result<(), FosterError> {
+    let mut projected_type = None;
+    let resolved;
+    let instruction = if let Some(projection) = projections.get(instruction)? {
+        projected_type = Some(projection.projected.clone());
+        resolved = projection.instruction();
+        &resolved
+    } else {
+        instruction
+    };
     match instruction {
         Instruction::LoadConstant {
             destination,
@@ -287,26 +297,28 @@ pub(super) fn infer_instruction(
         } => {
             let object =
                 dereference_native_type(value_type(result, *object, function)?, environment)?;
+            if let Some(projected) = &projected_type
+                && let crate::codegen::projection::Meaning::Property(property) = projected.meaning
+            {
+                use crate::codegen::projection::Property;
+                if property == Property::Rest {
+                    result[destination.index()] = Some(object);
+                    return Ok(());
+                }
+                if property != Property::Head {
+                    result[destination.index()] = Some(native_verification_type(
+                        &environment.program.metadata,
+                        environment.layouts,
+                        &projected.item,
+                        None,
+                    )?);
+                    return Ok(());
+                }
+            }
             if *by_reference {
-                let NativeType::Object(layout) = object else {
-                    return Err(native_error("projected field requires a record"));
-                };
-                let LayoutKind::Record { fields, .. } = &environment.layouts.get(layout).kind
-                else {
-                    return Err(native_error("projected field requires a record layout"));
-                };
-                let slot = fields
-                    .iter()
-                    .find(|slot| slot.name == *field)
-                    .ok_or_else(|| native_error("projected field has no logical slot"))?;
-                let pointer = environment
-                    .layouts
-                    .pointer(&slot.ty, crate::codegen::layout::Ownership::Borrowed)
-                    .ok_or_else(|| {
-                        native_error("projected field has no borrowed pointer layout")
-                    })?;
-                result[destination.index()] = Some(NativeType::Object(pointer));
-                return Ok(());
+                return Err(native_error(
+                    "field borrow was not resolved at the shared boundary",
+                ));
             }
             result[destination.index()] = Some(
                 field_type(
@@ -337,7 +349,6 @@ pub(super) fn infer_instruction(
             let object =
                 dereference_native_type(value_type(result, *object, function)?, environment)?;
             let element = match object {
-                NativeType::String => NativeType::CodePoint,
                 NativeType::Object(layout) => {
                     match &environment.physical_layouts.get(layout).kind {
                         PhysicalKind::Buffer { element, .. } => {

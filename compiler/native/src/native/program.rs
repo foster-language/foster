@@ -66,6 +66,7 @@ pub struct NativeProgram<'a> {
     optimized: bool,
     alternate: std::sync::OnceLock<Box<NativeProgram<'a>>>,
     pub(super) program: std::sync::Arc<Program>,
+    projections: HashMap<FunctionId, std::sync::Arc<crate::codegen::shared::ProjectionFacts>>,
     pub(super) layouts: LayoutRegistry,
     pub(super) physical_layouts: PhysicalRegistry,
     pub(super) main: FunctionId,
@@ -187,6 +188,7 @@ fn prepare_shared(
     let environment = NativeIrEnvironment {
         compilation,
         program: &program,
+        projections: shared.all_projections(),
         function_types: &function_types,
         runtime_string_indices: &runtime_string_indices,
         runtime_literal_indices: &runtime_literal_indices,
@@ -237,6 +239,7 @@ fn prepare_shared(
         alternate: std::sync::OnceLock::new(),
         compilation,
         program,
+        projections: shared.all_projections().clone(),
         layouts,
         physical_layouts,
         main,
@@ -477,6 +480,7 @@ impl NativeProgram<'_> {
         NativeIrEnvironment {
             compilation: self.compilation,
             program: &self.program,
+            projections: &self.projections,
             function_types: &self.function_types,
             runtime_string_indices: &self.runtime_string_indices,
             runtime_literal_indices: &self.runtime_literal_indices,

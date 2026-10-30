@@ -6,39 +6,13 @@ use crate::codegen::{metadata::Constant, types::ExecutableType};
 use crate::error::FosterError;
 use crate::hir::VariantId;
 use crate::intrinsics::IntrinsicType;
-use std::collections::HashMap;
 pub(super) fn verification_field_type(
     program: &Program,
     receiver: &ExecutableType,
     field: &str,
 ) -> Option<ExecutableType> {
-    match receiver {
-        ExecutableType::Reference(pointee) => verification_field_type(program, pointee, field),
-        ExecutableType::Record { record, arguments } => {
-            let metadata = program.metadata.records.get(record)?;
-            let index = metadata
-                .layout()
-                .names()
-                .iter()
-                .position(|name| name == field)?;
-            let substitutions = metadata
-                .parameters
-                .iter()
-                .cloned()
-                .zip(arguments.iter().cloned())
-                .collect::<HashMap<_, _>>();
-            Some(metadata.fields().get(index)?.ty.substitute(&substitutions))
-        }
-        ExecutableType::List(element) => match field {
-            "empty?" => Some(ExecutableType::Bool),
-            "length" => Some(ExecutableType::Integer),
-            "head" => Some((**element).clone()),
-            "rest" => Some(receiver.clone()),
-            _ => None,
-        },
-        ExecutableType::Unknown | ExecutableType::Generic(_) => Some(ExecutableType::Unknown),
-        _ => None,
-    }
+    crate::codegen::projection::field(program.metadata, receiver, field)
+        .map(|projection| projection.item)
 }
 
 pub(super) fn merge_types(
@@ -275,11 +249,7 @@ pub(super) fn indexed_element_type(
     program: &Program,
     ty: &ExecutableType,
 ) -> Option<ExecutableType> {
-    match ty {
-        ExecutableType::Reference(pointee) => indexed_element_type(program, pointee),
-        _ if is_foster_byte_buffer(program, ty) => Some(ExecutableType::Byte),
-        _ => ty.indexed_element(),
-    }
+    crate::codegen::projection::index(program.metadata, ty).map(|projection| projection.item)
 }
 
 pub(super) fn callable_type(function: &FunctionSchema) -> ExecutableType {

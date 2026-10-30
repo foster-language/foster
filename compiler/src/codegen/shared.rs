@@ -12,8 +12,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 pub(crate) mod places;
+mod projections;
 mod storage;
 pub use places::{PlaceFacts, PlaceId};
+pub use projections::{ProjectionFacts, ResolvedProjection, SpecializedProjections};
 
 /// The canonical executable boundary contains no retained construction bytecode.
 /// Transformations consume a boundary and publish new evidence only after verification.
@@ -28,6 +30,7 @@ pub struct SharedProgram {
     pub(crate) facts: HashMap<FunctionId, Arc<FunctionFacts>>,
     pub(crate) write_bindings: HashMap<FunctionId, HashMap<ir::Value, ir::Value>>,
     pub(crate) places: HashMap<FunctionId, Arc<PlaceFacts>>,
+    pub(crate) projections: HashMap<FunctionId, Arc<ProjectionFacts>>,
 }
 
 impl SharedProgram {
@@ -47,6 +50,21 @@ impl SharedProgram {
                 .is_none_or(|previous| previous.as_ref() != &places)
             {
                 self.places.insert(*id, Arc::new(places));
+            }
+        }
+        for (id, function) in &self.program.bodies {
+            let projections = ProjectionFacts::build(
+                function,
+                &self.program.metadata,
+                &self.facts[id],
+                &self.places[id],
+            )?;
+            if self
+                .projections
+                .get(id)
+                .is_none_or(|previous| previous.as_ref() != &projections)
+            {
+                self.projections.insert(*id, Arc::new(projections));
             }
         }
         Ok(())
@@ -77,6 +95,12 @@ impl SharedProgram {
     }
     pub fn places(&self, function: FunctionId) -> &PlaceFacts {
         &self.places[&function]
+    }
+    pub fn projections(&self, function: FunctionId) -> &ProjectionFacts {
+        &self.projections[&function]
+    }
+    pub fn all_projections(&self) -> &HashMap<FunctionId, Arc<ProjectionFacts>> {
+        &self.projections
     }
     /// Flow evidence tied to this graph; backend revisions must rebuild affected entries.
     pub fn all_facts(&self) -> &HashMap<FunctionId, Arc<FunctionFacts>> {
@@ -237,6 +261,10 @@ mod tests {
             for id in shared.functions().keys() {
                 assert!(Arc::ptr_eq(&shared.facts[id], &repeated.facts[id]));
                 assert!(Arc::ptr_eq(&shared.places[id], &repeated.places[id]));
+                assert!(Arc::ptr_eq(
+                    &shared.projections[id],
+                    &repeated.projections[id]
+                ));
             }
         }
     }

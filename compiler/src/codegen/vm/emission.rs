@@ -55,7 +55,7 @@ pub fn lower_function(
     function
         .verify(signatures)
         .map_err(|error| LowerError(format!("invalid shared IR: {error}")))?;
-    lower_verified_function(function, constants, metadata)
+    lower_verified_function(function, constants, metadata, None)
 }
 
 /// Internal lowering for bodies taken directly from a verified SharedProgram.
@@ -64,6 +64,7 @@ pub(super) fn lower_verified_function(
     function: &ir::Function,
     constants: &mut Vec<Constant>,
     metadata: FunctionMetadata,
+    projections: Option<&crate::codegen::shared::ProjectionFacts>,
 ) -> Result<vm::BytecodeFunction, LowerError> {
     let mut registers = function
         .values
@@ -129,6 +130,26 @@ pub(super) fn lower_verified_function(
             .iter()
             .map(|entry| (&entry.instruction, &entry.span))
         {
+            if projections.is_none()
+                && let ir::Instruction::Portable(op) = instruction
+                && crate::codegen::projection::ProjectionKey::of(op).is_some()
+            {
+                return Err(LowerError(
+                    "field/index lowering requires verified shared projection facts".into(),
+                ));
+            }
+            let resolved;
+            let instruction = if let (Some(projections), ir::Instruction::Portable(op)) =
+                (projections, instruction)
+                && let Some(projection) = projections
+                    .get(op)
+                    .map_err(|error| LowerError(error.to_string()))?
+            {
+                resolved = ir::Instruction::Portable(projection.instruction());
+                &resolved
+            } else {
+                instruction
+            };
             lower_instruction(
                 instruction,
                 &registers,

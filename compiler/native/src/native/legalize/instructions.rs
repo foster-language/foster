@@ -13,6 +13,7 @@ use super::conversions::{
 };
 pub(super) struct NativeFunctionFacts<'a> {
     pub(super) places: &'a crate::codegen::shared::PlaceFacts,
+    pub(super) projections: &'a crate::codegen::shared::SpecializedProjections,
     pub(super) reference_homes: &'a HashMap<crate::codegen::shared::PlaceId, ir::Value>,
     pub(super) remote_calls: &'a HashMap<ir::Value, VerifiedRemoteCall>,
 }
@@ -24,6 +25,39 @@ pub(super) fn lower_shared_instruction(
     environment: NativeIrEnvironment<'_>,
     values: &mut ir::ValueBuilder,
     facts: NativeFunctionFacts<'_>,
+) -> Result<Vec<(ir::Instruction, Vec<ir::Value>)>, FosterError> {
+    let resolved;
+    let projected = if let ir::Instruction::Portable(op) = instruction {
+        facts.projections.get(op)?
+    } else {
+        None
+    };
+    let projection_type = projected.map(|projection| projection.projected.clone());
+    let instruction = if let Some(projection) = projected {
+        resolved = ir::Instruction::Portable(projection.instruction());
+        &resolved
+    } else {
+        instruction
+    };
+    lower_resolved_instruction(
+        instruction,
+        metadata,
+        instance,
+        environment,
+        values,
+        facts,
+        projection_type,
+    )
+}
+
+fn lower_resolved_instruction(
+    instruction: &ir::Instruction,
+    metadata: &FunctionDeclaration,
+    instance: &SpecializationKey,
+    environment: NativeIrEnvironment<'_>,
+    values: &mut ir::ValueBuilder,
+    facts: NativeFunctionFacts<'_>,
+    projection_type: Option<crate::codegen::projection::ProjectionType>,
 ) -> Result<Vec<(ir::Instruction, Vec<ir::Value>)>, FosterError> {
     // Interface and callable storage may receive concrete values. Normalize
     // their representation before retaining them in an erased storage home.
@@ -177,13 +211,14 @@ pub(super) fn lower_shared_instruction(
         }
     }
     if !wrappers.is_empty() {
-        prefix.extend(lower_shared_instruction(
+        prefix.extend(lower_resolved_instruction(
             &adapted,
             metadata,
             instance,
             environment,
             values,
             facts,
+            projection_type,
         )?);
         prefix.extend(wrappers.into_iter().map(|value| {
             (
@@ -758,41 +793,20 @@ pub(super) fn lower_shared_instruction(
             } else {
                 *object
             };
-            let helper = match receiver_type {
-                NativeType::String => Some(abi::STRING_GET),
-                NativeType::Object(layout)
-                    if matches!(
-                        environment.physical_layouts.get(layout).kind,
-                        PhysicalKind::Buffer { .. } | PhysicalKind::Bytes { .. }
-                    ) =>
-                {
-                    None
-                }
-                receiver => {
-                    return Err(native_error(format!(
-                        "native indexing does not support `{receiver:?}`"
-                    )));
-                }
-            };
-            let Some(helper) = helper else {
-                lowered.push((
-                    ir::Instruction::Portable(ir::PortableInstruction::Index {
-                        destination: *destination,
-                        object,
-                        index: *index,
-                    }),
-                    Vec::new(),
+            if !matches!(receiver_type, NativeType::Object(layout) if matches!(
+                environment.physical_layouts.get(layout).kind,
+                PhysicalKind::Buffer { .. } | PhysicalKind::Bytes { .. }
+            )) {
+                return Err(native_error(
+                    "resolved indexing requires collection storage",
                 ));
-                return Ok(lowered);
-            };
-            let arguments = vec![object, *index];
+            }
             lowered.push((
-                ir::Instruction::RuntimeCall {
+                ir::Instruction::Portable(ir::PortableInstruction::Index {
                     destination: *destination,
-                    helper,
-                    signature: runtime_signature(*destination, &arguments, values),
-                    arguments,
-                },
+                    object,
+                    index: *index,
+                }),
                 Vec::new(),
             ));
             Ok(lowered)
@@ -803,12 +817,21 @@ pub(super) fn lower_shared_instruction(
             field,
             by_reference,
         } if !matches!(ty(*object), NativeType::Object(_)) => {
+            use crate::codegen::projection::{Meaning, Property};
+            let meaning = &projection_type
+                .as_ref()
+                .ok_or_else(|| native_error("field load has no resolved member meaning"))?
+                .meaning;
             if *by_reference {
                 return Err(native_error(format!(
                     "native compilation does not support reference field `{field}`"
                 )));
             }
-            if ty(*object) == NativeType::String && matches!(field.as_str(), "bytes" | "value") {
+            if *meaning == Meaning::Property(Property::StringBytes)
+                || (ty(*object) == NativeType::String
+                    && *meaning == Meaning::StoredField
+                    && field == "value")
+            {
                 let bytes = environment
                     .layouts
                     .builtin(&crate::codegen::types::ExecutableType::Bytes)
@@ -819,13 +842,13 @@ pub(super) fn lower_shared_instruction(
                     source: *object,
                 }));
             }
-            if ty(*object) == NativeType::Byte && field == "int" {
+            if *meaning == Meaning::Property(Property::ByteInteger) {
                 return Ok(one(ir::Instruction::IntegerExtend {
                     destination: *destination,
                     operand: *object,
                 }));
             }
-            if ty(*object) == NativeType::CodePoint && field == "whitespace?" {
+            if *meaning == Meaning::Property(Property::CodePointWhitespace) {
                 return Ok(one(ir::Instruction::RuntimeCall {
                     destination: *destination,
                     helper: abi::CODE_POINT_WHITESPACE,
@@ -836,7 +859,7 @@ pub(super) fn lower_shared_instruction(
                     arguments: vec![*object],
                 }));
             }
-            if ty(*object) == NativeType::CodePoint && field == "string" {
+            if *meaning == Meaning::Property(Property::CodePointString) {
                 return Ok(one(ir::Instruction::RuntimeCall {
                     destination: *destination,
                     helper: abi::CODE_POINT_STRING,

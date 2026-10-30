@@ -7,6 +7,7 @@ pub mod layout;
 pub mod metadata;
 pub(crate) mod optimizer;
 pub mod program;
+pub mod projection;
 pub mod shared;
 pub(crate) mod type_conversion;
 pub mod types;

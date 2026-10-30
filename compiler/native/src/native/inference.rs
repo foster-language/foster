@@ -22,6 +22,7 @@ pub(super) struct InferredRepresentations {
     pub(super) types: Vec<NativeType>,
     /// Definitions carrying only uninitialized or already-dropped storage tokens.
     pub(super) empty: std::collections::HashSet<ir::Value>,
+    pub(super) projections: crate::codegen::shared::SpecializedProjections,
 }
 
 pub(super) fn infer_value_types(
@@ -31,6 +32,11 @@ pub(super) fn infer_value_types(
     environment: NativeIrEnvironment<'_>,
     remote_calls: &HashMap<ir::Value, VerifiedRemoteCall>,
 ) -> Result<InferredRepresentations, FosterError> {
+    let projections = environment.projections[&instance.function].specialize_for(
+        function,
+        &environment.program.metadata,
+        &instance.substitutions,
+    )?;
     let mut result = vec![None; function.values.len()];
     let inputs = function
         .captures
@@ -245,6 +251,7 @@ pub(super) fn infer_value_types(
                             function,
                             instance,
                             environment,
+                            &projections,
                             remote_calls,
                             &mut result,
                         )?;
@@ -278,5 +285,9 @@ pub(super) fn infer_value_types(
             })
         })
         .collect::<Result<_, _>>()?;
-    Ok(InferredRepresentations { types, empty })
+    Ok(InferredRepresentations {
+        types,
+        empty,
+        projections,
+    })
 }
