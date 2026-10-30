@@ -518,7 +518,7 @@ pub(super) fn lower_shared_instruction(
             let (mut lowered, mut consumed) = shared_capture_arguments(
                 captures,
                 expected_captures,
-                environment.layouts,
+                environment,
                 values,
                 facts.reference_homes,
                 &mut result,
@@ -565,7 +565,7 @@ pub(super) fn lower_shared_instruction(
             let (captures, consumed) = shared_capture_arguments(
                 captures,
                 expected_captures,
-                environment.layouts,
+                environment,
                 values,
                 facts.reference_homes,
                 &mut result,

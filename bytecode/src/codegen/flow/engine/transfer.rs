@@ -342,13 +342,15 @@ pub(super) fn transfer(
             destination,
             object,
             by_reference,
-            ..
+            field,
         } => {
-            read_type(function, index, &state, *object)?;
+            let object = read_type(function, index, &state, *object)?;
+            let field =
+                verification_field_type(program, &object, field).unwrap_or(ExecutableType::Unknown);
             let ty = if *by_reference {
-                ExecutableType::Reference(Box::new(ExecutableType::Unknown))
+                ExecutableType::Reference(Box::new(field))
             } else {
-                ExecutableType::Unknown
+                field
             };
             write_type(function, index, &mut state, *destination, ty)?;
         }
@@ -439,7 +441,13 @@ pub(super) fn transfer(
                 index,
                 &mut state,
                 *destination,
-                ExecutableType::Reference(Box::new(pointee_type.clone())),
+                ExecutableType::Reference(Box::new(
+                    if matches!(inferred, ExecutableType::Unknown) {
+                        pointee_type.clone()
+                    } else {
+                        inferred
+                    },
+                )),
             )?;
         }
         Instruction::MakeWholeReference {
@@ -464,7 +472,13 @@ pub(super) fn transfer(
                 index,
                 &mut state,
                 *destination,
-                ExecutableType::Reference(Box::new(pointee_type.clone())),
+                ExecutableType::Reference(Box::new(
+                    if matches!(inferred, ExecutableType::Unknown) {
+                        pointee_type.clone()
+                    } else {
+                        inferred
+                    },
+                )),
             )?;
         }
         Instruction::MakeFieldReference {
@@ -492,7 +506,13 @@ pub(super) fn transfer(
                 index,
                 &mut state,
                 *destination,
-                ExecutableType::Reference(Box::new(pointee_type.clone())),
+                ExecutableType::Reference(Box::new(
+                    if matches!(inferred, ExecutableType::Unknown) {
+                        pointee_type.clone()
+                    } else {
+                        inferred
+                    },
+                )),
             )?;
         }
         Instruction::MoveOut {

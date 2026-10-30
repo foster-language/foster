@@ -575,8 +575,10 @@ pub(super) fn collect_function_types(
         crate::codegen::types::ExecutableType,
     >,
     layouts: &mut LayoutRegistry,
-    facts: &FlowFacts,
+    shared: &crate::codegen::shared::SharedProgram,
 ) -> Result<HashMap<FunctionId, ir::Signature>, FosterError> {
+    let facts = shared.all_facts();
+    let schemas = shared.schemas();
     instances
         .iter()
         .map(|instance| {
@@ -684,13 +686,24 @@ pub(super) fn collect_function_types(
             }
             // Function results use the same callable ABI as parameters and fields. A callee
             // may forward another callable or select between distinct closure environments.
-            let result = native_type(
+            let retained = schemas[&function]
+                .result_type
+                .specialize(&instance.key.substitutions);
+            let contract = program.functions[&function]
+                .result_type
+                .specialize(&instance.key.substitutions);
+            let declared = native_type(
                 compilation,
                 layouts,
                 signature.result,
                 &instance.key.substitutions,
                 &definition.name,
             )?;
+            let result = if retained != contract {
+                concrete_native_type(compilation, layouts, &retained, &definition.name)?
+            } else {
+                declared
+            };
             Ok((instance.ir_function, ir::Signature { parameters, result }))
         })
         .collect()

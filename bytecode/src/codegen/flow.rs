@@ -9,7 +9,8 @@ use super::{
 };
 use std::collections::HashMap;
 
-/// Logical callable evidence retained before representation erasure.
+/// Logical callable evidence retained before representation erasure. Shared analysis
+/// can retain a more specific result item; declarations keep the checked contract.
 #[derive(Debug, Clone)]
 pub struct FunctionSchema {
     pub name: String,
@@ -173,11 +174,12 @@ pub fn ssa_instruction(
         crate::codegen::ir::PortableInstruction::LoadField {
             destination,
             object,
-            field: _,
+            field,
             by_reference,
         } => engine::Instruction::LoadField {
             destination: *destination,
             object: *object,
+            field: field.clone(),
             by_reference: *by_reference,
         },
         crate::codegen::ir::PortableInstruction::StoreField {

@@ -11,6 +11,8 @@ use crate::{error::FosterError, hir::FunctionId};
 use std::collections::HashMap;
 use std::sync::Arc;
 
+mod storage;
+
 /// The canonical executable boundary contains no retained construction bytecode.
 /// Transformations consume a boundary and publish new evidence only after verification.
 #[derive(Debug, Clone)]
@@ -26,6 +28,10 @@ pub struct SharedProgram {
 }
 
 impl SharedProgram {
+    /// Resolve storage evidence without changing source contracts or SSA place identities.
+    pub(crate) fn preserve_storage(&mut self) -> Result<(), FosterError> {
+        storage::preserve(self)
+    }
     /// Immutable declarations and SSA bodies shared with backend preparation.
     pub fn program(&self) -> &Arc<Program> {
         &self.program
@@ -93,6 +99,7 @@ impl SharedProgram {
             self.facts.insert(id, Arc::new(facts));
         }
         self.facts.extend(previous);
+        self.preserve_storage()?;
         Ok(self)
     }
 }
@@ -100,6 +107,189 @@ impl SharedProgram {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn contract_results_retain_original_storage_evidence() {
+        use crate::codegen::{ir::PortableInstruction as Op, types::ExecutableType};
+        let compilation = crate::compile(include_str!(
+            "../../../tests/fixtures/programs/shared_contract_storage.fos"
+        ))
+        .unwrap();
+        for optimize in [false, true] {
+            let shared = compilation.shared_program(optimize).unwrap();
+            let (id, body) = shared
+                .functions()
+                .iter()
+                .find(|(_, body)| body.name == "owned")
+                .unwrap();
+            let actual = body
+                .blocks
+                .iter()
+                .flat_map(|block| &block.instructions)
+                .find_map(|entry| {
+                    let ir::Instruction::Portable(Op::MakeRecord {
+                        record,
+                        fields,
+                        type_arguments,
+                        ..
+                    }) = &entry.instruction
+                    else {
+                        return None;
+                    };
+                    if !fields.iter().any(|(name, _)| name == "prefix") {
+                        return None;
+                    }
+                    Some(ExecutableType::Record {
+                        record: *record,
+                        arguments: type_arguments.clone(),
+                    })
+                })
+                .unwrap();
+            assert_ne!(
+                shared.program.functions[id].result_type, actual,
+                "the public result remains a contract"
+            );
+            assert_eq!(
+                shared.schemas[id].result_type, actual,
+                "shared flow must retain the original item"
+            );
+            let main = &shared.functions()[&shared.metadata().main.unwrap()];
+            let mut checked = [false; 3];
+            for entry in main.blocks.iter().flat_map(|block| &block.instructions) {
+                let ir::Instruction::Portable(instruction) = &entry.instruction else {
+                    continue;
+                };
+                match instruction {
+                    Op::Call {
+                        destination,
+                        function,
+                        ..
+                    } if function == id => {
+                        assert_eq!(
+                            shared
+                                .facts(shared.metadata().main.unwrap())
+                                .value_types(*destination),
+                            std::slice::from_ref(&actual)
+                        );
+                        checked[0] = true;
+                    }
+                    Op::Call {
+                        destination,
+                        function,
+                        ..
+                    } if shared.program.functions[function].name == "forwarded" => {
+                        assert_eq!(
+                            shared
+                                .facts(shared.metadata().main.unwrap())
+                                .value_types(*destination),
+                            &[ExecutableType::Reference(Box::new(actual.clone()))]
+                        );
+                        checked[1] = true;
+                    }
+                    Op::MakeReference { pointee_type, .. } => {
+                        assert!(!matches!(pointee_type, ExecutableType::Unknown));
+                        checked[2] = true;
+                    }
+                    _ => {}
+                }
+            }
+            if !optimize {
+                assert!(checked.into_iter().all(|checked| checked));
+            }
+            for (id, function) in shared.functions() {
+                function.verify(shared.signatures()).unwrap();
+                let rebuilt = super::super::flow::analyze(
+                    shared.metadata(),
+                    shared.schemas(),
+                    &shared.schemas[id],
+                    function,
+                    shared.write_bindings(*id),
+                )
+                .unwrap();
+                assert_eq!(shared.facts(*id).values, rebuilt.values);
+            }
+            let mut repeated = shared.as_ref().clone();
+            repeated.preserve_storage().unwrap();
+            assert!(Arc::ptr_eq(&shared.program, &repeated.program));
+            for id in shared.functions().keys() {
+                assert!(Arc::ptr_eq(&shared.facts[id], &repeated.facts[id]));
+            }
+        }
+    }
+
+    #[test]
+    fn contract_branches_preserve_each_original_item() {
+        use crate::codegen::flow::{Site, ValueFact};
+        use crate::codegen::types::ExecutableType;
+        let compilation = crate::compile(include_str!(
+            "../../../tests/fixtures/programs/structural_return_branches.fos"
+        ))
+        .unwrap();
+        for optimize in [false, true] {
+            let shared = compilation.shared_program(optimize).unwrap();
+            let (id, body) = shared
+                .functions()
+                .iter()
+                .find(|(_, body)| body.name == "choose_owned")
+                .unwrap();
+            let mut records = std::collections::BTreeSet::new();
+            for (index, block) in body.blocks.iter().enumerate() {
+                let ir::Terminator::Return(value) = block.terminator else {
+                    continue;
+                };
+                if let ValueFact::Known(ty) = shared.facts(*id).at(
+                    Site {
+                        block: ir::Block(index as u32),
+                        instruction: block.instructions.len(),
+                    },
+                    value,
+                ) {
+                    match ty {
+                        ExecutableType::Record { record, .. } => {
+                            records.insert(*record);
+                        }
+                        ExecutableType::Alternatives(types) => {
+                            for ty in types {
+                                if let ExecutableType::Record { record, .. } = ty {
+                                    records.insert(*record);
+                                }
+                            }
+                        }
+                        _ => panic!("original return shapes missing: {ty:?}"),
+                    }
+                }
+            }
+            assert_eq!(records.len(), 2);
+        }
+    }
+
+    #[test]
+    fn forwarded_results_do_not_choose_one_of_multiple_item_layouts() {
+        let compilation = crate::compile(
+            "type View = { pub value: Int }\n\
+             type Middle = { pub value: Int, pub tail: Int }\n\
+             type Item = { pub prefix: Int, pub value: Int, pub tail: Int }\n\
+             func leaf() -> Middle { Item { prefix: 7, value: 20, tail: 9 } }\n\
+             func choose(first: Bool) -> View { branch {\n\
+                 first -> leaf()\n\
+                 _ -> Middle { value: 22, tail: 9 }\n\
+             } }\n\
+             func main() -> Int { choose(true).value + choose(false).value }",
+        )
+        .unwrap();
+        for optimize in [false, true] {
+            let shared = compilation.shared_program(optimize).unwrap();
+            let (id, _) = shared
+                .functions()
+                .iter()
+                .find(|(_, body)| body.name == "choose")
+                .unwrap();
+            assert_eq!(
+                shared.schemas[id].result_type, shared.program.functions[id].result_type,
+                "different original layouts need the declared contract summary"
+            );
+        }
+    }
 
     #[test]
     fn scalar_operands_are_read_before_later_mutations() {

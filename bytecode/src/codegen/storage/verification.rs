@@ -752,11 +752,12 @@ pub fn slot_instruction(instruction: &crate::codegen::storage::Instruction) -> e
         crate::codegen::storage::Instruction::LoadField {
             destination,
             object,
-            field: _,
+            field,
             by_reference,
         } => engine::Instruction::LoadField {
             destination: Value(u32::from(destination.0)),
             object: Value(u32::from(object.0)),
+            field: field.clone(),
             by_reference: *by_reference,
         },
         crate::codegen::storage::Instruction::StoreField {

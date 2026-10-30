@@ -290,6 +290,13 @@ schemas, immutable per-function facts, and the exact SSA graphs those facts desc
 a block/instruction site distinguishes unreachable code, an unavailable definition, and a known
 logical type (which may itself be `Unknown`). Representation types never reconstruct this evidence.
 
+Shared sealing and optimization preserve original item and element shapes across contract views,
+including forwarded results and reference projections. Declarations keep their checked contracts;
+analysis schemas retain a more specific result only when all reachable returns agree. Differing
+return layouts remain distinct flow possibilities. References keep their original SSA operands
+and storage identities. Native preparation consumes this shared evidence directly, selecting
+storage, field offsets, and cleanup from the original item rather than its visible contract.
+
 The flow engine entry module owns the worklist. Its `state` module owns availability and state
 joins; `types` owns logical type rules; `transfer` and `calls` own operation and call transfer;
 `operations` defines the existing logical operation vocabulary. Together they track pattern-binding

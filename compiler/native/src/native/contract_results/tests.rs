@@ -72,7 +72,7 @@ func main() -> Int {
 
 fn plans(prepared: &NativeProgram<'_>, optimize: bool) -> Vec<legalize::FunctionRepresentations> {
     let shared = prepared.compilation.shared_program(optimize).unwrap();
-    let (_, facts) = reference_results::retained_reference_flow(&shared).unwrap();
+    let facts = shared.all_facts();
     prepared
         .instances
         .iter()
@@ -414,6 +414,9 @@ fn reference_collect_views(
         let before = views.clone();
         let mut env = environment;
         env.contract_views = &before;
+        for (actual, contract) in result_contracts(env)? {
+            record(actual, contract, env, &mut views);
+        }
         for function in functions {
             let ty = |value: ir::Value| function.inferred.types[value.index()];
             let mut conversion = |actual, expected| -> Result<(), FosterError> {

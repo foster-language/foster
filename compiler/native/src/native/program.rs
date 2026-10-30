@@ -110,8 +110,8 @@ fn prepare_shared(
         .then(|| compilation.shared_program(true))
         .transpose()?;
     let shared = optimized_shared.as_deref().unwrap_or(canonical.as_ref());
-    let (program, retained_facts) = reference_results::retained_reference_flow(shared)?;
-    let facts = &retained_facts;
+    let program = shared.program().clone();
+    let facts = shared.all_facts();
     let mut layouts =
         crate::compiler::profile::measure("native.clone_layouts", || shared.layouts().clone());
     if let Some(record) = program.metadata.string_record {
@@ -140,7 +140,7 @@ fn prepare_shared(
             &instances,
             &builtin_result_types,
             &mut layouts,
-            facts,
+            shared,
         )
     })?;
     // Projected fields and indexed elements are addresses, not their stored objects.
@@ -494,6 +494,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn native_preparation_uses_shared_original_storage_evidence() {
+        let compilation = crate::compile(include_str!(
+            "../../../../tests/fixtures/programs/shared_contract_storage.fos"
+        ))
+        .unwrap();
+        for optimize in [false, true] {
+            let shared = compilation.shared_program(optimize).unwrap();
+            let prepared = prepare_with_options(&compilation, CompileOptions { optimize }).unwrap();
+            assert!(std::sync::Arc::ptr_eq(&prepared.program, shared.program()));
+            prepared
+                .compile_object(CompileOptions { optimize })
+                .unwrap();
+        }
+    }
+
+    #[test]
     fn forwarded_buffer_views_have_consistent_call_layouts() {
         let compilation = crate::compile(include_str!(
             "../../../../tests/fixtures/programs/buffer_view_named_groups.fos"
@@ -513,7 +529,7 @@ mod tests {
         for optimize in [false, true] {
             let prepared = prepare_with_options(&compilation, CompileOptions { optimize }).unwrap();
             let shared = compilation.shared_program(optimize).unwrap();
-            let (_, facts) = reference_results::retained_reference_flow(&shared).unwrap();
+            let facts = shared.all_facts();
             let provisional =
                 PhysicalRegistry::build(&prepared.layouts, TargetLayout::host()).unwrap();
             let empty = HashMap::new();

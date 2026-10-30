@@ -1,0 +1,40 @@
+type Cell = {
+    pub value: Int
+}
+type View = {
+    pub value: Int, pub cells: List<Cell>
+}
+type Item = {
+    pub prefix: String, pub value: Int, pub cells: List<Cell>
+}
+
+impl Item {
+    func deinit() -> () {
+        println(self.prefix)
+    }
+}
+
+func owned() -> View {
+    Item {
+        prefix: "original", value: 40, cells: [Cell {
+            value: 1
+        }]
+    }
+}
+
+func borrowed(item: View) -> ref[item] View {
+    ref item
+}
+func forwarded(item: View) -> ref[item] View {
+    borrowed(item)
+}
+
+func main() -> Int {
+    let item = owned()
+    let view = forwarded(item)
+    view.value = view.value + 2
+    let cell = ref view.cells[0]
+    cell.value = 7
+    assert(item.value == 42 && item.cells[0].value == 7)
+    item.value
+}

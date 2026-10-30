@@ -123,6 +123,29 @@ pub(super) fn allocate_shared_value(values: &mut ir::ValueBuilder, ty: NativeTyp
     values.allocate(ty, None)
 }
 
+fn contract_view(
+    source: ir::Value,
+    expected: NativeType,
+    environment: NativeIrEnvironment<'_>,
+    values: &mut ir::ValueBuilder,
+    instructions: &mut Vec<(ir::Instruction, Vec<ir::Value>)>,
+) -> Option<ir::Value> {
+    let actual = values[source.index()];
+    if actual == expected || !super::super::contract_results::matches(actual, expected, environment)
+    {
+        return None;
+    }
+    let destination = allocate_shared_value(values, expected);
+    instructions.push((
+        ir::Instruction::ContractView {
+            destination,
+            source,
+        },
+        Vec::new(),
+    ));
+    Some(destination)
+}
+
 pub(super) fn shared_call_arguments(
     arguments: &[ir::Value],
     modes: impl ExactSizeIterator<Item = ParameterMode>,
@@ -146,7 +169,10 @@ pub(super) fn shared_call_arguments(
         let argument = if mode == ParameterMode::Borrow
             && source_type != pointee_type
             && source_type != *expected
-        {
+            && !matches!(
+                ReturnConversion::between(source_type, *expected, environment)?,
+                Some(ReturnConversion::ContractView)
+            ) {
             loaded = allocate_shared_value(values, pointee_type);
             instructions.push((
                 ir::Instruction::RuntimeCall {
@@ -199,6 +225,16 @@ pub(super) fn shared_call_arguments(
                 Vec::new(),
             ));
             lowered.push(converted);
+            if mode == ParameterMode::Consume {
+                instructions.push((
+                    ir::Instruction::Portable(ir::PortableInstruction::Drop { value: *argument }),
+                    Vec::new(),
+                ));
+            }
+            continue;
+        }
+        if let Some(view) = contract_view(*argument, *expected, environment, values, instructions) {
+            lowered.push(view);
             if mode == ParameterMode::Consume {
                 instructions.push((
                     ir::Instruction::Portable(ir::PortableInstruction::Drop { value: *argument }),
@@ -277,7 +313,7 @@ pub(in crate::native) fn erased_conversion(
 pub(super) fn shared_capture_arguments(
     captures: &[(crate::hir::CaptureMode, ir::Value)],
     expected_types: &[NativeType],
-    layouts: &LayoutRegistry,
+    environment: NativeIrEnvironment<'_>,
     values: &mut ir::ValueBuilder,
     reference_homes: &std::collections::HashMap<u16, ir::Value>,
     instructions: &mut Vec<(ir::Instruction, Vec<ir::Value>)>,
@@ -286,6 +322,7 @@ pub(super) fn shared_capture_arguments(
     if captures.len() != expected_types.len() {
         return Err(native_error("closure capture ABI has the wrong arity"));
     }
+    let layouts = environment.layouts;
     let mut lowered = Vec::with_capacity(captures.len());
     let mut consumed = Vec::new();
     for ((mode, value), expected) in captures.iter().zip(expected_types) {
@@ -300,7 +337,10 @@ pub(super) fn shared_capture_arguments(
             {
                 // Capturing a borrowed parameter must retain its caller's address,
                 // rather than taking the address of this frame's loaded snapshot.
-                lowered.push(reference);
+                lowered.push(
+                    contract_view(reference, *expected, environment, values, instructions)
+                        .unwrap_or(reference),
+                );
                 continue;
             }
             let NativeType::Object(layout) = expected else {
@@ -354,6 +394,16 @@ pub(super) fn shared_capture_arguments(
                 Vec::new(),
             ));
             lowered.push(converted);
+            if *mode == crate::hir::CaptureMode::Move {
+                instructions.push((
+                    ir::Instruction::Portable(ir::PortableInstruction::Drop { value: *value }),
+                    Vec::new(),
+                ));
+            }
+            continue;
+        }
+        if let Some(view) = contract_view(*value, *expected, environment, values, instructions) {
+            lowered.push(view);
             if *mode == crate::hir::CaptureMode::Move {
                 instructions.push((
                     ir::Instruction::Portable(ir::PortableInstruction::Drop { value: *value }),

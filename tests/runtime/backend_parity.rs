@@ -2,6 +2,15 @@
 use foster::{native, vm};
 
 #[test]
+fn shared_contract_views_preserve_items_and_reference_storage() {
+    check_stdout(
+        "shared-contract-storage",
+        include_str!("../fixtures/programs/shared_contract_storage.fos"),
+        "original\n42",
+    );
+}
+
+#[test]
 fn indexed_contract_references_preserve_the_original_element_storage() {
     check(
         "indexed-contract-storage",

@@ -61,6 +61,7 @@ pub enum Instruction {
     LoadField {
         destination: Value,
         object: Value,
+        field: String,
         by_reference: bool,
     },
     StoreField {

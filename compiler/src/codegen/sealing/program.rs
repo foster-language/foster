@@ -21,7 +21,7 @@ pub fn seal_program(mut construction: storage::Program) -> Result<SharedProgram,
         facts,
         write_bindings,
     } = seal_construction(&construction)?;
-    Ok(SharedProgram {
+    let mut shared = SharedProgram {
         program: std::sync::Arc::new(crate::codegen::program::Program {
             metadata: construction.metadata,
             functions: construction
@@ -43,7 +43,11 @@ pub fn seal_program(mut construction: storage::Program) -> Result<SharedProgram,
         schemas,
         facts,
         write_bindings,
-    })
+    };
+    shared
+        .preserve_storage()
+        .map_err(|error| LowerError(error.to_string()))?;
+    Ok(shared)
 }
 
 /// Both program consumers receive the same complete, verified SSA graph and signatures.

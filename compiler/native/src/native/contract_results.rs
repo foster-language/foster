@@ -221,6 +221,29 @@ pub(super) fn collect_views(
     Ok(collect_views_with_work(functions, environment)?.0)
 }
 
+fn result_contracts(
+    environment: NativeIrEnvironment<'_>,
+) -> Result<Vec<(NativeType, NativeType)>, FosterError> {
+    environment
+        .instances
+        .iter()
+        .map(|(instance, function)| {
+            let contract = environment.program.functions[&instance.function]
+                .result_type
+                .specialize(&instance.substitutions);
+            Ok((
+                environment.function_types[function].result,
+                native_verification_type(
+                    &environment.program.metadata,
+                    environment.layouts,
+                    &contract,
+                    None,
+                )?,
+            ))
+        })
+        .collect()
+}
+
 fn collect_views_with_work(
     functions: &[legalize::FunctionRepresentations],
     environment: NativeIrEnvironment<'_>,
@@ -233,6 +256,11 @@ fn collect_views_with_work(
         contract_views: &views,
         ..environment
     };
+    // Keeping an original result ABI does not discard its checked contract.
+    // Aggregate slots and patterns can still observe that same allocation through it.
+    for (actual, contract) in result_contracts(initial)? {
+        pending.record(actual, contract, initial);
+    }
     // Read portable SSA once. Conversion requirements do not depend on discovered
     // views; only calls with a statically selected receiver need subscriptions.
     for function in functions {
