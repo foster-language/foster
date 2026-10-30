@@ -547,7 +547,7 @@ impl PhysicalRegistry {
                         .iter_mut()
                         .find(|field| field.index == index)
                         .ok_or_else(invalid)?;
-                    field.ty = ExecutableType::Unknown;
+                    field.ty = ExecutableType::Erased;
                     field.ownership = Ownership::Owned;
                 }
                 (
@@ -561,7 +561,7 @@ impl PhysicalRegistry {
                     *alternative
                         .payload
                         .get_mut(index as usize)
-                        .ok_or_else(invalid)? = ExecutableType::Unknown;
+                        .ok_or_else(invalid)? = ExecutableType::Erased;
                 }
                 _ => return Err(invalid()),
             }
@@ -929,7 +929,7 @@ fn builtin_layout(
                 ExecutableType::List(element) => element,
                 _ => unreachable!(),
             };
-            let element = value_layout(registry, target, element_ty);
+            let element = value_layout(registry, target, element_ty)?;
             finish(
                 id,
                 header,
@@ -1051,7 +1051,7 @@ fn place_fields(
     let mut aggregate_align = 1;
     let mut fields = Vec::with_capacity(slots.len());
     for slot in slots {
-        let value = value_layout(registry, target, &slot.ty);
+        let value = value_layout(registry, target, &slot.ty)?;
         aggregate_align = aggregate_align.max(value.align);
         offset = align_up(offset, value.align)?;
         fields.push(FieldLayout {
@@ -1066,8 +1066,12 @@ fn place_fields(
     Ok((fields, offset, aggregate_align))
 }
 
-fn value_layout(registry: &Registry, target: TargetLayout, ty: &ExecutableType) -> ValueLayout {
-    match registry.legal_type(ty) {
+fn value_layout(
+    registry: &Registry,
+    target: TargetLayout,
+    ty: &ExecutableType,
+) -> Result<ValueLayout, LayoutError> {
+    Ok(match registry.legal_type(ty) {
         LegalType::I8 => ValueLayout {
             size: 1,
             align: 1,
@@ -1100,8 +1104,13 @@ fn value_layout(registry: &Registry, target: TargetLayout, ty: &ExecutableType) 
             pointer_value(target, layout, value_semantic(registry, ty))
         }
         LegalType::Opaque => pointer_value(target, Some(registry.opaque()), ValueSemantic::Opaque),
+        LegalType::Unavailable => {
+            return Err(LayoutError::new(
+                "unavailable type information cannot select erased storage",
+            ));
+        }
         LegalType::UnresolvedGeneric => pointer_value(target, None, ValueSemantic::Opaque),
-    }
+    })
 }
 
 fn pointer_value(
@@ -1143,6 +1152,7 @@ fn value_semantic(registry: &Registry, ty: &ExecutableType) -> ValueSemantic {
         },
         ExecutableType::Reference(_) => ValueSemantic::Reference,
         ExecutableType::Unknown
+        | ExecutableType::Erased
         | ExecutableType::Alternatives(_)
         | ExecutableType::Intersection(_)
         | ExecutableType::AliasArguments { .. }
@@ -1566,6 +1576,38 @@ mod tests {
     }
 
     #[test]
+    fn missing_field_information_does_not_implicitly_select_erased_storage() {
+        let logical = registry(vec![
+            LayoutKind::Opaque,
+            LayoutKind::Record {
+                record: id::<Record>(0),
+                name: "Missing".into(),
+                arguments: Vec::new(),
+                fields: vec![Slot {
+                    index: 0,
+                    name: "value".into(),
+                    ty: ExecutableType::Unknown,
+                    ownership: Ownership::Owned,
+                }],
+            },
+        ]);
+        assert!(
+            PhysicalRegistry::build(&logical, TargetLayout::host())
+                .unwrap_err()
+                .to_string()
+                .contains("unavailable type information")
+        );
+        assert_eq!(
+            logical.legal_type(&ExecutableType::Unknown),
+            LegalType::Unavailable
+        );
+        assert_eq!(
+            logical.legal_type(&ExecutableType::Erased),
+            LegalType::Opaque
+        );
+    }
+
+    #[test]
     fn record_offsets_are_target_aware_and_aligned() {
         let registry = registry(vec![
             LayoutKind::Opaque,
@@ -1589,7 +1631,7 @@ mod tests {
                     Slot {
                         index: 2,
                         name: "erased".into(),
-                        ty: ExecutableType::Unknown,
+                        ty: ExecutableType::Erased,
                         ownership: Ownership::Shared,
                     },
                 ],

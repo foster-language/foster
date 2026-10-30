@@ -299,7 +299,7 @@ fn wire_matches(
     generics: &mut BTreeMap<u32, String>,
 ) -> bool {
     use crate::codegen::types::ExecutableType as V;
-    if *wire == V::Unknown {
+    if *wire == V::Erased {
         return true;
     } // Structural conformance remains a front-end proof.
     match (ty, wire) {
@@ -398,5 +398,29 @@ pub fn target(instruction: &Instruction) -> Option<FunctionId> {
         | Instruction::MakeClosure { function, .. }
         | Instruction::CallClosure { function, .. } => Some(*function),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::codegen::types::ExecutableType as V;
+
+    #[test]
+    fn missing_wire_information_is_not_an_erased_contract() {
+        let schema = SymbolType::Primitive("int".into());
+        let program = Program::default();
+        let accepts = |wire| {
+            wire_matches(
+                &schema,
+                wire,
+                &BTreeMap::new(),
+                &program,
+                &mut BTreeMap::new(),
+            )
+        };
+        assert!(accepts(&V::Integer));
+        assert!(accepts(&V::Erased));
+        assert!(!accepts(&V::Unknown));
     }
 }

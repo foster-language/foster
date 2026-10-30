@@ -287,7 +287,7 @@ pub(in crate::native) fn callable_conversion(
         )
 }
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::native) enum ErasedConversion {
     Box,
     Unbox,

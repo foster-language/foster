@@ -24,6 +24,7 @@ pub(super) fn simplify(
     constants: &mut Vec<Constant>,
     writes: &mut HashMap<Value, Value>,
     pool: &mut HashMap<Scalar, u16>,
+    mut rewrite: Option<&mut Rewrite>,
 ) -> bool {
     let exposed = exposed_homes(function);
     let safe = |value: Value| {
@@ -142,6 +143,9 @@ pub(super) fn simplify(
             .enumerate()
             .map(|(index, block)| (block, ir::Block(index as u32)))
             .collect::<HashMap<_, _>>();
+        if let Some(rewrite) = &mut rewrite {
+            rewrite.remap_blocks(&map);
+        }
         function.blocks = std::mem::take(&mut function.blocks)
             .into_iter()
             .enumerate()
@@ -224,12 +228,16 @@ pub(super) fn simplify(
         }
     }
     if changed {
-        compact_values(function, writes);
+        compact_values(function, writes, rewrite);
     }
     changed
 }
 
-pub(super) fn compact_values(function: &mut ir::Function, writes: &mut HashMap<Value, Value>) {
+pub(super) fn compact_values(
+    function: &mut ir::Function,
+    writes: &mut HashMap<Value, Value>,
+    rewrite: Option<&mut Rewrite>,
+) {
     let mut defined = HashSet::new();
     defined.extend(&function.parameters);
     defined.extend(&function.entry_seeds);
@@ -250,6 +258,9 @@ pub(super) fn compact_values(function: &mut ir::Function, writes: &mut HashMap<V
                 values.allocate(function.values[index], function.values.hint(index)),
             );
         }
+    }
+    if let Some(rewrite) = rewrite {
+        rewrite.remap_values(&map);
     }
     let rewrite = |value: Value| map[&value];
     for value in function

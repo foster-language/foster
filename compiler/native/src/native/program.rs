@@ -276,6 +276,7 @@ fn prepare_shared(
             native_error(format!("invalid native IR for `{}`: {error}", source.name))
         })?;
         super::contract_results::verify(&lowered, environment)?;
+        super::erasure::verify(&lowered, environment)?;
         for instruction in lowered.blocks.iter().flat_map(|block| &block.instructions) {
             if let ir::Instruction::RuntimeCall {
                 helper, signature, ..

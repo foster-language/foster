@@ -69,13 +69,11 @@ mod tests {
     #[test]
     fn generic_projection_chains_specialize_from_shared_logical_operands() {
         let compilation = crate::compile("type Holder<T> = { items: List<T> }\nfunc count<T>(holder: Holder<T>) -> Int { let items = holder.items\nitems.length }\nfunc main() -> Int { count(Holder { items: [42] }) + 41 }").unwrap();
+        let module = compilation.hir.module_named("main").unwrap();
+        let function = compilation.hir.function_named(module, "count").unwrap();
         for optimize in [false, true] {
             let shared = compilation.shared_program(optimize).unwrap();
-            let (id, body) = shared
-                .functions()
-                .iter()
-                .find(|(_, body)| body.name == "count")
-                .unwrap();
+            let (id, body) = shared.functions().get_key_value(&function).unwrap();
             let main = &shared.functions()[&shared.metadata().main.unwrap()];
             let substitutions = main
                 .blocks
@@ -344,7 +342,10 @@ impl ProjectionFacts {
                 item: plan.projected.item.specialize(substitutions),
             }
         };
-        if matches!(plan.projected.item, ExecutableType::Unknown) {
+        if matches!(
+            plan.projected.item,
+            ExecutableType::Unknown | ExecutableType::Erased
+        ) {
             plan.projected.item = self.projections[key]
                 .projected
                 .item
@@ -519,9 +520,11 @@ impl ProjectionFacts {
                             ))
                         },
                     )?;
-                if matches!(projected.item, ExecutableType::Unknown)
-                    && let ir::PortableInstruction::MakeFieldReference { pointee_type, .. }
-                    | ir::PortableInstruction::MakeReference { pointee_type, .. } = op
+                if matches!(
+                    projected.item,
+                    ExecutableType::Unknown | ExecutableType::Erased
+                ) && let ir::PortableInstruction::MakeFieldReference { pointee_type, .. }
+                | ir::PortableInstruction::MakeReference { pointee_type, .. } = op
                 {
                     projected.item = pointee_type.clone();
                 }
@@ -562,7 +565,7 @@ impl ProjectionFacts {
 
 fn unknown_receiver(ty: &ExecutableType) -> bool {
     match ty {
-        ExecutableType::Unknown => true,
+        ExecutableType::Unknown | ExecutableType::Erased => true,
         ExecutableType::Reference(value) => unknown_receiver(value),
         _ => false,
     }

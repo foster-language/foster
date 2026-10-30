@@ -205,6 +205,10 @@ pub fn field(metadata: &ProgramMetadata, receiver: &E, name: &str) -> Option<Pro
                 })
                 .unwrap_or(E::Unknown),
         ),
+        E::Erased => Some(ProjectionType {
+            meaning: Meaning::Dynamic,
+            item: E::Erased,
+        }),
         E::Unknown | E::Generic(_) => Some(ProjectionType {
             meaning: Meaning::Dynamic,
             item: E::Unknown,
@@ -226,6 +230,12 @@ pub fn index(metadata: &ProgramMetadata, receiver: &E) -> Option<ProjectionType>
         E::ByteBuffer => (Elements::ByteBuffer, E::Byte),
         E::Record { record, .. } if Some(*record) == metadata.byte_buffer_record => {
             (Elements::ByteBuffer, E::Byte)
+        }
+        E::Erased => {
+            return Some(ProjectionType {
+                meaning: Meaning::Dynamic,
+                item: E::Erased,
+            });
         }
         E::Unknown | E::Generic(_) => {
             return Some(ProjectionType {

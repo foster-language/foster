@@ -317,10 +317,13 @@ pub(super) fn concrete_native_type(
                 .map(NativeType::Object)
                 .ok_or_else(|| native_error(format!("runtime type in `{function}` has no layout")))
         }
-        ExecutableType::Unknown
+        ExecutableType::Erased
         | ExecutableType::Alternatives(_)
         | ExecutableType::Intersection(_)
         | ExecutableType::AliasArguments { .. } => Ok(NativeType::Object(layouts.opaque())),
+        ExecutableType::Unknown => Err(native_error(format!(
+            "unavailable type information in `{function}` cannot select erased native storage"
+        ))),
         unsupported => Err(native_error(format!(
             "native specialization of `{function}` does not yet support `{unsupported:?}`"
         ))),

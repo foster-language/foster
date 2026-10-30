@@ -89,6 +89,7 @@ use remote::{
     lower_result_error_conversion,
 };
 mod contract_results;
+mod erasure;
 mod reference_results;
 mod representation;
 use representation::{

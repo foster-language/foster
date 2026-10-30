@@ -5,7 +5,7 @@ use crate::hir::FunctionId;
 use std::collections::HashMap;
 
 /// Callable metadata has no instructions or register allocation state.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct FunctionDeclaration {
     pub name: String,
     pub intrinsic_stub: bool,

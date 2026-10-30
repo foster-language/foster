@@ -1,6 +1,31 @@
 use super::*;
 
 #[test]
+fn erased_shape_round_trips_distinctly_from_missing_information() {
+    for (ty, encoded) in [
+        (ExecutableType::Unknown, vec![0]),
+        (ExecutableType::Erased, vec![19]),
+        (
+            ExecutableType::Reference(Box::new(ExecutableType::Erased)),
+            vec![10, 19],
+        ),
+    ] {
+        let mut writer = Writer { bytes: Vec::new() };
+        writer.verification_type(&ty).unwrap();
+        assert_eq!(writer.bytes, encoded);
+        assert_eq!(
+            Reader {
+                bytes: &writer.bytes,
+                offset: 0
+            }
+            .verification_type(0)
+            .unwrap(),
+            ty
+        );
+    }
+}
+
+#[test]
 fn alternatives_keep_tag_16_and_reject_noncanonical_encodings() {
     use ExecutableType as T;
     let alternatives = T::alternatives(vec![T::Integer, T::Bool]);
@@ -22,6 +47,7 @@ fn alternatives_keep_tag_16_and_reject_noncanonical_encodings() {
         vec![T::Integer, T::Bool],
         vec![T::Bool, T::Bool],
         vec![T::Unknown, T::Bool],
+        vec![T::Erased, T::Bool],
         vec![T::Integer, alternatives],
     ] {
         let mut writer = Writer { bytes: Vec::new() };

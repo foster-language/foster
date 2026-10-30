@@ -627,6 +627,7 @@ fn projected_field_verification_type(
             projected_field_verification_type(hir, information, &contract, field)
         }
         ExecutableType::Unknown => Some(ExecutableType::Unknown),
+        ExecutableType::Erased => Some(ExecutableType::Erased),
         _ => None,
     }
 }

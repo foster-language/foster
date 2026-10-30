@@ -114,10 +114,13 @@ impl<'a> IntoIterator for &'a Specialization {
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ExecutableType {
     Never,
-    /// Unavailable or erased shape. This is the bytecode verifier's top type and maps to an
-    /// opaque native representation. Availability and ownership checks still apply; this value
-    /// does not establish source-level conformance or promise a concrete aggregate layout.
+    /// Unavailable analysis information. This is the verifier's top type, not permission to
+    /// choose erased runtime storage. Availability and ownership checks still apply.
     Unknown,
+    /// Deliberately erased shape. The runtime item retains its descriptor, implementation,
+    /// cleanup, and any reference origin. This does not establish source-level conformance.
+    /// Native representation changes into or out of erased storage require explicit IR operations.
+    Erased,
     /// Named schema placeholder. Allowed in intermediate types, but must be resolved or handled
     /// explicitly before a consumer emits a materialized specialization/layout.
     Generic(String),
@@ -274,9 +277,9 @@ impl ExecutableType {
     pub fn canonical_alternatives(members: &[Self]) -> bool {
         members.len() >= 2
             && members.windows(2).all(|pair| pair[0] < pair[1])
-            && members
-                .iter()
-                .all(|member| !matches!(member, Self::Unknown | Self::Alternatives(_)))
+            && members.iter().all(|member| {
+                !matches!(member, Self::Unknown | Self::Erased | Self::Alternatives(_))
+            })
     }
 
     /// Validate wire-order alternatives without repairing malformed serialized metadata.
@@ -287,7 +290,8 @@ impl ExecutableType {
         Ok(Self::Alternatives(AlternativeTypes(members)))
     }
 
-    /// Canonicalize control-flow alternatives, with Unknown as the top type.
+    /// Unknown dominates missing information; an erased member deliberately hides the
+    /// remaining shapes. Retaining alternatives alongside either would promise false precision.
     pub fn alternatives(members: Vec<Self>) -> Self {
         let mut flattened = Vec::new();
         for member in members {
@@ -296,6 +300,9 @@ impl ExecutableType {
                 Self::Alternatives(nested) => flattened.extend(nested),
                 other => flattened.push(other),
             }
+        }
+        if flattened.contains(&Self::Erased) {
+            return Self::Erased;
         }
         flattened.sort();
         flattened.dedup();
@@ -395,6 +402,7 @@ impl ExecutableType {
             Self::List(element) => Some((**element).clone()),
             Self::ByteBuffer => Some(Self::Byte),
             Self::Unknown | Self::Generic(_) => Some(Self::Unknown),
+            Self::Erased => Some(Self::Erased),
             _ => None,
         }
     }
@@ -552,6 +560,9 @@ mod tests {
             alternatives
         );
         assert_eq!(T::alternatives(vec![T::Integer, T::Unknown]), T::Unknown);
+        assert_eq!(T::alternatives(vec![T::Integer, T::Erased]), T::Erased);
+        assert_eq!(T::alternatives(vec![T::Erased, T::Unknown]), T::Unknown);
+        assert_eq!(T::alternatives(vec![T::Unknown, T::Erased]), T::Unknown);
         assert_eq!(
             T::intersection(vec![T::Unknown]),
             T::Intersection(IntersectionTypes(vec![T::Unknown]))

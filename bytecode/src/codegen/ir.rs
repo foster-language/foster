@@ -36,7 +36,8 @@ impl fmt::Display for Representation {
 /// Richer logical shapes and generic arguments live in `super::types::ExecutableType`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Type {
-    /// A runtime-backed value with no statically known concrete aggregate layout.
+    /// A raw runtime ABI pointer. An erased Foster value instead uses Object with
+    /// the explicit erased-box layout; the two representations are not interchangeable.
     Opaque,
     Unit,
     Bool,
@@ -363,7 +364,7 @@ pub enum Instruction {
 }
 
 /// Ownership-sensitive operations shared by portable bytecode and future native runtime lowering.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum PortableInstruction {
     Drop {
         value: Value,

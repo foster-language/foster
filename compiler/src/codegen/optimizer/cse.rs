@@ -95,6 +95,7 @@ pub(super) fn run(
     function: &mut ir::Function,
     constants: &[Constant],
     writes: &mut HashMap<Value, Value>,
+    rewrite: Option<&mut Rewrite>,
 ) -> bool {
     // Even a scalar may cross a consuming ABI or be moved into an owning
     // aggregate. Do not extend its lifetime across those storage operations.
@@ -225,7 +226,7 @@ pub(super) fn run(
         values.set_storage_hint(value, None);
     }
     function.values = values.finish();
-    graph::compact_values(function, writes);
+    graph::compact_values(function, writes, rewrite);
     true
 }
 
@@ -331,12 +332,12 @@ mod tests {
             crate::codegen::ir::test_value(3),
             crate::codegen::ir::test_value(2),
         )]);
-        assert!(run(&mut f, &[], &mut writes));
+        assert!(run(&mut f, &[], &mut writes, None));
         verify(&f);
         assert_eq!(f.blocks[0].instructions.len(), 1);
         assert_eq!(f.blocks[0].instructions[0].span, 0..1);
         assert!(writes.is_empty());
-        assert!(!run(&mut f, &[], &mut writes));
+        assert!(!run(&mut f, &[], &mut writes, None));
     }
     #[test]
     fn entry_expression_dominates_loop_but_sibling_expression_does_not() {
@@ -373,7 +374,7 @@ mod tests {
             ),
         ];
         verify(&f);
-        assert!(run(&mut f, &[], &mut HashMap::new()));
+        assert!(run(&mut f, &[], &mut HashMap::new(), None));
         verify(&f);
         assert!(f.blocks[1].instructions.is_empty());
         let mut f = fixture();
@@ -444,7 +445,7 @@ mod tests {
             },
         );
         verify(&f);
-        assert!(!run(&mut f, &[], &mut HashMap::new()));
+        assert!(!run(&mut f, &[], &mut HashMap::new(), None));
     }
     #[test]
     fn excludes_trapping_arithmetic_floats_and_exposed_storage() {
@@ -472,7 +473,7 @@ mod tests {
                 }
             }
             verify(&f);
-            assert!(!run(&mut f, &[], &mut HashMap::new()));
+            assert!(!run(&mut f, &[], &mut HashMap::new(), None));
         }
         let mut f = fixture();
         let mut values = std::mem::take(&mut f.values).into_builder();
@@ -481,13 +482,13 @@ mod tests {
         f.values = values.finish();
         f.signature.parameters = vec![Type::Float, Type::Float];
         verify(&f);
-        assert!(!run(&mut f, &[], &mut HashMap::new()));
+        assert!(!run(&mut f, &[], &mut HashMap::new(), None));
         let mut f = fixture();
         let mut values = std::mem::take(&mut f.values).into_builder();
         values.set_storage_hint(crate::codegen::ir::test_value(0), Some(0)); // Parameter storage may be borrowed/mutated.
         f.values = values.finish();
         verify(&f);
-        assert!(!run(&mut f, &[], &mut HashMap::new()));
+        assert!(!run(&mut f, &[], &mut HashMap::new(), None));
     }
     #[test]
     fn reused_result_detaches_from_overwritten_vm_home() {
@@ -551,7 +552,7 @@ mod tests {
         };
         verify(&f);
         assert_eq!(execute(&f), crate::vm::Value::Bool(true));
-        assert!(run(&mut f, &constants, &mut HashMap::new()));
+        assert!(run(&mut f, &constants, &mut HashMap::new(), None));
         verify(&f);
         assert_eq!(f.values.hint(2), None);
         assert_eq!(execute(&f), crate::vm::Value::Bool(true));
@@ -592,7 +593,7 @@ mod tests {
             .with_span(5..6),
         );
         verify(&f);
-        assert!(!run(&mut f, &[], &mut HashMap::new()));
+        assert!(!run(&mut f, &[], &mut HashMap::new(), None));
         assert_eq!(f.blocks[0].instructions.len(), 3);
     }
 }

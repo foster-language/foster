@@ -60,7 +60,7 @@ from symbolic identity.
 Descriptors retain checked parameter and result types, generic arity, receiver presence,
 borrow/consume modes, parameter-based reference origins, effects with projected paths, suspension, and
 ownership-MIR result dependencies. Nominal references are package-qualified. Function-valued types
-retain their own callable contract. Descriptors do not use the VM verifier's erased `Unknown` as a
+retain their own callable contract. Descriptors do not use the VM verifier's `Erased` marker as a
 substitute for semantic types.
 
 Compatibility is deliberately conservative:

@@ -26,7 +26,7 @@ fn pattern_binding_types(
         Pattern::Binding(_) => bindings.push(subject.clone()),
         Pattern::IsType {
             binding: Some(_), ..
-        } => bindings.push(ExecutableType::Unknown),
+        } => bindings.push(ExecutableType::Erased),
         Pattern::Record { fields } => {
             let borrowed = matches!(subject, ExecutableType::Reference(_));
             let subject = match subject {
@@ -35,7 +35,7 @@ fn pattern_binding_types(
             };
             if !matches!(
                 subject,
-                ExecutableType::Record { .. } | ExecutableType::Unknown
+                ExecutableType::Record { .. } | ExecutableType::Unknown | ExecutableType::Erased
             ) {
                 return Err(FosterError::runtime(
                     "record pattern requires a record subject",
@@ -288,6 +288,7 @@ pub(super) fn transfer(
                 ExecutableType::List(element) => *element,
                 ExecutableType::Bytes | ExecutableType::ByteBuffer => ExecutableType::Byte,
                 ExecutableType::Unknown => ExecutableType::Unknown,
+                ExecutableType::Erased => ExecutableType::Erased,
                 ExecutableType::Record { .. } if is_foster_byte_buffer(program, &object_type) => {
                     ExecutableType::Byte
                 }
@@ -364,6 +365,7 @@ pub(super) fn transfer(
                     | ExecutableType::ByteBuffer
                     | ExecutableType::Generic(_)
                     | ExecutableType::Unknown
+                    | ExecutableType::Erased
             ) {
                 return type_error(function, index, "record", &object_type);
             }
@@ -404,7 +406,7 @@ pub(super) fn transfer(
                         "byte-buffer element",
                     )?
                 }
-                ExecutableType::Unknown => {}
+                ExecutableType::Unknown | ExecutableType::Erased => {}
                 found => return type_error(function, index, "mutable indexed value", &found),
             }
         }
@@ -442,7 +444,7 @@ pub(super) fn transfer(
                 &mut state,
                 *destination,
                 ExecutableType::Reference(Box::new(
-                    if matches!(inferred, ExecutableType::Unknown) {
+                    if matches!(inferred, ExecutableType::Unknown | ExecutableType::Erased) {
                         pointee_type.clone()
                     } else {
                         inferred
@@ -473,7 +475,7 @@ pub(super) fn transfer(
                 &mut state,
                 *destination,
                 ExecutableType::Reference(Box::new(
-                    if matches!(inferred, ExecutableType::Unknown) {
+                    if matches!(inferred, ExecutableType::Unknown | ExecutableType::Erased) {
                         pointee_type.clone()
                     } else {
                         inferred
@@ -507,7 +509,7 @@ pub(super) fn transfer(
                 &mut state,
                 *destination,
                 ExecutableType::Reference(Box::new(
-                    if matches!(inferred, ExecutableType::Unknown) {
+                    if matches!(inferred, ExecutableType::Unknown | ExecutableType::Erased) {
                         pointee_type.clone()
                     } else {
                         inferred
@@ -563,7 +565,7 @@ pub(super) fn transfer(
                         "byte-buffer element",
                     )?
                 }
-                ExecutableType::Unknown => {}
+                ExecutableType::Unknown | ExecutableType::Erased => {}
                 found => return type_error(function, index, "List or ByteBuffer", &found),
             }
             write_type(
@@ -586,6 +588,7 @@ pub(super) fn transfer(
                     ExecutableType::List(element)
                 }
                 ExecutableType::Unknown => ExecutableType::Unknown,
+                ExecutableType::Erased => ExecutableType::Erased,
                 found => return type_error(function, index, "List", &found),
             };
             write_type(function, index, &mut state, *destination, result)?;
@@ -674,6 +677,7 @@ pub(super) fn transfer(
             let receiver = match read_type(function, index, &state, *remote)? {
                 ExecutableType::Remote(value) => *value,
                 ExecutableType::Unknown => ExecutableType::Unknown,
+                ExecutableType::Erased => ExecutableType::Erased,
                 found => return type_error(function, index, "Remote", &found),
             };
             let mut substitutions = std::collections::BTreeMap::new();
@@ -733,6 +737,7 @@ pub(super) fn transfer(
             let result = match read_type(function, index, &state, *future)? {
                 ExecutableType::Future(value) => *value,
                 ExecutableType::Unknown => ExecutableType::Unknown,
+                ExecutableType::Erased => ExecutableType::Erased,
                 found => return type_error(function, index, "Future", &found),
             };
             write_type(function, index, &mut state, *destination, result)?;
@@ -848,7 +853,7 @@ pub(super) fn transfer(
                     for subject in subjects {
                         // A structural view can have a different concrete descriptor.
                         // Preserve reference storage while exposing its erased view.
-                        let view = ExecutableType::Unknown;
+                        let view = ExecutableType::Erased;
                         let view = if matches!(
                             truthy.bindings[subject.index()],
                             Some(ExecutableType::Reference(_))

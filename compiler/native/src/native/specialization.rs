@@ -348,6 +348,7 @@ fn collect_nominal_types(
             }
         }
         ExecutableType::Unknown
+        | ExecutableType::Erased
         | ExecutableType::Generic(_)
         | ExecutableType::Never
         | ExecutableType::Unit
@@ -439,7 +440,7 @@ pub(super) fn executable_type_for_native(
                 ExecutableType::Reference(Box::new(pointee.clone()))
             }
             LayoutKind::Builtin { ty } => ty.clone(),
-            LayoutKind::Opaque | LayoutKind::Closure { .. } => ExecutableType::Unknown,
+            LayoutKind::Opaque | LayoutKind::Closure { .. } => ExecutableType::Erased,
         },
         NativeType::Opaque => ExecutableType::Unknown,
     }

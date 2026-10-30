@@ -66,10 +66,13 @@ pub(super) fn require_type(
 
 pub fn compatible(found: &ExecutableType, expected: &ExecutableType) -> bool {
     if found == expected
-        || matches!(found, ExecutableType::Unknown | ExecutableType::Generic(_))
+        || matches!(
+            found,
+            ExecutableType::Unknown | ExecutableType::Erased | ExecutableType::Generic(_)
+        )
         || matches!(
             expected,
-            ExecutableType::Unknown | ExecutableType::Generic(_)
+            ExecutableType::Unknown | ExecutableType::Erased | ExecutableType::Generic(_)
         )
     {
         return true;
@@ -130,6 +133,7 @@ pub(super) fn unary_type(
         (UnaryOp::Not, ExecutableType::Bool) => ExecutableType::Bool,
         (UnaryOp::BitNot, ExecutableType::Byte) => ExecutableType::Byte,
         (_, ExecutableType::Unknown) => ExecutableType::Unknown,
+        (_, ExecutableType::Erased) => ExecutableType::Erased,
         (_, found) => return type_error(function, index, "valid unary operand", &found),
     })
 }
@@ -150,6 +154,9 @@ pub(super) fn binary_type(
     }
     if left == ExecutableType::Unknown || right == ExecutableType::Unknown {
         return Ok(ExecutableType::Unknown);
+    }
+    if left == ExecutableType::Erased || right == ExecutableType::Erased {
+        return Ok(ExecutableType::Erased);
     }
     if matches!(operator, BitAnd | BitOr | BitXor)
         && left == ExecutableType::Byte
@@ -261,7 +268,7 @@ pub(super) fn callable_type(function: &FunctionSchema) -> ExecutableType {
 
 pub(super) fn intrinsic_verification_type(program: &Program, ty: IntrinsicType) -> ExecutableType {
     match ty {
-        IntrinsicType::Any => ExecutableType::Unknown,
+        IntrinsicType::Any => ExecutableType::Erased,
         IntrinsicType::Unit => ExecutableType::Unit,
         IntrinsicType::Bool => ExecutableType::Bool,
         IntrinsicType::Integer => ExecutableType::Integer,

@@ -306,7 +306,7 @@ fn verify_function_structure(
     if function.returns_reference
         && !matches!(
             function.result_type,
-            ExecutableType::Reference(_) | ExecutableType::Unknown
+            ExecutableType::Reference(_) | ExecutableType::Unknown | ExecutableType::Erased
         )
     {
         return Err(FosterError::runtime(format!(

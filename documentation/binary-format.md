@@ -1,6 +1,6 @@
 # Foster compiled bytecode format
 
-Format version 41; encoding and decoding use `foster::vm::{encode_program, decode_program}`.
+Format version 42; encoding and decoding use `foster::vm::{encode_program, decode_program}`.
 
 The Foster bytecode format (`.fbc`) is a deterministic, portable representation of the register
 VM `Program` produced after shared-SSA sealing, de-SSA lowering, optimization, drop insertion, and
@@ -121,10 +121,12 @@ Verification type tags are `0 Unknown`, `1 Unit`, `2 Bool`, `3 Integer`, `4 Floa
 `13 Function(vector<ExecutableType>, vector<ParameterMode>, ExecutableType)`,
 `14 Record(RecordId, vector<ExecutableType> arguments)`,
 `15 Variant(VariantTypeId, vector<ExecutableType> arguments)`,
-`16 Alternatives(vector<ExecutableType>)` (formerly named `Union`), `17 Generic(string identity)`, and `18 Never`.
+`16 Alternatives(vector<ExecutableType>)`, `17 Generic(string identity)`, `18 Never`, and `19 Erased`.
+`Unknown` records missing analysis information; `Erased` deliberately omits static shape while
+preserving the runtime item's identity and any reference storage relationship.
 `Never` has no value encoding: a function with this result cannot return normally.
 Alternative members are sorted, unique, flattened, contain at least two types, and exclude `Unknown`
-(which would absorb the alternatives). The tag and encoding are unchanged. Native `Intersection`
+and `Erased` (which absorb the alternatives). The tag and encoding are unchanged. Native `Intersection`
 and `AliasArguments` metadata have no bytecode tags and cannot be serialized.
 Readers reject verification types nested more than 64
 levels deep. Generic identities are retained so target-specific layout selection can materialize a
@@ -186,7 +188,7 @@ Each starts with its opcode. `R` is a register, `F` a function ID, and `regs` a 
 
 ## Compatibility and canonical form
 
-Version 41 readers accept only version 41 with zero flags. C bridge packet intrinsics
+Version 42 readers accept only version 42 with zero flags. C bridge packet intrinsics
 (tags 65, 66, 68 through 71, 76, 78, and 79) use `Bytes` for packet inputs and results;
 paths, schemas, and callback signature identifiers remain `String`. Rebuild older bytecode
 and compiled libraries with the current compiler. Intrinsics include binary64

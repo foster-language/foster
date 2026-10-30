@@ -136,6 +136,7 @@ impl Writer {
     pub(super) fn verification_type(&mut self, ty: &ExecutableType) -> Result<(), BinaryError> {
         match ty {
             ExecutableType::Unknown => self.u8(0),
+            ExecutableType::Erased => self.u8(19),
             ExecutableType::Generic(name) => {
                 self.u8(17);
                 self.string(name)?;

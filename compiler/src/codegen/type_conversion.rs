@@ -99,7 +99,7 @@ pub(crate) fn convert<P: Policy>(
             .collect::<Result<Vec<_>, _>>()
     };
     let view = |members: &[TypeId]| match P::VIEWS {
-        StructuralViews::Erase => Ok(V::Unknown),
+        StructuralViews::Erase => Ok(V::Erased),
         StructuralViews::RetainMembers => Ok(V::intersection(arguments(members)?)),
     };
     Ok(match &information.types[ty] {
@@ -119,7 +119,7 @@ pub(crate) fn convert<P: Policy>(
         Type::Reference { value, .. } => V::Reference(Box::new(nested(*value)?)),
         Type::RawList(value) => V::List(Box::new(nested(*value)?)),
         // Behavioral views have no single promised runtime representation.
-        Type::Sequence(_) | Type::Module(_) => V::Unknown,
+        Type::Sequence(_) | Type::Module(_) => V::Erased,
         Type::Remote(value) => {
             let receiver = match (&information.types[*value], P::REMOTE_RECEIVERS) {
                 (
@@ -185,7 +185,7 @@ pub(crate) fn convert<P: Policy>(
                     }
                 };
                 if erase {
-                    V::Unknown
+                    V::Erased
                 } else {
                     V::Record {
                         record: *record,
@@ -202,7 +202,7 @@ pub(crate) fn convert<P: Policy>(
                 // Preserve the previous alias-argument metadata policy. Resolving aliases
                 // to their targets is a separate semantic change, not part of this walk.
                 match P::VIEWS {
-                    StructuralViews::Erase => V::Unknown,
+                    StructuralViews::Erase => V::Erased,
                     StructuralViews::RetainMembers => V::AliasArguments {
                         alias: *variant,
                         arguments: arguments(values)?,

@@ -83,6 +83,8 @@ pub struct Layout {
 pub enum LegalType {
     /// An explicitly dynamic or heterogeneous value uses the erased runtime representation.
     Opaque,
+    /// Missing analysis information cannot select runtime storage.
+    Unavailable,
     /// A generic schema has no executable representation until monomorphized.
     UnresolvedGeneric,
     I8,
@@ -457,7 +459,8 @@ impl Registry {
                 layout: self.pointer(pointee, Ownership::Borrowed),
                 ownership: Ownership::Borrowed,
             },
-            ExecutableType::Unknown
+            ExecutableType::Unknown => LegalType::Unavailable,
+            ExecutableType::Erased
             | ExecutableType::Alternatives(_)
             | ExecutableType::Intersection(_)
             | ExecutableType::AliasArguments { .. } => LegalType::Opaque,
@@ -968,7 +971,7 @@ mod tests {
             }
         );
         assert_eq!(
-            registry.legal_type(&ExecutableType::Unknown),
+            registry.legal_type(&ExecutableType::Erased),
             LegalType::Opaque
         );
         let Instruction::MakeRecord { fields, .. } = &program.functions[&function].instructions[0]

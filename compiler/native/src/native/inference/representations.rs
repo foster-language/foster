@@ -230,10 +230,13 @@ pub(in crate::native) fn native_verification_type(
             .or(physical_pointee)
             .map(NativeType::Object)
             .ok_or_else(|| native_error("reference has no native layout")),
-        ExecutableType::Unknown
+        ExecutableType::Erased
         | ExecutableType::Alternatives(_)
         | ExecutableType::Intersection(_)
         | ExecutableType::AliasArguments { .. } => Ok(NativeType::Object(layouts.opaque())),
+        ExecutableType::Unknown => Err(native_error(
+            "unavailable type information cannot select erased native storage",
+        )),
         ExecutableType::Generic(name) => Err(native_error(format!(
             "unresolved generic `{name}` has no native representation"
         ))),

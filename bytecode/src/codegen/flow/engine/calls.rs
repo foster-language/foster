@@ -123,7 +123,10 @@ pub(super) fn transfer(
                 }
                 let result = if *slot == crate::types::CAN_COPY_SLOT {
                     ExecutableType::Bool
-                } else if !matches!(result_type, ExecutableType::Unknown) {
+                } else if !matches!(
+                    result_type,
+                    ExecutableType::Unknown | ExecutableType::Erased
+                ) {
                     let mut value = &receiver_type;
                     while let ExecutableType::Reference(pointee) = value {
                         value = pointee;
@@ -359,11 +362,11 @@ fn call_value(
             )?;
             *result
         }
-        ExecutableType::Unknown => {
+        callee @ (ExecutableType::Unknown | ExecutableType::Erased) => {
             for argument in arguments {
                 read_type(function, index, &state, *argument)?;
             }
-            ExecutableType::Unknown
+            callee
         }
         callee => return type_error(function, index, "callable value", &callee),
     };

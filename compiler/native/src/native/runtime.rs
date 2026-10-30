@@ -539,6 +539,15 @@ check_reclamation();
     }
 
     #[test]
+    fn pruned_contract_branches_preserve_items_references_and_cleanup() {
+        check_contract_result_allocations(
+            include_str!("../../../../tests/fixtures/programs/constant_contract_branches.fos"),
+            "42",
+            "pruned-contracts",
+        );
+    }
+
+    #[test]
     fn nested_contract_patterns_release_partial_bindings() {
         check_contract_result_allocations(
             include_str!("../../../../tests/fixtures/programs/native_pattern_ownership.fos"),

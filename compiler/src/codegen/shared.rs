@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 pub(crate) mod places;
+pub(crate) mod preservation;
 mod projections;
 mod storage;
 pub use places::{PlaceFacts, PlaceId};
@@ -117,16 +118,29 @@ impl SharedProgram {
     }
 
     fn optimize_inner(mut self) -> Result<Self, FosterError> {
+        let original_program = self.program.clone();
+        let original_facts = self.facts.clone();
+        let original_places = self.places.clone();
+        let original_writes = self.write_bindings.clone();
+        let original_results = self
+            .schemas
+            .iter()
+            .map(|(id, schema)| (*id, schema.result_type.clone()))
+            .collect();
         // No pass can observe evidence from the previous graph revision.
         let mut previous = std::mem::take(&mut self.facts);
         let program = crate::compiler::profile::measure("shared.mutable_graph", || {
             Arc::make_mut(&mut self.program)
         });
-        let changed =
+        let changes =
             super::optimizer::run_shared(program, &self.signatures, &mut self.write_bindings)?;
+        preservation::verify_metadata(&original_program, &self.program)?;
+        for (id, rewrite) in &changes.rewrites {
+            rewrite.verify_graph(&original_program.bodies[id], &self.program.bodies[id])?;
+        }
         // Changed graphs cannot retain instruction-indexed facts. Rebuild only
         // affected functions, including callers changed by interprocedural passes.
-        let mut changed = changed.into_iter().collect::<Vec<_>>();
+        let mut changed = changes.functions.into_iter().collect::<Vec<_>>();
         changed.sort();
         for id in changed {
             let function = &self.program.bodies[&id];
@@ -147,6 +161,45 @@ impl SharedProgram {
         }
         self.facts.extend(previous);
         self.preserve_storage()?;
+        let refinements = preservation::Refinements::between(
+            &original_results,
+            &self.schemas,
+            &self.program.metadata,
+        );
+        for (id, facts) in &self.facts {
+            if Arc::ptr_eq(facts, &original_facts[id])
+                && Arc::ptr_eq(&self.places[id], &original_places[id])
+                && self.write_bindings[id] == original_writes[id]
+            {
+                continue;
+            }
+            let identity;
+            let rewrite = if let Some(rewrite) = changes.rewrites.get(id) {
+                rewrite
+            } else if let Some(rewrite) =
+                preservation::Rewrite::for_storage(&original_program.bodies[id])
+            {
+                identity = rewrite;
+                &identity
+            } else {
+                continue;
+            };
+            rewrite.verify_facts_with(
+                preservation::Evidence {
+                    body: &original_program.bodies[id],
+                    facts: &original_facts[id],
+                    places: &original_places[id],
+                    writes: &original_writes[id],
+                },
+                preservation::Evidence {
+                    body: &self.program.bodies[id],
+                    facts,
+                    places: &self.places[id],
+                    writes: &self.write_bindings[id],
+                },
+                &refinements,
+            )?;
+        }
         Ok(self)
     }
 }

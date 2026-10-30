@@ -24,7 +24,7 @@ fn callback_owned_type(
         return true;
     }
     match ty {
-        T::Reference(_) | T::Function { .. } | T::Unknown | T::Generic(_) | T::Intersection(_) | T::AliasArguments { .. } => false,
+        T::Reference(_) | T::Function { .. } | T::Unknown | T::Erased | T::Generic(_) | T::Intersection(_) | T::AliasArguments { .. } => false,
         T::List(element) | T::Remote(element) | T::Future(element) => callback_owned_type(element, layouts, seen),
         T::Alternatives(elements) => elements.iter().all(|element| callback_owned_type(element, layouts, seen)),
         T::Record { record, arguments } => layouts.record_instance(*record, arguments).is_some_and(|id| {

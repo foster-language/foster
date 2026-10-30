@@ -100,7 +100,9 @@ pub(super) fn preserve(shared: &mut SharedProgram) -> Result<(), FosterError> {
                                     ExecutableType::Reference(value) => value.as_ref(),
                                     ty => ty,
                                 };
-                                if !matches!(ty, ExecutableType::Unknown) && *pointee_type != *ty {
+                                if !matches!(ty, ExecutableType::Unknown | ExecutableType::Erased)
+                                    && *pointee_type != *ty
+                                {
                                     *pointee_type = ty.clone();
                                     edited = true;
                                 }
@@ -118,7 +120,10 @@ pub(super) fn preserve(shared: &mut SharedProgram) -> Result<(), FosterError> {
                         } => {
                             let types = facts[id].value_types(*destination);
                             if let [ExecutableType::Reference(actual)] = types
-                                && !matches!(actual.as_ref(), ExecutableType::Unknown)
+                                && !matches!(
+                                    actual.as_ref(),
+                                    ExecutableType::Unknown | ExecutableType::Erased
+                                )
                                 && pointee_type != actual.as_ref()
                             {
                                 *pointee_type = (**actual).clone();
@@ -152,7 +157,10 @@ pub(super) fn preserve(shared: &mut SharedProgram) -> Result<(), FosterError> {
                                 .cloned()
                                 .collect::<std::collections::BTreeMap<_, _>>();
                             for (name, value) in bindings {
-                                if !matches!(value, ExecutableType::Unknown) {
+                                if !matches!(
+                                    value,
+                                    ExecutableType::Unknown | ExecutableType::Erased
+                                ) {
                                     retained.insert(name, value);
                                 }
                             }
@@ -186,7 +194,10 @@ pub(super) fn preserve(shared: &mut SharedProgram) -> Result<(), FosterError> {
                                 .cloned()
                                 .collect::<std::collections::BTreeMap<_, _>>();
                             for (name, value) in bindings {
-                                if !matches!(value, ExecutableType::Unknown) {
+                                if !matches!(
+                                    value,
+                                    ExecutableType::Unknown | ExecutableType::Erased
+                                ) {
                                     retained.insert(name, value);
                                 }
                             }
@@ -256,6 +267,7 @@ fn result_type(ty: &ExecutableType, borrowed: bool) -> ExecutableType {
 fn single_item_shape(ty: &ExecutableType) -> bool {
     match ty {
         ExecutableType::Unknown
+        | ExecutableType::Erased
         | ExecutableType::Alternatives(_)
         | ExecutableType::Intersection(_)
         | ExecutableType::AliasArguments { .. } => false,

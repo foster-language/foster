@@ -66,8 +66,10 @@ legalized SSA types and physical layouts select representation, sizes, alignment
 The shared definitions and substitution helpers have no VM dependency. Layout construction
 consumes the neutral `ProgramMetadata` shared by both backends.
 
-`Unknown` means erased or unknown shape: it is the verifier's top type and selects an opaque
-native representation, without proving source conformance. `Generic` names can remain during
+`Unknown` means unavailable analysis information: it is the verifier's top type and cannot
+select erased native storage. `Erased` records a deliberate loss of static shape; runtime
+descriptors still identify the original item, implementation, cleanup, and reference origin.
+Neither marker proves source conformance. `Generic` names can remain during
 intermediate specialization but must be resolved or explicitly handled for materialized layouts.
 Specializations contain sorted, unique names; their values can still contain generic leaves.
 Nominal IDs belong to the current compilation or relocated program rather than a global namespace.
@@ -78,8 +80,8 @@ The `Bytecode` and `Native` policies explicitly preserve these backend differenc
 
 | Decision | Bytecode | Native |
 | --- | --- | --- |
-| Intersections | Erase to `Unknown` | Retain unordered requirements in `Intersection` |
-| Alias argument metadata | Erase to `Unknown` | Retain alias identity and positional arguments in `AliasArguments` |
+| Intersections | Erase to `Erased` | Retain unordered requirements in `Intersection` |
+| Alias argument metadata | Erase to `Erased` | Retain alias identity and positional arguments in `AliasArguments` |
 | Record erasure | Erase fieldless records without copy/deinit capabilities | Erase nested structural dispatch contracts; preserve root nominal identity |
 | Empty remote receiver | Preserve nominal identity for dispatch | Apply ordinary nested conversion |
 | Nesting at depth 64 | Return `Unknown` | Report the native specialization nesting error |
@@ -93,7 +95,7 @@ Alternative and intersection payloads are distinct private containers with read-
 Canonical constructors create them; a checked decoder constructor rejects malformed alternatives.
 Native record classification
 preserves private storage and distinguishes concrete implementations from inherited defaults.
-Both policies erase sequence views and modules, and share scalar, container, callable, nominal,
+Both policies mark sequence views and modules as `Erased`, and share scalar, container, callable, nominal,
 and generic conversion. Native specialization supplies executable generic substitutions;
 bytecode conversion retains generic names. Already-converted substitutions are copied as leaves.
 
@@ -312,6 +314,13 @@ Generic plans specialize from logical type substitutions, and erased receivers r
 explicit dynamic descriptor access. Each backend still selects offsets, element storage,
 and cleanup from the original item. Sealing and optimization rebuild projection evidence.
 
+Native erasure uses explicit `BoxValue` and `UnboxValue` operations before physical lowering.
+Verification rejects conversions with the wrong erased layout and moves that silently cross
+that boundary. Reading an already-erased item through its original reference remains a reference
+read. `ContractView` retains the original allocation; it cannot substitute for boxing or unboxing.
+Physical field storage plans use `Erased`, and missing type information is rejected instead of
+silently assigning a box layout. Uniform callable environments use explicit `WrapCallable` operations.
+
 The flow engine entry module owns the worklist. Its `state` module owns availability and state
 joins; `types` owns logical type rules; `transfer` and `calls` own operation and call transfer;
 `operations` defines the existing logical operation vocabulary. Together they track pattern-binding
@@ -352,7 +361,15 @@ calls, and ownership-sensitive values are excluded. Reused results lose unobserv
 hints so later writes cannot overwrite them during VM lowering. Cleanup runs again only after
 CSE changes a graph; profiling records the pass as `shared.cse`.
 Transforms invalidate graph-specific evidence, verify the resulting SSA, and rebuild logical flow
-for affected functions. Native specialization, representation inference, and cleanup planning run
+for affected functions. Shared rewrites also retain original value and block identities through
+compaction. Before publication, preservation checks compare storage operations, reference operands,
+branch transfers, storage roots, previous write bindings, and retained item shapes with the original
+facts. Branch pruning may narrow possible results; it cannot substitute a contract for a known item
+or remove cleanup from a retained path. Callers can gain more precise item types through verified
+result-schema refinements, including fields and forwarded references; these refinements do not
+apply to independently constructed items. Source contracts, descriptors, and cleanup implementations
+remain frozen. Scalar-only inlining keeps its existing eligibility rules; new storage transformations
+must supply preservation evidence. Native specialization, representation inference, and cleanup planning run
 only after this boundary; no semantic transform runs over already planned cleanup sites.
 
 `native::prepare` produces an immutable baseline `NativeProgram`. Rendering remains stable.

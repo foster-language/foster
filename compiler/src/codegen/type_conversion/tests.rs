@@ -66,7 +66,7 @@ fn scalar_and_nested_callable_conversions_agree() {
         (Type::Byte, V::Byte),
         (Type::RawBytes, V::Bytes),
         (Type::RawByteBuffer, V::ByteBuffer),
-        (Type::Module("main".into()), V::Unknown),
+        (Type::Module("main".into()), V::Erased),
     ] {
         let ty = compilation.types.types.alloc(ty);
         assert_eq!(bytecode(&compilation, ty, 0), expected);
@@ -140,7 +140,7 @@ fn structural_record_erasure_is_an_explicit_backend_policy() {
         assert_eq!(
             bytecode(&compilation, ty, 0),
             if vm_erased {
-                V::Unknown
+                V::Erased
             } else {
                 nominal.clone()
             },
@@ -151,7 +151,7 @@ fn structural_record_erasure_is_an_explicit_backend_policy() {
         assert_eq!(
             native(&compilation, list, 0),
             Ok(V::List(Box::new(if native_nested_erased {
-                V::Unknown
+                V::Erased
             } else {
                 nominal
             }))),
@@ -177,13 +177,13 @@ fn capabilities_inherited_methods_and_defaults_keep_their_erasure_rules() {
         .types
         .dispatch
         .insert((NominalTypeId::Record(record), DispatchSlot(17)), function);
-    assert_eq!(bytecode(&compilation, ty, 0), V::Unknown);
+    assert_eq!(bytecode(&compilation, ty, 0), V::Erased);
     assert_eq!(native(&compilation, ty, 1), Ok(nominal.clone()));
     compilation.hir.composition_owners.insert(function, module);
-    assert_eq!(native(&compilation, ty, 1), Ok(V::Unknown));
+    assert_eq!(native(&compilation, ty, 1), Ok(V::Erased));
     compilation.hir.composition_owners.remove(&function);
     compilation.hir.composition_dispatch.insert(function);
-    assert_eq!(native(&compilation, ty, 1), Ok(V::Unknown));
+    assert_eq!(native(&compilation, ty, 1), Ok(V::Erased));
     compilation.hir.composition_dispatch.remove(&function);
     for slot in [COPY_SLOT, DEINIT_SLOT] {
         compilation
@@ -207,11 +207,11 @@ fn views_aliases_and_remote_receivers_preserve_backend_metadata() {
         .types
         .types
         .alloc(Type::Intersection(vec![surface_ty, ordinary_ty]));
-    assert_eq!(bytecode(&compilation, view, 0), V::Unknown);
+    assert_eq!(bytecode(&compilation, view, 0), V::Erased);
     assert_eq!(
         native(&compilation, view, 0),
         Ok(V::intersection(vec![
-            V::Unknown,
+            V::Erased,
             V::Record {
                 record: ordinary,
                 arguments: vec![]
@@ -228,7 +228,7 @@ fn views_aliases_and_remote_receivers_preserve_backend_metadata() {
     );
     assert_eq!(
         native(&compilation, remote, 0),
-        Ok(V::Remote(Box::new(V::Unknown)))
+        Ok(V::Remote(Box::new(V::Erased)))
     );
     let generic = compilation.types.types.alloc(Type::Generic("T".into()));
     let module = compilation.hir.module_named("main").unwrap();
@@ -244,7 +244,7 @@ fn views_aliases_and_remote_receivers_preserve_backend_metadata() {
         };
         assert_eq!(
             bytecode(&compilation, ty, 0),
-            if alias { V::Unknown } else { nominal.clone() }
+            if alias { V::Erased } else { nominal.clone() }
         );
         assert_eq!(
             native(&compilation, ty, 0),
@@ -259,8 +259,8 @@ fn views_aliases_and_remote_receivers_preserve_backend_metadata() {
         );
     }
     let sequence = compilation.types.types.alloc(Type::Sequence(generic));
-    assert_eq!(bytecode(&compilation, sequence, 0), V::Unknown);
-    assert_eq!(native(&compilation, sequence, 0), Ok(V::Unknown));
+    assert_eq!(bytecode(&compilation, sequence, 0), V::Erased);
+    assert_eq!(native(&compilation, sequence, 0), Ok(V::Erased));
 }
 
 #[test]
@@ -333,7 +333,7 @@ fn nesting_limit_preserves_bytecode_erasure_and_native_diagnostics() {
         .types
         .types
         .alloc(Type::Intersection(vec![scalar, list]));
-    assert_eq!(bytecode(&compilation, view, MAX_TYPE_DEPTH - 1), V::Unknown);
+    assert_eq!(bytecode(&compilation, view, MAX_TYPE_DEPTH - 1), V::Erased);
     assert_eq!(
         native(&compilation, view, MAX_TYPE_DEPTH - 1),
         Err(NestingLimit)

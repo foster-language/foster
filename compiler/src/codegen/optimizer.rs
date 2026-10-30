@@ -10,12 +10,18 @@ use super::metadata::Constant;
 mod cse;
 mod graph;
 mod inlining;
+use super::shared::preservation::Rewrite;
+
+pub(crate) struct SharedChanges {
+    pub functions: HashSet<FunctionId>,
+    pub rewrites: HashMap<FunctionId, Rewrite>,
+}
 
 pub(crate) fn run_shared(
     program: &mut super::program::Program,
     signatures: &HashMap<FunctionId, ir::Signature>,
     writes: &mut HashMap<FunctionId, HashMap<Value, Value>>,
-) -> Result<HashSet<FunctionId>, crate::error::FosterError> {
+) -> Result<SharedChanges, crate::error::FosterError> {
     let verify = |body: &ir::Function| {
         body.verify(signatures).map_err(|error| {
             crate::error::FosterError::runtime(format!(
@@ -38,8 +44,10 @@ pub(crate) fn run_shared(
             pool.entry(value).or_insert(index);
         }
     }
+    let mut rewrites = HashMap::new();
     for id in ids {
         let function = program.bodies.get_mut(&id).unwrap();
+        let mut rewrite = Rewrite::for_storage(function);
         // Branch pruning can expose another join to constant propagation.
         for _ in 0..4 {
             if !graph::simplify(
@@ -47,6 +55,7 @@ pub(crate) fn run_shared(
                 &mut program.metadata.constants,
                 writes.get_mut(&id).unwrap(),
                 &mut pool,
+                rewrite.as_mut(),
             ) {
                 break;
             }
@@ -58,6 +67,7 @@ pub(crate) fn run_shared(
                 function,
                 &program.metadata.constants,
                 writes.get_mut(&id).unwrap(),
+                rewrite.as_mut(),
             )
         }) {
             graph::simplify(
@@ -65,12 +75,19 @@ pub(crate) fn run_shared(
                 &mut program.metadata.constants,
                 writes.get_mut(&id).unwrap(),
                 &mut pool,
+                rewrite.as_mut(),
             );
             verify(function)?;
             changed.insert(id);
         }
+        if let Some(rewrite) = rewrite {
+            rewrites.insert(id, rewrite);
+        }
     }
-    Ok(changed)
+    Ok(SharedChanges {
+        functions: changed,
+        rewrites,
+    })
 }
 #[cfg(any(test, feature = "test-support"))]
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -150,7 +167,7 @@ fn scalar_copy(instruction: &I) -> bool {
                 | super::types::ExecutableType::CodePoint | super::types::ExecutableType::Byte))
 }
 
-fn scalar_instruction(instruction: &I) -> bool {
+pub(super) fn scalar_instruction(instruction: &I) -> bool {
     matches!(
         instruction,
         I::Constant { .. }
@@ -162,7 +179,7 @@ fn scalar_instruction(instruction: &I) -> bool {
     ) || scalar_copy(instruction)
 }
 
-fn exposed_homes(function: &ir::Function) -> HashSet<u16> {
+pub(super) fn exposed_homes(function: &ir::Function) -> HashSet<u16> {
     exposed_homes_with(function, std::iter::empty())
 }
 
