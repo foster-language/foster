@@ -521,6 +521,15 @@ check_reclamation();
     }
 
     #[test]
+    fn symbol_reborrows_preserve_storage_and_release_native_allocations() {
+        check_contract_result_allocations(
+            include_str!("../../../../tests/fixtures/programs/symbol_reborrows.fos"),
+            "42",
+            "symbol-reborrows",
+        );
+    }
+
+    #[test]
     fn owned_contract_results_release_native_allocations() {
         check_contract_result_allocations(
             include_str!("../../../../tests/fixtures/programs/contract_owned_results.fos"),

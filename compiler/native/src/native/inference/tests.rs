@@ -86,63 +86,76 @@ fn text_reborrows_keep_symbol_and_string_pointee_identities() {
         "../../../../../tests/fixtures/programs/symbol_reborrows.fos"
     ))
     .unwrap();
-    let prepared = crate::native::prepare_with_options(
-        &compilation,
-        crate::native::CompileOptions { optimize: false },
-    )
-    .unwrap();
-    let shared = compilation.shared_program(false).unwrap();
-    let mut found = [[false; 2]; 2];
-    for instance in &prepared.instances {
-        let function = &shared.functions()[&instance.key.function];
-        let inferred = infer_value_types(
-            function,
-            &prepared.function_types[&instance.ir_function].parameters,
-            &instance.key,
-            prepared.environment(),
-            &HashMap::new(),
+    for optimize in [false, true] {
+        assert_eq!(
+            crate::vm::run_with_options(&compilation, crate::vm::CompileOptions { optimize })
+                .unwrap(),
+            crate::vm::Value::Integer(42)
+        );
+        let prepared = crate::native::prepare_with_options(
+            &compilation,
+            crate::native::CompileOptions { optimize },
         )
         .unwrap();
-        for entry in function.blocks.iter().flat_map(|block| &block.instructions) {
-            let (destination, declared, kind) = match &entry.instruction {
-                ir::Instruction::Portable(Instruction::MakeWholeReference {
-                    destination,
-                    pointee_type,
-                    ..
-                }) => (*destination, pointee_type, 0),
-                ir::Instruction::Portable(Instruction::MakeFieldReference {
-                    destination,
-                    pointee_type,
-                    ..
-                }) => (*destination, pointee_type, 1),
-                _ => continue,
-            };
-            let declared = declared.specialize(&instance.key.substitutions);
-            let ExecutableType::Record { record, .. } = &declared else {
-                continue;
-            };
-            let identity = if Some(*record) == prepared.program.metadata.symbol_record {
-                0
-            } else if Some(*record) == prepared.program.metadata.string_record {
-                1
-            } else {
-                continue;
-            };
-            let NativeType::Object(layout) = inferred.types[destination.index()] else {
-                panic!("text reference must retain its pointee layout");
-            };
-            assert!(
-                matches!(&prepared.layouts.get(layout).kind,
+        let shared = compilation.shared_program(optimize).unwrap();
+        let mut found = [[false; 2]; 2];
+        for instance in &prepared.instances {
+            let function = &shared.functions()[&instance.key.function];
+            let inferred = infer_value_types(
+                function,
+                &prepared.function_types[&instance.ir_function].parameters,
+                &instance.key,
+                prepared.environment(),
+                &HashMap::new(),
+            )
+            .unwrap();
+            for entry in function.blocks.iter().flat_map(|block| &block.instructions) {
+                let (destination, declared, kind) = match &entry.instruction {
+                    ir::Instruction::Portable(Instruction::MakeWholeReference {
+                        destination,
+                        pointee_type,
+                        ..
+                    }) => (*destination, pointee_type, 0),
+                    ir::Instruction::Portable(Instruction::MakeFieldReference {
+                        destination,
+                        pointee_type,
+                        ..
+                    }) => (*destination, pointee_type, 1),
+                    _ => continue,
+                };
+                let declared = declared.specialize(&instance.key.substitutions);
+                if function.name == "borrow_field" {
+                    assert!(
+                        matches!(declared, ExecutableType::Record { .. }),
+                        "generic field reborrows must retain the specialized field type: {declared:?}"
+                    );
+                }
+                let ExecutableType::Record { record, .. } = &declared else {
+                    continue;
+                };
+                let identity = if Some(*record) == prepared.program.metadata.symbol_record {
+                    0
+                } else if Some(*record) == prepared.program.metadata.string_record {
+                    1
+                } else {
+                    continue;
+                };
+                let NativeType::Object(layout) = inferred.types[destination.index()] else {
+                    panic!("text reference must retain its pointee layout");
+                };
+                assert!(
+                    matches!(&prepared.layouts.get(layout).kind,
                 LayoutKind::Pointer { pointee, .. } if pointee == &declared),
-                "{declared:?}"
-            );
-            found[identity][kind] = true;
+                    "{declared:?}"
+                );
+                found[identity][kind] = true;
+            }
         }
+        assert!(
+            found.into_iter().flatten().all(|found| found),
+            "must cover whole and field references for Symbol and String (optimize={optimize}): {found:?}"
+        );
     }
-    assert!(
-        found.into_iter().flatten().all(|found| found),
-        "must cover whole and field references for both text identities"
-    );
 }
 
 #[test]

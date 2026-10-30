@@ -366,7 +366,8 @@ Each prepared function retains its specialized logical signature and parameter o
 compact verified logical alternatives by original SSA value, and a per-value memory-management
 classification. This preserves distinctions such as String versus Symbol after both become pointers.
 Whole-place and field reborrows preserve the declared Symbol pointee identity across that
-shared text ABI. Aggregate reborrows continue to follow their actual storage layouts.
+shared text ABI, including fields reached through an implicit parameter contract and generic
+substitution. Aggregate reborrows continue to follow their actual storage layouts.
 ABI-only temporaries have no source logical identity. Value summaries aggregate that identity
 across paths; specialization queries the separate use-site facts. Mutable parameter homes and storage types are
 also calculated during preparation rather than reconstructed during emission.

@@ -619,7 +619,14 @@ fn projected_field_verification_type(
             "rest" => Some(receiver.clone()),
             _ => None,
         },
-        ExecutableType::Unknown | ExecutableType::Generic(_) => Some(ExecutableType::Unknown),
+        ExecutableType::Generic(name) => {
+            let Some(contract) = information.reference_contracts.get(name) else {
+                return Some(ExecutableType::Unknown);
+            };
+            let contract = verification_type(hir, information, *contract, 0);
+            projected_field_verification_type(hir, information, &contract, field)
+        }
+        ExecutableType::Unknown => Some(ExecutableType::Unknown),
         _ => None,
     }
 }
