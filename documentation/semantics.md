@@ -425,6 +425,8 @@ Merging the arms must preserve the selected item, including its descriptor,
 borrowed place, and cleanup obligation; it must not rebuild the contract's shape.
 Storage groups constrain origins independently of the referenced value's shape.
 Default implementations do not change these input or output obligations.
+Readonly and consuming call arguments retain these obligations even when their
+contract is field-only or fieldless; contract adaptation does not reconstruct storage.
 
 Borrower provenance must survive aggregates, indexing, pattern extraction, branches, closure
 capture, generic substitution, and structural or callable adaptation. Returning a borrower must
@@ -638,8 +640,6 @@ Remaining work is organized in the [roadmap](roadmap.md). The main semantic limi
   promise zero-copy traversal.
 - Native compilation still rejects some returned contracts combining stored fields and required
   methods. The VM supports these programs; native field access through such results remains incomplete.
-- Native calls with consuming field contracts can still reject a conforming wider item's layout.
-  The VM preserves the original item and its cleanup when ownership is transferred.
 
 Resolving an open decision requires a documented rule, implementation, and conformance tests.
 Fixing an implementation violation should restore the contract without redefining the violating

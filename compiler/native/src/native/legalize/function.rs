@@ -44,6 +44,7 @@ pub(in crate::native) fn inference_body(
 /// Inferred representations over portable SSA, before any ABI instructions or
 /// cleanup are emitted. Storage planning and lowering consume the same evidence.
 pub(in crate::native) struct FunctionRepresentations {
+    pub instance: SpecializationKey,
     pub body: ir::Function,
     pub inferred: crate::native::inference::InferredRepresentations,
     pub result: NativeType,
@@ -67,6 +68,7 @@ pub(in crate::native) fn plan_function(
         &remote_calls,
     )?;
     Ok(FunctionRepresentations {
+        instance: instance.clone(),
         body,
         inferred,
         result: function_signature.result,

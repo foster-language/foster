@@ -481,7 +481,11 @@ check_reclamation();
 
     fn check_contract_result_allocations(source: &str, expected: &str, label: &str) {
         let compilation = crate::compile(source).unwrap();
-        let prepared = prepare(&compilation).unwrap();
+        check_compilation_allocations(&compilation, expected, label);
+    }
+
+    fn check_compilation_allocations(compilation: &Compilation, expected: &str, label: &str) {
+        let prepared = prepare(compilation).unwrap();
         let temporary = TemporaryDirectory::create().unwrap();
         for optimize in [false, true] {
             let options = CompileOptions { optimize };
@@ -509,6 +513,51 @@ check_reclamation();
             );
             assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), expected);
         }
+    }
+
+    #[test]
+    fn contract_view_arguments_keep_fieldless_item_storage() {
+        let compilation = foster_compiler_core::check_package(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/contract_visibility"),
+        )
+        .unwrap();
+        check_compilation_allocations(&compilation, "42", "contract-view-arguments");
+    }
+
+    #[test]
+    fn contract_view_arguments_keep_wider_items_and_cleanup() {
+        let source =
+            include_str!("../../../../tests/fixtures/programs/native_contract_arguments.fos");
+        let compilation = crate::compile(source).unwrap();
+        for optimize in [false, true] {
+            assert_eq!(
+                vm::run_with_options(&compilation, vm::CompileOptions { optimize }).unwrap(),
+                vm::Value::Integer(42)
+            );
+        }
+        check_compilation_allocations(
+            &compilation,
+            "consumed\nfields\noriginal\n42",
+            "contract-view-wider-arguments",
+        );
+    }
+
+    #[test]
+    fn contract_view_arguments_keep_callable_item_storage() {
+        check_contract_result_allocations(
+            r#"
+type View = { pub value: Int }
+type Item = { pub extra: String, pub value: Int }
+impl Item { func deinit() -> () { println(self.extra) } }
+func inspect(item: View) -> Int { item.value }
+func main() -> Int {
+    let callback = inspect
+    callback(Item { extra: "original", value: 42 })
+}
+"#,
+            "original\n42",
+            "contract-view-callable-arguments",
+        );
     }
 
     #[test]

@@ -428,7 +428,7 @@ fn reference_collect_views(
                 }
                 Ok(())
             };
-            // Lowering inserts conversions on returns and control-flow edges.
+            // Lowering inserts conversions on calls, returns and control-flow edges.
             // Discover their storage requirements directly from inferred SSA.
             conversion_arguments(
                 &function.body.entry_arguments,
@@ -465,6 +465,14 @@ fn reference_collect_views(
                     }
                     ir::Terminator::Unreachable => {}
                 }
+            }
+            for entry in function
+                .body
+                .blocks
+                .iter()
+                .flat_map(|block| &block.instructions)
+            {
+                call_argument_conversions(&entry.instruction, function, env, &mut conversion)?;
             }
             for entry in function
                 .body

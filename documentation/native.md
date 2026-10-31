@@ -449,6 +449,15 @@ calculation. Generic lists, callable signatures, remote/future handles, and plac
 their concrete verifier type. Explicit opaque slots remain only for values whose representation is
 genuinely dynamic.
 
+Before layouts are frozen, preparation also materializes borrowed pointers to whole
+original items, including fieldless records and erased values, as well as projections.
+Contract-view planning includes call arguments alongside returns and control-flow
+edges. Direct calls use their resolved specialization; function-value calls use
+their callable ABI. A view retains the original allocation and descriptor, so field
+access, method dispatch, and cleanup follow the actual item rather than rebuilding
+the contract's shape. The [contract argument fixture](../tests/fixtures/programs/native_contract_arguments.fos)
+checks borrowed, consuming, generic, method, and closure calls with wider layouts.
+
 `codegen::types::Specialization` enforces sorted, unique substitution names at construction.
 Compiler entry lists are canonicalized, serialized lists are checked without repair, and renaming
 restores order while rejecting collisions atomically. Executable callable types and native logical

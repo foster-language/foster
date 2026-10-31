@@ -1,0 +1,65 @@
+pub type Value = {
+    pub value: Int
+    func answer() -> Int [read self.value]
+}
+impl Value {
+    pub func answer() -> Int {
+        0
+    }
+}
+pub type Item = {
+    pub extra: String, pub value: Int
+}
+impl Item {
+    pub func answer() -> Int {
+        self.value
+    }
+    func deinit() -> () {
+        println(self.extra)
+    }
+}
+type Reader = {}
+type Fields = {
+    pub value: Int
+}
+impl Reader {
+    func inspect(item: Value) -> Int {
+        inspect(item)
+    }
+}
+func inspect(item: Value) -> Int {
+    assert(item.answer() == item.value)
+    item.value
+}
+func forward<T & Value>(item: T) -> Int {
+    inspect(item)
+}
+func finish(item: Value) -> Int [consume item] {
+    item.answer()
+}
+func finish_fields(item: Fields) -> Int [consume item] {
+    item.value
+}
+func set_value(item: Fields, value: Int) -> () {
+    item.value = value
+}
+func main() -> Int {
+    let item = Item {
+        extra: "original", value: 40
+    }
+    let selected = ref item.value
+    assert(inspect(item) == 40)
+    assert(forward(item) == 40)
+    assert(Reader {}.inspect(item) == 40)
+    assert(((value: Value) -> inspect(value))(item) == 40)
+    set_value(item, 41)
+    assert(selected == 41)
+    assert(finish(Item {
+        extra: "consumed", value: 42
+    }) == 42)
+    assert(finish_fields(Item {
+        extra: "fields", value: 42
+    }) == 42)
+    assert(item.extra == "original")
+    42
+}

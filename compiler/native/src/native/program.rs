@@ -144,9 +144,9 @@ fn prepare_shared(
             shared,
         )
     })?;
-    // Projected fields and indexed elements are addresses, not their stored objects.
-    // Materialize typed borrowed pointers before freezing the physical-layout registry.
-    let field_types = layouts
+    // Whole items and projections can become retained references. Plan pointers
+    // to their original representations before freezing the layout registry.
+    let reference_types = layouts
         .layouts()
         .iter()
         .filter(|layout| layout.materialized)
@@ -164,8 +164,19 @@ fn prepare_shared(
             } => vec![(**element).clone()],
             _ => Vec::new(),
         })
+        .chain(
+            layouts
+                .layouts()
+                .iter()
+                .filter(|layout| {
+                    layout.materialized && !matches!(layout.kind, LayoutKind::Pointer { .. })
+                })
+                .map(|layout| {
+                    executable_type_for_native(NativeType::Object(layout.id), &program, &layouts)
+                }),
+        )
         .collect::<BTreeSet<_>>();
-    for ty in field_types {
+    for ty in reference_types {
         layouts.instantiate_type(&ExecutableType::Reference(Box::new(ty)))?;
     }
     let candidates = CandidateIndex::build(

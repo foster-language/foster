@@ -2,6 +2,15 @@
 use foster::{native, vm};
 
 #[test]
+fn native_contract_arguments_preserve_storage_and_cleanup() {
+    check_stdout(
+        "native-contract-arguments",
+        include_str!("../fixtures/programs/native_contract_arguments.fos"),
+        "consumed\nfields\noriginal\n42",
+    );
+}
+
+#[test]
 fn contract_views_keep_original_cleanup_and_plain_partial_moves() {
     check_stdout(
         "contract-cleanup-obligations",

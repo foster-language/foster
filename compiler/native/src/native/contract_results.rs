@@ -316,6 +316,7 @@ fn collect_views_with_work(
             .iter()
             .flat_map(|block| &block.instructions)
         {
+            call_argument_conversions(&entry.instruction, function, initial, &mut conversion)?;
             if let ir::Instruction::Portable(Instruction::CallContractMethod {
                 destination,
                 receiver,
@@ -447,6 +448,106 @@ fn conversion_arguments(
             conversion(
                 function.inferred.types[argument.index()],
                 function.inferred.types[parameter.index()],
+            )?;
+        }
+    }
+    Ok(())
+}
+
+// Ordinary calls can narrow an argument just as returns and CFG edges do.
+// Discover those views using the same specialized signature as lowering.
+fn call_argument_conversions(
+    instruction: &ir::Instruction,
+    function: &legalize::FunctionRepresentations,
+    environment: NativeIrEnvironment<'_>,
+    conversion: &mut impl FnMut(NativeType, NativeType) -> Result<(), FosterError>,
+) -> Result<(), FosterError> {
+    let ir::Instruction::Portable(portable) = instruction else {
+        return Ok(());
+    };
+    if let Instruction::CallValue {
+        callee, arguments, ..
+    } = portable
+    {
+        let NativeType::Object(layout) = function.inferred.types[callee.index()] else {
+            return Ok(());
+        };
+        let expected = match &environment.layouts.get(layout).kind {
+            LayoutKind::Closure {
+                function,
+                specialization,
+                captures,
+            } => {
+                let target = environment.instances[&SpecializationKey {
+                    function: *function,
+                    substitutions: specialization.clone(),
+                }];
+                environment.function_types[&target].parameters[captures.len()..].to_vec()
+            }
+            LayoutKind::Builtin {
+                ty: ExecutableType::Function { parameters, .. },
+            } => parameters
+                .iter()
+                .map(|parameter| {
+                    native_verification_type(
+                        &environment.program.metadata,
+                        environment.layouts,
+                        &parameter.ty,
+                        None,
+                    )
+                })
+                .collect::<Result<Vec<_>, _>>()?,
+            _ => return Ok(()),
+        };
+        return call_argument_types(arguments, &expected, function, environment, conversion);
+    }
+    let (callee, specialization) = match portable {
+        Instruction::Call {
+            function,
+            specialization,
+            ..
+        }
+        | Instruction::CallMethod {
+            function,
+            specialization,
+            ..
+        }
+        | Instruction::CallClosure {
+            function,
+            specialization,
+            ..
+        } => (*function, specialization),
+        _ => return Ok(()),
+    };
+    let target = environment.instances[&SpecializationKey {
+        function: callee,
+        substitutions: resolve_specialization(specialization, &function.instance.substitutions),
+    }];
+    call_argument_types(
+        &instruction.operands(),
+        &environment.function_types[&target].parameters,
+        function,
+        environment,
+        conversion,
+    )
+}
+
+fn call_argument_types(
+    arguments: &[ir::Value],
+    expected: &[NativeType],
+    function: &legalize::FunctionRepresentations,
+    environment: NativeIrEnvironment<'_>,
+    conversion: &mut impl FnMut(NativeType, NativeType) -> Result<(), FosterError>,
+) -> Result<(), FosterError> {
+    for (argument, expected) in arguments.iter().zip(expected) {
+        if !function.inferred.empty.contains(argument)
+            && !function.body.entry_seeds.contains(argument)
+        {
+            // Borrowed arguments may be loaded before conversion. Both ABIs
+            // still view the same original allocation through the contract.
+            conversion(
+                dereference_native_type(function.inferred.types[argument.index()], environment)?,
+                dereference_native_type(*expected, environment)?,
             )?;
         }
     }
