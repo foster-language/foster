@@ -86,6 +86,77 @@ mod tests {
     use super::*;
 
     #[test]
+    fn type_method_declarations_are_public_and_impl_methods_are_private_by_default() {
+        let program = crate::parse(
+            r#"
+type Contract = {
+    hidden: Int
+    func answer() -> Int
+    static func make() -> Self
+    pub func explicit() -> Int
+}
+enum Choice = One & { func answer() -> Int }
+impl Contract {
+    func answer() -> Int { self.hidden }
+    static func make() -> Contract { Contract { hidden: 42 } }
+    pub func explicit() -> Int { 42 }
+}
+func local() -> Int { 42 }
+"#,
+        )
+        .unwrap();
+        assert!(
+            program.records[0]
+                .methods
+                .iter()
+                .all(|method| method.public)
+        );
+        assert!(program.variants[0].methods[0].public);
+        assert!(!program.records[0].public);
+        assert!(!program.records[0].fields[0].public);
+        for function in &program.functions {
+            assert_eq!(function.public, function.name == "Contract.explicit");
+        }
+    }
+
+    #[test]
+    fn default_public_contract_methods_work_across_modules() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/fixtures/contract_visibility");
+        let compilation = crate::check_package(&root).unwrap();
+        for optimize in [false, true] {
+            assert_eq!(
+                crate::vm::run_with_options(&compilation, crate::vm::CompileOptions { optimize })
+                    .unwrap(),
+                crate::vm::Value::Integer(42)
+            );
+        }
+        for expression in ["Item {}.answer_internal()", "Item.build_private()"] {
+            let main = root.join("main.fos");
+            let overlays = std::collections::HashMap::from([(
+                camino::Utf8PathBuf::from_path_buf(main).unwrap(),
+                format!("import api.Item\nfunc main() {{ {expression} }}"),
+            )]);
+            let package = crate::package::Package::load_with_overlays(&root, &overlays).unwrap();
+            let Err(error) = crate::compiler::check(package) else {
+                panic!("impl-only methods must remain private across modules");
+            };
+            assert!(error.message.contains("is private"), "{error:?}");
+        }
+        let Err(error) = crate::compile(
+            "pub type Contract = { func answer() -> Int }\nimpl Contract { func answer() -> Int { 42 } }\nfunc main() -> Int { Contract {}.answer() }",
+        ) else {
+            panic!("instantiating a public type requires public implementations");
+        };
+        assert!(
+            error
+                .message
+                .contains("requires method `answer` to be public"),
+            "{error:?}"
+        );
+    }
+
+    #[test]
     fn comma_separated_lists_allow_newlines_at_their_boundaries() {
         let source = r#"
 enum Pair = Values(

@@ -77,7 +77,10 @@ are omitted), and invalidates overlapping borrows.
 Specialized implementations use explicit generic bindings before the target, as in
 `impl<T> List<List<T>>` or `impl<> List<String>`. Lowercase `self` names a value or
 storage group, never a type. Blocks share the existing member namespace and do
-not declare conformance; visibility remains per member. Module functions remain at module scope.
+not declare conformance. Function requirements in type and enum declarations are
+public by default. Implementation functions are private by default; `pub` exposes
+them. A public type's public requirement requires a public implementation. Fields
+retain their independent visibility. Module functions remain at module scope.
 
 A nested `ref[self]` in an implementation target matches the actual reference's
 storage group. For example, methods on `BufferView<ref[self] Buffer<T>>` also apply

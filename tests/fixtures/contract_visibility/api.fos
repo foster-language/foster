@@ -1,0 +1,20 @@
+pub type Surface = {
+    func answer() -> Int
+}
+impl Surface {
+    pub func answer() -> Int {
+        41
+    }
+}
+pub type Item = {}
+impl Item {
+    pub func answer() -> Int {
+        self.answer_internal()
+    }
+    func answer_internal() -> Int {
+        42
+    }
+    static func build_private() -> Item {
+        Item {}
+    }
+}

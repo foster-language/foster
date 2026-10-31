@@ -155,7 +155,7 @@ const LIMIT = 100        // module-private compile-time value
 pub const VERSION = "1" // visible to importing modules
 ```
 
-This default applies to function and type declarations. A public declaration may not expose a
+This default applies to module-level function and type declarations. A public declaration may not expose a
 private declaration in its public signature.
 
 ## Interpolated strings
@@ -568,13 +568,17 @@ Required callable members can be declared directly in a structural type:
 
 ```foster
 type Identified = {
-    pub func id() -> Int [read self]
-    pub func offset(amount: Int) -> Int [read self]
+    func id() -> Int [read self]
+    func offset(amount: Int) -> Int [read self]
 }
 ```
 
 A composing type implements these requirements with receiver functions inside its `impl` block. The
 compiler checks parameter ownership modes, result types, effects, suspension, and visibility.
+Function declarations inside a type or enum are public by default. Functions in
+`impl` blocks are private by default; use `pub func` or `pub static func` for public
+implementations. Implementing a public requirement on a public type still requires
+a public implementation. Fields and module declarations retain their own visibility defaults.
 Naming a contract is not required for conformance: another type with matching accessible fields and
 methods is accepted structurally.
 
@@ -597,7 +601,7 @@ Required functions can introduce their own type parameters, independently of the
 
 ```foster
 type Transform<T> = {
-    pub func map<U>(transform: func(T) -> U) -> List<U>
+    func map<U>(transform: func(T) -> U) -> List<U>
 }
 ```
 

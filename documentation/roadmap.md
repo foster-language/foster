@@ -21,7 +21,7 @@ general without weakening its current guarantees.
 - Define effect-polymorphic callable contracts beyond the concrete effect annotations.
 - Decide whether public APIs require explicit annotations beyond the checks already performed by
   inference.
-- Define explicit re-exports while preserving the filesystem-derived module model and declarations
+- Define explicit re-exports while preserving the filesystem-derived module model and module declarations
   that are private by default.
 - Validate a shared `Collection.empty?` body across the standard collection implementations before
   adopting it.

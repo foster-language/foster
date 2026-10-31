@@ -509,7 +509,7 @@ impl Parser {
         documentation: Option<String>,
     ) -> Result<MethodRequirement, FosterError> {
         let start = self.peek().range.start;
-        let public = self.take(&TokenKind::Pub);
+        self.take(&TokenKind::Pub);
         let static_ = self.take(&TokenKind::Static);
         self.expect(&TokenKind::Func, "expected `func`")?;
         let name = self.expect_ident("expected required method name")?;
@@ -550,7 +550,7 @@ impl Parser {
             documentation,
             name,
             receiver,
-            public,
+            public: true,
             type_parameters,
             parameters,
             return_type,

@@ -63,6 +63,11 @@ Fields in the contract can be updated individually. Replacing the entire item
 requires an operation supplied by its contract, since the caller may have
 additional fields that the helper cannot construct.
 
+Function declarations inside a type or enum are public by default. Methods added
+in an `impl` block are private by default; use `pub func` (or `pub static func`)
+when implementing a public requirement on a public type or exposing an additional
+method. Fields remain private unless declared `pub`.
+
 A return annotation is also a contract: the returned item must satisfy its
 declared fields, methods, and effects. An owned result transfers the original item,
 including its nested containers and destructor; a borrowed result keeps the original

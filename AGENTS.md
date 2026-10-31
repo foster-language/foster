@@ -24,6 +24,8 @@ and the standard library are written in `.fos` files.
   `value.field`, and `value.method()`. Zero-argument methods still require `()`.
 - Imports expose public declarations; a public type does not make its fields public.
 - Methods and required methods have implicit `self`; omit it from parameter lists.
+  Function declarations in types and enums are public by default; `impl` functions
+  are private by default and need `pub` for public implementations.
   Use `static func` inside an `impl` for associated functions without a receiver.
   `Self` is the implemented value type; `self` is the value and storage group.
   Borrowed results use `ref[self] T`; ordinary receivers borrow by default.
