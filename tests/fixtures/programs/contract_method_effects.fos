@@ -1,0 +1,41 @@
+pub type View = {
+    pub value: Int
+    pub func reset() -> () [reshape self]
+}
+impl View {
+    pub func reset() -> () {
+        ()
+    }
+}
+pub type Item = {
+    pub extra: String, pub value: Int
+    pub func reset() -> () [reshape self]
+}
+impl Item {
+    pub func reset() -> () {
+        self = Item {
+            extra: "replacement", value: 42
+        }
+    }
+    func deinit() -> () {
+        println(self.extra)
+    }
+}
+func reset_item(item: View) -> () {
+    item.reset()
+}
+func main() -> Int {
+    let plain = View {
+        value: 7
+    }
+    reset_item(plain)
+    assert(plain.value == 7)
+    let item = Item {
+        extra: "original", value: 1
+    }
+    let selected = ref item.value
+    assert(selected == 1)
+    reset_item(item)
+    assert(item.extra == "replacement")
+    item.value
+}

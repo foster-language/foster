@@ -557,6 +557,15 @@ check_reclamation();
     }
 
     #[test]
+    fn contract_method_effects_preserve_receiver_storage_and_cleanup() {
+        check_contract_result_allocations(
+            include_str!("../../../../tests/fixtures/programs/contract_method_effects.fos"),
+            "original\nreplacement\n42",
+            "contract-method-effects",
+        );
+    }
+
+    #[test]
     fn uniform_cleanup_transfers_children_and_releases_remaining_fields() {
         check_contract_result_allocations(
             include_str!("../../../../tests/fixtures/programs/uniform_cleanup.fos"),

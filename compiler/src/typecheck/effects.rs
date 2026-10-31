@@ -805,13 +805,10 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
     }
 
     fn call_target(&self, callee: ExprId) -> Option<FunctionId> {
-        if let Some(function) = self
-            .checker
-            .resolved_calls
-            .get(&callee)
-            .and_then(ResolvedCall::function)
-        {
-            return Some(function);
+        if let Some(call) = self.checker.resolved_calls.get(&callee) {
+            // Contract dispatch has no single implementation. Use the callable's
+            // required bound rather than rediscovering the contract's default.
+            return call.function();
         }
         match &self.checker.hir.expressions[callee] {
             hir::Expr::Name(ResolvedName::Function(function)) => Some(*function),
@@ -982,6 +979,86 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const CONTRACT_EFFECTS: &str =
+        include_str!("../../../tests/fixtures/programs/contract_method_effects.fos");
+
+    #[test]
+    fn contract_method_effects_use_the_required_bound() {
+        let compilation = crate::compile(CONTRACT_EFFECTS).unwrap();
+        let (_, helper) = compilation
+            .hir
+            .functions
+            .iter()
+            .find(|(_, function)| function.name == "reset_item")
+            .unwrap();
+        assert!(
+            helper
+                .effects
+                .iter()
+                .any(|effect| effect.kind == crate::ast::EffectKind::Reshape
+                    && effect.target == crate::ast::GroupPath::root("item"))
+        );
+        for optimize in [false, true] {
+            assert_eq!(
+                crate::vm::run_with_options(&compilation, crate::vm::CompileOptions { optimize })
+                    .unwrap(),
+                crate::vm::Value::Integer(42)
+            );
+        }
+    }
+
+    #[test]
+    fn contract_method_effects_invalidate_borrows_and_enforce_explicit_bounds() {
+        let invalidated = CONTRACT_EFFECTS.replace(
+            "assert(item.extra ==",
+            "assert(selected == 1)\n    assert(item.extra ==",
+        );
+        let error = crate::compile(&invalidated).unwrap_err();
+        assert_eq!(error.code.as_deref(), Some("E0401"), "{error:?}");
+        let readonly = CONTRACT_EFFECTS.replace(
+            "func reset_item(item: View) -> () {",
+            "func reset_item(item: View) -> () [read item] {",
+        );
+        let error = crate::compile(&readonly).unwrap_err();
+        assert!(error.message.contains("reshape item"), "{error:?}");
+    }
+
+    #[test]
+    fn contract_method_effects_substitute_argument_groups_and_keep_suspension() {
+        let mutation = r#"
+pub type View = { pub func update(value: Int) -> () [mut value] }
+impl View { pub func update(other: Int) -> () { () } }
+func invoke(item: View, target: Int) -> () [read target] { item.update(target) }
+func main() -> Int {
+    let value = 0
+    invoke(View {}, value)
+    42
+}
+"#;
+        let error = crate::compile(mutation).unwrap_err();
+        assert!(error.message.contains("mut target"), "{error:?}");
+        let suspension = r#"
+pub type View = { pub func answer() -> Int [suspend] }
+impl View { pub func answer() -> Int { 42 } }
+func invoke(item: View) -> Int { item.answer() }
+func main() -> Int { invoke(View {}) }
+"#;
+        let compilation = crate::compile(suspension).unwrap();
+        let (_, helper) = compilation
+            .hir
+            .functions
+            .iter()
+            .find(|(_, function)| function.name == "invoke")
+            .unwrap();
+        assert!(helper.suspends);
+        let error = crate::compile(&suspension.replace(
+            "func invoke(item: View) -> Int {",
+            "func invoke(item: View) -> Int [read item] {",
+        ))
+        .unwrap_err();
+        assert!(error.message.contains("may suspend"), "{error:?}");
+    }
 
     #[test]
     fn referenced_outer_groups_match_eager_derivation() {

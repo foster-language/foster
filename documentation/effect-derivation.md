@@ -83,6 +83,11 @@ A missing permission is a compile error. A stronger permission or `suspend` mark
 does not need produces a warning through the compiler diagnostic channel. Over-declaration remains
 sound, but callers should see the narrowest useful contract.
 
+Calls dispatched through a required method use that method's declared bound, including
+group paths and suspension. A purer default implementation does not narrow the call's
+effects: the original item may supply another conforming implementation. Mutation bounds
+still require caller storage, and reshape bounds still invalidate overlapping borrows.
+
 The entry-point `main` may await without publishing `suspend`, because Foster code never calls it.
 
 ## Group identity and ownership

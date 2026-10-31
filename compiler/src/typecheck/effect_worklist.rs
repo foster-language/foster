@@ -240,6 +240,20 @@ mod tests {
     }
 
     #[test]
+    fn required_method_bounds_match_fresh_inference_after_cached_changes() {
+        let source = r#"
+pub type View = { pub func perform() -> () [BOUND self] }
+impl View { pub func perform() -> () { () } }
+func relay(item: View) -> () { item.perform() }
+func caller(item: View) -> () [read item] { relay(item) }
+"#;
+        let cache = Default::default();
+        for bound in ["read", "reshape", "read"] {
+            compare(&source.replace("BOUND", bound), std::rc::Rc::clone(&cache));
+        }
+    }
+
+    #[test]
     fn recursive_effects_grow_shrink_and_report_bounds_like_synchronous_inference() {
         let base = r#"
 func first(value: Int, stop: Bool) -> Int {
