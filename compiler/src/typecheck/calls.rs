@@ -111,8 +111,6 @@ impl Checker<'_> {
             }
             let object_type = self.infer_expression(function, object)?;
             let original_type = object_type.clone();
-            let borrowed_receiver =
-                matches!(self.resolved(original_type.clone()), Ty::Reference(..));
             let object_type = self.resolved(self.refined_receiver(object, object_type));
             let object_type = match object_type {
                 Ty::Reference(_, value) => *value,
@@ -128,14 +126,12 @@ impl Checker<'_> {
                 self.contract_method_overloads(function, object_type.clone(), &name)?;
             // A constraint supplies operations, not the implementation belonging
             // to its declaration. Keep dispatch on the original receiver.
-            let contract_dispatch = ((borrowed_receiver
-                && self.reference_parameter_contract(
-                    &object_type,
-                    &crate::types::CoreRecords::resolve(self.hir),
-                ))
-                || refinement
-                    .as_ref()
-                    .is_some_and(|receiver| self.layout_generic_receiver(receiver)))
+            let contract_dispatch = (self.reference_parameter_contract(
+                &object_type,
+                &crate::types::CoreRecords::resolve(self.hir),
+            ) || refinement
+                .as_ref()
+                .is_some_and(|receiver| self.layout_generic_receiver(receiver)))
                 && !contract_overloads.is_empty();
             if name == "freeze"
                 && self.is_byte_buffer_type(&object_type)

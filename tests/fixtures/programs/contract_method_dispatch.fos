@@ -1,0 +1,73 @@
+pub type View = {
+    pub value: Int
+    pub func answer() -> Int
+    pub func shifted() -> Int
+    pub func shifted(offset: Int) -> Int
+}
+impl View {
+    pub func answer() -> Int {
+        1
+    }
+    pub func shifted() -> Int {
+        1
+    }
+    pub func shifted(offset: Int) -> Int {
+        1 + offset
+    }
+}
+pub type Item = {
+    pub extra: String, pub value: Int
+    pub func answer() -> Int
+    pub func shifted() -> Int
+    pub func shifted(offset: Int) -> Int
+}
+impl Item {
+    pub func answer() -> Int {
+        self.value
+    }
+    pub func shifted() -> Int {
+        self.value
+    }
+    pub func shifted(offset: Int) -> Int {
+        self.value + offset
+    }
+}
+func through(item: View) -> Int {
+    item.answer()
+}
+func shifted(item: View, offset: Int) -> Int {
+    item.shifted(offset)
+}
+func borrowed(item: View) -> ref[item] View {
+    ref item
+}
+func result() -> View {
+    Item {
+        extra: "original", value: 42
+    }
+}
+func second<T>(first: T, next: T) -> T [consume next] {
+    move next
+}
+func main() -> Int {
+    let plain = View {
+        value: 0
+    }
+    let item = Item {
+        extra: "original", value: 40
+    }
+    assert(through(plain) == 1)
+    assert(through(item) == 40)
+    assert(shifted(item, 2) == 42)
+    let view = borrowed(item)
+    view.value = 41
+    assert(view.answer() == 41)
+    assert(view.shifted() == 41)
+    assert(item.extra == "original" && item.value == 41)
+    assert(result().answer() == 42)
+    let next = Item {
+        extra: "original", value: 42
+    }
+    assert(second(plain, move next).answer() == 42)
+    42
+}

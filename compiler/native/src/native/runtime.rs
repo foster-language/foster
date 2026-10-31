@@ -548,6 +548,15 @@ check_reclamation();
     }
 
     #[test]
+    fn contract_method_dispatch_preserves_the_original_item_and_allocations() {
+        check_contract_result_allocations(
+            include_str!("../../../../tests/fixtures/programs/contract_method_dispatch.fos"),
+            "42",
+            "contract-method-dispatch",
+        );
+    }
+
+    #[test]
     fn uniform_cleanup_transfers_children_and_releases_remaining_fields() {
         check_contract_result_allocations(
             include_str!("../../../../tests/fixtures/programs/uniform_cleanup.fos"),

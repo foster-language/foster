@@ -226,6 +226,19 @@ mod tests {
     }
 
     #[test]
+    fn contract_methods_dispatch_to_the_original_item_through_inputs_and_results() {
+        let source = include_str!("../../../tests/fixtures/programs/contract_method_dispatch.fos");
+        let compilation = crate::compile(source).unwrap();
+        for optimize in [false, true] {
+            assert_eq!(
+                crate::vm::run_with_options(&compilation, crate::vm::CompileOptions { optimize })
+                    .unwrap(),
+                crate::vm::Value::Integer(42)
+            );
+        }
+    }
+
+    #[test]
     fn implicit_parameter_storage_allows_purer_method_implementations() {
         check(include_str!(
             "../../../tests/fixtures/programs/implicit_parameter_contracts.fos"

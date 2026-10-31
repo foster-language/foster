@@ -368,6 +368,8 @@ The contract determines permitted operations. The actual item determines storage
 and cleanup. References retain the original storage relationship. Generic arguments appearing only
 in a borrowed parameter's contract are inferred from the actual argument before operations on its
 result are checked; inference must not replace the item's type or storage with the contract's shape.
+Required method calls use the original item's implementation, including through read-only inputs
+and owned or borrowed results. A contract's own implementation does not override the item's method.
 
 Each parameter implicitly names its incoming storage group. Its outer type must
 not redundantly repeat that group. Explicit reference groups remain available in
