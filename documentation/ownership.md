@@ -1,6 +1,6 @@
 # Foster Ownership and Borrowing
 
-Language version 24, ownership-model version 7.
+Language version 24, ownership-model version 9.
 
 This document describes Foster's ownership model, its source-level behavior, and how the compiler
 implements it today. It is intentionally separate from
@@ -145,6 +145,19 @@ parameters at function exit, and temporaries when their full expression ends. Mo
 obligation, and copies own separate obligations. A parent's callback runs before its fields or
 payload are released. Partial moves out of a parent with `deinit` are rejected. Calling `deinit`
 directly is an error; fallible explicit closing can use a separate method returning `Result`.
+This restriction belongs to the original item, even when a parameter or return contract
+does not mention its destructor. Forwarding the item, putting it in a container, or
+selecting its fields through a narrower view does not remove the obligation. Move the
+whole item, or explicitly copy a field that supports copying; items without `deinit`
+still permit ordinary partial moves.
+Every owned value has a cleanup plan: scalars need no action, ordinary aggregates
+release their remaining contents, and custom `deinit` requires the complete item.
+Shared IR retains these plans together with storage identities and explicit moves,
+borrows, releases, and branch transfers. Incoming and returned contract views carry
+the original item's plan; calls bind that obligation instead of choosing cleanup
+from the contract's declaration. A borrowed handle does not own its target's cleanup.
+Owned locals, consumed parameters, and temporaries retain their cleanup boundaries
+even when the current module declares no custom destructor.
 Cleanup continues after errors and preserves an existing failure over a later destructor failure.
 Sibling field/element destruction order is unspecified. Embedders use `vm::release_value` to
 release returned values and report any destructor failure; the CLI does this automatically.

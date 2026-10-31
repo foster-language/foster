@@ -2,6 +2,24 @@
 use foster::{native, vm};
 
 #[test]
+fn contract_views_keep_original_cleanup_and_plain_partial_moves() {
+    check_stdout(
+        "contract-cleanup-obligations",
+        include_str!("../fixtures/programs/contract_cleanup_obligations.fos"),
+        "original\n42",
+    );
+}
+
+#[test]
+fn uniform_cleanup_keeps_child_obligations_and_parent_remainders() {
+    check_stdout(
+        "uniform-cleanup",
+        include_str!("../fixtures/programs/uniform_cleanup.fos"),
+        "42",
+    );
+}
+
+#[test]
 fn shared_contract_views_preserve_items_and_reference_storage() {
     check_stdout(
         "shared-contract-storage",

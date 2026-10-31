@@ -21,6 +21,21 @@ pub(super) struct NativeLayouts<'a> {
 }
 
 impl NativeLayouts<'_> {
+    pub(super) fn cleanup_plan(self, layout: LayoutId) -> crate::codegen::cleanup::CleanupPlan {
+        use crate::codegen::cleanup::CleanupPlan;
+        use crate::types::NominalTypeId;
+        match &self.logical.get(layout).kind {
+            LayoutKind::Record { record, .. } => {
+                self.metadata.cleanup_plan(NominalTypeId::Record(*record))
+            }
+            LayoutKind::Variant { variant_type, .. } => self
+                .metadata
+                .cleanup_plan(NominalTypeId::Variant(*variant_type)),
+            LayoutKind::Pointer { .. } => CleanupPlan::Trivial,
+            LayoutKind::Opaque => CleanupPlan::Original,
+            LayoutKind::Closure { .. } | LayoutKind::Builtin { .. } => CleanupPlan::Contents,
+        }
+    }
     pub(super) fn management(self, ty: NativeType) -> MemoryManagement {
         match ty {
             NativeType::Object(layout) => {
@@ -247,14 +262,15 @@ pub(super) fn define_layout_destructors(
                     builder.switch_to_block(next);
                 }
             }
-            if let Some(candidate) = contract_candidates(
-                crate::types::DEINIT_SLOT,
-                NativeType::Object(layout.id),
-                &[],
-                environment,
-            )?
-            .into_iter()
-            .find(|candidate| candidate.layout == layout.id)
+            if layouts.cleanup_plan(layout.id).requires_complete_item()
+                && let Some(candidate) = contract_candidates(
+                    crate::types::DEINIT_SLOT,
+                    NativeType::Object(layout.id),
+                    &[],
+                    environment,
+                )?
+                .into_iter()
+                .find(|candidate| candidate.layout == layout.id)
             {
                 // A detached representation transfers its cleanup obligation to the replacement.
                 // The retained receiver used inside deinit must not recursively destroy itself.

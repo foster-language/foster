@@ -276,14 +276,51 @@ fn ownership_flow_handles_addressable_locals_across_branch_coverage() {
         let prepared = prepare_with_options(&compilation, CompileOptions { optimize }).unwrap();
         let mut checked = false;
         for function in prepared.functions() {
-            for (block, sites) in function.ownership().iter().enumerate() {
+            // Source lowering now releases owned bindings before replacement.
+            // Exercise native IR's replacement protocol by removing only a
+            // release whose addressable home is written again in the same block.
+            let mut body = function.ir.clone();
+            let addressable = super::super::optimization::addressable_homes(&body);
+            for block in &mut body.blocks {
+                let removed = block
+                    .instructions
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(site, entry)| {
+                        let ir::Instruction::Portable(ir::PortableInstruction::Drop { value }) =
+                            entry.instruction
+                        else {
+                            return None;
+                        };
+                        let home = body
+                            .values
+                            .hint(value.index())
+                            .filter(|home| addressable.contains(home))?;
+                        block.instructions[site + 1..]
+                            .iter()
+                            .any(|later| {
+                                later
+                                    .destinations()
+                                    .iter()
+                                    .any(|value| body.values.hint(value.index()) == Some(home))
+                            })
+                            .then_some(site)
+                    })
+                    .collect::<Vec<_>>();
+                for site in removed.into_iter().rev() {
+                    block.instructions.remove(site);
+                }
+            }
+            let ownership =
+                plan(&body, &FailureCleanup::default(), prepared.environment()).unwrap();
+            for (block, sites) in ownership.iter().enumerate() {
                 for (site, entry) in sites.iter().enumerate() {
                     if !entry.overwrites.is_empty() {
-                        let mut effects = function.ownership().to_vec();
+                        let mut effects = ownership.clone();
                         effects[block][site].overwrites.clear();
                         assert!(
                             verify(
-                                &function.ir,
+                                &body,
                                 &effects,
                                 &function.home_types,
                                 prepared.environment()
@@ -292,11 +329,11 @@ fn ownership_flow_handles_addressable_locals_across_branch_coverage() {
                             .to_string()
                             .contains("storage replacement")
                         );
-                        let mut effects = function.ownership().to_vec();
+                        let mut effects = ownership.clone();
                         effects[block][site].failure_after_result.releases.clear();
                         assert!(
                             verify(
-                                &function.ir,
+                                &body,
                                 &effects,
                                 &function.home_types,
                                 prepared.environment()

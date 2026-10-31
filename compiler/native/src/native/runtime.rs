@@ -539,6 +539,24 @@ check_reclamation();
     }
 
     #[test]
+    fn contract_cleanup_obligations_preserve_native_allocations() {
+        check_contract_result_allocations(
+            include_str!("../../../../tests/fixtures/programs/contract_cleanup_obligations.fos"),
+            "original\n42",
+            "contract-cleanup-obligations",
+        );
+    }
+
+    #[test]
+    fn uniform_cleanup_transfers_children_and_releases_remaining_fields() {
+        check_contract_result_allocations(
+            include_str!("../../../../tests/fixtures/programs/uniform_cleanup.fos"),
+            "42",
+            "uniform-cleanup",
+        );
+    }
+
+    #[test]
     fn pruned_contract_branches_preserve_items_references_and_cleanup() {
         check_contract_result_allocations(
             include_str!("../../../../tests/fixtures/programs/constant_contract_branches.fos"),

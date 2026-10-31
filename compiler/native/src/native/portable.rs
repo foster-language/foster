@@ -243,14 +243,18 @@ pub(super) fn lower_portable_native(
                     let copied = match &physical.kind {
                         PhysicalKind::Record { fields, .. } => {
                             let copied = objects.allocate(builder, module, layout)?;
-                            if contract_candidates(
-                                crate::types::DEINIT_SLOT,
-                                object_type,
-                                &[],
-                                backend.ir,
-                            )?
-                            .iter()
-                            .any(|candidate| candidate.layout == layout)
+                            if objects
+                                .layouts
+                                .cleanup_plan(layout)
+                                .requires_complete_item()
+                                && contract_candidates(
+                                    crate::types::DEINIT_SLOT,
+                                    object_type,
+                                    &[],
+                                    backend.ir,
+                                )?
+                                .iter()
+                                .any(|candidate| candidate.layout == layout)
                             {
                                 let inactive = builder.ins().iconst(types::I32, 1);
                                 store_physical_value(

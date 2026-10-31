@@ -199,44 +199,6 @@ impl TypeInformation {
         }
     }
     /// Whether retaining an internal alias could postpone observable resource cleanup.
-    pub(crate) fn has_cleanup(&self, ty: TypeId) -> bool {
-        fn visit(types: &TypeInformation, ty: TypeId, seen: &mut HashSet<TypeId>) -> bool {
-            if !seen.insert(ty) {
-                return false;
-            }
-            match &types.types[ty] {
-                Type::Generic(_) | Type::Function(_) | Type::Remote(_) | Type::Future(_) => true,
-                Type::Record { record, .. } if Some(*record) == types.core.future => true,
-                Type::Record { record, arguments } if Some(*record) == types.core.list => {
-                    arguments.iter().any(|ty| visit(types, *ty, seen))
-                }
-                Type::Record { record, arguments } => {
-                    types
-                        .dispatch
-                        .contains_key(&(NominalTypeId::Record(*record), DEINIT_SLOT))
-                        || arguments.iter().any(|ty| visit(types, *ty, seen))
-                        || types.record_field_types.get(record).is_some_and(|fields| {
-                            fields.iter().any(|(_, ty)| visit(types, *ty, seen))
-                        })
-                }
-                Type::Variant { variant, arguments } => {
-                    types
-                        .dispatch
-                        .contains_key(&(NominalTypeId::Variant(*variant), DEINIT_SLOT))
-                        || arguments.iter().any(|ty| visit(types, *ty, seen))
-                        || types
-                            .variant_field_types
-                            .get(variant)
-                            .is_some_and(|fields| fields.iter().any(|ty| visit(types, *ty, seen)))
-                }
-                Type::RawList(element) | Type::Sequence(element) => visit(types, *element, seen),
-                Type::Intersection(members) => members.iter().any(|ty| visit(types, *ty, seen)),
-                _ => false,
-            }
-        }
-        visit(self, ty, &mut HashSet::new())
-    }
-
     pub fn is_copy(&self, ty: TypeId) -> bool {
         matches!(
             self.types[ty],

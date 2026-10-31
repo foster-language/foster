@@ -1,6 +1,9 @@
 //! Shared, target-independent executable IR for code-generation backends.
 
 pub mod backend;
+pub mod cleanup {
+    pub use foster_bytecode::codegen::cleanup::*;
+}
 pub mod flow;
 pub mod ir;
 pub mod layout;

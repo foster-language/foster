@@ -1,5 +1,5 @@
 //! Lower checked HIR to target-independent slots before SSA sealing.
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use crate::compiler::Compilation;
 use crate::error::FosterError;
@@ -199,6 +199,46 @@ pub(crate) fn compile_with_locals(
         types: &compilation.types,
         program: Program::default(),
         closure_captures,
+        moves: {
+            let sites = compilation
+                .ownership
+                .functions
+                .iter()
+                .flat_map(|(function, body)| {
+                    body.blocks
+                        .iter()
+                        .flat_map(|block| &block.operations)
+                        .filter_map(move |operation| {
+                            if let crate::ownership::Operation::Use {
+                                mode: crate::ownership::UseMode::Move,
+                                span,
+                                ..
+                            } = operation
+                            {
+                                Some((*function, span.clone()))
+                            } else {
+                                None
+                            }
+                        })
+                })
+                .collect::<HashSet<_>>();
+            compilation
+                .hir
+                .expression_spans
+                .iter()
+                .filter_map(|(expression, span)| {
+                    let function = compilation.hir.expression_functions.get(expression)?;
+                    (sites.contains(&(*function, span.clone()))
+                        && crate::semantics::expression_place(
+                            &compilation.hir,
+                            &compilation.types.member_kinds,
+                            *expression,
+                        )
+                        .is_some())
+                    .then_some(*expression)
+                })
+                .collect()
+        },
     };
     for (function, _) in compilation.hir.functions.iter() {
         let locals = compiler.compile_function(function)?;
@@ -310,12 +350,14 @@ struct Compiler<'a> {
     types: &'a TypeInformation,
     program: Program,
     closure_captures: HashMap<FunctionId, Vec<hir::Capture>>,
+    moves: HashSet<ExprId>,
 }
 
 struct FunctionCompiler<'a> {
     hir: &'a hir::PackageHir,
     types: &'a TypeInformation,
     closure_captures: &'a HashMap<FunctionId, Vec<hir::Capture>>,
+    moves: &'a HashSet<ExprId>,
     constants: &'a mut Vec<Constant>,
     function: FunctionId,
     locals: HashMap<LocalId, Slot>,
@@ -327,7 +369,6 @@ struct FunctionCompiler<'a> {
     scopes: Vec<Vec<Slot>>,
     temporary_scopes: Vec<Vec<Slot>>,
     temporary_scope_depths: Vec<usize>,
-    observable_cleanup: bool,
 }
 
 struct NamedScopeContext {
@@ -354,6 +395,7 @@ impl Compiler<'_> {
             hir: self.hir,
             types: self.types,
             closure_captures: &self.closure_captures,
+            moves: &self.moves,
             constants: &mut self.program.metadata.constants,
             function: function_id,
             locals: HashMap::new(),
@@ -365,16 +407,6 @@ impl Compiler<'_> {
             scopes: vec![Vec::new()],
             temporary_scopes: Vec::new(),
             temporary_scope_depths: Vec::new(),
-            observable_cleanup: self
-                .types
-                .dispatch
-                .keys()
-                .any(|(_, slot)| *slot == crate::types::DEINIT_SLOT)
-                || self
-                    .types
-                    .types
-                    .iter()
-                    .any(|(_, ty)| matches!(ty, crate::types::Type::Remote(_))),
         };
         let captures = self
             .closure_captures
@@ -405,13 +437,12 @@ impl Compiler<'_> {
         for (index, parameter) in function.parameters.iter().enumerate() {
             let register = lower.allocate();
             lower.locals.insert(parameter.local, register);
-            if lower.observable_cleanup
-                && self
-                    .types
-                    .function_type(function_id)
-                    .is_some_and(|signature| {
-                        signature.parameters[index].mode == crate::ast::ParameterMode::Consume
-                    })
+            if self
+                .types
+                .function_type(function_id)
+                .is_some_and(|signature| {
+                    signature.parameters[index].mode == crate::ast::ParameterMode::Consume
+                })
             {
                 lower.scopes[0].push(register);
             }
@@ -668,9 +699,6 @@ impl FunctionCompiler<'_> {
         preserved: Option<Slot>,
         span: std::ops::Range<usize>,
     ) {
-        if !self.observable_cleanup {
-            return;
-        }
         let depth = if all {
             0
         } else {
@@ -685,9 +713,6 @@ impl FunctionCompiler<'_> {
         preserved: Option<Slot>,
         span: std::ops::Range<usize>,
     ) {
-        if !self.observable_cleanup {
-            return;
-        }
         let registers: Vec<_> = self.temporary_scopes[depth..]
             .iter()
             .flatten()
@@ -708,9 +733,6 @@ impl FunctionCompiler<'_> {
         temporary_depth: usize,
         span: std::ops::Range<usize>,
     ) {
-        if !self.observable_cleanup {
-            return;
-        }
         let mut registers = Vec::new();
         for depth in (scope_depth..self.scopes.len()).rev() {
             for index in (temporary_depth..self.temporary_scopes.len()).rev() {
@@ -729,9 +751,6 @@ impl FunctionCompiler<'_> {
     }
 
     fn end_scopes(&mut self, depth: usize, preserved: Option<Slot>, span: std::ops::Range<usize>) {
-        if !self.observable_cleanup {
-            return;
-        }
         let registers: Vec<_> = self.scopes[depth..].iter().flatten().copied().collect();
         for register in registers.into_iter().rev() {
             if Some(register) != preserved {
@@ -748,22 +767,7 @@ impl FunctionCompiler<'_> {
         {
             return self.value_expression(expression);
         }
-        if self.observable_cleanup
-            && self
-                .types
-                .expression_type(expression)
-                .is_some_and(|ty| self.types.has_cleanup(ty))
-        {
-            let span = self
-                .hir
-                .expression_spans
-                .get(&expression)
-                .cloned()
-                .unwrap_or_else(|| self.hir.functions[self.function].span.clone());
-            self.move_expression(expression, span)
-        } else {
-            self.expression(expression)
-        }
+        self.expression(expression)
     }
     // Buffer construction only admits scalar elements. Index already supplies the
     // checked scalar load; storing through the field's place preserves aliases.
@@ -1003,11 +1007,10 @@ impl FunctionCompiler<'_> {
                     let destination = self.allocate();
                     self.locals.insert(*local, destination);
                     let value = self.owned_expression(*value)?;
-                    if self.observable_cleanup
-                        && self
-                            .types
-                            .local_type(*local)
-                            .is_some_and(|ty| self.types.has_cleanup(ty))
+                    if self
+                        .types
+                        .local_type(*local)
+                        .is_some_and(|ty| !self.types.is_copy(ty))
                     {
                         self.scopes.last_mut().unwrap().push(destination);
                     }
@@ -1024,8 +1027,7 @@ impl FunctionCompiler<'_> {
                     let value = self.owned_expression(*value)?;
                     let destination = self.locals[local];
                     // Scalar writes preserve their slot and any aliases to it.
-                    if self.observable_cleanup
-                        && !self.reference_binding(*local)
+                    if !self.reference_binding(*local)
                         && !self
                             .types
                             .local_type(*local)
@@ -1067,7 +1069,7 @@ impl FunctionCompiler<'_> {
             self.scopes.pop();
             return Ok(());
         }
-        if self.observable_cleanup && self.scopes.last().unwrap().contains(result) {
+        if self.scopes.last().unwrap().contains(result) {
             let destination = self.allocate();
             self.emit(
                 Instruction::MoveOut {
@@ -1211,7 +1213,7 @@ impl FunctionCompiler<'_> {
         self.scopes.push(bindings);
         let mut result = self.load_constant(Constant::Unit, fallback_span.clone())?;
         self.compile_statements(&arm.body, fallback_span, &mut result)?;
-        if self.observable_cleanup && self.scopes.last().unwrap().contains(&result) {
+        if self.scopes.last().unwrap().contains(&result) {
             let destination = self.allocate();
             self.emit(
                 Instruction::MoveOut {

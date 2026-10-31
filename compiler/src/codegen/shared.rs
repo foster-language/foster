@@ -11,6 +11,7 @@ use crate::{error::FosterError, hir::FunctionId};
 use std::collections::HashMap;
 use std::sync::Arc;
 
+pub mod cleanup;
 pub(crate) mod places;
 pub(crate) mod preservation;
 mod projections;
@@ -32,6 +33,7 @@ pub struct SharedProgram {
     pub(crate) write_bindings: HashMap<FunctionId, HashMap<ir::Value, ir::Value>>,
     pub(crate) places: HashMap<FunctionId, Arc<PlaceFacts>>,
     pub(crate) projections: HashMap<FunctionId, Arc<ProjectionFacts>>,
+    pub(crate) cleanup: HashMap<FunctionId, Arc<cleanup::CleanupFacts>>,
 }
 
 impl SharedProgram {
@@ -68,6 +70,23 @@ impl SharedProgram {
                 self.projections.insert(*id, Arc::new(projections));
             }
         }
+        for (id, function) in &self.program.bodies {
+            let cleanup = cleanup::CleanupFacts::build(
+                function,
+                &self.program.metadata,
+                &self.facts[id],
+                &self.places[id],
+                &self.projections[id],
+                &self.write_bindings[id],
+            )?;
+            if self
+                .cleanup
+                .get(id)
+                .is_none_or(|previous| previous.as_ref() != &cleanup)
+            {
+                self.cleanup.insert(*id, Arc::new(cleanup));
+            }
+        }
         Ok(())
     }
     /// Immutable declarations and SSA bodies shared with backend preparation.
@@ -102,6 +121,9 @@ impl SharedProgram {
     }
     pub fn all_projections(&self) -> &HashMap<FunctionId, Arc<ProjectionFacts>> {
         &self.projections
+    }
+    pub fn cleanup(&self, function: FunctionId) -> &cleanup::CleanupFacts {
+        &self.cleanup[&function]
     }
     /// Flow evidence tied to this graph; backend revisions must rebuild affected entries.
     pub fn all_facts(&self) -> &HashMap<FunctionId, Arc<FunctionFacts>> {

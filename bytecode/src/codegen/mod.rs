@@ -1,3 +1,4 @@
+pub mod cleanup;
 pub mod flow;
 pub mod ir;
 pub mod layout;

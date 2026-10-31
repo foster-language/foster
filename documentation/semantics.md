@@ -1,7 +1,7 @@
 # Foster semantic specification
 
 Status: **draft normative specification**, revision 12, 2026-10-26.
-Baseline: **language version 24, ownership-model version 7**.
+Baseline: **language version 24, ownership-model version 9**.
 
 This specification states the observable meaning of Foster programs independently of the VM,
 Cranelift, reference counting, or physical layouts. It consolidates existing contracts; publishing
@@ -508,7 +508,15 @@ runs automatically once when ownership ends, before owned fields and payloads ar
 It borrows the complete receiver, cannot suspend, and cannot be called directly. Locals are cleaned
 up in reverse binding order on scope exit; replacement cleans the old value after evaluating the
 new one. Moves transfer the cleanup obligation; explicit copies have separate obligations.
-Moving a field out of a value with `deinit` is rejected. Cleanup continues after a destructor
+Moving a field out of a value with `deinit` is rejected, including when its destructor is
+hidden by a parameter or return contract. The restriction follows the original item
+through forwarding, containers, and field projections. Whole-item moves retain its
+cleanup obligation; partial moves from items without `deinit` remain valid.
+Each owned value carries its original cleanup obligation. Scalar cleanup is a no-op;
+ordinary aggregates release the contents they still own. A partial move transfers
+the selected value's obligation and leaves the remaining contents with the parent.
+Contract views, references, and erasure do not replace the original cleanup plan.
+Cleanup continues after a destructor
 fails, preserving an already active failure. Sibling field/element cleanup order and allocator
 reclamation timing are not specified.
 

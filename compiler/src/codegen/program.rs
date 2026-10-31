@@ -98,9 +98,14 @@ pub(crate) fn compile_with_locals(
     });
     program.metadata.symbols = crate::symbols::from_compilation(compilation, &program)?;
     crate::symbols::link(&mut program)?;
-    measure("shared.seal", || super::sealing::seal_program(program)).map_err(|error| {
-        crate::error::FosterError::runtime(format!("shared SSA sealing failed: {error}"))
-    })
+    let shared =
+        measure("shared.seal", || super::sealing::seal_program(program)).map_err(|error| {
+            crate::error::FosterError::runtime(format!("shared SSA sealing failed: {error}"))
+        })?;
+    measure("shared.cleanup", || {
+        super::shared::cleanup::verify(&shared, compilation)
+    })?;
+    Ok(shared)
 }
 
 impl FunctionDeclaration {

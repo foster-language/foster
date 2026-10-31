@@ -1,0 +1,32 @@
+pub type Text = {
+    pub text: String
+}
+pub type Child = {
+    pub prefix: Int, pub text: String
+}
+type Pair = {
+    child: Text, remaining: String
+}
+
+impl Child {
+    func deinit() -> () {
+        assert(self.prefix == 7)
+        assert(self.text == "child")
+    }
+}
+
+func child() -> Text {
+    Child {
+        prefix: 7, text: "child"
+    }
+}
+
+func main() -> Int {
+    let pair = Pair {
+        child: child(), remaining: "remaining"
+    }
+    let moved = move pair.child
+    assert(moved.text == "child")
+    assert(pair.remaining == "remaining")
+    42
+}

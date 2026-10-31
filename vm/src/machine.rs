@@ -725,12 +725,8 @@ impl Machine {
                     if let Some(function) = self
                         .program
                         .metadata
-                        .dispatch
-                        .get(&(
-                            crate::types::NominalTypeId::Record(*record),
-                            crate::types::DEINIT_SLOT,
-                        ))
-                        .copied()
+                        .cleanup_plan(crate::types::NominalTypeId::Record(*record))
+                        .callback()
                     {
                         fields.set_cleanup(Cleanup {
                             program: self.program.clone(),
@@ -783,12 +779,8 @@ impl Machine {
                     if let Some(function) = self
                         .program
                         .metadata
-                        .dispatch
-                        .get(&(
-                            crate::types::NominalTypeId::Variant(metadata.parent),
-                            crate::types::DEINIT_SLOT,
-                        ))
-                        .copied()
+                        .cleanup_plan(crate::types::NominalTypeId::Variant(metadata.parent))
+                        .callback()
                     {
                         payload.set_cleanup(Cleanup {
                             program: self.program.clone(),

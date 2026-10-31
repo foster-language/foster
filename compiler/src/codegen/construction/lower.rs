@@ -21,11 +21,10 @@ impl FunctionCompiler<'_> {
                 hir::Pattern::Binding(local) => {
                     let destination = self.allocate();
                     self.locals.insert(*local, destination);
-                    if self.observable_cleanup
-                        && self
-                            .types
-                            .local_type(*local)
-                            .is_some_and(|ty| self.types.has_cleanup(ty))
+                    if self
+                        .types
+                        .local_type(*local)
+                        .is_some_and(|ty| !self.types.is_copy(ty))
                     {
                         let field = self.allocate();
                         self.emit(
@@ -78,9 +77,15 @@ impl FunctionCompiler<'_> {
     }
 
     pub(super) fn expression(&mut self, id: ExprId) -> Result<Slot, FosterError> {
-        let source = self.expression_unwrapped(id)?;
-        if self.observable_cleanup
-            && !self.locals.values().any(|local| *local == source)
+        // Ownership MIR decides transfers. Cleanup follows the original item,
+        // including when a contract hides its destructor; reads remain reads.
+        let source = if self.moves.contains(&id) {
+            let span = self.hir.expression_spans[&id].clone();
+            self.move_expression(id, span)?
+        } else {
+            self.expression_unwrapped(id)?
+        };
+        if !self.locals.values().any(|local| *local == source)
             && self
                 .types
                 .expression_type(id)

@@ -20,19 +20,48 @@ pub(super) fn check(package: Package) -> Result<Compilation, CompileError> {
         }
     }
     check_impl(package, false, None)
-        .map(|data| Compilation {
-            data,
-            shared: Default::default(),
-            optimized_shared: Default::default(),
-        })
         .map_err(|errors| errors.into_iter().next().unwrap())
+        .and_then(finish)
+}
+
+fn finish(data: CompilationData) -> Result<Compilation, CompileError> {
+    let compilation = Compilation {
+        data,
+        shared: Default::default(),
+        optimized_shared: Default::default(),
+    };
+    if crate::codegen::shared::cleanup::requires_validation(&compilation) {
+        compilation
+            .shared_program(false)
+            .map_err(CompileError::ownership)?;
+    }
+    Ok(compilation)
 }
 
 pub(super) fn check_collecting(
     package: Package,
     cache: Option<crate::typecheck::incremental::SharedBodyCache>,
 ) -> Result<CompilationData, Vec<CompileError>> {
-    check_impl(package, true, cache)
+    check_impl(package, true, cache).and_then(|data| {
+        if data
+            .package
+            .modules
+            .values()
+            .filter(|module| module.origin == crate::package::ModuleOrigin::Input)
+            .filter_map(|module| module.program.as_ref())
+            .any(|program| {
+                program
+                    .functions
+                    .iter()
+                    .any(|function| function.body_is_recovery_stub)
+            })
+        {
+            return Ok(data);
+        }
+        finish(data)
+            .map(Compilation::into_analysis)
+            .map_err(|error| vec![error])
+    })
 }
 
 fn check_impl(

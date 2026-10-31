@@ -1,0 +1,49 @@
+import core.string
+
+pub type View = {
+    pub text: String
+}
+pub type Item = {
+    pub extra: String, pub text: String
+}
+type Holder = {
+    item: View
+}
+
+impl Item {
+    func deinit() -> () {
+        assert(self.extra == "retained")
+        println(self.text)
+    }
+}
+
+func make() -> View {
+    Item {
+        extra: "retained", text: "original"
+    }
+}
+
+func plain() -> View {
+    View {
+        text: "plain"
+    }
+}
+
+func inspect(item: View) -> () [consume item] {
+    let saved = item.text.copy()
+    assert(saved == "original")
+}
+
+func extract(item: View) -> String [consume item] {
+    move item.text
+}
+
+func main() -> Int {
+    let holder = Holder {
+        item: make()
+    }
+    inspect(move holder.item)
+    let text = extract(plain())
+    assert(text == "plain")
+    42
+}
