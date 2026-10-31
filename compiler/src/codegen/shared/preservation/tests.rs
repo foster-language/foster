@@ -3,6 +3,56 @@ use super::*;
 const STORAGE: &str =
     include_str!("../../../../../tests/fixtures/programs/shared_contract_storage.fos");
 
+#[test]
+fn formatter_storage_facts_survive_optimization() {
+    let compilation =
+        crate::compile(include_str!("../../../../../tools/driver/format.fos")).unwrap();
+    for optimize in [false, true] {
+        let shared = compilation.shared_program(optimize).unwrap();
+        assert!(
+            shared
+                .functions()
+                .values()
+                .any(|body| body.name == "expand_braces")
+        );
+    }
+}
+
+#[test]
+fn repeated_false_constant_keeps_assertion_failure_and_unobserved_storage() {
+    let compilation = crate::compile(
+        r#"
+func checked(flag: Bool) -> String {
+    assert(flag == false)
+    println("checking")
+    assert(false, "expected failure")
+    "unreachable"
+}
+func main() -> Int {
+    checked(false)
+    42
+}
+"#,
+    )
+    .unwrap();
+    let before = compilation.shared_program(false).unwrap();
+    let (id, body) = before
+        .functions()
+        .iter()
+        .find(|(_, body)| body.name == "checked")
+        .unwrap();
+    let ir::Terminator::Return(value) = body.blocks.last().unwrap().terminator else {
+        panic!("checked must end with its unreachable string result");
+    };
+    assert!(before.facts(*id).value_types(value).is_empty());
+    for optimize in [false, true] {
+        let error =
+            crate::vm::run_with_options(&compilation, crate::vm::CompileOptions { optimize })
+                .unwrap_err();
+        assert!(error.message.contains("expected failure"), "{error:?}");
+    }
+}
+
 fn storage_branch() -> ir::Function {
     let mut values = ir::ValueBuilder::default();
     let inputs = (0..3)

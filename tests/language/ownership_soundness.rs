@@ -285,7 +285,7 @@ func main() -> Int {
         (
             "replace-through-parameter-invalidates-derived-loan",
             r#"
-type Item = { number: Int }
+type Item = { number: Int, func reset() -> () [reshape self] }
 impl Item {
     func reset() -> () { self = Item { number: 42 } }
 }
@@ -459,7 +459,7 @@ func main() -> Int {
 #[test]
 fn whole_place_mutable_ref_parameter_survives_optimization() {
     let source = r#"
-type Vals = { value: Int }
+type Vals = { value: Int, func reset() -> () [reshape self] }
 impl Vals {
     func reset() -> () { self = Vals { value: 7 } }
 }

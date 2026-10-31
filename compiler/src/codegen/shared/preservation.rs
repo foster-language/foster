@@ -398,11 +398,19 @@ impl Rewrite {
                         "rewriting changed the previous binding of a storage write",
                     ));
                 }
-                if new.facts.value_types(value).iter().any(|ty| {
-                    !old.facts.value_types(original).iter().any(|expected| {
-                        refines_with(ty, expected, &|a, b| can_refine && refinements.allows(a, b))
+                let expected = old.facts.value_types(original);
+                // Reusing a scalar can make flow less precise about an assertion's
+                // failure edge. A previously unobserved value has no shape to lose;
+                // graph verification still preserves its item, storage and cleanup.
+                if !expected.is_empty()
+                    && new.facts.value_types(value).iter().any(|ty| {
+                        !expected.iter().any(|previous| {
+                            refines_with(ty, previous, &|a, b| {
+                                can_refine && refinements.allows(a, b)
+                            })
+                        })
                     })
-                }) {
+                {
                     return Err(invalid(
                         after,
                         &format!(
