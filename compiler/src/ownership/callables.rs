@@ -31,10 +31,9 @@ pub(super) fn may_borrow(hir: &PackageHir, types: &TypeInformation, ty: TypeId) 
             Type::Sequence(_) | Type::Remote(_) => true,
             Type::Record { record, arguments } => {
                 let declaration = &hir.records[*record];
-                // A public structural surface can conceal extra implementation fields.
-                if declaration.fields.iter().all(|field| field.public)
-                    && (!declaration.methods.is_empty() || !declaration.compositions.is_empty())
-                {
+                // Even an empty or field-only structural surface can conceal
+                // implementation fields that borrow other storage.
+                if declaration.fields.iter().all(|field| field.public) {
                     active.remove(&ty);
                     return true;
                 }
@@ -116,6 +115,74 @@ pub(super) fn parameter_origins(types: &TypeInformation, signature: &FunctionTyp
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn structural_views_keep_hidden_reference_and_callback_origins() {
+        for fields in ["", "pub marker: Int"] {
+            for payload in ["ref local", "[ref local] () -> local"] {
+                let source = format!(
+                    r#"
+pub type View = {{ {fields} }}
+type Hidden<T> = {{ pub marker: Int, payload: T }}
+func hide(item: View) -> View [consume item] {{ move item }}
+func make() -> View {{
+    let local = 42
+    hide(Hidden {{ marker: 7, payload: {payload} }})
+}}
+func main() -> Int {{ make()
+    42 }}
+"#
+                );
+                let error = crate::compile(&source).unwrap_err();
+                assert_eq!(error.code.as_deref(), Some("E0402"), "{error:?}");
+                // The same view can return a fully owned item without retaining
+                // the consumed argument's local binding as borrowed storage.
+                let owned = source.replace(&format!("payload: {payload}"), "payload: 42");
+                crate::compile(&owned).unwrap();
+            }
+        }
+    }
+
+    const HIDDEN_CLEANUP: &str = r#"
+pub type View = { FIELDS }
+pub type Target = { pub value: Int }
+type Watcher = { pub marker: Int, target: ref[self] Target }
+impl Watcher {
+    func deinit() -> () { assert(self.target.value == 42) }
+}
+func hide(item: View) -> View [consume item] { move item }
+func wrap(item: View) -> View [consume item] {
+    hide(move item)
+}
+func main() -> Int {
+    let target = Target { value: 42 }
+    let view = wrap(Watcher { marker: 7, target: ref target })
+    42
+}
+"#;
+
+    #[test]
+    fn structural_views_preserve_hidden_cleanup_borrows_across_helpers() {
+        for fields in ["", "pub marker: Int"] {
+            let source = HIDDEN_CLEANUP.replace("FIELDS", fields);
+            let compilation = crate::compile(&source).unwrap();
+            for optimize in [false, true] {
+                assert_eq!(
+                    crate::vm::run_with_options(
+                        &compilation,
+                        crate::vm::CompileOptions { optimize }
+                    )
+                    .unwrap(),
+                    crate::vm::Value::Integer(42)
+                );
+            }
+            let escaping = source
+                .replace("\n    42\n}", "\n    move view\n}")
+                .replace("func main() -> Int", "func main() -> View");
+            let error = crate::compile(&escaping).unwrap_err();
+            assert_eq!(error.code.as_deref(), Some("E0402"), "{error:?}");
+        }
+    }
+
     #[test]
     fn reference_results_exclude_plain_scalars_but_keep_aggregate_dependencies() {
         for (other, expected) in [("Int", vec![0]), ("Closed", vec![0, 1])] {

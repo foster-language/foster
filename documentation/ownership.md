@@ -268,6 +268,10 @@ item, nested storage, and cleanup obligation. A borrowed result keeps its origin
 storage; the result annotation restricts accessible operations and its group restricts
 provenance. That group need not contain only values with
 the input's shape: a reference to a child can use its parent's incoming group.
+Empty and field-only contracts can hide reference fields or borrowing closures;
+forwarding an owned item through such a view retains those storage relationships,
+including references used by its destructor. Narrowing the visible contract never
+permits a reference to local storage to escape its frame.
 The inferred `reshape person.name` effect says the body may replace that field. A mutable reference
 parameter remains connected to the caller's place, so `rename(person, "new name")` updates the
 caller's `person.name`; it does not detach a callee-local copy. Group names are part of the function contract:
