@@ -1646,7 +1646,7 @@ fn examples_compile_in_their_own_document_context() {
         panic!("expected markdown hover")
     };
     assert!(contents.value.contains("func count"));
-    assert!(contents.value.contains("Counts the sequence elements"));
+    assert!(contents.value.contains("Counts matching elements"));
 
     let location = workspace.definition(&position).unwrap();
     assert_eq!(

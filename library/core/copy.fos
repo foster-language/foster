@@ -11,18 +11,10 @@ pub type Copy = {
     pub func copy() -> Self [read self]
 }
 
-/// Creates an independent copy without consuming the source, including in generic code.
-/// The value must support Copy; a noncopyable value raises a runtime error.
-pub func copy<T>(value: T) -> T [read value] {
-    assert(can_copy(value), "value does not implement Copy")
-    copy_value(value)
+/// Creates an independent copy; the input must satisfy Copy at compile time.
+pub func copy<T & Copy>(value: T) -> T [read value] {
+    value.copy()
 }
-
-/// Tests the runtime capability without invoking user copying code.
-func can_copy<T>(value: T) -> Bool [read value] = intrinsic("value.can_copy")
-
-/// Dispatches Copy after capability validation.
-func copy_value<T>(value: T) -> T [read value] = intrinsic("value.copy")
 
 test "generic copying preserves scalar values" {
     let original = 42

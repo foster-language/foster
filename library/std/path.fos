@@ -113,7 +113,7 @@ pub func join(left: String, right: String) -> String {
 pub func join_all(parts: List<String>) -> String {
     branch {
         parts.empty? -> ""
-        _ -> join_remaining(parts.rest, parts.head)
+        _ -> join_remaining(parts.copy_rest(), parts.copy_head())
     }
 }
 
@@ -121,7 +121,7 @@ pub func join_all(parts: List<String>) -> String {
 func join_remaining(parts: List<String>, path: String) -> String {
     branch {
         parts.empty? -> path
-        _ -> join_remaining(parts.rest, join(path, parts.head))
+        _ -> join_remaining(parts.copy_rest(), join(path, parts.copy_head()))
     }
 }
 

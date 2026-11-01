@@ -272,7 +272,7 @@ func module_page(reader: Reader, script: String) -> RenderedModule {
 }
 
 func namespace(name: String) -> String {
-    name.copy().split(".").head
+    name.copy().split(".").copy_head()
 }
 
 func index_page(entries: List<Entry>, declarations: Int, script: String) -> String {

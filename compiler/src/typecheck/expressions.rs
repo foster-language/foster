@@ -664,7 +664,11 @@ impl Checker<'_> {
                 }
                 Ty::Reference(self.expression_group(place), Box::new(value))
             }
-            hir::Expr::MoveOut(place) => self.infer_expression(function, place)?,
+            hir::Expr::MoveOut(place) => match self.hir.expressions[place] {
+                // Moving a reference binding transfers its handle, rather than reading its pointee.
+                hir::Expr::Name(ResolvedName::Local(local)) => self.locals[&local].clone(),
+                _ => self.infer_expression(function, place)?,
+            },
             hir::Expr::Remote(value) => {
                 let value = self.infer_expression(function, value)?;
                 let transferred = match &value {

@@ -11,6 +11,43 @@ use super::conversions::{
     ErasedConversion, allocate_shared_value, callable_conversion, erased_conversion,
     shared_call_arguments, shared_capture_arguments,
 };
+fn read_scalar_operand(
+    mut operand: ir::Value,
+    values: &mut ir::ValueBuilder,
+    environment: NativeIrEnvironment<'_>,
+    lowered: &mut Vec<(ir::Instruction, Vec<ir::Value>)>,
+) -> Result<ir::Value, FosterError> {
+    let original = values[operand.index()];
+    let pointee = dereference_native_type(original, environment)?;
+    if original != pointee
+        && matches!(
+            pointee,
+            NativeType::Unit
+                | NativeType::Bool
+                | NativeType::Int
+                | NativeType::Float
+                | NativeType::Byte
+                | NativeType::CodePoint
+        )
+    {
+        let loaded = allocate_shared_value(values, pointee);
+        lowered.push((
+            ir::Instruction::RuntimeCall {
+                destination: loaded,
+                helper: reference_load_helper(pointee),
+                signature: ir::Signature {
+                    parameters: vec![original],
+                    result: pointee,
+                },
+                arguments: vec![operand],
+            },
+            Vec::new(),
+        ));
+        operand = loaded;
+    }
+    Ok(operand)
+}
+
 pub(super) struct NativeFunctionFacts<'a> {
     pub(super) places: &'a crate::codegen::shared::PlaceFacts,
     pub(super) projections: &'a crate::codegen::shared::SpecializedProjections,
@@ -234,6 +271,52 @@ fn lower_resolved_instruction(
     {
         return Ok(vec![(adapted, Vec::new())]);
     }
+    if let ir::Instruction::BorrowedFieldIndex {
+        destination,
+        object,
+        field,
+        index,
+    } = instruction
+    {
+        let mut lowered = Vec::new();
+        let index = read_scalar_operand(*index, values, environment, &mut lowered)?;
+        lowered.push((
+            ir::Instruction::BorrowedFieldIndex {
+                destination: *destination,
+                object: *object,
+                field: field.clone(),
+                index,
+            },
+            Vec::new(),
+        ));
+        return Ok(lowered);
+    }
+    if let ir::Instruction::Portable(ir::PortableInstruction::StoreIndex {
+        object,
+        index,
+        source,
+    }) = instruction
+    {
+        let mut lowered = Vec::new();
+        let index = read_scalar_operand(*index, values, environment, &mut lowered)?;
+        let target = dereference_native_type(values[object.index()], environment)?;
+        let scalar_element = matches!(target, NativeType::Object(layout)
+            if matches!(&environment.physical_layouts.get(layout).kind, PhysicalKind::Buffer { element, .. } if element.pointee.is_none()));
+        let source = if scalar_element {
+            read_scalar_operand(*source, values, environment, &mut lowered)?
+        } else {
+            *source
+        };
+        lowered.push((
+            ir::Instruction::Portable(ir::PortableInstruction::StoreIndex {
+                object: *object,
+                index,
+                source,
+            }),
+            Vec::new(),
+        ));
+        return Ok(lowered);
+    }
     let ty = |value: ir::Value| values[value.index()];
     let one = |instruction| vec![(instruction, Vec::new())];
     let ir::Instruction::Portable(portable) = instruction else {
@@ -266,6 +349,20 @@ fn lower_resolved_instruction(
             destination,
             source,
         } => {
+            // Retained ABI aliases do not copy the source item. Mutating a
+            // borrowed binding must update the same allocation observed by its caller.
+            if facts
+                .places
+                .place(*source)
+                .is_some_and(|home| facts.places.borrowed().contains(&home))
+            {
+                return Ok(one(ir::Instruction::Portable(
+                    ir::PortableInstruction::Move {
+                        destination: *destination,
+                        source: *source,
+                    },
+                )));
+            }
             let Some(reference) = facts
                 .places
                 .place(*source)
@@ -356,11 +453,43 @@ fn lower_resolved_instruction(
             destination,
             operator,
             operand,
-        } => Ok(one(ir::Instruction::Unary {
-            destination: *destination,
-            operator: *operator,
-            operand: *operand,
-        })),
+        } => {
+            let mut result = Vec::new();
+            let mut operand = *operand;
+            while let NativeType::Object(layout) = values[operand.index()]
+                && let LayoutKind::Pointer { pointee, .. } = &environment.layouts.get(layout).kind
+            {
+                let loaded_type = native_verification_type(
+                    &environment.program.metadata,
+                    environment.layouts,
+                    pointee,
+                    None,
+                )?;
+                let loaded = allocate_shared_value(values, loaded_type);
+                result.push((
+                    ir::Instruction::RuntimeCall {
+                        destination: loaded,
+                        helper: reference_load_helper(loaded_type),
+                        signature: ir::Signature {
+                            parameters: vec![NativeType::Object(layout)],
+                            result: loaded_type,
+                        },
+                        arguments: vec![operand],
+                    },
+                    Vec::new(),
+                ));
+                operand = loaded;
+            }
+            result.push((
+                ir::Instruction::Unary {
+                    destination: *destination,
+                    operator: *operator,
+                    operand,
+                },
+                Vec::new(),
+            ));
+            Ok(result)
+        }
         ir::PortableInstruction::Binary {
             destination,
             operator,
@@ -760,6 +889,25 @@ fn lower_resolved_instruction(
                 payload: payload.clone(),
             },
         ))),
+        ir::PortableInstruction::MakeReference {
+            destination,
+            pointee_type,
+            object,
+            index,
+        } => {
+            let mut lowered = Vec::new();
+            let index = read_scalar_operand(*index, values, environment, &mut lowered)?;
+            lowered.push((
+                ir::Instruction::Portable(ir::PortableInstruction::MakeReference {
+                    destination: *destination,
+                    pointee_type: pointee_type.specialize(&instance.substitutions),
+                    object: *object,
+                    index,
+                }),
+                Vec::new(),
+            ));
+            Ok(lowered)
+        }
         ir::PortableInstruction::MoveOut {
             source,
             by_reference,
@@ -801,11 +949,12 @@ fn lower_resolved_instruction(
                     "resolved indexing requires collection storage",
                 ));
             }
+            let index = read_scalar_operand(*index, values, environment, &mut lowered)?;
             lowered.push((
                 ir::Instruction::Portable(ir::PortableInstruction::Index {
                     destination: *destination,
                     object,
-                    index: *index,
+                    index,
                 }),
                 Vec::new(),
             ));
@@ -816,7 +965,11 @@ fn lower_resolved_instruction(
             object,
             field,
             by_reference,
-        } if !matches!(ty(*object), NativeType::Object(_)) => {
+        } if !matches!(
+            dereference_native_type(ty(*object), environment)?,
+            NativeType::Object(_)
+        ) =>
+        {
             use crate::codegen::projection::{Meaning, Property};
             let meaning = &projection_type
                 .as_ref()
@@ -827,8 +980,34 @@ fn lower_resolved_instruction(
                     "native compilation does not support reference field `{field}`"
                 )));
             }
+            // Properties inspect the referenced value, not the address of its slot.
+            let original_type = ty(*object);
+            let receiver_type = dereference_native_type(original_type, environment)?;
+            let mut lowered = Vec::new();
+            let object = if receiver_type != original_type {
+                let loaded = allocate_shared_value(values, receiver_type);
+                lowered.push((
+                    ir::Instruction::RuntimeCall {
+                        destination: loaded,
+                        helper: reference_load_helper(receiver_type),
+                        signature: ir::Signature {
+                            parameters: vec![original_type],
+                            result: receiver_type,
+                        },
+                        arguments: vec![*object],
+                    },
+                    Vec::new(),
+                ));
+                loaded
+            } else {
+                *object
+            };
+            let finish = |instruction| {
+                lowered.push((instruction, Vec::new()));
+                lowered
+            };
             if *meaning == Meaning::Property(Property::StringBytes)
-                || (ty(*object) == NativeType::String
+                || (receiver_type == NativeType::String
                     && *meaning == Meaning::StoredField
                     && field == "value")
             {
@@ -837,42 +1016,42 @@ fn lower_resolved_instruction(
                     .builtin(&crate::codegen::types::ExecutableType::Bytes)
                     .ok_or_else(|| native_error("String byte storage has no native layout"))?;
                 values[destination.index()] = NativeType::Object(bytes);
-                return Ok(one(ir::Instruction::StringToBytes {
+                return Ok(finish(ir::Instruction::StringToBytes {
                     destination: *destination,
-                    source: *object,
+                    source: object,
                 }));
             }
             if *meaning == Meaning::Property(Property::ByteInteger) {
-                return Ok(one(ir::Instruction::IntegerExtend {
+                return Ok(finish(ir::Instruction::IntegerExtend {
                     destination: *destination,
-                    operand: *object,
+                    operand: object,
                 }));
             }
             if *meaning == Meaning::Property(Property::CodePointWhitespace) {
-                return Ok(one(ir::Instruction::RuntimeCall {
+                return Ok(finish(ir::Instruction::RuntimeCall {
                     destination: *destination,
                     helper: abi::CODE_POINT_WHITESPACE,
                     signature: ir::Signature {
                         parameters: vec![NativeType::CodePoint],
                         result: NativeType::Bool,
                     },
-                    arguments: vec![*object],
+                    arguments: vec![object],
                 }));
             }
             if *meaning == Meaning::Property(Property::CodePointString) {
-                return Ok(one(ir::Instruction::RuntimeCall {
+                return Ok(finish(ir::Instruction::RuntimeCall {
                     destination: *destination,
                     helper: abi::CODE_POINT_STRING,
                     signature: ir::Signature {
                         parameters: vec![NativeType::CodePoint],
                         result: NativeType::String,
                     },
-                    arguments: vec![*object],
+                    arguments: vec![object],
                 }));
             }
-            let helper = native_field_helper(ty(*object), field)?;
-            let arguments = vec![*object];
-            Ok(one(ir::Instruction::RuntimeCall {
+            let helper = native_field_helper(receiver_type, field)?;
+            let arguments = vec![object];
+            Ok(finish(ir::Instruction::RuntimeCall {
                 destination: *destination,
                 helper,
                 signature: runtime_signature(*destination, &arguments, values),

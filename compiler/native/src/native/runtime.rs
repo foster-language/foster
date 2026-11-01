@@ -800,8 +800,8 @@ import static std.path.*
 import std.iter
 import std.iter.*
 import static std.iter.*
-type Box = { text: String }
-impl Box { func copy() -> Self { Box { text: self.text.copy() } } }
+pub type Box = { text: String }
+impl Box { pub func copy() -> Self { Box { text: self.text.copy() } } }
 func crash(kind: String, text: String) -> String {
     let keep = [Box { text: text + "nested" }]
     branch kind {
@@ -851,7 +851,7 @@ func fail(kind: String, borrowed: String, owned: Box) -> String [consume owned, 
             crash(kind, local[0].text)
         }
         "nested-reference" -> {
-            let snapshot = local.iterator()
+            let snapshot = local.copy_iterator()
             let outcome_text = nested(ref local, borrowed)
             snapshot.next()
             outcome_text
@@ -1146,7 +1146,7 @@ func main(args: Arguments) -> String {
     assert(tokens[0].symbol == :ready, "symbol read")
     let text = args.values[0].copy()
     let box = Box { text: identity(text) }
-    let cursor = [Box { text: identity(text) }, Box { text: "unvisited" }].iterator()
+    let cursor = [Box { text: identity(text) }, Box { text: "unvisited" }].into_iterator()
     branch cursor.next() {
         Option.Some(value) -> { assert(value.text == text, "list cursor text") }
         Option.None -> { assert(false) }

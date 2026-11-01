@@ -369,8 +369,8 @@ func endpoint_with_port(value: String, address: String, port_text: String) -> Re
 func final_colon(characters: List<CodePoint>, index: Int, found: Int) -> Int {
     branch {
         characters.empty? -> found
-        characters.head == ':' -> final_colon(characters.rest, index + 1, index)
-        _ -> final_colon(characters.rest, index + 1, found)
+        characters.copy_head() == ':' -> final_colon(characters.copy_rest(), index + 1, index)
+        _ -> final_colon(characters.copy_rest(), index + 1, found)
     }
 }
 
@@ -378,8 +378,8 @@ func final_colon(characters: List<CodePoint>, index: Int, found: Int) -> Int {
 func first_closing_bracket(characters: List<CodePoint>, index: Int) -> Int {
     branch {
         characters.empty? -> -1
-        characters.head == ']' -> index
-        _ -> first_closing_bracket(characters.rest, index + 1)
+        characters.copy_head() == ']' -> index
+        _ -> first_closing_bracket(characters.copy_rest(), index + 1)
     }
 }
 
@@ -387,8 +387,8 @@ func first_closing_bracket(characters: List<CodePoint>, index: Int) -> Int {
 func parse_port(characters: List<CodePoint>, value: Int) -> Option<Int> {
     branch {
         characters.empty? -> Option.Some(value)
-        characters.head < '0' || characters.head > '9' -> Option.None
-        _ -> append_port_digit(characters, value, characters.head.as_int() - 48)
+        characters.copy_head() < '0' || characters.copy_head() > '9' -> Option.None
+        _ -> append_port_digit(characters, value, characters.copy_head().as_int() - 48)
     }
 }
 
@@ -397,7 +397,7 @@ func append_port_digit(characters: List<CodePoint>, value: Int, digit: Int) -> O
     branch {
         value > 6553 -> Option.None
         value == 6553 && digit > 5 -> Option.None
-        _ -> parse_port(characters.rest, value * 10 + digit)
+        _ -> parse_port(characters.copy_rest(), value * 10 + digit)
     }
 }
 

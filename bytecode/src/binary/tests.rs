@@ -191,8 +191,10 @@ use crate::test_support::{CompileOptions, compile, compile_with_options, run};
 #[test]
 fn round_trips_and_executes_generic_contract_result_types() {
     let compilation = foster_compiler::compile(
-        "func first<T>(values: Sequence<T>) -> T { values.head() }\nfunc main() -> Int { first([42]) }",
-    ).unwrap();
+        r#"func first<T>(values: Sequence<T>) -> T { values.head() }
+func main() -> Int { first("*".bytes).int }"#,
+    )
+    .unwrap();
     for optimize in [false, true] {
         let program = compile_with_options(&compilation, CompileOptions { optimize }).unwrap();
         let decoded = decode_program(&encode_program(&program).unwrap()).unwrap();
@@ -204,8 +206,10 @@ fn round_trips_and_executes_generic_contract_result_types() {
 #[test]
 fn rejects_contract_result_metadata_that_disagrees_with_its_use() {
     let compilation = foster_compiler::compile(
-        "func first(values: Sequence<Int>) -> Int { values.head() }\nfunc main() -> Int { first([42]) }",
-    ).unwrap();
+        r#"func first(values: Sequence<Byte>) -> Byte { values.head() }
+func main() -> Int { first("*".bytes).int }"#,
+    )
+    .unwrap();
     let mut program =
         compile_with_options(&compilation, CompileOptions { optimize: false }).unwrap();
     let module = compilation.hir.module_named("main").unwrap();
@@ -230,7 +234,7 @@ fn rejects_contract_result_metadata_that_disagrees_with_its_use() {
     assert!(
         error
             .message
-            .contains("return value type Bool, expected Integer"),
+            .contains("return value type Bool, expected Byte"),
         "{}",
         error.message
     );

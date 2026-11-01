@@ -23,10 +23,10 @@ func main() -> Int {
     let values = [10, 20]
     let selected = preserve(ref values[0])
     set(selected, 40)
-    assert(values.head == 40)
+    assert(values[0] == 40)
     set(preserve(ref values[0]), 41)
-    assert(values.head == 41)
+    assert(values[0] == 41)
     let writer = Writer {}
     writer.set(relay(ref values[0]), 42)
-    values.head
+    values[0]
 }

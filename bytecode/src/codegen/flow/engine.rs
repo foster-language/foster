@@ -10,8 +10,8 @@ mod state;
 mod transfer;
 mod types;
 pub use operations::Instruction;
-pub use state::FlowState;
 use state::merge_state;
+pub use state::{FlowBindings, FlowState};
 use transfer::transfer;
 #[cfg(test)]
 pub use types::compatible;
@@ -48,7 +48,7 @@ pub fn analyze_function_flow(
         return Ok(vec![None; function.instructions.len()]);
     }
     let mut entry = FlowState {
-        bindings: vec![None; function.value_count],
+        bindings: FlowBindings::empty(function.value_count),
         pending_pattern: None,
         boolean_constants: HashMap::new(),
         excluded_variants: HashMap::new(),

@@ -583,8 +583,8 @@ func main() -> Int {
 
 #[test]
 fn ownership_revision_and_diagnostic_catalog_match_current_contract() {
-    assert_eq!(foster::ownership::LANGUAGE_VERSION, 24);
-    assert_eq!(foster::ownership::MODEL_VERSION, 9);
+    assert_eq!(foster::ownership::LANGUAGE_VERSION, 25);
+    assert_eq!(foster::ownership::MODEL_VERSION, 10);
     assert_eq!(
         foster::ownership::diagnostics::CATALOG
             .iter()

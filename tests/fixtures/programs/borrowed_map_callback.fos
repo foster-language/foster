@@ -4,14 +4,14 @@ import std.iter.map
 
 func main() -> Int {
     let visited = []
-    let pending = [20, 22].iterator().map([ref visited] (value: Int) -> {
+    let pending = [20, 22].into_iterator().map([ref visited] (value: Int) -> {
         visited.push(value)
         value
     })
     assert(visited.empty?)
     let values = pending.collect()
     assert(visited.length == 2)
-    let empty = [].iterator().map([ref visited] (value: Int) -> {
+    let empty = [].into_iterator().map([ref visited] (value: Int) -> {
         visited.push(value)
         value
     }).collect()

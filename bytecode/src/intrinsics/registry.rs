@@ -690,6 +690,7 @@ pub enum OpcodeIntrinsic {
     BufferRead,
     BufferWrite,
     ListClear,
+    ListMoveAt,
     ValueCanCopy,
     ValueCopy,
     ListCanCopyAt,
@@ -750,6 +751,16 @@ pub const OPCODE_INTRINSICS: &[OpcodeIntrinsicDescriptor] = &[
         },
     },
     OpcodeIntrinsicDescriptor {
+        intrinsic: OpcodeIntrinsic::ListMoveAt,
+        intrinsic_key: "list.move_at",
+        module: "core.list",
+        receiver: IntrinsicReceiverMode::Mutate,
+        signature: IntrinsicSignature {
+            parameters: intrinsic_parameters!([Read Any, Read Integer]),
+            result: IntrinsicType::Any,
+        },
+    },
+    OpcodeIntrinsicDescriptor {
         intrinsic: OpcodeIntrinsic::ValueCanCopy,
         intrinsic_key: "value.can_copy",
         module: "core.copy",
@@ -795,7 +806,7 @@ pub const OPCODE_INTRINSICS: &[OpcodeIntrinsicDescriptor] = &[
         module: "core.list",
         receiver: IntrinsicReceiverMode::Mutate,
         signature: IntrinsicSignature {
-            parameters: intrinsic_parameters!([Read Any, Read Any]),
+            parameters: intrinsic_parameters!([Read Any, Consume Any]),
             result: IntrinsicType::Unit,
         },
     },
@@ -805,7 +816,7 @@ pub const OPCODE_INTRINSICS: &[OpcodeIntrinsicDescriptor] = &[
         module: "core.list",
         receiver: IntrinsicReceiverMode::Consume,
         signature: IntrinsicSignature {
-            parameters: intrinsic_parameters!([Read Any, Read Any]),
+            parameters: intrinsic_parameters!([Read Any, Consume Any]),
             result: IntrinsicType::Any,
         },
     },

@@ -139,8 +139,8 @@ contains the local timing sample and its scope.
 
 ## Foster library algorithms
 
-Concrete list algorithms use indexed loops and one output list. `List.at` checks bounds and Copy
-capability, returning a `Result` containing an independent element copy or a typed read error.
+Concrete list algorithms use indexed loops and one output list. `List.borrow` checks bounds and returns a borrowed element or `None`.
+`List.copy_at` requires `Copy` statically and returns an independent element copy or `None`.
 `List.slice` creates a constant-time borrowed range view without copying elements.
 `List.copy_slice` and `Bytes.slice` copy their selected half-open ranges once.
 
@@ -158,13 +158,14 @@ Allocation, storage access, and platform operations remain low-level primitives.
 collection algorithm has been moved into a Rust runtime helper.
 
 Iterator consumers, filtering, and skipping use loops and preserve short-circuit consumption.
-The generic `SequenceIterator` adapter resolves erased sequence accessors in both backends;
+The generic `CopySequenceIterator` adapter resolves erased sequence accessors in both backends;
 parity tests cover built-in and user-defined sources, lazy pipelines, and exhaustion.
 Concrete list and byte `.iterator()` calls use an index; strings reuse the library's UTF-8 byte
-cursor. Advancing these cursors does not allocate suffix collections. Snapshot creation may still
-copy backing data, and the snapshot remains owned until the cursor is released. General `Sequence`
+cursor. Advancing these cursors does not allocate suffix collections. List iteration borrows its
+source; `copy_iterator` explicitly creates an independent owned snapshot, and `into_iterator`
+transfers the source elements. General `Sequence`
 head/rest adapters still inherit their source's tail-copy costs, including explicit
-`Iterator.from_sequence` calls. The runtime benchmark group `vm/iterator` compares concrete cursors
+`Iterator.copy_from_sequence` calls. The runtime benchmark group `vm/iterator` compares concrete cursors
 with that adapter at 2,048 and 4,096 elements for lists and Unicode strings, using identical input
 construction. Run `cargo bench --bench runtime -- vm/iterator` to reproduce the comparison.
 

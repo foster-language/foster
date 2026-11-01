@@ -89,7 +89,7 @@ fn runtime_benchmarks(criterion: &mut Criterion) {
     benchmark_workload(criterion, "bytes", BYTES_SOURCE);
     benchmark_workload(criterion, "byte_buffer", BYTE_BUFFER_SOURCE);
     benchmark_workload(criterion, "list", LIST_SOURCE);
-    // Compare cursor traversal with the generic adapter over the same snapshots.
+    // Compare borrowed/consuming list traversal and generated string traversal.
     for (kind, input, initial_count, growth) in [
         ("list", "[]", 0, "values.push(count)\ncount = count + 1"),
         (
@@ -101,7 +101,14 @@ fn runtime_benchmarks(criterion: &mut Criterion) {
     ] {
         for size in [2048, 4096] {
             for (strategy, expression) in [
-                ("tail", "Iterator.from_sequence(move values).count()"),
+                (
+                    "tail",
+                    if kind == "list" {
+                        "(move values).into_iterator().count()"
+                    } else {
+                        "Iterator.copy_from_sequence(move values).count()"
+                    },
+                ),
                 ("cursor", "values.iterator().count()"),
             ] {
                 let source = format!(
@@ -141,7 +148,7 @@ import core.list
 func sum_tail(values: List<Int>, total: Int) -> Int {{
     branch {{
         values.empty? -> total
-        _ -> sum_tail(values.rest, total + values.head)
+        _ -> sum_tail(values.copy_rest(), total + values[0])
     }}
 }}
 func main() -> Int {{

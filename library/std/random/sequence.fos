@@ -18,17 +18,14 @@ import std.random.SystemRandom
 import std.random.generator.LehmerRandom
 
 /// Chooses one list element with `source`, returning `None` for an empty list.
-pub func choose_with<T>(source: RandomSource, values: List<T>) -> Result<Option<T>, RandomError> [mut source] {
+pub func choose_with<T>(source: RandomSource, values: List<T>) -> Result<Option<ref[values] T>, RandomError> [mut source] {
     return Result.Ok(Option.None) if values.empty?
     let index = try random::below_with(source, values.length)
-    Result.Ok(branch values.at(index) {
-        Result.Ok(value) -> Option.Some(value)
-        Result.Error(_) -> Option.None
-    })
+    Result.Ok(values.borrow(index))
 }
 
-/// Chooses one list element using operating-system randomness.
-pub func choose<T>(values: List<T>) -> Result<Option<T>, RandomError> {
+/// Borrows a uniformly chosen element; None means the list is empty.
+pub func choose<T>(values: List<T>) -> Result<Option<ref[values] T>, RandomError> {
     choose_with(SystemRandom.new(), values)
 }
 
@@ -64,7 +61,7 @@ type Selection<T> = {
 func shuffle_remaining<T>(source: RandomSource, values: List<T>, output: List<T>) -> Result<List<T>, RandomError> [mut source, consume values, consume output] {
     return Result.Ok(move output) if values.empty?
     let index = try random::below_with(source, values.length)
-    let selected = select_at(move values, index, [])
+    let selected = select_at(move values, index)
     shuffle_remaining(source, move selected.remaining, (move output).append(move selected.value))
 }
 
@@ -72,17 +69,30 @@ func shuffle_remaining<T>(source: RandomSource, values: List<T>, output: List<T>
 func sample_remaining<T>(source: RandomSource, values: List<T>, count: Int, output: List<T>) -> Result<List<T>, RandomError> [mut source, consume values, consume output] {
     return Result.Ok(move output) if count == 0
     let index = try random::below_with(source, values.length)
-    let selected = select_at(move values, index, [])
+    let selected = select_at(move values, index)
     sample_remaining(source, move selected.remaining, count - 1, (move output).append(move selected.value))
 }
 
 /// Removes one valid index while rebuilding the unselected list in original order.
-func select_at<T>(values: List<T>, index: Int, prefix: List<T>) -> Selection<T> [consume values, consume prefix] {
-    return Selection {
-        value: move values.head
-        remaining: (move prefix).concat(move values.rest)
-    } if index == 0
-    select_at(move values.rest, index - 1, (move prefix).append(move values.head))
+func select_at<T>(values: List<T>, index: Int) -> Selection<T> [consume values] {
+    let selected = Option.None
+    let remaining = []
+    let offset = 0
+    for value in (move values).into_iterator() {
+        branch {
+            offset == index -> {
+                selected = Option.Some(move value)
+            }
+            _ -> remaining.push(move value)
+        }
+        offset = offset + 1
+    }
+    branch selected {
+        Option.Some(value) -> Selection {
+            value: move value, remaining: move remaining
+        }
+        Option.None -> panic("selection index must be valid")
+    }
 }
 
 /// Constructs a typed sequence-randomization error.

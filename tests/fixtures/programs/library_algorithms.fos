@@ -10,7 +10,6 @@ import core.code_point
 
 import core.list
 import core.list.List
-import core.list.ListReadError
 
 import core.option
 import core.option.Option
@@ -20,6 +19,10 @@ import core.result.Result
 
 import core.string
 import core.string.String
+
+func increment(value: Int) -> Int {
+    value + 1
+}
 
 type Box = {
     value: Int
@@ -58,31 +61,31 @@ func read_bytes(value: String) -> Bytes [read value] {
 
 func main() -> Int {
     branch algorithms() {
-        Result.Ok(value) -> value
-        Result.Error(_) -> -1
+        Option.Some(value) -> value
+        Option.None -> -1
     }
 }
 
-func algorithms() -> Result<Int, ListReadError> {
+func algorithms() -> Option<Int> {
     let original = [Box {
         value: 42
     }]
-    assert(consume_box(try original.at(0)) == 42)
-    assert((try original.at(0)).value == 42)
+    assert(consume_box(require_box(original.copy_at(0))) == 42)
+    assert((require_box(original.copy_at(0))).value == 42)
     let stored = [Storage {
         items: [1]
     }]
-    let detached = try stored.at(0)
+    let detached = require_storage(stored.copy_at(0))
     detached.items.push(2)
     assert(detached.items == [1, 2], "detached field must receive the appended element")
-    assert((try stored.at(0)).items == [1], "shared source field must remain unchanged")
+    assert((require_storage(stored.copy_at(0))).items == [1], "shared source field must remain unchanged")
     let selected = original.borrow(0)
     assert(branch selected {
         Option.Some(item) -> item.value == 42
         Option.None -> false
     })
-    assert((try original.at(0)).value == 42)
-    assert([1, 2, 3].find(match_second) == Option.Some(2))
+    assert((require_box(original.copy_at(0))).value == 42)
+    assert([1, 2, 3].copy_find(match_second) == Option.Some(2))
     assert([1, 2, 3].any?(match_second))
 
     let values = []
@@ -93,16 +96,17 @@ func algorithms() -> Result<Int, ListReadError> {
         index = index + 1
     }
     assert(values.fold(0, (sum: Int, value: Int) -> sum + value) == 8386560)
-    assert((try values.reverse().at(0)) == 4095)
-    assert((try values.map((value: Int) -> value + 1).at(4095)) == 4096)
-    assert(values.filter((value: Int) -> value < 2) == [0, 1])
+    assert((values.copy_reverse().copy_at(0).unwrap_or(-1)) == 4095)
+    let incremented = values.map(increment)
+    assert(incremented.copy_at(4095).unwrap_or(-1) == 4096)
+    assert(values.copy_filter((value: Int) -> value < 2) == [0, 1])
     assert(values.copy_slice(2048, 2050) == [2048, 2049])
     assert(values.length == 4096)
     assert([[1], [], [2, 3]].flatten() == [1, 2, 3])
 
     let buffer = ByteBuffer.empty()
     buffer.extend("abc".bytes)
-    let snapshot = buffer.snapshot()
+    let snapshot = buffer.copy_snapshot()
     buffer.push(Byte.unchecked(100))
     assert(snapshot.hex() == "616263")
     assert((move buffer).freeze().hex() == "61626364")
@@ -152,5 +156,16 @@ func algorithms() -> Result<Int, ListReadError> {
             ()
         }
     }
-    Result.Ok(42)
+    Option.Some(42)
+}
+
+func require_box(value: Option<Box>) -> Box [consume value] {
+    branch value {
+        Option.Some(item) -> move item Option.None -> panic("missing box")
+    }
+}
+func require_storage(value: Option<Storage>) -> Storage [consume value] {
+    branch value {
+        Option.Some(item) -> move item Option.None -> panic("missing storage")
+    }
 }

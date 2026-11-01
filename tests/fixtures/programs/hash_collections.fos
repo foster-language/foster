@@ -27,17 +27,18 @@ func count(values: Sized) -> Int {
 }
 
 func main() -> Int {
-    let map = HashMap.empty(hashing::integer).put(-1, "negative")
+    let map = HashMap.empty(hashing::integer)
+    map.put(-1, "negative")
     let index = 0
     loop {
         break if index >= 80
         let next = index + 1
-        map = (move map).put(index, "value")
+        map.put(index, "value")
         index = next
     }
     assert(count(map) == 81, "hash collection check 19")
-    let snapshot = map.iterator()
-    map = (move map).put(-1, "changed")
+    let snapshot = map.copy_iterator()
+    map.put(-1, "changed")
     assert(map.remove(0) == Option.Some("value"))
     assert(map.remove(79) == Option.Some("value"))
     assert(map.remove(999) == Option.None)
@@ -62,13 +63,20 @@ func main() -> Int {
         Option.Some(value) -> value == "changed"
         Option.None -> false
     }, "hash collection check 37")
-    let missing = HashMap.empty(hashing::integer).put(1, "value")
+    let missing = HashMap.empty(hashing::integer)
+    missing.put(1, "value")
     assert(missing.borrow(2) == Option.None, "hash collection check 39")
-    let strings = HashMap.empty(hashing::text).put("ab", 10).put("ba", 20).put("λ", 12)
+    let strings = HashMap.empty(hashing::text)
+    strings.put("ab", 10)
+    strings.put("ba", 20)
+    strings.put("λ", 12)
     assert(strings.contains_key?("λ"), "hash collection check 41")
     assert((move strings).values().length == 3, "hash collection check 42")
-    let collided = HashMap.empty((key: Int) -> -9223372036854775807 - 1).put(1, 10).put(2, 20).put(3, 30)
-    collided = (move collided).put(2, 42)
+    let collided = HashMap.empty((key: Int) -> -9223372036854775807 - 1)
+    collided.put(1, 10)
+    collided.put(2, 20)
+    collided.put(3, 30)
+    collided.put(2, 42)
     assert(collided.remove(1) == Option.Some(10))
     assert(collided.remove(3) == Option.Some(30))
     assert(collided.length() == 1, "hash collection check 45")
@@ -77,8 +85,9 @@ func main() -> Int {
         Option.None -> false
     }, "hash collection check 46")
     let set = HashSet.from([1, 2, 1, 3], (value: Int) -> -1)
-    let before = set.iterator()
-    set = (move set).remove(2).insert(4)
+    let before = set.copy_iterator()
+    set.remove(2)
+    set.insert(4)
     assert(count(set) == 3, "hash collection check 50")
     assert(not set.contains?(2), "hash collection check 51")
     assert(set.contains?(4), "hash collection check 52")
@@ -96,7 +105,8 @@ func main() -> Int {
     assert(total == 6, "hash collection check 60")
     assert((move set).values().length == 3, "hash collection check 61")
     let salt = 17
-    let records = HashMap.empty((key: Key) -> key.id + salt).put(Key {
+    let records = HashMap.empty((key: Key) -> key.id + salt)
+    records.put(Key {
         id: 1, name: "Ada"
     }, Payload {
         values: [20, 22]
@@ -118,7 +128,8 @@ func main() -> Int {
             assert(payload.values[0] + payload.values[1] == 42, "record payload contents")
         }
     }
-    let empty = HashMap.empty(hashing::integer).put(1, 42)
+    let empty = HashMap.empty(hashing::integer)
+    empty.put(1, 42)
     assert(empty.remove(1) == Option.Some(42))
     assert(empty.empty?(), "empty map after final removal")
     assert(empty.iterator().next() == Option.None, "empty map iterator")

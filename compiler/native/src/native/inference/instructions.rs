@@ -111,7 +111,9 @@ pub(super) fn infer_instruction(
             operand,
         } => {
             result[destination.index()] = Some(match operator {
-                UnaryOp::Negate => value_type(result, *operand, function)?,
+                UnaryOp::Negate => {
+                    dereference_native_type(value_type(result, *operand, function)?, environment)?
+                }
                 UnaryOp::Not => NativeType::Bool,
                 UnaryOp::BitNot => NativeType::Byte,
             });

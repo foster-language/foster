@@ -65,7 +65,7 @@ test "byte buffers round trip UTF-8 and hexadecimal data" {
     buffer.push(capital_a)
     buffer.extend("BC".bytes)
     buffer[1] = lower_x
-    let data = buffer.snapshot()
+    let data = buffer.copy_snapshot()
     assert(data.hex() == "417843")
     assert(text_or(String.from_utf8(move data)) == "AxC")
 }

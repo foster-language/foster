@@ -20,6 +20,17 @@ compilers embed checked declarations and compiled generic code, plus source text
 diagnostics and navigation, so consumers do not need a checkout. The bundles are rebuilt
 with the toolchain when compiler or library source changes.
 
+## Collection ownership
+
+Stored collections borrow for inspection. `borrow`, `first`, `last`, and `find` return
+references tied to source storage. `push`, `put`, and `insert` consume inserted values;
+`remove` and `pop` mutate the receiver and return owned elements. None means absence.
+
+`iterator()` borrows elements. `into_iterator()` consumes a collection and transfers its
+elements. `copy_iterator()` creates an independent snapshot and requires Copy at compile
+time. Other copying methods use the same explicit naming and static constraints, such as
+`copy_at`, `copy_head`, `copy_rest`, `copy_filter`, and `copy_slice`. Borrowed aggregation needs no Copy capability.
+
 ## Getting started
 
 Save this as `main.fos` and run `foster run main.fos`:
@@ -32,9 +43,11 @@ import core.option
 import core.option.Option
 
 
+func double(value: Int) -> Int { value * 2 }
+
 func main() -> Int {
-    let doubled = [10, 20, 30].map((value: Int) -> value * 2)
-    assert(doubled.first() == Option.Some(20))
+    let doubled = [10, 20, 30].map(double)
+    assert(doubled.copy_first() == Option.Some(20))
     0
 }
 ```
@@ -111,17 +124,16 @@ See [Unicode maintenance](../tools/unicode/README.md) for provenance and regener
 ## Ownership and errors
 
 Read the signature as well as the summary. A consuming operation transfers
-ownership; use `move` when passing an existing binding. Map updates return the
-updated collection. `Map.borrow` returns a reference to the stored value; `None` means the key is absent.
+ownership; use `move` when passing an existing binding. Map updates mutate the existing collection. `Map.borrow` returns a reference to the stored value; `None` means the key is absent.
 References permit mutation and must not outlive or survive reshaping the collection. `Map.remove` mutates the map and transfers the selected value
 without copying it or consuming the other entries. `contains_key?` borrows the map.
 
 `List.borrow(index)` returns a reference or None for an invalid index; `List.remove(index)`
 transfers the element, preserves order, and takes O(n) time. Neither requires Copy.
 
-`List.at` distinguishes `OutOfBounds` and `NotCopyable`. `first` and `last`
-return `None` for either unavailable or noncopyable elements. Direct indexing and
-checked slices have preconditions; they are not fallible lookup APIs.
+`List.copy_at`, `copy_first`, and `copy_last` return independent element copies
+and require Copy at compile time. `None` means an invalid index or an empty list.
+Direct indexing and checked slices have preconditions; they are not fallible lookup APIs.
 
 Fallible operations return `Result<T, E>`. Use `try` to forward the same error
 type; use `branch`, `map_error`, or recovery methods to choose another policy.
@@ -189,7 +201,11 @@ recognize an offset copied from an unrelated source.
 ## Choosing a collection
 
 Use `std.collections.Sized` when a consumer needs only `length()` and `empty?()`.
-Use `std.iter.Iterable<T>` for repeatable traversal. `Collection<T>` composes both.
+`Collection<T>` combines sizing with borrowed inspection and consuming traversal.
+Its `iterator()` yields references to stored elements; `into_iterator()` transfers
+owned elements. Use `std.iter.Iterable<T>` for generated values, including strings
+and bytes. Explicit `copy_iterator()` methods require `Copy` for the elements
+being copied.
 Use `std.collections.map.MapLookup<K, V>` for borrowed keyed access and
 `KeyMembership<K>` when only key presence matters. A lookup reference permits
 value mutation and remains tied to the provider's storage; it does not copy the value.
@@ -199,7 +215,7 @@ compose these capabilities with collection and update operations.
 For application networking, `std.host.Connector<C>` opens outgoing connections and
 `ListenerProvider<L>` binds listeners; `NetworkProvider<C, L>` composes both.
 
-`Map.empty` and `Set.empty` construct insertion-ordered list implementations with
+`Map.empty()` and `Set.empty()` construct insertion-ordered list implementations with
 linear membership searches. Hash collections use caller-supplied hashes and have
 expected constant-time bucket lookup, with a linear worst case. Equal keys must
 have equal hashes, and stored keys' hashes must remain stable. Hash iteration
@@ -207,7 +223,7 @@ order is unspecified. See [hash collections](../documentation/hash-collections.m
 
 List and sequence transformations are eager. Iterator adaptors defer work until
 items are requested; terminal operations advance the remaining iterator. Use
-`StringBuilder` or `ByteBuffer` for incremental construction. `snapshot` preserves
+`StringBuilder` or `ByteBuffer` for incremental construction. `copy_snapshot` preserves
 a byte buffer; `freeze` consumes it. Capacity methods are hints, not promises about
 reserved allocation size.
 

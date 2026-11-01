@@ -5,6 +5,14 @@ type Entry = {
     value: Int
 }
 
+impl Entry {
+    func copy() -> Self {
+        Entry {
+            key: self.key, value: self.value
+        }
+    }
+}
+
 pub type Map = {
     entries: List<Entry>
 }
@@ -23,8 +31,8 @@ impl Map {
 func lookup_entries(entries: List<Entry>, key: Symbol) -> Lookup {
     branch {
         entries.empty? -> Missing
-        entries.head.key == key -> Found(entries.head.value)
-        _ -> lookup_entries(entries.rest, key)
+        entries.copy_head().key == key -> Found(entries.copy_head().value)
+        _ -> lookup_entries(entries.copy_rest(), key)
     }
 }
 
@@ -39,17 +47,17 @@ func put_entries(entries: List<Entry>, key: Symbol, value: Int) -> List<Entry> {
         entries.empty? -> [Entry {
             key, value
         }]
-        entries.head.key == key -> entries.rest.append(Entry {
+        entries.copy_head().key == key -> entries.copy_rest().append(Entry {
             key, value
         })
-        _ -> put_entries(entries.rest, key, value).append(entries.head)
+        _ -> put_entries(entries.copy_rest(), key, value).append(entries.copy_head())
     }
 }
 
 impl Map {
-    func put(key: Symbol, value: Int) -> Map {
+    func copy_put(key: Symbol, value: Int) -> Map {
         Map {
-            entries: put_entries(move self.entries, key, value)
+            entries: put_entries(self.entries, key, value)
         }
     }
 }
@@ -63,9 +71,9 @@ func value_or_zero(value: Lookup) -> Int {
 
 func main() -> Int {
     let user = Map.empty()
-    user = user.put(:name, 1)
-    user = user.put(:score, 95)
-    let updated = user.put(:score, 96)
+    user = user.copy_put(:name, 1)
+    user = user.copy_put(:score, 95)
+    let updated = user.copy_put(:score, 96)
     println("original:", value_or_zero(user.lookup(:score)))
     println("updated:", value_or_zero(updated.lookup(:score)))
     value_or_zero(updated.lookup(:score))

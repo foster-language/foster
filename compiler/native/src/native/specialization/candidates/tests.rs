@@ -242,7 +242,9 @@ fn reference_contract_candidates(
                     crate::native::dereference_native_type(*ty, environment).is_ok_and(|ty| ty == receiver_type)
                 })
                     && signature.parameters.len() == argument_types.len() + 1
-                    && signature.parameters[1..].iter().zip(argument_types).all(|(expected, actual)| contract_argument_matches(*actual, *expected, environment)))
+                    && signature.parameters[1..].iter().zip(argument_types)
+                        .zip(environment.program.functions[&implementation].parameters.iter().skip(1))
+                        .all(|((expected, actual), parameter)| contract_parameter_matches(*actual, *expected, parameter.mode, environment)))
                 .then_some(*function)
             })
             .collect::<Vec<_>>();

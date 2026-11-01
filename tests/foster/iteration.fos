@@ -44,7 +44,7 @@ func add(total: Int, value: Int) -> Int [consume total, consume value] {
 
 test "built-in sequences adapt to collection and iterator contracts" {
     let values = [4, 5]
-    let cursor = values.iterator()
+    let cursor = values.copy_iterator()
     assert(collection_size(values) == 2)
     assert(collection_size("abc") == 3)
     assert(option_or(cursor.next(), -1) == 4)
@@ -53,22 +53,22 @@ test "built-in sequences adapt to collection and iterator contracts" {
 }
 
 test "iterator consumers preserve state and exhaustion" {
-    let cursor = [1, 2, 3, 4].iterator()
+    let cursor = [1, 2, 3, 4].into_iterator()
     assert(cursor.fold(0, add) == 10)
     assert(cursor.count() == 0)
-    assert([1, 2, 3].iterator().any?((value: Int) -> value == 2))
-    assert([1, 2, 3].iterator().all?((value: Int) -> value > 0))
+    assert([1, 2, 3].into_iterator().any?((value: Int) -> value == 2))
+    assert([1, 2, 3].into_iterator().all?((value: Int) -> value > 0))
 }
 
 test "lazy iterator adaptors compose" {
-    let result = [1, 2, 3, 4, 5].iterator().map(double).filter(greater_than_four?).skip(1).take(2).collect()
+    let result = [1, 2, 3, 4, 5].into_iterator().map(double).filter(greater_than_four?).skip(1).take(2).collect()
     assert(result.length == 2)
     assert(result[0] == 8)
     assert(result[1] == 10)
 }
 
 test "sequence algorithms operate without conversion" {
-    let letters = sequence::count("banana", (value: String) -> value == "a")
+    let letters = sequence::count("banana".graphemes(), (value: String) -> value == "a")
     let evens = sequence::count([1, 2, 3, 4], (value: Int) -> value / 2 * 2 == value)
     assert(letters * 10 + evens == 32)
 }

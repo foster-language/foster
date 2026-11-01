@@ -283,7 +283,10 @@ func main() -> Int {
 
 `while condition { ... }` checks the condition before each iteration.
 `loop { ... }` repeats until control leaves it. `for item in collection { ... }`
-opens `.iterator()` once, then calls `.next()` until `Option.None`. The yielded
+opens `.iterator()` once, then calls `.next()` until `Option.None`. Stored
+collections yield borrowed elements. Use `for item in (move collection).into_iterator()`
+to transfer elements, or `collection.copy_iterator()` for an independent copied snapshot.
+Insertion consumes its element; removal transfers the element and preserves the collection. The yielded
 item is unwrapped for the body. A bare iterator without `.iterator()` is not an
 iterable. `break` and `continue` target the nearest enclosing loop; completed
 loops produce `()`. Loop-body locals do not escape the loop.
@@ -541,7 +544,7 @@ See [type patterns](language-design.md#type-patterns) for the bounds.
 | A zero-argument method is a property | Call `.method()`; stored/computed members use `.member` |
 | A public record exposes every field | Field visibility is independent |
 | Strings count bytes or scalars with `.length` | `String.length` counts grapheme clusters; see [Unicode](unicode.md) |
-| Any element can be copied out of a list | `List.at` can fail with `NotCopyable`; inspect the operation's contract |
+| Any element can be copied out of a list | Copying methods include `copy` in the name and require `Copy` at compile time |
 | All collection methods preserve the collection | Some consume it; inspect source effects before reusing it |
 | Familiar numeric edge cases are handled automatically | Read bounds, overflow, and division preconditions in the method comments |
 | Generated signatures are ready-to-paste source | They include resolved reference notation; copy source declarations instead |

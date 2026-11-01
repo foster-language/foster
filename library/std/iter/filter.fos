@@ -8,6 +8,7 @@ import core.functions.Predicate
 import core.option.Option
 
 import std.iter.Iterator
+import std.iter.BorrowIterator
 
 type FilterIterator<T> = & Iterator<T> & {
     source: Iterator<T>
@@ -43,8 +44,72 @@ impl Iterator<T> {
 }
 
 test "filtered iterators retain matching values" {
-    let values = [1, 2, 3, 4].iterator().filter((value: Int) -> value > 2).collect()
+    let values = [1, 2, 3, 4].into_iterator().filter((value: Int) -> value > 2).collect()
     assert(values.length == 2)
     assert(values[0] == 3)
     ()
+}
+
+/// A cursor selecting borrowed source items without copying their pointees.
+type BorrowFilterIterator<T> = {
+    source: BorrowIterator<T>
+    predicate: Predicate<T>
+}
+impl BorrowFilterIterator<T> {
+    /// Pulls until a matching borrowed item is found, preserving source storage.
+    func next() -> Option<T> {
+        loop {
+            let candidate = self.source.next()
+            branch candidate {
+                Option.Some(value) -> {
+                    return move candidate if self.predicate(value)
+                }
+                Option.None -> {
+                    break
+                }
+            }
+        }
+        Option.None
+    }
+}
+impl BorrowIterator<T> {
+    /// Consumes this cursor and predicate, lazily retaining matching items.
+    /// No element is removed from or copied out of the borrowed source.
+    pub func filter(predicate: Predicate<T>) -> BorrowIterator<T> [consume self, consume predicate] {
+        BorrowFilterIterator {
+            source: move self, predicate: move predicate
+        }
+    }
+}
+
+/// A selection cursor borrowing each referenced element for its predicate.
+type BorrowReferenceFilterIterator<T, Storage> = {
+    source: Storage
+    predicate: Predicate<T>
+}
+impl<T> BorrowReferenceFilterIterator<T, BorrowIterator<ref[self] T>> {
+    /// Retains the original reference when its pointee matches.
+    func next() -> Option<ref[self] T> {
+        loop {
+            let candidate = self.source.next()
+            branch candidate {
+                Option.Some(value) -> {
+                    return move candidate if self.predicate(value)
+                }
+                Option.None -> {
+                    break
+                }
+            }
+        }
+        Option.None
+    }
+}
+impl<T> BorrowIterator<ref[self] T> {
+    /// Consumes this cursor and predicate, selecting referenced elements lazily.
+    /// Selection preserves the source's lifetime and never copies its elements.
+    pub func filter(predicate: Predicate<T>) -> BorrowIterator<ref[self] T> [consume self, consume predicate] {
+        BorrowReferenceFilterIterator {
+            source: move self, predicate: move predicate
+        }
+    }
 }

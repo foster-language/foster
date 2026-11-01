@@ -287,6 +287,9 @@ pub enum BorrowValue {
         origin: Place,
     },
     Place(Place),
+    /// Loans already stored in the value reached through a reference, excluding
+    /// the access loan for that value's storage itself.
+    PointeeContents(Place),
     MovePlace(Place),
     Merge(Vec<BorrowValue>),
     Fields(Vec<(Vec<crate::hir::Projection>, BorrowValue)>),
@@ -411,6 +414,12 @@ pub enum Operation {
         span: Range<usize>,
     },
     StoreBorrower {
+        destination: Place,
+        value: BorrowValue,
+        span: Range<usize>,
+    },
+    /// A consuming call may retain its input's contained loans in mutated storage.
+    RetainBorrower {
         destination: Place,
         value: BorrowValue,
         span: Range<usize>,

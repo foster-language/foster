@@ -34,7 +34,8 @@ fn for_matches_an_explicit_iterator_and_option_loop() {
     for iteration in [
         format!("for item in values(ref calls) {{ {body} }}"),
         format!(
-            "let cursor = values(ref calls).iterator()
+            "let source = values(ref calls)
+            let cursor = source.iterator()
             loop {{
                 branch cursor.next() {{
                     Option.None -> {{ break }}

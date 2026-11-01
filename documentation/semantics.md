@@ -1,7 +1,7 @@
 # Foster semantic specification
 
 Status: **draft normative specification**, revision 12, 2026-10-26.
-Baseline: **language version 24, ownership-model version 9**.
+Baseline: **language version 25, ownership-model version 10**.
 
 This specification states the observable meaning of Foster programs independently of the VM,
 Cranelift, reference counting, or physical layouts. It consolidates existing contracts; publishing
@@ -196,9 +196,12 @@ Invalid checked indexing is a language failure, not unchecked memory access.
 
 The following are library contracts, not new syntax:
 
-- `List.at(index) -> Result<T, ListReadError>` checks bounds, then checks the concrete element's
-  `Copy` capability. It returns `OutOfBounds`, `NotCopyable`, or `Ok(element.copy())` without
-  moving out of the list. Bounds take precedence over capability checks.
+- Stored collections borrow for lookup and ordinary iteration. `List.borrow`, `first`, `last`,
+  and `find` return storage-bound references; absence never means a missing Copy capability.
+- Insertion consumes the supplied element; removal mutates the collection and transfers the
+  selected element out. An absent removal returns `None`, leaving the collection usable.
+- Copying collection methods include `copy` in their names and require the relevant element
+  capabilities at compile time. `List.copy_at` returns `Option<T>`; `None` means out of bounds.
 - `values[index]` can designate a projected place, and `ref values[index]` borrows that place.
 - `String.bytes` produces byte data without consuming the string. An ordinary stored field named
   `bytes` does not acquire that behavior merely from its spelling.
@@ -231,15 +234,21 @@ that shared result rather than inferring ownership from the member's spelling.
 | Core `.bytes`, owned `head`, and `rest` | Independent owned value; immutable storage may be shared |
 | A computed result whose declared type is a reference | Borrowed value retaining its group origin |
 | `iterator` selection | Method; calling it creates an independent owned cursor |
-| `List.at` | `Result<T, ListReadError>` containing an explicit copy or a typed bounds/capability error |
+| `List.copy_at` | `Option<T>` containing an explicit copy or absence for invalid bounds |
 | An index read used as a value | Reads the projected place; taking ownership moves its contents |
 | Indexing rooted in a place | Projected place |
 
-List, byte, and string `.iterator()` calls retain an independent snapshot and advance an index
-or UTF-8 byte offset. Later source mutations do not affect that snapshot. Repeated `next()` calls
-after exhaustion return `Option.None`. The cursor retains its backing snapshot until the cursor's
-ownership ends, including values already visited; normal unwinding releases it on failure as well.
-Generic `Sequence<T>` iteration and `Iterator.from_sequence` retain the head/rest adapter.
+Stored collection `.iterator()` calls borrow their source and yield references. The cursor and
+its yielded references cannot outlive or survive reshaping the source. Advancing the cursor does
+not remove an element. `.into_iterator()` consumes the collection and transfers elements once;
+unvisited elements are destroyed with the cursor. `.copy_iterator()` explicitly creates independent
+element copies and is available only when the copied types support Copy. Copy snapshots survive
+source mutation. Exhausted cursors repeatedly return `Option.None`.
+
+Immutable Bytes iteration yields scalar bytes; String iteration decodes grapheme values from its
+UTF-8 encoding. These generate values rather than duplicate stored ownership-bearing elements;
+they implement Iterable rather than the stored-element Collection contract. Sequence's head/rest
+surface is not an implicit iteration adapter.
 
 ## 4. Evaluation and control flow
 
@@ -358,7 +367,7 @@ invalidates the moved part and overlapping uses, not provably disjoint initializ
 The built-in copy types are `()`, `Bool`, `Int`, `Float`, `Byte`, `CodePoint`, and `Symbol`.
 Copying one preserves the source. `core.copy.Copy` declares `func copy() -> Self`: a
 non-suspending read of the receiver that returns an independent value of its concrete type.
-Implementing it enables explicit `.copy()` and checked `List.at()` reads; assignment and capture
+Implementing it enables explicit `.copy()` and statically bounded collection `copy_*` methods; assignment and capture
 classification remain unchanged. Shared runtime storage does not confer copy permission.
 
 **S-12 — Calls.** Parameters borrow by default. A consuming parameter receives ownership; callers

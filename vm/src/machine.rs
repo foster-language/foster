@@ -641,12 +641,22 @@ impl Machine {
                 Instruction::MakeList {
                     destination,
                     elements,
-                    ..
+                    element_type,
                 } => {
                     let values = elements
                         .iter()
                         .copied()
-                        .map(|register| read(frame, register))
+                        .map(|register| {
+                            if matches!(
+                                element_type,
+                                crate::codegen::types::ExecutableType::Reference(_)
+                                    | crate::codegen::types::ExecutableType::Generic(_)
+                            ) {
+                                Ok(bind(frame, register))
+                            } else {
+                                read(frame, register)
+                            }
+                        })
                         .collect::<Result<_, _>>()?;
                     write(frame, *destination, Value::list(values))?;
                 }
@@ -713,6 +723,7 @@ impl Machine {
                             let value = if matches!(
                                 field_type,
                                 crate::codegen::types::ExecutableType::Reference(_)
+                                    | crate::codegen::types::ExecutableType::Generic(_)
                             ) {
                                 bind(frame, *register)
                             } else {
@@ -768,6 +779,7 @@ impl Machine {
                             if matches!(
                                 ty.substitute(&substitutions),
                                 crate::codegen::types::ExecutableType::Reference(_)
+                                    | crate::codegen::types::ExecutableType::Generic(_)
                             ) {
                                 Ok(bind(frame, register))
                             } else {
@@ -1302,11 +1314,17 @@ impl Machine {
                                 if candidate_slot != slot {
                                     return None;
                                 }
-                                let matches = match self.program.functions[target]
+                                let mut receiver_type = self.program.functions[target]
                                     .parameters
                                     .first()
-                                    .map(|p| &p.ty)
+                                    .map(|p| &p.ty);
+                                while let Some(crate::codegen::types::ExecutableType::Reference(
+                                    inner,
+                                )) = receiver_type
                                 {
+                                    receiver_type = Some(inner);
+                                }
+                                let matches = match receiver_type {
                                     Some(crate::codegen::types::ExecutableType::List(_)) => {
                                         value.list_value().is_some()
                                     }
@@ -1682,7 +1700,11 @@ impl Machine {
                     write(frame, destination, outcome)?;
                 }
                 &Instruction::Return { source } => {
-                    let value = if function.returns_reference {
+                    let value = if function.returns_reference
+                        || matches!(
+                            function.result_type,
+                            crate::codegen::types::ExecutableType::Generic(_)
+                        ) {
                         bind(frame, source)
                     } else {
                         read(frame, source)?
@@ -1966,7 +1988,11 @@ fn capture(
 }
 
 fn read(frame: &Frame<'_>, register: Register) -> Result<Value, RuntimeError> {
-    frame.registers[register.0 as usize].read()
+    let mut value = frame.registers[register.0 as usize].read()?;
+    while let Value::Reference(reference) = value {
+        value = reference.read()?;
+    }
+    Ok(value)
 }
 
 fn bind(frame: &Frame<'_>, register: Register) -> Value {

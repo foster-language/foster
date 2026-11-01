@@ -5,6 +5,33 @@ use crate::{
 };
 use std::collections::{HashMap, HashSet};
 
+/// Closed builtin representations cannot conceal another implementation's fields.
+/// Keep ordinary record contracts conservative when discarding call-result loans.
+pub(super) fn unborrowed_value(types: &TypeInformation, ty: TypeId) -> bool {
+    match &types.types[ty] {
+        Type::Never
+        | Type::Unit
+        | Type::Bool
+        | Type::Int
+        | Type::RawInt
+        | Type::Float
+        | Type::CodePoint
+        | Type::Byte => true,
+        Type::RawList(element) => unborrowed_value(types, *element),
+        Type::Record { record, arguments } if Some(*record) == types.core.list => arguments
+            .first()
+            .is_some_and(|element| unborrowed_value(types, *element)),
+        Type::Record { record, .. } => [
+            types.core.string,
+            types.core.bytes,
+            types.core.byte_buffer,
+            types.core.symbol,
+        ]
+        .contains(&Some(*record)),
+        _ => false,
+    }
+}
+
 /// Prove that the complete result representation contains no borrowers. A function
 /// value can hide references in its environment even when its signature has none.
 pub(super) fn may_borrow(hir: &PackageHir, types: &TypeInformation, ty: TypeId) -> bool {
@@ -29,6 +56,20 @@ pub(super) fn may_borrow(hir: &PackageHir, types: &TypeInformation, ty: TypeId) 
             }
             // Structural/remote representations may hide storage dependencies.
             Type::Sequence(_) | Type::Remote(_) => true,
+            Type::Record { record, arguments } if Some(*record) == types.core.list => arguments
+                .first()
+                .is_none_or(|element| !unborrowed_value(types, *element)),
+            Type::Record { record, .. }
+                if [
+                    types.core.string,
+                    types.core.bytes,
+                    types.core.byte_buffer,
+                    types.core.symbol,
+                ]
+                .contains(&Some(*record)) =>
+            {
+                false
+            }
             Type::Record { record, arguments } => {
                 let declaration = &hir.records[*record];
                 // Even an empty or field-only structural surface can conceal

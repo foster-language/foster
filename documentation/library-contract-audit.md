@@ -7,7 +7,7 @@ contract were reviewed separately. Private implementation types are outside this
 The review compares available public operations with each named contract's required
 operations, parameter and result types, receiver effects, and documented semantics.
 Transitive compositions count: for example, `HashMap` composes `Map`, which composes
-`Collection`, which composes `Sized` and `Iterable`. Repeating each ancestor in every declaration is unnecessary.
+`Collection`, which declares borrowed and consuming traversal and composes `Sized`. Repeating each ancestor in every declaration is unnecessary.
 Structural compatibility alone does not prove a semantic promise.
 
 ## Deliberate non-relationships
@@ -35,7 +35,7 @@ Structural compatibility alone does not prove a semantic promise.
 `Bool`, `Byte`, `Float`, and `CodePoint` implement the library's scalar `copy`
 operation; their modules document `Copy`. They have no source record declaration to compose into.
 `Int` is declared in Foster with private `RawInt` storage and explicitly composes `Copy`.
-`Sequence<T>` is compiler-provided; concrete `List<T>`, `String`, `Bytes`, and `Range<T>`
+`Sequence<T>` is compiler-provided; concrete `String` and `Bytes`
 explicitly compose it with their actual element types. Operator support is not treated as
 an implementation of similarly named public methods.
 
@@ -46,7 +46,7 @@ it does not prohibit structural use. Alias targets retain their own contracts. C
 definitions appear in this inventory too. The table lists direct compositions; inherited
 contracts are reachable through these links in generated documentation.
 
-The library exposes **162 public type declarations**.
+The library exposes **159 public type declarations**.
 
 | Type | Direct contracts |
 | --- | --- |
@@ -54,7 +54,7 @@ The library exposes **162 public type declarations**.
 | [core.buffer.Buffer](../library/core/buffer.fos) | None; uniquely owned fixed-length scalar storage |
 | [core.buffer.BufferView](../library/core/buffer.fos) | None; borrowed bounded view |
 | [core.bytes.buffer.ByteBuffer](../library/core/bytes/buffer.fos) | None |
-| [core.bytes.Bytes](../library/core/bytes.fos) | `Copy`, `Sequence<Byte>`, `Collection<Byte>`, `Equality<Bytes>`, `Hashing` |
+| [core.bytes.Bytes](../library/core/bytes.fos) | `Copy`, `Sequence<Byte>`, `Sized`, `Iterable<Byte>`, `Equality<Bytes>`, `Hashing` |
 | [core.bytes.Utf8Error](../library/core/bytes.fos) | None |
 | [core.bytes.HexError](../library/core/bytes.fos) | None |
 | [core.code_point.GeneralCategory](../library/core/code_point.fos) | None |
@@ -67,8 +67,7 @@ The library exposes **162 public type declarations**.
 | [core.future.RemoteFuture](../library/core/future.fos) | `Future<T>` |
 | [core.int.Int](../library/core/int.fos) | `Copy` |
 | [core.int.IntConversionError](../library/core/int.fos) | None; reports nonfinite or out-of-range float conversion |
-| [core.list.List](../library/core/list.fos) | `Sequence<T>`, `Collection<T>` |
-| [core.list.ListReadError](../library/core/list.fos) | None |
+| [core.list.List](../library/core/list.fos) | `Collection<T>` |
 | [core.list.Slice](../library/core/list.fos) | None |
 | [core.list.SliceIterator](../library/core/list.fos) | None |
 | [core.option.Option](../library/core/option.fos) | None |
@@ -76,19 +75,18 @@ The library exposes **162 public type declarations**.
 | [core.ordering.Equality](../library/core/ordering.fos) | None |
 | [core.ordering.Ordered](../library/core/ordering.fos) | `Equality<T>` |
 | [core.ordering.Hashing](../library/core/ordering.fos) | None |
-| [core.range.Range](../library/core/range.fos) | `Sequence<T>`, `Collection<T>` |
+| [core.range.Range](../library/core/range.fos) | `Collection<T>` |
 | [core.remote_error.RemoteError](../library/core/remote_error.fos) | None |
 | [core.result.Result](../library/core/result.fos) | None |
-| [core.string.String](../library/core/string.fos) | `Copy`, `Sequence<String>`, `Collection<String>` |
+| [core.string.String](../library/core/string.fos) | `Copy`, `Sequence<String>`, `Sized`, `Iterable<String>` |
 | [core.string.StringBuilder](../library/core/string.fos) | None |
 | [core.string.StringCursor](../library/core/string.fos) | `Cursor<CodePoint>` |
 | [core.string.GraphemeCursor](../library/core/string.fos) | `Iterator<String>` |
 | [core.symbol.Symbol](../library/core/symbol.fos) | `Copy` |
 | [std.collections.Sized](../library/std/collections.fos) | None |
-| [std.collections.Collection](../library/std/collections.fos) | `Sized`, `Iterable<T>` |
+| [std.collections.Collection](../library/std/collections.fos) | `Sized`; borrowed and consuming iteration |
 | [std.collections.deque.Deque](../library/std/collections/deque.fos) | `Collection<T>` |
 | [std.collections.deque.ListDeque](../library/std/collections/deque.fos) | `Deque<T>` |
-| [std.collections.deque.DequeItem](../library/std/collections/deque.fos) | None |
 | [std.collections.hash_map.HashMap](../library/std/collections/hash_map.fos) | `Map<K, V>` |
 | [std.collections.hash_set.HashSet](../library/std/collections/hash_set.fos) | `Set<T>` |
 | [std.collections.map.Entry](../library/std/collections/map.fos) | None |
@@ -98,15 +96,13 @@ The library exposes **162 public type declarations**.
 | [std.collections.map.ListMap](../library/std/collections/map.fos) | `Map<K, V>` |
 | [std.collections.queue.Queue](../library/std/collections/queue.fos) | `Collection<T>` |
 | [std.collections.queue.ListQueue](../library/std/collections/queue.fos) | `Queue<T>` |
-| [std.collections.queue.QueueItem](../library/std/collections/queue.fos) | None |
 | [std.collections.set.Membership](../library/std/collections/set.fos) | None |
 | [std.collections.set.Set](../library/std/collections/set.fos) | `Collection<T>`, `Membership<T>` |
 | [std.collections.set.ListSet](../library/std/collections/set.fos) | `Set<T>` |
 | [std.collections.stack.Stack](../library/std/collections/stack.fos) | `Collection<T>` |
 | [std.collections.stack.ListStack](../library/std/collections/stack.fos) | `Stack<T>` |
-| [std.collections.stack.StackItem](../library/std/collections/stack.fos) | None |
 | [std.cursor.Cursor](../library/std/cursor.fos) | `Iterator<T>` |
-| [std.cursor.ListCursor](../library/std/cursor.fos) | `Cursor<T>` |
+| [std.cursor.ListCursor](../library/std/cursor.fos) | Borrowing cursor; explicit copying reads require Copy |
 | [std.cursor.BytesCursor](../library/std/cursor.fos) | `Cursor<Byte>` |
 | [std.ffi.CError](../library/std/ffi.fos) | None |
 | [std.ffi.CArguments](../library/std/ffi.fos) | None |
@@ -128,6 +124,7 @@ The library exposes **162 public type declarations**.
 | [std.io.TextReader](../library/std/io.fos) | None |
 | [std.io.TextWriter](../library/std/io.fos) | None |
 | [std.io.Duplex](../library/std/io.fos) | `Reader<E>`, `Writer<E>` |
+| [std.iter.BorrowIterator](../library/std/iter.fos) | Cursor advancement preserves source storage |
 | [std.iter.Iterator](../library/std/iter.fos) | None |
 | [std.iter.Iterable](../library/std/iter.fos) | None |
 | [std.json.JsonErrorKind](../library/std/json.fos) | None |

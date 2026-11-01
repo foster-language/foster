@@ -555,7 +555,7 @@ test "compound results validate every frame before copying a component" {
     }
     for packet in ["00", "ffffffffffffffff", "ffffffffffffff7f", "02000000000000002a", "01000000000000002a00"] {
         let malformed = CValue {
-            data: Bytes.from_hex(packet).unwrap_or(Bytes.empty())
+            data: Bytes.from_hex(move packet).unwrap_or(Bytes.empty())
         }
         branch malformed.part(0) {
             Result.Error(_) -> () Result.Ok(_) -> panic("malformed frame accepted")

@@ -170,6 +170,7 @@ pub(super) fn check_function(
                     state.last_move.remove(&place.root);
                 }
                 Operation::StoreBorrower { .. }
+                | Operation::RetainBorrower { .. }
                 | Operation::ReturnBorrower { .. }
                 | Operation::Invalidate { .. }
                 | Operation::InvalidateCaptures { .. }

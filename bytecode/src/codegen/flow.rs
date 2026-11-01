@@ -507,9 +507,9 @@ pub fn analyze(
                         return PointFacts::Unreachable;
                     };
                     // Retain definition evidence as well as use-site evidence, including unused parameters.
-                    for (types, ty) in values.iter_mut().zip(&state.bindings) {
-                        if let Some(ty) = ty {
-                            types.insert(ty.clone());
+                    for (index, ty) in state.bindings.present() {
+                        if !values[index].contains(ty) {
+                            values[index].insert(ty.clone());
                         }
                     }
                     let block = &function.blocks[b];

@@ -21,7 +21,9 @@ import std.collections.Collection
 import std.collections.Sized
 
 import std.iter
+import core.functions.Predicate
 import std.iter.Iterator
+import std.iter.BorrowIterator
 
 type Bag = & Collection<Int> & {
     values: List<Int>
@@ -33,16 +35,25 @@ impl Bag {
     func length() -> Int {
         self.values.length
     }
-    func iterator() -> Iterator<Int> {
+    func iterator() -> BorrowIterator<ref[self] Int> {
         self.values.iterator()
+    }
+}
+impl Bag {
+    func fold<U>(initial: U, combine: func(consume U, Int) -> U) -> U [consume initial, read self] {
+        self.values.fold(move initial, combine)
+    }
+    func into_iterator() -> Iterator<Int> [consume self] {
+        (move self.values).into_iterator()
     }
 }
 func collection_empty(values: Sized) -> Bool {
     values.empty?()
 }
 
-func update_map(values: Map<String, Int>) -> Map<String, Int> [mut values, consume values] {
-    (move values).put("answer", 42)
+func update_map(values: Map<String, Int>) -> Map<String, Int> [reshape values, consume values] {
+    values.put("answer", 42)
+    move values
 }
 func map_answer(values: Map<String, Int>) -> Int [consume values] {
     assert(values.length() == 1)
@@ -52,11 +63,14 @@ func map_answer(values: Map<String, Int>) -> Int [consume values] {
         Option.None -> 0
     }
 }
-func update_set(values: Set<Int>) -> Set<Int> [mut values, consume values] {
-    (move values).insert(42).insert(42).remove(7)
+func update_set(values: Set<Int>) -> Set<Int> [reshape values, consume values] {
+    values.insert(42)
+    values.insert(42)
+    values.remove(7)
+    move values
 }
 func check_set(values: Set<Int>) -> Bool {
-    values.length() == 1 && values.contains?(42) && not values.empty?() && values.iterator().collect() == [42]
+    values.length() == 1 && values.contains?(42) && not values.empty?() && values.fold(0, (total: Int, value: Int) -> total + value) == 42
 }
 func map_keys(values: Map<String, Int>) -> List<String> [consume values] {
     (move values).keys()
@@ -79,7 +93,28 @@ func main() -> Int {
     assert(map_values(update_map(HashMap.empty(hashing::text))) == [42])
     assert(check_set(update_set(Set.from([7]))))
     assert(check_set(update_set(HashSet.from([7], hashing::integer))))
-    assert(Map.empty().put("a", 1).put("b", 2).put("a", 3).keys() == ["a", "b"])
-    assert(ListSet.from([3, 2, 3]).iterator().collect() == [3, 2])
+    assert(:collection_update {
+        let updated_collection = Map.empty()
+        updated_collection.put("a", 1)
+        updated_collection.put("b", 2)
+        updated_collection.put("a", 3)
+        move updated_collection
+    }.keys() == ["a", "b"])
+    assert(ListSet.from([3, 2, 3]).into_iterator().collect() == [3, 2])
     42
+}
+
+impl Bag {
+    func first() -> Option<ref[self] Int> {
+        self.values.first()
+    }
+    func last() -> Option<ref[self] Int> {
+        self.values.last()
+    }
+    func find(predicate: Predicate<Int>) -> Option<ref[self] Int> {
+        self.values.find(predicate)
+    }
+    func map<U>(transform: func(Int) -> U) -> List<U> {
+        self.values.map(transform)
+    }
 }

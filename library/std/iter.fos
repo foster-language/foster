@@ -12,6 +12,7 @@ import core.option.Option
 
 import core.list.List
 
+import core.copy.Copy
 import core.bytes.Bytes
 
 import core.byte
@@ -25,34 +26,100 @@ pub type Iterator<T> = {
     pub func next() -> Option<T> [reshape self]
 }
 
-/// A value that can create an independent iterator over a read-only view of its elements.
+/// A cursor whose advancement preserves the shape of its borrowed source.
+/// Unlike Iterator, next may mutate cursor state but cannot reshape captured storage.
+/// Collection.iterator returns BorrowIterator<ref[owner] T>; source loans stay live
+/// until the cursor and all yielded references have had their final use.
+pub type BorrowIterator<T> = {
+    /// Advances the cursor without invalidating source storage; None means exhausted.
+    pub func next() -> Option<T> [mut self]
+}
+impl BorrowIterator<T> {
+    /// Borrows this cursor for a loop, advancing its existing position.
+    pub func iterator() -> ref[self] Self {
+        ref self
+    }
+    /// Counts remaining items and exhausts this cursor without copying elements.
+    pub func count() -> Int [mut self] {
+        let count = 0
+        loop {
+            branch self.next() {
+                Option.None -> {
+                    break
+                }
+                Option.Some(_) -> {
+                    count = count + 1
+                }
+            }
+        }
+        count
+    }
+    /// Transfers yielded items into a list. Borrowing cursors collect references,
+    /// retaining the original source's lifetime; they never copy the pointees.
+    pub func collect() -> List<T> [mut self] {
+        let result = []
+        loop {
+            branch self.next() {
+                Option.None -> {
+                    break
+                }
+                Option.Some(value) -> result.push(move value)
+            }
+        }
+        result
+    }
+}
+impl<T> BorrowIterator<ref[self] T> {
+    /// Borrows the first matching element, leaving later elements unvisited.
+    pub func find(predicate: Predicate<T>) -> Option<ref[self] T> [mut self] {
+        loop {
+            let candidate = self.next()
+            branch candidate {
+                Option.None -> {
+                    break
+                }
+                Option.Some(value) -> {
+                    return move candidate if predicate(value)
+                }
+            }
+        }
+        Option.None
+    }
+    /// Borrows elements until the predicate succeeds; false when exhausted.
+    pub func any?(predicate: Predicate<T>) -> Bool [mut self] {
+        loop {
+            branch self.next() {
+                Option.None -> {
+                    break
+                }
+                Option.Some(value) -> {
+                    return true if predicate(value)
+                }
+            }
+        }
+        false
+    }
+    /// Borrows elements until the predicate fails; true when exhausted.
+    pub func all?(predicate: Predicate<T>) -> Bool [mut self] {
+        loop {
+            branch self.next() {
+                Option.None -> {
+                    break
+                }
+                Option.Some(value) -> {
+                    return false if !predicate(value)
+                }
+            }
+        }
+        true
+    }
+}
+
+/// A source that generates values through an independent iterator, such as String or Bytes.
+/// Stored collections expose BorrowIterator references and consuming into_iterator instead.
 pub type Iterable<T> = {
     /// Creates an iterator positioned before this iterable's first element.
     pub func iterator() -> Iterator<T>
-}
-
-type SequenceIterator<T> = & Iterator<T> & {
-    remaining: Sequence<T>
-}
-
-/// Keeps one stable list snapshot and advances without constructing suffix lists.
-type ListIterator<T> = & Iterator<T> & {
-    values: List<T>
-    index: Int
-}
-
-impl ListIterator<T> {
-    /// Reads the next indexed element, retaining the backing snapshot until release.
-    func next() -> Option<T> {
-        branch {
-            self.index >= self.values.length -> Option.None
-            _ -> {
-                let value = self.values[self.index]
-                self.index = self.index + 1
-                Option.Some(value)
-            }
-        }
-    }
 }
 
 /// Advances through one immutable byte snapshot.
@@ -75,36 +142,10 @@ impl BytesIterator {
     }
 }
 
-impl SequenceIterator<T> {
-    /// Advances a sequence-backed iterator unless it has been exhausted.
-    func next() -> Option<T> {
-        branch {
-            self.remaining.empty?() -> Option.None
-            _ -> self.advance()
-        }
-    }
-
-    /// Removes and returns the current head of a non-empty sequence cursor.
-    func advance() -> Option<T> {
-        let value = self.remaining.head()
-        self.remaining = self.remaining.rest()
-        Option.Some(value)
-    }
-}
-
 impl Iterator<T> {
-    /// Compiler-selected constructor for a list snapshot.
-    static func from_list(values: List<T>) -> Iterator<T> [consume values] {
-        ListIterator {
-            values: move values, index: 0
-        }
-    }
-
-    /// Consumes a sequence into an independent stateful iterator.
-    pub static func from_sequence(values: Sequence<T>) -> Iterator<T> [consume values] {
-        SequenceIterator {
-            remaining: move values
-        }
+    /// Transfers this cursor into a loop without changing its yielded item contract.
+    pub func iterator() -> Iterator<T> [consume self] {
+        move self
     }
 
     /// Calls `action` once for every remaining element without growing the call stack.
@@ -207,7 +248,7 @@ impl Iterator<T> {
         let output = []
         loop {
             branch self.next() {
-                Option.Some(value) -> output.push(value)
+                Option.Some(value) -> output.push(move value)
                 Option.None -> {
                     break
                 }
@@ -227,15 +268,37 @@ impl Iterator {
 }
 
 test "iterator consumers process every remaining value" {
-    let iterator = [1, 2, 3].iterator()
+    let iterator = [1, 2, 3].into_iterator()
     let total = iterator.fold(0, (sum: Int, value: Int) -> sum + value)
     assert(total == 6)
 }
 
 test "iterator predicates stop before pulling later values" {
-    let source = [1, 2, 3, 4].iterator()
+    let source = [1, 2, 3, 4].into_iterator()
     assert(source.any?((value: Int) -> value == 2))
     assert(source.next() == Option.Some(3))
     assert(!source.all?((value: Int) -> value < 4))
     assert(source.next() == Option.None)
+}
+
+type CopySequenceIterator<T> = {
+    remaining: Sequence<T>
+}
+impl CopySequenceIterator<T & Copy> {
+    /// Copies the next sequence element and advances the retained head/rest view.
+    func next() -> Option<T> {
+        return Option.None if self.remaining.empty?()
+        let value = self.remaining.head().copy()
+        self.remaining = self.remaining.rest()
+        Option.Some(move value)
+    }
+}
+impl Iterator<T & Copy> {
+    /// Explicitly copies elements from a sequence view. Requires Copy at compile time.
+    /// The generic head/rest adapter may copy tails; prefer concrete collection cursors.
+    pub static func copy_from_sequence(values: Sequence<T>) -> Iterator<T> [consume values] {
+        CopySequenceIterator {
+            remaining: move values
+        }
+    }
 }

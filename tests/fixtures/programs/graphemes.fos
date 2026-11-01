@@ -45,7 +45,7 @@ func main() -> Int {
     assert("é".code_points() == ['e', '́'])
     let items = []
     for cluster in text {
-        items.push(cluster)
+        items.push(move cluster)
     }
     assert(items == text.graphemes())
     assert(sequence_head("é!") == "é")

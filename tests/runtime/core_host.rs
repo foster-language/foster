@@ -155,8 +155,8 @@ func second_product_has_details(document: TomlDocument) -> Bool [consume documen
 
 func find_details(entries: List<TomlEntry>) -> Option<TomlValue> {{
     return Option.None if entries.empty?
-    return Option.Some(entries.head.value) if entries.head.key == "details"
-    find_details(entries.rest)
+    return Option.Some(entries.copy_head().value) if entries.copy_head().key == "details"
+    find_details(entries.copy_rest())
 }}
 
 func main() -> Int {{

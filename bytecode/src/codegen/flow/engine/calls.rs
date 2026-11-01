@@ -280,7 +280,9 @@ pub(super) fn transfer(
             )?;
         }
         Instruction::Return { source } => {
-            let actual = if function.returns_reference {
+            let actual = if function.returns_reference
+                || matches!(function.result_type, ExecutableType::Generic(_))
+            {
                 bound_type(function, index, &state, *source)?
             } else {
                 read_type(function, index, &state, *source)?
@@ -479,7 +481,7 @@ mod tests {
             storage_policy: StoragePolicy::ConsumingSlots,
         };
         let state = FlowState {
-            bindings: vec![Some(ExecutableType::Integer), None],
+            bindings: vec![Some(ExecutableType::Integer), None].into(),
             boolean_constants: HashMap::new(),
             pending_pattern: None,
             excluded_variants: HashMap::new(),
@@ -501,7 +503,10 @@ mod tests {
             Value(1),
         )
         .unwrap();
-        assert_eq!(result.bindings, [None, Some(ExecutableType::Integer)]);
+        assert_eq!(
+            result.bindings.iter().cloned().collect::<Vec<_>>(),
+            [None, Some(ExecutableType::Integer)]
+        );
 
         for other in [
             callable(ExecutableType::Bool, ParameterMode::Borrow),

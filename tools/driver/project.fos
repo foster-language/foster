@@ -173,7 +173,7 @@ func discover_libraries(value: TomlValue, root: String, manifest: String, depend
             }
         }
         continue if visited.contains?(canonical)
-        visited.push(canonical)
+        visited.push(move canonical)
         let files = branch fs::list_directory(directory) {
             Result.Ok(files) -> files
             Result.Error(error) -> {

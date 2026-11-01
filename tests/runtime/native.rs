@@ -512,7 +512,7 @@ func main() -> String {
     let output = ByteBuffer.empty()
     output.push(Byte.unchecked(111))
     output.extend("k".bytes)
-    output.snapshot().hex()
+    output.copy_snapshot().hex()
 }
 "#,
     )

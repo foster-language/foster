@@ -32,6 +32,20 @@ pub(super) fn lower(
             .filter(|(_, ty)| matches!(types.types[**ty], crate::types::Type::Reference { .. }))
             .map(|(local, _)| Place::local(*local)),
     );
+    for (id, definition) in hir.functions.iter() {
+        if let Some(signature) = types.function_type(id) {
+            for (parameter, checked) in definition.parameters.iter().zip(&signature.parameters) {
+                if matches!(
+                    types.types[checked.ty],
+                    crate::types::Type::Reference { .. }
+                ) {
+                    program
+                        .reference_places
+                        .insert(Place::local(parameter.local));
+                }
+            }
+        }
+    }
     let mut captures = std::collections::HashMap::new();
     for (id, expression) in hir.expressions.iter() {
         if types
@@ -65,6 +79,7 @@ pub(super) fn lower(
                 function,
                 captures.get(&function).map_or(&[], Vec::as_slice),
                 result_provenance,
+                &program.reference_places,
             )
             .lower(),
         );
@@ -80,8 +95,10 @@ struct Builder<'a> {
     current: BlockId,
     captures: &'a [hir::LocalId],
     result_provenance: &'a std::collections::HashMap<FunctionId, super::ResultProvenance>,
+    reference_places: &'a std::collections::HashSet<Place>,
     loans: Vec<LoanDefinition>,
     loops: Vec<LoopTargets>,
+    pattern_aliases: std::collections::HashMap<hir::LocalId, Place>,
     named_scopes: std::collections::HashMap<ExprId, (usize, usize, BlockId)>,
     lexical_scopes: Vec<Vec<hir::LocalId>>,
     next_temporary: usize,
@@ -105,6 +122,7 @@ impl<'a> Builder<'a> {
         function: FunctionId,
         captures: &'a [hir::LocalId],
         result_provenance: &'a std::collections::HashMap<FunctionId, super::ResultProvenance>,
+        reference_places: &'a std::collections::HashSet<Place>,
     ) -> Self {
         Self {
             hir,
@@ -114,8 +132,10 @@ impl<'a> Builder<'a> {
             current: 0,
             captures,
             result_provenance,
+            reference_places,
             loans: Vec::new(),
             loops: Vec::new(),
+            pattern_aliases: Default::default(),
             named_scopes: std::collections::HashMap::new(),
             lexical_scopes: Vec::new(),
             next_temporary: 0,
@@ -161,10 +181,40 @@ impl<'a> Builder<'a> {
                 || (crate::hir::queries::type_exposes_group(
                     definition.return_type.as_ref(),
                     &self.hir.locals[parameter.local].name,
+                ) && !crate::hir::queries::type_exposes_group(
+                    parameter.ty.as_ref(),
+                    &self.hir.locals[parameter.local].name,
                 ))
             {
                 let destination = Self::local_place(parameter.local);
                 let value = self.issue_reborrow(destination.clone(), definition.span.clone());
+                self.emit(Operation::StoreBorrower {
+                    destination,
+                    value,
+                    span: definition.span.clone(),
+                });
+            }
+            if self
+                .types
+                .function_type(self.function)
+                .is_some_and(
+                    |signature| match self.types.types[signature.parameters[index].ty] {
+                        crate::types::Type::Reference { value, .. } => {
+                            super::callables::may_borrow(self.hir, self.types, value)
+                        }
+                        _ => false,
+                    },
+                )
+            {
+                let value = self.issue_reborrow(
+                    Place {
+                        root: super::PlaceRoot::ParameterContents(parameter.local),
+                        projections: vec![],
+                    },
+                    definition.span.clone(),
+                );
+                let mut destination = Self::local_place(parameter.local);
+                destination.projections.push(hir::Projection::Dereference);
                 self.emit(Operation::StoreBorrower {
                     destination,
                     value,
@@ -635,6 +685,25 @@ impl<'a> Builder<'a> {
                     self.emit_scope_destruction(self.span(expression));
                     self.terminate(Terminator::Fail);
                     self.current = self.block();
+                }
+                let retained = arguments
+                    .iter()
+                    .zip(&parameter_modes)
+                    .filter(|(_, mode)| **mode == crate::ast::ParameterMode::Consume)
+                    .map(|(argument, _)| self.borrow_value(*argument))
+                    .collect::<Vec<_>>();
+                if !retained.is_empty() {
+                    for (destination, kind) in
+                        super::effects::call_mutations(self.hir, self.types, *callee, arguments)
+                    {
+                        if kind == InvalidationKind::Reshape {
+                            self.emit(Operation::RetainBorrower {
+                                destination: Place::from_hir(destination),
+                                value: BorrowValue::Merge(retained.clone()),
+                                span: self.span(expression),
+                            });
+                        }
+                    }
                 }
                 let owner_paths = self
                     .types
@@ -1186,6 +1255,63 @@ impl<'a> Builder<'a> {
         }
     }
 
+    fn pattern_source_place(&self, mut origin: Place) -> Place {
+        let mut seen = std::collections::HashSet::new();
+        while let Some(local) = origin.local_root()
+            && seen.insert(local)
+            && let Some(source) = self.pattern_aliases.get(&local)
+        {
+            let mut source = source.clone();
+            source.projections.extend(origin.projections);
+            origin = source;
+        }
+        origin
+    }
+
+    fn incoming_reference_projection(&mut self, expression: ExprId) -> Option<BorrowValue> {
+        let place = self.pattern_source_place(self.owned_place(expression)?);
+        let local = place.local_root()?;
+        let _parameter = self.hir.functions[self.function]
+            .parameters
+            .iter()
+            .position(|parameter| parameter.local == local)?;
+        let mut prefix = expression;
+        loop {
+            let existing_reference = self.reference_expression(prefix)
+                || matches!(
+                    self.hir.expressions[prefix], hir::Expr::Name(ResolvedName::Local(local))
+                        if self.types.local_type(local).is_some_and(|ty| matches!(self.types.types[ty], crate::types::Type::Reference { .. }))
+                );
+            if existing_reference
+                && self
+                    .owned_place(prefix)
+                    .is_some_and(|place| !self.pattern_source_place(place).projections.is_empty())
+            {
+                let loan = self.issue_reborrow(
+                    Place {
+                        root: super::PlaceRoot::ParameterContents(local),
+                        projections: place.projections,
+                    },
+                    self.span(expression),
+                );
+                self.loans.last_mut().unwrap().may_target_descendants = true;
+                return Some(loan);
+            }
+            prefix = match self.hir.expressions[prefix] {
+                hir::Expr::Member { object, .. } | hir::Expr::Index { object, .. } => object,
+                _ => return None,
+            };
+        }
+    }
+
+    fn owned_borrow_value(&mut self, expression: ExprId) -> BorrowValue {
+        if self.copy_expression(expression) {
+            BorrowValue::Empty
+        } else {
+            self.borrow_value(expression)
+        }
+    }
+
     fn borrow_value(&mut self, expression: ExprId) -> BorrowValue {
         if self.remote_temporaries.contains(&expression)
             && let Some(place) = self.active_temporaries.remove(&expression)
@@ -1197,8 +1323,19 @@ impl<'a> Builder<'a> {
         if let Some(place) = self.active_temporaries.get(&expression) {
             return BorrowValue::Place(place.clone());
         }
+        if matches!(
+            self.hir.expressions[expression],
+            hir::Expr::Member { .. } | hir::Expr::Index { .. }
+        ) && self.reference_expression(expression)
+            && let Some(contents) = self.incoming_reference_projection(expression)
+        {
+            return contents;
+        }
         match &self.hir.expressions[expression] {
             hir::Expr::Reference(origin) => {
+                if let Some(contents) = self.incoming_reference_projection(*origin) {
+                    return contents;
+                }
                 let origin = self
                     .owned_place(*origin)
                     .or_else(|| self.active_temporaries.get(origin).cloned());
@@ -1226,7 +1363,7 @@ impl<'a> Builder<'a> {
                                         .expect("list literal index fits in an i64"),
                                 ),
                             }],
-                            self.borrow_value(*value),
+                            self.owned_borrow_value(*value),
                         )
                     })
                     .collect(),
@@ -1237,7 +1374,7 @@ impl<'a> Builder<'a> {
                     .map(|(name, value)| {
                         (
                             vec![hir::Projection::Field(name.clone())],
-                            self.borrow_value(*value),
+                            self.owned_borrow_value(*value),
                         )
                     })
                     .collect(),
@@ -1291,10 +1428,20 @@ impl<'a> Builder<'a> {
             }
             hir::Expr::Remote(value)
             | hir::Expr::Await(value)
-            | hir::Expr::Unary { operand: value, .. } => self.borrow_value(*value),
+            | hir::Expr::Unary { operand: value, .. } => self.owned_borrow_value(*value),
             hir::Expr::Try { .. } | hir::Expr::Panic(_) => BorrowValue::Empty,
             hir::Expr::Binary { left, right, .. } => {
-                BorrowValue::Merge(vec![self.borrow_value(*left), self.borrow_value(*right)])
+                // Value-producing operators such as string concatenation do not
+                // borrow their inputs merely because an operand was borrowed.
+                if self
+                    .types
+                    .expression_type(expression)
+                    .is_some_and(|ty| !super::callables::may_borrow(self.hir, self.types, ty))
+                {
+                    BorrowValue::Empty
+                } else {
+                    BorrowValue::Merge(vec![self.borrow_value(*left), self.borrow_value(*right)])
+                }
             }
             _ => BorrowValue::Empty,
         }
@@ -1369,6 +1516,9 @@ impl<'a> Builder<'a> {
     }
 
     fn call_result_borrow_value(&mut self, callee: ExprId, arguments: &[ExprId]) -> BorrowValue {
+        if self.types.expression_type(callee).is_some_and(|ty| matches!(&self.types.types[ty], crate::types::Type::Function(signature) if super::callables::unborrowed_value(self.types, signature.result))) {
+            return BorrowValue::Empty;
+        }
         let mut contents = self.call_result_contents(callee, arguments);
         if let Some(target) = self.types.resolved_function_for_callee(callee) {
             let offset = usize::from(matches!(
@@ -1379,6 +1529,7 @@ impl<'a> Builder<'a> {
             let storage_arguments = self.result_provenance[&target]
                 .parameters
                 .iter()
+                .filter(|index| self.result_exposes_parameter(target, **index))
                 .filter(|index| {
                     signature.is_some_and(|signature| {
                         signature.parameters.get(**index).is_some_and(|p| {
@@ -1404,10 +1555,7 @@ impl<'a> Builder<'a> {
         }
         if let hir::Expr::Member { object, .. } = self.hir.expressions[callee]
             && !self.reference_expression(object)
-            && self.types.expression_type(callee).is_some_and(|ty| {
-                matches!(&self.types.types[ty], crate::types::Type::Function(signature)
-                    if self.result_borrows_receiver(signature.result))
-            })
+            && self.callee_borrows_receiver(callee)
             && let Some(origin) = self
                 .owned_place(object)
                 .or_else(|| self.active_temporaries.get(&object).cloned())
@@ -1419,24 +1567,190 @@ impl<'a> Builder<'a> {
         contents
     }
 
+    fn result_exposes_parameter(&self, function: FunctionId, parameter: usize) -> bool {
+        let definition = &self.hir.functions[function];
+        let parameter = &definition.parameters[parameter];
+        let group = match &parameter.ty {
+            Some(crate::ast::TypeExpr::Reference { group, .. }) => group.as_str(),
+            _ => self.hir.locals[parameter.local].name.as_str(),
+        };
+        let contents = match parameter.ty.as_ref() {
+            Some(crate::ast::TypeExpr::Reference { value, .. }) => Some(value.as_ref()),
+            other => other,
+        };
+        crate::hir::queries::type_exposes_group(definition.return_type.as_ref(), group)
+            && !crate::hir::queries::type_exposes_group(contents, group)
+    }
+
+    fn borrow_pointee_contents(&mut self, expression: ExprId) -> BorrowValue {
+        if let hir::Expr::Reference(value) = self.hir.expressions[expression] {
+            return self.borrow_value(value);
+        }
+        let Some(place) = self.owned_place(expression) else {
+            return self.borrow_value(expression);
+        };
+        if let Some(local) = place.local_root() {
+            let parameter = self.hir.functions[self.function]
+                .parameters
+                .iter()
+                .position(|parameter| parameter.local == local);
+            let reference = self.types.local_type(local).is_some_and(|ty| {
+                matches!(self.types.types[ty], crate::types::Type::Reference { .. })
+            }) || parameter.is_some_and(|index| {
+                self.types
+                    .function_type(self.function)
+                    .is_some_and(|signature| {
+                        matches!(
+                            self.types.types[signature.parameters[index].ty],
+                            crate::types::Type::Reference { .. }
+                        )
+                    })
+            });
+            if reference {
+                if parameter.is_some() {
+                    let origin = Place {
+                        root: super::PlaceRoot::ParameterContents(local),
+                        projections: place.projections.clone(),
+                    };
+                    let loan = self.issue_reborrow(origin, self.span(expression));
+                    self.loans.last_mut().unwrap().may_target_descendants = true;
+                    return loan;
+                }
+                return BorrowValue::PointeeContents(place);
+            }
+        }
+        if self
+            .reference_places
+            .iter()
+            .any(|prefix| super::mir::place_contains(prefix, &place))
+        {
+            return BorrowValue::PointeeContents(place);
+        }
+        self.borrow_value(expression)
+    }
+
+    fn receiver_result_contents(&self, receiver: ExprId, result: crate::types::TypeId) -> bool {
+        fn visit(
+            types: &crate::types::TypeInformation,
+            ty: crate::types::TypeId,
+            generics: &mut std::collections::HashSet<String>,
+            depth: usize,
+        ) -> bool {
+            if depth > 32 {
+                return true;
+            }
+            match &types.types[ty] {
+                crate::types::Type::Reference { value, .. } => {
+                    visit(types, *value, generics, depth + 1);
+                    true
+                }
+                crate::types::Type::Generic(name) => {
+                    generics.insert(name.clone());
+                    false
+                }
+                crate::types::Type::Record { arguments, .. }
+                | crate::types::Type::Variant { arguments, .. } => {
+                    arguments.iter().fold(false, |found, ty| {
+                        visit(types, *ty, generics, depth + 1) || found
+                    })
+                }
+                crate::types::Type::RawList(ty)
+                | crate::types::Type::Sequence(ty)
+                | crate::types::Type::Future(ty) => visit(types, *ty, generics, depth + 1),
+                _ => false,
+            }
+        }
+        let mut outputs = std::collections::HashSet::new();
+        if visit(self.types, result, &mut outputs, 0) {
+            return true;
+        }
+        let mut inputs = std::collections::HashSet::new();
+        if let Some(receiver) = self.types.expression_type(receiver) {
+            visit(self.types, receiver, &mut inputs, 0);
+        }
+        !outputs.is_disjoint(&inputs)
+    }
+
+    fn callee_borrows_receiver(&self, callee: ExprId) -> bool {
+        // A reference supplied as a generic argument keeps its original group.
+        // It does not become a borrow of a cursor merely because that external
+        // group is also spelled self. Inspect the declaration before substitution.
+        if let Some(crate::types::ResolvedCall::ContractMethod {
+            requirement: Some((record, method)),
+            ..
+        }) = self.types.resolved_call(callee)
+        {
+            return crate::hir::queries::type_exposes_group(
+                self.hir.records[*record].methods[*method]
+                    .return_type
+                    .as_ref(),
+                "self",
+            );
+        }
+        if let Some(target) = self.types.resolved_function_for_callee(callee) {
+            return self.result_exposes_parameter(target, 0);
+        }
+        self.types.expression_type(callee).is_some_and(|ty| {
+            matches!(&self.types.types[ty], crate::types::Type::Function(signature)
+                if self.result_borrows_receiver(signature.result))
+        })
+    }
+
     fn result_borrows_receiver(&self, ty: crate::types::TypeId) -> bool {
+        self.type_exposes_group(ty, "self")
+    }
+
+    fn type_exposes_group(&self, ty: crate::types::TypeId, expected: &str) -> bool {
         use crate::types::Type;
         match &self.types.types[ty] {
             Type::Reference { group, value } => {
-                group == "self" || self.result_borrows_receiver(*value)
+                group == expected || self.type_exposes_group(*value, expected)
             }
-            Type::Record { arguments, .. } | Type::Variant { arguments, .. } => {
-                arguments.iter().any(|ty| self.result_borrows_receiver(*ty))
-            }
+            Type::Record { arguments, .. } | Type::Variant { arguments, .. } => arguments
+                .iter()
+                .any(|ty| self.type_exposes_group(*ty, expected)),
             Type::RawList(value) | Type::Sequence(value) | Type::Future(value) => {
-                self.result_borrows_receiver(*value)
+                self.type_exposes_group(*value, expected)
             }
-            Type::Function(signature) => self.result_borrows_receiver(signature.result),
+            Type::Function(signature) => {
+                signature
+                    .parameters
+                    .iter()
+                    .any(|parameter| self.type_exposes_group(parameter.ty, expected))
+                    || self.type_exposes_group(signature.result, expected)
+                    || signature
+                        .effects
+                        .iter()
+                        .any(|effect| effect.target.root == expected)
+            }
             _ => false,
         }
     }
 
     fn call_result_contents(&mut self, callee: ExprId, arguments: &[ExprId]) -> BorrowValue {
+        if matches!(
+            self.hir.expressions[callee],
+            hir::Expr::Name(ResolvedName::Variant(_))
+        ) {
+            return BorrowValue::Fields(
+                arguments
+                    .iter()
+                    .enumerate()
+                    .map(|(index, argument)| {
+                        (
+                            vec![hir::Projection::Index {
+                                expression: *argument,
+                                constant: Some(
+                                    i64::try_from(index)
+                                        .expect("variant payload index fits in i64"),
+                                ),
+                            }],
+                            self.owned_borrow_value(*argument),
+                        )
+                    })
+                    .collect(),
+            );
+        }
         let direct = self.types.resolved_function_for_callee(callee);
         let Some(function) = direct else {
             let signature =
@@ -1455,19 +1769,59 @@ impl<'a> Builder<'a> {
                 || (0..arguments.len()).collect(),
                 |signature| super::callables::parameter_origins(self.types, signature),
             );
+            let environment = if let hir::Expr::Member { object, .. } = self.hir.expressions[callee]
+                && self.types.member_kinds.get(&callee)
+                    == Some(&crate::semantics::MemberKind::Method)
+                && signature.is_some_and(|signature| {
+                    self.receiver_result_contents(object, signature.result)
+                }) {
+                // Virtual methods can return borrowers already stored in their
+                // receiver (for example a borrowing cursor's element reference).
+                // Preserve those contents without inventing a loan of the cursor
+                // binding itself; explicit ref[self] results are handled below.
+                BorrowValue::Merge(vec![
+                    self.borrow_value(callee),
+                    self.borrow_pointee_contents(object),
+                ])
+            } else {
+                // Calling a borrowed function uses its captured loans, rather
+                // than borrowing the collection slot that holds the callable.
+                self.borrow_pointee_contents(callee)
+            };
             return BorrowValue::Invocation {
-                callee: Box::new(self.borrow_value(callee)),
+                callee: Box::new(environment),
                 arguments: arguments
                     .iter()
                     .enumerate()
                     .map(|(index, argument)| {
-                        let contents = self.borrow_value(*argument);
+                        let consumes = signature.is_some_and(|signature| {
+                            signature.parameters.get(index).is_some_and(|parameter| {
+                                parameter.mode == crate::ast::ParameterMode::Consume
+                            })
+                        });
+                        let exposes_storage = signature.is_some_and(|signature| {
+                            signature.parameters.get(index).is_some_and(|p| {
+                                match &self.types.types[p.ty] {
+                                    crate::types::Type::Reference { group, .. } => {
+                                        self.type_exposes_group(signature.result, group)
+                                    }
+                                    _ => false,
+                                }
+                            })
+                        });
+                        let contents = if consumes || exposes_storage {
+                            self.borrow_value(*argument)
+                        } else {
+                            self.borrow_pointee_contents(*argument)
+                        };
                         if signature.is_some_and(|signature| {
                             signature.parameters.get(index).is_some_and(|p| {
-                                matches!(
-                                    self.types.types[p.ty],
-                                    crate::types::Type::Reference { .. }
-                                )
+                                match &self.types.types[p.ty] {
+                                    crate::types::Type::Reference { group, .. } => {
+                                        self.type_exposes_group(signature.result, group)
+                                    }
+                                    _ => false,
+                                }
                             })
                         }) && !self.reference_expression(*argument)
                             && let Some(origin) = self
@@ -1494,15 +1848,47 @@ impl<'a> Builder<'a> {
         if summary.receiver
             && let hir::Expr::Member { object, .. } = self.hir.expressions[callee]
         {
-            values.push(self.borrow_value(object));
+            let storage = self.types.function_type(function).is_some_and(|signature| {
+                signature
+                    .parameters
+                    .first()
+                    .is_some_and(|parameter| parameter.mode == crate::ast::ParameterMode::Borrow)
+            });
+            values.push(if storage && !self.result_exposes_parameter(function, 0) {
+                self.borrow_pointee_contents(object)
+            } else {
+                self.borrow_value(object)
+            });
         }
         values.extend(
             summary
                 .parameters
                 .iter()
-                .filter_map(|parameter| parameter.checked_sub(offset))
-                .filter_map(|parameter| arguments.get(parameter))
-                .map(|argument| self.borrow_value(*argument)),
+                .filter_map(|parameter| {
+                    parameter
+                        .checked_sub(offset)
+                        .map(|argument| (*parameter, argument))
+                })
+                .filter_map(|(parameter, argument)| {
+                    arguments
+                        .get(argument)
+                        .map(|argument| (parameter, *argument))
+                })
+                .map(|(parameter, argument)| {
+                    let storage = self.types.function_type(function).is_some_and(|signature| {
+                        signature
+                            .parameters
+                            .get(parameter)
+                            .is_some_and(|parameter| {
+                                parameter.mode == crate::ast::ParameterMode::Borrow
+                            })
+                    });
+                    if storage && !self.result_exposes_parameter(function, parameter) {
+                        self.borrow_pointee_contents(argument)
+                    } else {
+                        self.borrow_value(argument)
+                    }
+                }),
         );
         let environment = BorrowValue::Merge(values);
         match &summary.callable {
@@ -1514,7 +1900,10 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn issue_reborrow(&mut self, origin: Place, span: std::ops::Range<usize>) -> BorrowValue {
+    fn issue_reborrow(&mut self, mut origin: Place, span: std::ops::Range<usize>) -> BorrowValue {
+        // Pattern bindings designate payload storage; borrowing a projected field
+        // must retain that original place rather than the arm-local alias slot.
+        origin = self.pattern_source_place(origin);
         let id = LoanId(self.loans.len());
         self.loans.push(LoanDefinition {
             id,
@@ -2209,6 +2598,7 @@ impl<'a> Builder<'a> {
             } => {
                 self.initialize(*local, span.clone());
                 if let Some(source) = source {
+                    self.pattern_aliases.insert(*local, source.clone());
                     self.emit(Operation::StoreBorrower {
                         destination: Self::local_place(*local),
                         value: BorrowValue::Place(source.clone()),

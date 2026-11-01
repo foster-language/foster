@@ -6,6 +6,7 @@
 import core.option.Option
 
 import std.iter.Iterator
+import std.iter.BorrowIterator
 
 type SkipIterator<T> = & Iterator<T> & {
     source: Iterator<T>
@@ -41,8 +42,41 @@ impl Iterator<T> {
 }
 
 test "skipping removes an iterator prefix" {
-    let values = [1, 2, 3].iterator().skip(2).collect()
+    let values = [1, 2, 3].into_iterator().skip(2).collect()
     assert(values.length == 1)
     assert(values[0] == 3)
     ()
+}
+
+type BorrowSkipIterator<T> = {
+    source: BorrowIterator<T>
+    remaining: Int
+}
+
+impl BorrowSkipIterator<T> {
+    /// Discards the configured prefix before yielding source values.
+    func next() -> Option<T> {
+        while self.remaining > 0 {
+            branch self.source.next() {
+                Option.Some(_) -> {
+                    self.remaining = self.remaining - 1
+                    ()
+                }
+                Option.None -> {
+                    return Option.None
+                }
+            }
+        }
+        self.source.next()
+    }
+}
+
+impl BorrowIterator<T> {
+    /// Consumes this iterator and discards up to `amount` elements on the first pull.
+    /// Nonpositive amounts discard nothing; construction does not advance the source.
+    pub func skip(amount: Int) -> BorrowIterator<T> [consume self] {
+        BorrowSkipIterator {
+            source: move self, remaining: amount
+        }
+    }
 }

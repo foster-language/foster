@@ -1,8 +1,9 @@
-//! Shared contracts for sized, repeatable collections.
+//! Shared contracts for sizing and stored-element collections.
 //!
 //! `Sized` describes length and emptiness without requiring iteration or an element
-//! type. `Collection<T>` combines sizing with independent iteration. Require Sized
-//! when an algorithm only counts elements, and Iterable<T> when it only traverses.
+//! type. `Collection<T>` combines sizing with borrowed inspection and consuming traversal.
+//! Require Sized when an algorithm only counts elements. Iterable<T> describes
+//! sources that generate values, such as immutable strings and bytes.
 //!
 //! ```foster
 //! import std.collections.Sized
@@ -19,7 +20,10 @@
 //! }
 //! ```
 
-import std.iter.Iterable
+import core.option.Option
+import core.functions.Predicate
+import std.iter.Iterator
+import std.iter.BorrowIterator
 
 /// A value with a known nonnegative number of elements.
 /// Sizing borrows the value; empty? must agree with length() == 0.
@@ -32,7 +36,22 @@ pub type Sized = {
     pub func empty?() -> Bool
 }
 
-/// A sized value supporting independent, repeatable iteration.
-/// Creating an iterator borrows the collection and produces an independent cursor
-/// over its read-only value view. Consumers needing only sizing should require Sized.
-pub type Collection<T> = & Sized & Iterable<T> & {}
+/// A sized collection of owned elements with borrowing and consuming traversal.
+/// iterator yields references retaining this collection's lifetime. into_iterator consumes
+/// the collection and transfers each element once. Consumers needing only sizing require Sized.
+pub type Collection<T> = & Sized & {
+    /// Borrows stored elements; the cursor and its results cannot outlive this collection.
+    pub func iterator() -> BorrowIterator<ref[self] T> [read self]
+    /// Borrows the first element in iteration order, or None when empty.
+    pub func first() -> Option<ref[self] T> [read self]
+    /// Borrows the last element in iteration order, or None when empty.
+    pub func last() -> Option<ref[self] T> [read self]
+    /// Borrows the first matching element, or None; predicates borrow their input.
+    pub func find(predicate: Predicate<T>) -> Option<ref[self] T> [read self]
+    /// Borrows elements and constructs one fresh result per input in iteration order.
+    pub func map<U>(transform: func(T) -> U) -> List<U> [read self, read transform]
+    /// Borrows elements in iteration order while transferring an owned accumulator.
+    pub func fold<U>(initial: U, combine: func(consume U, T) -> U) -> U [read self, consume initial]
+    /// Consumes the collection and transfers each stored element once.
+    pub func into_iterator() -> Iterator<T> [consume self]
+}

@@ -25,7 +25,12 @@ pub(super) fn analyze(
     program
         .functions
         .iter()
-        .map(|(id, function)| (*id, analyze_function(function)))
+        .map(|(id, function)| {
+            (
+                *id,
+                analyze_function_with_references(function, &program.reference_places),
+            )
+        })
         .collect()
 }
 
@@ -53,6 +58,7 @@ pub(super) fn populate_reborrow_parents(program: &mut Program) {
             };
             for (operation_index, operation) in definition.operations.iter().enumerate() {
                 let (Operation::StoreBorrower { value, .. }
+                | Operation::RetainBorrower { value, .. }
                 | Operation::ReturnBorrower { value, .. }) = operation
                 else {
                     continue;
@@ -157,7 +163,7 @@ pub(super) fn infer_result_provenance(hir: &PackageHir, program: &mut Program) {
                 } else {
                     all_callable = false;
                 }
-                let loans = evaluate(value, &mut state);
+                let loans = evaluate(value, &mut state, &function.loans);
                 returns_borrower |= !loans.is_empty();
                 for loan in loans {
                     collect_parameter_origins(
@@ -216,7 +222,7 @@ fn collect_reborrow_parents(
     match value {
         BorrowValue::CapturedReference { group, value } => {
             collect_reborrow_parents(value, state, definitions);
-            for loan in evaluate(value, &mut state.clone()) {
+            for loan in evaluate(value, &mut state.clone(), definitions) {
                 definitions[loan.0].capture_groups.insert(group.clone());
             }
         }
@@ -250,7 +256,8 @@ fn collect_reborrow_parents(
         BorrowValue::Empty
         | BorrowValue::Loan(_)
         | BorrowValue::Place(_)
-        | BorrowValue::MovePlace(_) => {}
+        | BorrowValue::MovePlace(_)
+        | BorrowValue::PointeeContents(_) => {}
     }
 }
 
@@ -369,7 +376,7 @@ fn transfer_requirement(
             let before =
                 &provenance.points[block].as_ref().expect("reachable block")[operation_index];
             let mut temporary = before.clone();
-            for loan in evaluate(value, &mut temporary) {
+            for loan in evaluate(value, &mut temporary, &function.loans) {
                 if matches!(
                     function.loans[loan.0].origin.root,
                     PlaceRoot::ParameterContents(_)
@@ -387,7 +394,7 @@ fn transfer_requirement(
             }
             remove_issued_at(function, block, operation_index, state);
         }
-        Operation::StoreBorrower { .. } => {
+        Operation::StoreBorrower { .. } | Operation::RetainBorrower { .. } => {
             remove_issued_at(function, block, operation_index, state);
         }
         Operation::Initialize { .. }
@@ -759,6 +766,7 @@ fn mutated_place(operation: &Operation) -> Option<&Place> {
         | Operation::Destroy { place, .. } => Some(place),
         Operation::StoreBorrower { destination, .. } => Some(destination),
         Operation::Use { .. }
+        | Operation::RetainBorrower { .. }
         | Operation::ForgetPathFacts { .. }
         | Operation::ForgetCallableTargets
         | Operation::ReturnBorrower { .. }
@@ -891,6 +899,20 @@ pub(super) fn invalidation_places(
                     && place_contains(stored, &place)
                     && !definition.may_target_descendants;
                 let next_captures = captures && reference;
+                // Moving owned data preserves references stored inside it; only
+                // reference aliases transfer the invalidation to their pointees.
+                if !captures
+                    && !reference
+                    && matches!(
+                        operation,
+                        Operation::Invalidate {
+                            kind: InvalidationKind::Consume,
+                            ..
+                        }
+                    )
+                {
+                    continue;
+                }
                 if captures && !reference {
                     let group = capture_group.unwrap();
                     if !definition.capture_groups.is_empty() {
@@ -1188,7 +1210,7 @@ fn transfer_guarded_requirement(
             let before =
                 &provenance.points[block].as_ref().expect("reachable block")[operation_index];
             let mut temporary = before.clone();
-            for loan in evaluate(value, &mut temporary) {
+            for loan in evaluate(value, &mut temporary, &function.loans) {
                 if matches!(
                     function.loans[loan.0].origin.root,
                     PlaceRoot::ParameterContents(_)
@@ -1209,7 +1231,7 @@ fn transfer_guarded_requirement(
             }
             remove_guarded_issued_at(function, block, operation_index, state);
         }
-        Operation::StoreBorrower { .. } => {
+        Operation::StoreBorrower { .. } | Operation::RetainBorrower { .. } => {
             remove_guarded_issued_at(function, block, operation_index, state);
         }
         Operation::Initialize { .. }
@@ -1361,6 +1383,7 @@ pub(super) fn validate_function(
         *function_id,
         function,
         &program.provenance[function_id],
+        &program.reference_places,
     )?;
     let requirements = &program.requirements[function_id];
     validate_suspensions(hir, *function_id, function, requirements)?;
@@ -1477,6 +1500,7 @@ fn validate_storage_and_escape(
     function_id: FunctionId,
     function: &Function,
     provenance: &ProvenanceAnalysis,
+    references: &HashSet<Place>,
 ) -> Result<(), FosterError> {
     let definition = &hir.functions[function_id];
     for (block, basic_block) in function.blocks.iter().enumerate() {
@@ -1492,7 +1516,7 @@ fn validate_storage_and_escape(
                     span,
                 } => {
                     let mut temporary = before.clone();
-                    let loans = evaluate(value, &mut temporary);
+                    let loans = evaluate(value, &mut temporary, &function.loans);
                     if let Some(loan) = loans
                         .iter()
                         .map(|loan| &function.loans[loan.0])
@@ -1518,9 +1542,76 @@ fn validate_storage_and_escape(
                         .with_help("store the borrower outside its origin, or capture the required value by ownership"));
                     }
                 }
+                Operation::RetainBorrower {
+                    destination,
+                    value,
+                    span,
+                } => {
+                    let mut temporary = before.clone();
+                    let loans = evaluate(value, &mut temporary, &function.loans);
+                    if loans.is_empty() {
+                        continue;
+                    }
+                    for target in
+                        retention_targets(destination, before, &function.loans, references)
+                    {
+                        for id in &loans {
+                            let loan = &function.loans[id.0];
+                            if places_overlap(&target, &loan.origin) {
+                                return Err(FosterError::runtime(
+                                    "cannot retain a borrower inside its own origin",
+                                )
+                                .with_code(super::diagnostics::SELF_BORROW)
+                                .with_source_module(hir.modules[definition.module].name.clone())
+                                .with_primary_label(
+                                    span.clone(),
+                                    "the consumed value borrows its destination",
+                                ));
+                            }
+                        }
+                        let local = match target.root {
+                            PlaceRoot::Local(local) | PlaceRoot::ParameterContents(local) => {
+                                Some(local)
+                            }
+                            _ => None,
+                        };
+                        let parameter = local.and_then(|local| {
+                            definition.parameters.iter().position(|p| p.local == local)
+                        });
+                        let escapes = parameter.is_some_and(|index| {
+                            let parameter = &definition.parameters[index];
+                            matches!(parameter.ty, Some(crate::ast::TypeExpr::Reference { .. }))
+                                || !definition.effects.iter().any(|effect| {
+                                    effect.kind == crate::ast::EffectKind::Consume
+                                        && effect.target.root == hir.locals[parameter.local].name
+                                })
+                        }) || local
+                            .is_some_and(|local| hir.locals[local].function != function_id)
+                            || matches!(target.root, PlaceRoot::ParameterContents(_));
+                        if escapes {
+                            let mut contract = definition.clone();
+                            contract.return_type =
+                                parameter.and_then(|index| definition.parameters[index].ty.clone());
+                            for id in &loans {
+                                let mut roots = HashSet::new();
+                                collect_root_loans(function, *id, &mut HashSet::new(), &mut roots);
+                                for root in roots {
+                                    validate_returned_loan(
+                                        hir,
+                                        &contract,
+                                        function_id,
+                                        &function.loans[root.0],
+                                        super::ReturnKind::Aggregate,
+                                        span,
+                                    )?;
+                                }
+                            }
+                        }
+                    }
+                }
                 Operation::ReturnBorrower { value, kind, span } => {
                     let mut temporary = before.clone();
-                    let loans = evaluate(value, &mut temporary);
+                    let loans = evaluate(value, &mut temporary, &function.loans);
                     let mut roots = HashSet::new();
                     for loan in loans {
                         collect_root_loans(function, loan, &mut HashSet::new(), &mut roots);
@@ -1649,6 +1740,21 @@ fn validate_returned_loan(
         Some(crate::ast::TypeExpr::Reference { group, .. }) => group.as_str(),
         _ => name.as_str(),
     };
+    let incoming = match function.parameters[parameter].ty.as_ref() {
+        Some(crate::ast::TypeExpr::Reference { value, .. }) => Some(value.as_ref()),
+        other => other,
+    };
+    if crate::hir::queries::type_exposes_group(incoming, group) {
+        return Err(FosterError::runtime(
+            "returned storage borrow cannot stand in for a reference carried by the input",
+        )
+        .with_code(super::diagnostics::BORROW_ESCAPE)
+        .with_source_module(module.clone())
+        .with_primary_label(
+            returned_at.clone(),
+            "return the existing reference, rather than borrowing this wrapper's own storage",
+        ));
+    }
     if !crate::hir::queries::type_exposes_group(function.return_type.as_ref(), group) {
         return Err(FosterError::runtime(format!(
             "in `{module}.{}`: returned reference group `{group}` is absent from the result type",
@@ -1768,10 +1874,24 @@ fn find_conflict_inner(
                     } else {
                         vec![place.clone()]
                     };
-                    points[index + 1].loans.keys().any(|loan| {
-                        aliases
-                            .iter()
-                            .any(|place| invalidates(place, kind, &function.loans[loan.0]))
+                    points[index + 1].loans.keys().any(|id| {
+                        let loan = &function.loans[id.0];
+                        // These loans are unconditionally exempt in the final
+                        // conflict check too. They must not trigger the expensive
+                        // path solver merely because a cursor borrows its receiver.
+                        if loan.issued_at
+                            == (super::MirPoint {
+                                block,
+                                operation: index,
+                            })
+                            || (matches!(
+                                kind,
+                                InvalidationKind::Replace | InvalidationKind::Reshape
+                            ) && is_parameter_reborrow(function, loan))
+                        {
+                            return false;
+                        }
+                        aliases.iter().any(|place| invalidates(place, kind, loan))
                     })
                 })
         });
@@ -1991,7 +2111,14 @@ fn invalidates(invalidated: &Place, kind: InvalidationKind, loan: &super::LoanDe
                 .any(|projection| matches!(projection, Projection::Index { .. })))
 }
 
+#[cfg(test)]
 fn analyze_function(function: &Function) -> ProvenanceAnalysis {
+    analyze_function_with_references(function, &HashSet::new())
+}
+fn analyze_function_with_references(
+    function: &Function,
+    references: &HashSet<Place>,
+) -> ProvenanceAnalysis {
     let mut entries = vec![None::<ProvenanceState>; function.blocks.len()];
     let mut exits = vec![None::<ProvenanceState>; function.blocks.len()];
     let mut points = vec![None::<Vec<ProvenanceState>>; function.blocks.len()];
@@ -2019,7 +2146,26 @@ fn analyze_function(function: &Function) -> ProvenanceAnalysis {
                 destination, value, ..
             } = operation
             {
-                store(destination, value, &mut state);
+                store(destination, value, &mut state, &function.loans);
+            } else if let Operation::RetainBorrower {
+                destination, value, ..
+            } = operation
+            {
+                let before = state.clone();
+                let loans = evaluate(value, &mut state, &function.loans);
+                let targets = if loans.is_empty() {
+                    Vec::new()
+                } else {
+                    retention_targets(destination, &before, &function.loans, references)
+                };
+                for mut target in targets {
+                    target.projections.push(Projection::Dereference);
+                    state
+                        .contents
+                        .entry(target)
+                        .or_default()
+                        .extend(loans.iter().copied());
+                }
             } else if let Operation::Destroy { place, .. } = operation {
                 replace(place, HashSet::new(), &mut state);
             } else if matches!(operation, Operation::ForgetCallableTargets) {
@@ -2063,7 +2209,87 @@ fn join_predecessors(
     Some(result)
 }
 
-fn store(destination: &Place, value: &BorrowValue, state: &mut ProvenanceState) {
+/// Resolve storage aliases without following references merely contained in a value.
+pub(super) fn retention_targets(
+    destination: &Place,
+    state: &ProvenanceState,
+    definitions: &[super::LoanDefinition],
+    references: &HashSet<Place>,
+) -> Vec<Place> {
+    let roots = state
+        .contents
+        .keys()
+        .map(|place| place.root.clone())
+        .collect::<HashSet<_>>();
+    let mut references = references
+        .iter()
+        .filter(|place| roots.contains(&place.root))
+        .cloned()
+        .collect::<HashSet<_>>();
+    let mut pending = vec![(destination.clone(), HashSet::new())];
+    let mut seen = HashSet::new();
+    let mut targets = Vec::new();
+    while let Some((place, ancestry)) = pending.pop() {
+        if !seen.insert(place.clone()) {
+            continue;
+        }
+        let prefix = references
+            .iter()
+            .filter(|prefix| place_contains(prefix, &place))
+            .filter(|prefix| {
+                state
+                    .contents
+                    .get(*prefix)
+                    .is_some_and(|loans| !loans.is_empty())
+            })
+            .max_by_key(|prefix| prefix.projections.len())
+            .cloned();
+        let Some(prefix) = prefix else {
+            targets.push(place);
+            continue;
+        };
+        for loan in &state.contents[&prefix] {
+            if ancestry.contains(loan) {
+                targets.push(place.clone());
+                continue;
+            }
+            let mut path = ancestry.clone();
+            path.insert(*loan);
+            let origin = &definitions[loan.0].origin;
+            if origin == &prefix {
+                targets.push(place.clone());
+                continue;
+            }
+            let translated = references
+                .iter()
+                .filter(|nested| place_contains(&prefix, nested))
+                .map(|nested| {
+                    let mut translated = origin.clone();
+                    translated
+                        .projections
+                        .extend_from_slice(&nested.projections[prefix.projections.len()..]);
+                    translated
+                })
+                .collect::<Vec<_>>();
+            references.extend(translated);
+            let mut target = origin.clone();
+            target
+                .projections
+                .extend_from_slice(&place.projections[prefix.projections.len()..]);
+            if !seen.contains(&target) {
+                pending.push((target, path));
+            }
+        }
+    }
+    targets
+}
+
+fn store(
+    destination: &Place,
+    value: &BorrowValue,
+    state: &mut ProvenanceState,
+    definitions: &[super::LoanDefinition],
+) {
     let callables = callable_fields(value, state);
     // A write through a reference can change another place's target identity.
     if state
@@ -2079,11 +2305,11 @@ fn store(destination: &Place, value: &BorrowValue, state: &mut ProvenanceState) 
             for (projections, value) in fields {
                 let mut field = destination.clone();
                 field.projections.extend(projections.iter().cloned());
-                store(&field, value, state);
+                store(&field, value, state, definitions);
             }
         }
         _ => {
-            let loans = evaluate(value, state);
+            let loans = evaluate(value, state, definitions);
             replace(destination, loans, state);
         }
     }
@@ -2183,10 +2409,14 @@ fn callable_fields(
     }
 }
 
-fn evaluate(value: &BorrowValue, state: &mut ProvenanceState) -> HashSet<LoanId> {
+fn evaluate(
+    value: &BorrowValue,
+    state: &mut ProvenanceState,
+    definitions: &[super::LoanDefinition],
+) -> HashSet<LoanId> {
     match value {
-        BorrowValue::CapturedReference { value, .. } => evaluate(value, state),
-        BorrowValue::Callable { environment, .. } => evaluate(environment, state),
+        BorrowValue::CapturedReference { value, .. } => evaluate(value, state, definitions),
+        BorrowValue::Callable { environment, .. } => evaluate(environment, state, definitions),
         BorrowValue::Invocation {
             callee,
             arguments,
@@ -2201,16 +2431,16 @@ fn evaluate(value: &BorrowValue, state: &mut ProvenanceState) -> HashSet<LoanId>
                 .cloned()
                 .unwrap_or_else(|| fallback_parameters.iter().copied().collect());
             // The returned value can depend on the environment independently of its arguments.
-            let mut loans = evaluate(callee, state);
+            let mut loans = evaluate(callee, state, definitions);
             for (index, argument) in arguments.iter().enumerate() {
-                let origins = evaluate(argument, state);
+                let origins = evaluate(argument, state, definitions);
                 if parameters.contains(&index) {
                     loans.extend(origins);
                 }
             }
             loans
         }
-        BorrowValue::Tracked { loans, .. } => evaluate(loans, state),
+        BorrowValue::Tracked { loans, .. } => evaluate(loans, state, definitions),
         BorrowValue::Empty => HashSet::new(),
         BorrowValue::Loan(loan) => HashSet::from([*loan]),
         BorrowValue::Reborrow { loan, .. } => HashSet::from([*loan]),
@@ -2220,6 +2450,52 @@ fn evaluate(value: &BorrowValue, state: &mut ProvenanceState) -> HashSet<LoanId>
             .filter(|(stored, _)| places_overlap(stored, place))
             .flat_map(|(_, loans)| loans.iter().copied())
             .collect(),
+        BorrowValue::PointeeContents(place) => {
+            let mut roots = HashSet::new();
+            fn roots_of(
+                id: LoanId,
+                definitions: &[super::LoanDefinition],
+                seen: &mut HashSet<LoanId>,
+                roots: &mut HashSet<LoanId>,
+            ) {
+                if !seen.insert(id) {
+                    return;
+                }
+                let definition = &definitions[id.0];
+                if definition.parents.is_empty() {
+                    roots.insert(id);
+                }
+                for parent in &definition.parents {
+                    roots_of(*parent, definitions, seen, roots);
+                }
+            }
+            for loan in contents_at(state, place) {
+                roots_of(loan, definitions, &mut HashSet::new(), &mut roots);
+            }
+            let mut contents = HashSet::new();
+            for root in &roots {
+                if matches!(
+                    definitions[root.0].origin.root,
+                    PlaceRoot::ParameterContents(_)
+                ) {
+                    contents.insert(*root);
+                }
+                for loan in contents_at(state, &definitions[root.0].origin) {
+                    roots_of(loan, definitions, &mut HashSet::new(), &mut contents);
+                }
+            }
+            contents
+                .into_iter()
+                .filter(|loan| {
+                    matches!(
+                        definitions[loan.0].origin.root,
+                        PlaceRoot::ParameterContents(_)
+                    ) || !roots.iter().any(|access| {
+                        place_contains(&definitions[loan.0].origin, &definitions[access.0].origin)
+                    })
+                })
+                .collect()
+        }
         BorrowValue::MovePlace(place) => {
             let loans = state
                 .contents
@@ -2237,11 +2513,11 @@ fn evaluate(value: &BorrowValue, state: &mut ProvenanceState) -> HashSet<LoanId>
         }
         BorrowValue::Merge(values) => values
             .iter()
-            .flat_map(|value| evaluate(value, state))
+            .flat_map(|value| evaluate(value, state, definitions))
             .collect(),
         BorrowValue::Fields(fields) => fields
             .iter()
-            .flat_map(|(_, value)| evaluate(value, state))
+            .flat_map(|(_, value)| evaluate(value, state, definitions))
             .collect(),
     }
 }

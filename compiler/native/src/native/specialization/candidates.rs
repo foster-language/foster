@@ -146,8 +146,14 @@ impl CandidateIndex {
                 if environment.function_types[&function].parameters[1..]
                     .iter()
                     .zip(arguments)
-                    .all(|(expected, actual)| {
-                        contract_argument_matches(*actual, *expected, environment)
+                    .zip(
+                        environment.program.functions[&group.implementation]
+                            .parameters
+                            .iter()
+                            .skip(1),
+                    )
+                    .all(|((expected, actual), parameter)| {
+                        contract_parameter_matches(*actual, *expected, parameter.mode, environment)
                     })
                 {
                     candidates.push(ContractCandidate {

@@ -104,10 +104,10 @@ fn render(
         .collect::<Vec<_>>();
     modules.sort_by(|a, b| a.1.name.cmp(&b.1.name));
     data.number(modules.len());
-    for (id, module) in modules {
+    for (module_id, module) in modules {
         data.text(&module.name);
         data.docs(module.documentation.as_deref());
-        provided_types(&mut data, compilation, id, options);
+        provided_types(&mut data, compilation, module_id, options);
         let records = module
             .records
             .values()
@@ -195,7 +195,7 @@ fn render(
                 let function = &compilation.hir.functions[id];
                 data.overload(
                     function.public,
-                    function_signature(compilation, id, options),
+                    function_signature(compilation, id, options, module_id),
                     function.documentation.as_deref(),
                 );
             }
@@ -512,6 +512,7 @@ fn function_signature(
     compilation: &Compilation,
     id: FunctionId,
     options: GenerationOptions,
+    page: ModuleId,
 ) -> String {
     let function = &compilation.hir.functions[id];
     let links = TypeLinks::new(
@@ -519,7 +520,8 @@ fn function_signature(
         function.module,
         &function.type_parameters,
         options,
-    );
+    )
+    .on_page(page);
     let signature = compilation.types.function_type(id);
     let generic_entries = function
         .type_parameters
@@ -778,8 +780,12 @@ mod tests {
             .hir
             .function_named(module, "Box.copied")
             .unwrap();
-        let rendered =
-            super::function_signature(&compilation, method, super::GenerationOptions::default());
+        let rendered = super::function_signature(
+            &compilation,
+            method,
+            super::GenerationOptions::default(),
+            module,
+        );
         assert!(rendered.contains("T &amp; <a"), "{rendered}");
         assert!(rendered.contains("Copy</a>"), "{rendered}");
     }
@@ -848,6 +854,7 @@ func main() -> Int { 0 }
                 .function_named(compilation.hir.module_named("main").unwrap(), "generic")
                 .unwrap(),
             super::GenerationOptions::default(),
+            compilation.hir.module_named("main").unwrap(),
         );
         assert!(
             generic.contains("func generic&lt;Item&gt;(value: consume Item) -&gt; Item"),
@@ -879,7 +886,7 @@ func main() -> Int { 0 }
             assert!(string.contains("href=\"std-iter.html#Iterator\""));
             assert!(string.contains("<h4>Contracts</h4>"));
             assert!(string.contains("href=\"core-copy.html#Copy\""));
-            assert!(string.contains("href=\"std-collections.html#Collection\""));
+            assert!(string.contains("href=\"std-collections.html#Sized\""));
             let toml = site
                 .modules
                 .iter()
@@ -966,7 +973,6 @@ pub type Example = {
     pub exposed: Int
     hidden: Bool
     pub func visible() -> Int [read self]
-    func internal() -> Int [read self]
 }
 impl Example {
     pub func visible() -> Int { self.exposed }

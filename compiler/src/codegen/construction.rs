@@ -56,6 +56,7 @@ fn opcode_intrinsic_instruction(
         OpcodeIntrinsic::BufferRead
         | OpcodeIntrinsic::BufferWrite
         | OpcodeIntrinsic::ListClear
+        | OpcodeIntrinsic::ListMoveAt
         | OpcodeIntrinsic::ListCanCopyAt
         | OpcodeIntrinsic::ListCopyAt => {
             unreachable!("copy dispatch uses two instructions")
@@ -472,6 +473,35 @@ impl Compiler<'_> {
                     &parameters[1..],
                     function.span.clone(),
                 )?;
+                destination
+            }
+            Some(OpcodeIntrinsic::ListMoveAt) => {
+                let receiver = lower.locals[&function.parameters[0].local];
+                let index = lower.locals[&function.parameters[1].local];
+                let place = lower.allocate();
+                let destination = lower.allocate();
+                let pointee_type = self
+                    .types
+                    .function_type(function_id)
+                    .map(|signature| verification_type(self.hir, self.types, signature.result, 0))
+                    .unwrap_or(ExecutableType::Unknown);
+                lower.emit(
+                    Instruction::MakeReference {
+                        destination: place,
+                        pointee_type,
+                        object: receiver,
+                        index,
+                    },
+                    function.span.clone(),
+                );
+                lower.emit(
+                    Instruction::MoveOut {
+                        destination,
+                        source: place,
+                        by_reference: true,
+                    },
+                    function.span.clone(),
+                );
                 destination
             }
             Some(OpcodeIntrinsic::ListClear) => {

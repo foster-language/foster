@@ -171,9 +171,11 @@ fn library_declarations_use_current_type_forms_and_explicit_public_signatures() 
                 );
             }
             let expected: &[&str] = match record.name.as_str() {
-                "String" => &["Copy", "Sequence", "Collection"],
-                "Bytes" => &["Copy", "Sequence", "Collection", "Equality", "Hashing"],
-                "List" => &["Sequence", "Collection"],
+                "String" => &["Copy", "Sequence", "Sized", "Iterable"],
+                "Bytes" => &[
+                    "Copy", "Sequence", "Sized", "Iterable", "Equality", "Hashing",
+                ],
+                "List" => &["Collection"],
                 "Symbol" | "TomlEntry" => &["Copy"],
                 "File" => &["ReadWrite", "TextWriter"],
                 "Connection" => &["Drop", "Duplex", "TextWriter", "Closable"],
@@ -291,7 +293,8 @@ func lookup(values: Map<String, Int>) -> Option<ref[values] Int> {
     values.borrow("answer")
 }
 func main() -> Int {
-    let values = Map.empty().put("answer", 42)
+    let values = Map.empty()
+    values.put("answer", 42)
     let found = lookup(values)
     values.remove("answer")
     branch found {

@@ -33,6 +33,12 @@ fn candidate(
             constant,
         }) => {
             let value = Scalar::from_pool(constants.get(*constant as usize)?)?;
+            // Flow uses local Boolean literals to prove that panic paths cannot
+            // complete. Reusing an older literal across effects can lose that
+            // proof and incorrectly widen a retained owner's shape to Unit.
+            if matches!(value, Scalar::Bool(_)) {
+                return None;
+            }
             (scalar(ty(*destination)) && ty(*destination) == value.ty())
                 .then_some((*destination, Key::Constant(value)))
         }
@@ -119,7 +125,8 @@ pub(super) fn run(
             .filter_map(|v| function.values.hint(v.index())),
     );
     let safe = |value: Value| {
-        !ownership_operands.contains(&value)
+        !rewrite.as_ref().is_some_and(|proof| proof.protects(value))
+            && !ownership_operands.contains(&value)
             && !function
                 .values
                 .hint(value.index())

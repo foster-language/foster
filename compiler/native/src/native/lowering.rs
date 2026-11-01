@@ -65,6 +65,17 @@ pub(super) fn lower_native_ir(
         .collect::<Vec<_>>();
 
     builder.switch_to_block(prologue);
+    // Initialize each storage home once, before installing incoming arguments.
+    // Synthetic SSA seeds must never overwrite those arguments.
+    for (home, ty) in &prepared.home_types {
+        let zero = match *ty {
+            NativeType::Float => builder.ins().f64const(0.0),
+            _ => builder.ins().iconst(cranelift_type(*ty, pointer_type), 0),
+        };
+        builder
+            .ins()
+            .stack_store(pointer_type, zero, homes[home], 0);
+    }
     let function_parameters = builder.block_params(prologue).to_vec();
     if function.parameters.len() != function_parameters.len() {
         return Err(native_error(format!(

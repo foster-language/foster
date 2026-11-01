@@ -254,6 +254,6 @@ fn edge_swaps_read_all_arguments_before_writing_parameters() {
     .unwrap();
     assert_eq!(
         states[1].as_ref().unwrap().bindings,
-        vec![Some(ExecutableType::Integer), Some(ExecutableType::Bool)]
+        vec![Some(ExecutableType::Integer), Some(ExecutableType::Bool)].into()
     );
 }

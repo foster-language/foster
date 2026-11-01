@@ -259,7 +259,14 @@ pub(super) fn transfer(
         } => {
             let mut element = element_type.clone();
             for register in elements {
-                let found = read_type(function, index, &state, *register)?;
+                let found = if matches!(
+                    element_type,
+                    ExecutableType::Reference(_) | ExecutableType::Generic(_)
+                ) {
+                    bound_type(function, index, &state, *register)?
+                } else {
+                    read_type(function, index, &state, *register)?
+                };
                 element = merge_types(function, index, &element, &found)?;
             }
             write_type(
@@ -681,9 +688,12 @@ pub(super) fn transfer(
                 found => return type_error(function, index, "Remote", &found),
             };
             let mut substitutions = std::collections::BTreeMap::new();
-            target.parameters[0]
-                .ty
-                .infer_specialization(&receiver, &mut substitutions);
+            // Actor storage supplies the receiver place for mutating methods.
+            let receiver_schema = match &target.parameters[0].ty {
+                ExecutableType::Reference(inner) => inner.as_ref(),
+                ty => ty,
+            };
+            receiver_schema.infer_specialization(&receiver, &mut substitutions);
             for (schema, (_, argument)) in target
                 .parameters
                 .iter()
@@ -707,7 +717,10 @@ pub(super) fn transfer(
                 function,
                 index,
                 &receiver,
-                &parameter_types[0],
+                match &parameter_types[0] {
+                    ExecutableType::Reference(inner) => inner.as_ref(),
+                    ty => ty,
+                },
                 "remote receiver",
             )?;
             verify_arguments(

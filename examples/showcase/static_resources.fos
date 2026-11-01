@@ -24,11 +24,10 @@ func response(status: Int, reason: String, media_type: String, body: String) -> 
 }
 
 func find_file(files: List<File>, path: String) -> Response {
-    branch {
-        files.empty? -> response(404, "Not Found", "text/plain", "file not found")
-        files.head.path == path -> response(200, "OK", "text/plain", "stored file")
-        _ -> find_file(files.rest, path)
+    for file in files {
+        return response(200, "OK", "text/plain", "stored file") if file.path == path
     }
+    response(404, "Not Found", "text/plain", "file not found")
 }
 
 impl FileServer {

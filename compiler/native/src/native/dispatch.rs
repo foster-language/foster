@@ -272,6 +272,8 @@ fn getter(
     name: &str,
     backend: &NativeBackend<'_>,
 ) -> Result<ClifValue, FosterError> {
+    let (receiver, receiver_type) =
+        super::native_reference_receiver(builder, module, receiver, receiver_type, backend)?;
     if receiver_type == NativeType::String {
         let value = runtime_call(
             builder,

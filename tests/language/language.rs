@@ -461,13 +461,14 @@ fn test_declarations_require_descriptions_and_unit_results() {
 #[test]
 fn guard_return_and_implicit_result() {
     let source = r#"
-func first(characters: List<String>) -> String {
+import core.list
+func copy_first(characters: List<String>) -> String {
     return "" if characters.empty?
-    characters.head
+    characters.copy_head()
 }
 
 func main() {
-    first(["F", "o"])
+    copy_first(["F", "o"])
 }
 "#;
     assert_string(foster::run(source).unwrap(), "F");
@@ -1935,7 +1936,7 @@ func value_or(candidate: Option<Int>, fallback: Int) -> Int {
 }
 
 func main() -> Int {
-    let values = Iterator.from_sequence([7, 8])
+    let values = [7, 8].into_iterator()
     let first = value_or(values.next(), -1)
     let second = value_or(values.next(), -1)
     let exhausted = value_or(values.next(), -1)
@@ -1978,14 +1979,14 @@ func option_or(value: Option<Int>, fallback: Int) -> Int {
 }
 
 func main() -> Int {
-    let total = [1, 2, 3, 4].iterator().fold(0, add)
-    let found = option_or([1, 2, 3, 4].iterator().find(two?), 0)
-    let queried = [1, 2, 3, 4].iterator()
+    let total = [1, 2, 3, 4].into_iterator().fold(0, add)
+    let found = option_or([1, 2, 3, 4].into_iterator().find(two?), 0)
+    let queried = [1, 2, 3, 4].into_iterator()
     let any = branch { queried.any?(two?) -> 10 _ -> 0 }
     let remaining = option_or(queried.next(), 0)
-    let all = branch { [1, 2, 3].iterator().all?(positive?) -> 100 _ -> 0 }
-    let count = [1, 2, 3, 4].iterator().count()
-    [1, 2].iterator().for_each((value: Int) -> {})
+    let all = branch { [1, 2, 3].into_iterator().all?(positive?) -> 100 _ -> 0 }
+    let count = [1, 2, 3, 4].into_iterator().count()
+    [1, 2].into_iterator().for_each((value: Int) -> {})
     total + found + any + all + count + remaining
 }
 "#;
@@ -2016,8 +2017,8 @@ func double(value: Int) -> Int [consume value] { value * 2 }
 func greater_than_four?(value: Int) -> Bool { value > 4 }
 
 func main() -> Int {
-    let result = [1, 2, 3, 4, 5].iterator().map(double).filter(greater_than_four?).skip(1).take(2).collect()
-    result.head + result.rest.head + result.length
+    let result = [1, 2, 3, 4, 5].into_iterator().map(double).filter(greater_than_four?).skip(1).take(2).collect()
+    result.copy_head() + result.copy_rest().copy_head() + result.length
 }
 "#;
 
@@ -2032,7 +2033,7 @@ func main() -> Int {
 }
 
 #[test]
-fn builtin_sequences_adapt_to_collection_and_iterable() {
+fn stored_and_generated_collections_share_sizing() {
     let source = r#"
 import std.collections
 import std.collections.*
@@ -2041,7 +2042,7 @@ import core.option
 import core.option.*
 import static core.option.*
 
-func size<T>(values: Collection<T>) -> Int {
+func size(values: Sized) -> Int {
     values.length()
 }
 
@@ -2054,7 +2055,7 @@ func value_or(candidate: Option<Int>, fallback: Int) -> Int {
 
 func main() -> Int {
     let values = [4, 5]
-    let cursor = values.iterator()
+    let cursor = values.copy_iterator()
     size(values) + size("abc") + value_or(cursor.next(), -10) + value_or(cursor.next(), -10)
 }
 "#;
@@ -2080,9 +2081,9 @@ func first_value(candidate: Option<Entry<String, Int>>) -> Int {
 }
 
 func main() -> Int {
-    let state = Map.empty()
-    let values = (move state).put("answer", 42)
-    let cursor = values.iterator()
+    let values = Map.empty()
+    values.put("answer", 42)
+    let cursor = values.copy_iterator()
     values.length() + first_value(cursor.next())
 }
 "#;
@@ -2103,7 +2104,7 @@ import std.collections.set
 import std.collections.set.*
 import static std.collections.set.*
 
-func size<T>(values: Collection<T>) -> Int {
+func size(values: Sized) -> Int {
     values.length()
 }
 
@@ -2521,11 +2522,11 @@ func main() -> Int {
     let length = text.length
     let head = text.head
     let rest = text.rest
-    let item = ["item"].head
+    let item = ["item"].copy_head()
     let number = 1
     let references = [(ref number)]
-    let borrowed = references.head
-    let iterator = [1].iterator()
+    let borrowed = references[0]
+    let iterator = [1].into_iterator()
     0
 }
 "#,
@@ -2570,14 +2571,11 @@ func main() -> Int {
         kind("rest"),
         MemberKind::ComputedValue(ComputedValueKind::IndependentOwned)
     );
-    assert_eq!(
-        kind("item"),
-        MemberKind::ComputedValue(ComputedValueKind::IndependentOwned)
-    );
-    assert_eq!(
-        kind("borrowed"),
-        MemberKind::ComputedValue(ComputedValueKind::Borrowed)
-    );
+    assert_eq!(kind("item"), MemberKind::Method);
+    assert!(matches!(
+        compilation.hir.expressions[bindings["borrowed"]],
+        foster::hir::Expr::Index { .. }
+    ));
     assert_eq!(kind("iterator"), MemberKind::Method);
 }
 
@@ -2862,14 +2860,14 @@ func main() -> Int {
 }
 
 #[test]
-fn strings_and_lists_implement_sequence_without_conversion() {
+fn collection_algorithms_borrow_materialized_elements() {
     let source = r#"
 import std.sequence
 import std.sequence.*
 import static std.sequence.*
 
 func main() -> Int {
-    let letters = sequence::count("banana", (value: String) -> value == "a")
+    let letters = sequence::count("banana".graphemes(), (value: String) -> value == "a")
     let evens = sequence::count([1, 2, 3, 4], (value: Int) -> value / 2 * 2 == value)
     letters * 10 + evens
 }
@@ -3004,7 +3002,7 @@ func main() -> CodePoint { identity('A') }
 
     let container = foster::compile(
         r#"
-func first(values: List<Int>) -> Int { values.head }
+func first(values: List<Int>) -> Int { values[0] }
 func main() -> Int {
     let characters = ['A']
     first(characters)
@@ -3067,7 +3065,7 @@ func main() -> String {
     buffer.extend("BC".bytes)
     buffer[1] = lower_x
 
-    let data = buffer.snapshot()
+    let data = buffer.copy_snapshot()
     let hex = data.hex()
     text_or(String.from_utf8(move data)) + ":" + hex
 }
@@ -3160,7 +3158,7 @@ func main() -> String {
 }
 
 #[test]
-fn bytes_are_iterable_collections() {
+fn bytes_provide_sizing_and_generated_iteration() {
     let source = r#"
 import core.bytes
 import core.bytes.*
@@ -3175,7 +3173,7 @@ import core.result
 import core.result.*
 import static core.result.*
 
-func size(values: Collection<Byte>) -> Int {
+func size(values: Sized) -> Int {
     values.length()
 }
 

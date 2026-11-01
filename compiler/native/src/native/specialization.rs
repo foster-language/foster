@@ -512,6 +512,19 @@ pub(super) fn verified_remote_calls(
 // Candidate selection precedes ABI argument legalization. A checked concrete value may
 // be boxed into an erased structural parameter; shared_call_arguments owns that conversion.
 // Do not accept arbitrary unboxing here, which could select an incompatible specialization.
+fn contract_parameter_matches(
+    actual: NativeType,
+    expected: NativeType,
+    mode: crate::ast::ParameterMode,
+    environment: NativeIrEnvironment<'_>,
+) -> bool {
+    contract_argument_matches(actual, expected, environment)
+        || (mode == crate::ast::ParameterMode::Borrow
+            && crate::native::dereference_native_type(actual, environment).is_ok_and(|pointee| {
+                pointee != actual && contract_argument_matches(pointee, expected, environment)
+            }))
+}
+
 pub(super) fn contract_argument_matches(
     actual: NativeType,
     expected: NativeType,
@@ -549,7 +562,16 @@ pub(super) fn contract_argument_matches(
         .parameters
         .iter()
         .map(|p| p.mode)
-        .eq(parameters.iter().map(|p| p.mode))
+        .zip(parameters.iter().map(|p| p.mode))
+        .all(|(actual, expected)| {
+            !matches!(
+                (expected, actual),
+                (
+                    crate::ast::ParameterMode::Borrow,
+                    crate::ast::ParameterMode::Consume
+                )
+            )
+        })
         && signature
             .parameters
             .iter()

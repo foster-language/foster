@@ -1,111 +1,131 @@
-//! An owned last-in, first-out collection.
-//!
-//! push returns the updated stack and pop removes its top value. Iteration visits
-//! the top first. Use the empty and length queries before operations that require
-//! an element, or handle the optional result of pop.
-
-//! Stack defines the storage-free contract; ListStack supplies list-backed storage.
-
+//! A last-in, first-out collection. Updates mutate storage and transfer elements.
+//! iterator borrows; into_iterator consumes; copy_iterator requires Copy.
 import std.collections.Collection
-
 import std.iter.Iterator
-
+import std.iter.BorrowIterator
 import core.option.Option
+import core.functions.Predicate
+import core.copy.Copy
 
-/// A last-in, first-out collection.
-/// push and pop consume the collection. A successful pop returns an owned value
-/// and the remaining concrete collection; popping an empty stack returns None.
+/// A last-in, first-out collection. Updates preserve its binding and invalidate element loans.
 pub type Stack<T> = & Collection<T> & {
-    /// Returns a stack with `value` placed on top.
-    pub func push(value: T) -> Self [consume self, consume value]
-    /// Removes the top value and returns the remaining stack.
-    pub func pop() -> Option<StackItem<T, Self>> [consume self]
+    /// Moves value into the collection. Invalidates element loans.
+    pub func push(value: T) -> () [reshape self, consume value]
+    /// Removes and transfers an endpoint value; None means empty.
+    pub func pop() -> Option<T> [reshape self]
 }
-
 impl Stack {
     /// Creates an empty list-backed collection.
     pub static func empty<T>() -> ListStack<T> {
         ListStack.empty()
     }
 }
-
-/// A list-backed implementation of Stack. Updates do not promise constant-time work.
+/// List-backed last-in, first-out storage. Endpoint removal takes O(n).
 pub type ListStack<T> = & Stack<T> & {
     values: List<T>
 }
-
 impl ListStack<T> {
-    /// Creates an empty stack.
-    pub static func empty() -> ListStack<T> {
+    /// Creates empty storage.
+    pub static func empty() -> Self {
         ListStack {
             values: []
         }
     }
-
-    /// Returns the number of stacked values.
+    /// Returns the stored element count.
     pub func length() -> Int {
         self.values.length
     }
-
-    /// Returns whether the stack contains no values.
+    /// Returns whether no elements are stored.
     pub func empty?() -> Bool {
         self.values.empty?
     }
-
-    /// Creates an independent iterator from top to bottom.
-    pub func iterator() -> Iterator<T> {
-        reverse(self.values, []).iterator()
-    }
-
-    /// Returns a stack with `value` placed on top.
-    pub func push(value: T) -> ListStack<T> [consume self, consume value] {
-        ListStack {
-            values: self.values.append(value)
+    /// Borrows elements in removal order; results retain this collection's lifetime.
+    pub func iterator() -> BorrowIterator<ref[self] T> {
+        StackIterator {
+            source: ref self.values, index: self.values.length
         }
     }
+    /// Consumes storage and transfers elements in removal order.
+    pub func into_iterator() -> Iterator<T> [consume self] {
+        (move self.values).reverse().into_iterator()
+    }
+    /// Moves value into this collection.
+    pub func push(value: T) -> () [reshape self.values.items, consume value] {
+        self.values.push(move value)
+    }
+    /// Removes and transfers an endpoint value; preserves remaining elements.
+    pub func pop() -> Option<T> {
+        self.values.remove(self.values.length - 1)
+    }
+}
+impl ListStack<T & Copy> {
+    /// Copies elements into an independent iterator in removal order.
+    pub func copy_iterator() -> Iterator<T> {
+        self.values.copy_list().reverse().into_iterator()
+    }
+}
 
-    /// Removes the top value and returns the remaining stack.
-    pub func pop() -> Option<StackItem<T, ListStack<T>>> [consume self] {
-        branch {
-            self.values.empty? -> Option.None
-            _ -> pop_values(move self.values, [])
+type StackIterator<Storage> = {
+    source: Storage, index: Int
+}
+impl<T> StackIterator<ref[self] List<T>> {
+    /// Borrows the next element from top to bottom.
+    func next() -> Option<ref[self] T> {
+        return Option.None if self.index <= 0
+        self.index = self.index - 1
+        self.source.borrow(self.index)
+    }
+}
+
+test "stack updates preserve the collection binding" {
+    let values = Stack.empty()
+    values.push(1)
+    values.push(2)
+    assert(values.pop() == Option.Some(2))
+    assert(values.pop() == Option.Some(1))
+    assert(values.pop() == Option.None)
+    assert(values.empty?())
+}
+
+impl ListStack<T> {
+    /// Borrows elements from top to bottom while transferring the accumulator.
+    pub func fold<U>(initial: U, combine: func(consume U, T) -> U) -> U [read self.values, consume initial] {
+        let result = move initial
+        let index = self.values.length
+        while index > 0 {
+            index = index - 1
+            result = combine(move result, self.values[index])
         }
+        result
     }
 }
 
-/// The result of removing one value from a stack.
-/// `value` is the owned top element; `remaining` owns the rest in stack order.
-/// C preserves the original collection's concrete implementation type.
-pub type StackItem<T, C> = {
-    pub value: T
-    // The remaining collection preserves its implementation type.
-    pub remaining: C
-}
-
-test "stacks retain pushed values" {
-    let stack = ListStack {
-        values: [1, 2]
+impl ListStack<T> {
+    /// Borrows the top element, or None when empty.
+    pub func first() -> Option<ref[self] T> {
+        self.values.last()
     }
-    assert(stack.length() == 2)
-    ()
-}
-
-/// Walks to the final stored value while rebuilding the remaining prefix.
-func pop_values<T>(remaining: List<T>, prefix: List<T>) -> Option<StackItem<T, ListStack<T>>> [consume remaining, consume prefix] {
-    branch {
-        remaining.rest.empty? -> Option.Some(StackItem {
-            value: remaining.head, remaining: ListStack {
-                values: prefix
-            }
-        })
-        _ -> pop_values(remaining.rest, prefix.append(remaining.head))
+    /// Borrows the bottom element, or None when empty.
+    pub func last() -> Option<ref[self] T> {
+        self.values.first()
     }
-}
-
-/// Reverses stored values into iterator order.
-func reverse<T>(remaining: List<T>, result: List<T>) -> List<T> [consume result] {
-    branch {
-        remaining.empty? -> result
-        _ -> reverse(remaining.rest, move result).append(remaining.head)
+    /// Borrows the first match from top to bottom.
+    pub func find(predicate: Predicate<T>) -> Option<ref[self] T> {
+        let index = self.values.length
+        while index > 0 {
+            index = index - 1
+            return self.values.borrow(index) if predicate(self.values[index])
+        }
+        Option.None
+    }
+    /// Borrows elements from top to bottom and constructs fresh output values.
+    pub func map<U>(transform: func(T) -> U) -> List<U> {
+        let result = []
+        let index = self.values.length
+        while index > 0 {
+            index = index - 1
+            result.push(transform(self.values[index]))
+        }
+        result
     }
 }

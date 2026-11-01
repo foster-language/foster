@@ -161,14 +161,17 @@ use the target pointer type. It supports:
 
 Generic `Sequence<T>` values retain erased storage across function calls and stored fields. Native
 contract dispatch selects `empty?`, `length`, `head`, and `rest` from the concrete descriptor,
-including built-in lists, strings and bytes and user-defined implementations. Contract result
+including strings, bytes, and user-defined implementations. Stored lists use the Collection
+contract instead. Contract result
 types survive specialization, so iterators with different element types can coexist in one
 program. A custom `rest` implementation may return another conforming representation.
-Collection `.iterator()` calls use list/byte indices and a UTF-8 byte offset for strings in both
-backends. Each cursor retains one stable snapshot; advancing does not construct suffix collections.
-`Iterator.from_sequence` and `.iterator()` on an erased `Sequence<T>` retain the generic head/rest
-adapter, whose cost depends on the source's `rest` implementation. Lazy pipelines use either kind
-of cursor without changing their API. This does not introduce borrowed views or consuming iteration.
+Stored collection `.iterator()` calls borrow elements from the source collection. The source
+must remain alive and cannot be reshaped while yielded references remain live.
+`into_iterator()` consumes the collection and transfers its elements; `copy_iterator()` is
+available only with the required `Copy` bounds and explicitly copies elements. Both backends
+preserve these ownership contracts. String and byte iteration generates values from immutable
+storage. `Iterator.copy_from_sequence` explicitly copies values through the generic head/rest
+adapter, whose cost depends on the source's `rest` implementation.
 
 Only functions statically reachable from `main` are compiled. An unused function may therefore use
 the complete VM language without preventing native compilation.

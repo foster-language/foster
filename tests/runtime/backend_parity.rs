@@ -675,7 +675,8 @@ import std.collections.hash_map.*
 import static std.collections.hash_map.*
 type Resource = { value: Int }
 func main() -> Int {
-    let values = __MAP__.put(1, Resource { value: 42 })
+    let values = __MAP__
+    values.put(1, Resource { value: 42 })
     assert(values.borrow(99) == Option.None)
     assert(values.length() == 1)
     branch values.borrow(1) {
@@ -730,11 +731,15 @@ func exercise(values: Map<Int, Item>) -> () [reshape values] {
     ()
 }
 func ordered() -> () {
-    let values = Map.empty().put(1, Item { id: 1 }).put(2, Item { id: 2 })
+    let values = Map.empty()
+    values.put(1, Item { id: 1 })
+    values.put(2, Item { id: 2 })
     exercise(values)
 }
 func hashed() -> () {
-    let values = HashMap.empty((key: Int) -> 0).put(1, Item { id: 1 }).put(2, Item { id: 2 })
+    let values = HashMap.empty((key: Int) -> 0)
+    values.put(1, Item { id: 1 })
+    values.put(2, Item { id: 2 })
     exercise(values)
 }
 func main() -> Int {
@@ -1211,13 +1216,13 @@ func main() -> Int {
     let octets = "abc".bytes
     assert(text.rest() == text.rest)
     assert(text.rest().rest() == "!")
-    assert(numbers.rest() == numbers.rest)
-    assert(numbers.rest().rest() == [3])
+    assert(numbers.copy_rest() == numbers.copy_rest())
+    assert(numbers.copy_rest().copy_rest() == [3])
     assert(octets.rest() == octets.rest)
     assert(octets.rest().hex() == "6263")
     assert("".rest() == "")
     assert(tail(text).head() == "é")
-    assert(tail(numbers).head() == 2)
+    assert(numbers.copy_rest().copy_head() == 2)
     assert(tail(octets).length() == 2)
     42
 }
@@ -1392,10 +1397,11 @@ fn foster_library_loops_slices_and_builders_agree() {
 }
 
 #[test]
-fn owned_list_reads_return_copy_or_a_typed_error_in_both_backends() {
+fn explicit_list_copy_and_borrow_agree_in_both_backends() {
     check(
         "list-at-result",
         r#"
+import core.option.Option
 import core.list
 import core.list.*
 import static core.list.*
@@ -1410,20 +1416,20 @@ type Item = & Copy & { value: Int }
 impl Item {
     func copy() -> Self { Item { value: self.value + 1 } }
 }
-func checked(values: List<Int>, index: Int) -> Result<Int, ListReadError> {
-    let value = try values.at(index)
-    Result.Ok(value + 1)
+func checked(values: List<Int>, index: Int) -> Option<Int> {
+    let value = try<Some> values.copy_at(index)
+    Option.Some(value + 1)
 }
 func main() -> Bool {
-    assert([41].at(0) == Result.Ok(41))
-    assert([41].at(-1) == Result.Error(ListReadError.OutOfBounds))
-    assert([41].at(1) == Result.Error(ListReadError.OutOfBounds))
-    assert(checked([41], 0) == Result.Ok(42))
-    assert(checked([], 0) == Result.Error(ListReadError.OutOfBounds))
-    assert([Plain { value: 1 }].at(0) == Result.Error(ListReadError.NotCopyable))
-    assert([Plain { value: 1 }].at(9) == Result.Error(ListReadError.OutOfBounds))
-    assert([Item { value: 41 }].at(0) == Result.Ok(Item { value: 42 }))
-    assert(["hello"].at(0) == Result.Ok("hello"))
+    assert([41].copy_at(0) == Option.Some(41))
+    assert([41].copy_at(-1) == Option.None)
+    assert([41].copy_at(1) == Option.None)
+    assert(checked([41], 0) == Option.Some(42))
+    assert(checked([], 0) == Option.None)
+    assert([Plain { value: 1 }].borrow(0).present?())
+    assert([Plain { value: 1 }].borrow(9).absent?())
+    assert([Item { value: 41 }].copy_at(0) == Option.Some(Item { value: 42 }))
+    assert(["hello"].copy_at(0) == Option.Some("hello"))
     true
 }
 "#,
@@ -1639,6 +1645,7 @@ import static core.drop.*
 import core.copy
 import core.copy.*
 import static core.copy.*
+import core.option.Option
 import core.list
 import core.list.*
 import static core.list.*
@@ -1652,16 +1659,16 @@ impl Item {
 }
 type Resource = & Drop & { id: Int }
 impl Resource { func deinit() -> () { println(self.id) } }
-func read_first<T>(values: List<T>) -> Result<T, ListReadError> { values.at(0) }
+func read_first<T & Copy>(values: List<T>) -> Option<T> { values.copy_at(0) }
 func main() -> Int {
     let values = [Item { id: 1 }]
     let resources = [Resource { id: 2 }]
-    assert(resources.at(0) == Result.Error(ListReadError.NotCopyable))
+    assert(resources.borrow(0).present?())
     branch read_first(values) {
-        Result.Ok(copied) -> { assert(copied.id == 11)
+        Option.Some(copied) -> { assert(copied.id == 11)
  println(30)
  () }
-        Result.Error(_) -> { assert(false)
+        Option.None -> { assert(false)
  () }
     }
     println(50)
@@ -1985,7 +1992,7 @@ import static core.drop.*
 type Held = & Drop & { id: Int }
 impl Held { func deinit() -> () { println(self.id) } }
 func main() -> Int {
-    let cursor = [Held { id: 1 }, Held { id: 2 }].iterator()
+    let cursor = [Held { id: 1 }, Held { id: 2 }].into_iterator()
     branch cursor.next() {
         Option.Some(value) -> { assert(value.id == 1) }
         Option.None -> { assert(false) }
@@ -2004,6 +2011,7 @@ fn collection_cursors_preserve_snapshots_and_decode_utf8() {
     check(
         "collection-cursors",
         r#"
+import core.copy.Copy
 import std.iter
 import std.iter.*
 import static std.iter.*
@@ -2024,13 +2032,13 @@ import core.byte.*
 import static core.byte.*
 func saved() -> Iterator<String> {
     let source = ["first", "second"]
-    source.iterator()
+    source.copy_iterator()
 }
 func empty_list() -> List<Int> { [] }
 func main() -> Bool {
     let source = [1, 2, 3]
-    let first = source.iterator()
-    let second = source.iterator()
+    let first = source.copy_iterator()
+    let second = source.copy_iterator()
     source.push(4)
     source[0] = 99
     assert(first.next() == Option.Some(1))
@@ -2071,6 +2079,7 @@ fn generic_sequence_iterators_dispatch_all_builtin_representations() {
     check(
         "sequence-iterators",
         r#"
+import core.copy.Copy
 import std.iter
 import std.iter.*
 import static std.iter.*
@@ -2095,11 +2104,11 @@ import static std.iter.skip.*
 import std.iter.take
 import std.iter.take.*
 import static std.iter.take.*
-func iterator<T>(values: Sequence<T>) -> Iterator<T> [consume values] {
-    Iterator.from_sequence(move values)
+func iterator<T & Copy>(values: Sequence<T>) -> Iterator<T> [consume values] {
+    Iterator.copy_from_sequence(move values)
 }
 func main() -> Bool {
-    let numbers = iterator([7, 8])
+    let numbers = [7, 8].into_iterator()
     assert(numbers.next() == Option.Some(7))
     assert(numbers.next() == Option.Some(8))
     assert(numbers.next() == Option.None)
@@ -2108,24 +2117,24 @@ func main() -> Bool {
     assert(text.next() == Option.Some("λ"))
     assert(text.next() == Option.Some("🦀"))
     assert(text.next() == Option.None)
-    let characters = iterator(['λ', '🦀'])
+    let characters = ['λ', '🦀'].into_iterator()
     assert(characters.collect() == ['λ', '🦀'])
     let octets = iterator("ab".bytes)
     assert(octets.next() == Option.Some(Byte.unchecked(97)))
     assert(octets.next() == Option.Some(Byte.unchecked(98)))
     assert(octets.next() == Option.None)
     let values = [1, 2, 3]
-    let first = values.iterator()
-    let second = values.iterator()
+    let first = values.copy_iterator()
+    let second = values.copy_iterator()
     assert(first.next() == Option.Some(1))
     assert(second.next() == Option.Some(1))
     assert(first.count() == 2)
     assert(second.count() == 2)
     assert(values == [1, 2, 3])
-    let words = iterator(["one", "two"])
+    let words = ["one", "two"].into_iterator()
     assert(words.collect() == ["one", "two"])
     assert(iterator("").count() == 0)
-    let pipeline = [1, 2, 3, 4, 5].iterator().map((value: Int) -> value * 2).filter((value: Int) -> value > 4).skip(1).take(2).collect()
+    let pipeline = [1, 2, 3, 4, 5].into_iterator().map((value: Int) -> value * 2).filter((value: Int) -> value > 4).skip(1).take(2).collect()
     assert(pipeline == [8, 10])
     true
 }
@@ -2139,6 +2148,7 @@ fn generic_sequence_user_accessors_can_change_tail_representation() {
     check(
         "sequence-user-accessors",
         r#"
+import core.copy.Copy
 import std.iter
 import std.iter.*
 import static std.iter.*
@@ -2156,17 +2166,17 @@ impl TextSlice {
     func rest() -> String { self.text.rest }
 }
 func letters(values: Sequence<String>) -> List<String> [consume values] {
-    let cursor = Iterator.from_sequence(move values)
+    let cursor = Iterator.copy_from_sequence(move values)
     cursor.collect()
 }
 func measure<T>(values: Sequence<T>) -> Int { values.length() }
 func main() -> Bool {
     assert(letters(TextSlice { text: "λ🦀!" }) == ["λ", "🦀", "!"])
     assert(letters(TextSlice { text: "" }) == "".graphemes())
-    assert(letters(["a", "b"]) == ["a", "b"])
+    assert(letters(TextSlice { text: "ab" }) == ["a", "b"])
     assert(measure(TextSlice { text: "λ🦀!" }) == 3)
-    assert(measure([1, 2]) == 2)
-    assert(sequence::count("banana", (value: String) -> value == "a") == 3)
+    assert(measure("ab".bytes) == 2)
+    assert(sequence::count("banana".graphemes(), (value: String) -> value == "a") == 3)
     assert(sequence::count([1, 2, 3], (value: Int) -> value > 1) == 2)
     true
 }
@@ -2193,7 +2203,7 @@ type Held = & Drop & { text: String }
 impl Held { func deinit() -> () { println(self.text) } }
 func main() -> Int {
     let held = Held { text: "cleaned" }
-    let cursor = [1, 2, 3].iterator().map((value: Int) -> {
+    let cursor = [1, 2, 3].into_iterator().map((value: Int) -> {
         assert(value < 2, "sequence failure")
         value
     })
@@ -3146,6 +3156,7 @@ fn nested_indexed_writes_preserve_iterator_snapshots() {
     check(
         "nested-index-snapshot",
         r#"
+import core.copy.Copy
 import std.iter
 import std.iter.*
 import static std.iter.*
@@ -3155,7 +3166,7 @@ import static core.option.*
 import core.string
 import core.string.*
 import static core.string.*
-type Item = { text: String, number: Int }
+type Item = & Copy & { text: String, number: Int }
 impl Item { func copy() -> Self { Item { text: self.text.copy(), number: self.number } } }
 func rename(items: List<Item>) -> () [reshape items] {
     items[0].text = "after"
@@ -3163,11 +3174,11 @@ func rename(items: List<Item>) -> () [reshape items] {
 }
 func main() -> Bool {
     let items = [Item { text: "before", number: 1 }]
-    let snapshot = items.iterator()
+    let snapshot = items.copy_iterator()
     items[0].text = "after"
     assert(items[0].text == "after")
     let passed = [Item { text: "before", number: 2 }]
-    let passed_snapshot = passed.iterator()
+    let passed_snapshot = passed.copy_iterator()
     rename(ref passed)
     assert(passed[0].text == "after")
     assert(branch passed_snapshot.next() { Option.Some(item) -> item.text == "before"
@@ -3353,12 +3364,14 @@ import static core.byte.*
 import core.bytes.buffer
 import core.bytes.buffer.*
 import static core.bytes.buffer.*
+import core.list
 type ListView = & List<Int> & {}
 type TextView = & String & {}
 type BufferView = & ByteBuffer & {}
+func increment(value: Int) -> Int { value + 1 }
 func inspect(values: ListView) -> Int {
-    let mapped = values.map((value: Int) -> value + 1)
-    mapped.at(0).unwrap_or(0)
+    let mapped = values.map(increment)
+    mapped.copy_at(0).unwrap_or(0)
 }
 func text_size(text: TextView) -> Int { text.trim().length }
 func fill(builder: BufferView) -> Int {
@@ -3799,9 +3812,9 @@ fn borrowed_parameter_reads_follow_helper_replacement() {
     check(
         "parameter-replacement-reads",
         r#"
-type Item = { value: Int }
+pub type Item = { value: Int, pub func reset() -> () [reshape self] }
 impl Item {
-    func reset() -> () [reshape self] { self = Item { value: 42 } }
+    pub func reset() -> () [reshape self] { self = Item { value: 42 } }
 }
 func update(item: Item) -> () { item.reset() }
 func inspect(item: Item) -> Int {
@@ -4095,6 +4108,116 @@ func main() -> Int {
     check_compilation(
         "compiled-owned-contract-result-consumer",
         &compilation,
+        Ok("42"),
+    );
+}
+
+#[test]
+fn collections_transfer_noncopyable_elements_in_both_backends() {
+    check(
+        "collection-transfer",
+        include_str!("../fixtures/programs/collection_transfer.fos"),
+        Ok("42"),
+    );
+}
+
+#[test]
+fn consuming_iteration_destroys_each_noncopyable_element_once() {
+    check_stdout(
+        "collection-iterator-cleanup",
+        r#"
+import core.drop.Drop
+import core.option.Option
+type Item = & Drop & { id: Int }
+impl Item { func deinit() -> () { println(self.id) } }
+func main() -> Int {
+    :iteration {
+        let values = [Item { id: 1 }, Item { id: 2 }, Item { id: 3 }]
+        let cursor = (move values).into_iterator()
+        branch cursor.next() {
+            Option.Some(item) -> { assert(item.id == 1) }
+            Option.None -> panic("missing element")
+        }
+        ()
+    }
+    42
+}
+"#,
+        "1\n2\n3\n42",
+    );
+}
+
+#[test]
+fn copied_iteration_owns_independent_elements_after_source_clear() {
+    check_stdout(
+        "collection-copy-iterator-cleanup",
+        r#"
+import core.drop.Drop
+import core.copy.Copy
+import core.option.Option
+type Item = & Drop & Copy & { id: Int }
+impl Item {
+    func deinit() -> () { println(self.id) }
+    func copy() -> Self { Item { id: self.id + 10 } }
+}
+func main() -> Int {
+    :iteration {
+        let values = [Item { id: 1 }, Item { id: 2 }]
+        let cursor = values.copy_iterator()
+        values.clear()
+        branch cursor.next() {
+            Option.Some(item) -> { assert(item.id == 11) }
+            Option.None -> panic("missing copied element")
+        }
+        ()
+    }
+    42
+}
+"#,
+        "1\n2\n11\n12\n42",
+    );
+}
+
+#[test]
+fn reshaping_methods_forward_the_callers_binding_to_helpers() {
+    check(
+        "nested-reshape-receiver",
+        r#"
+pub type Holder = { values: List<Int>
+    func reset() -> () [reshape self]
+}
+func replace(holder: Holder) -> () [reshape holder] { holder.reset() }
+impl Holder {
+    pub func reset() -> () [reshape self] { self = Holder { values: [42] } }
+    func update() -> () [reshape self] { replace(self) }
+}
+func main() -> Int {
+    let holder = Holder { values: [0] }
+    holder.update()
+    holder.values[0]
+}
+"#,
+        Ok("42"),
+    );
+}
+
+#[test]
+fn moved_reference_elements_preserve_their_original_storage() {
+    check(
+        "collection-reference-transfer",
+        r#"
+import core.option.Option
+type Item = { value: Int }
+func main() -> Int {
+    let owner = Item { value: 0 }
+    let values = [(ref owner)]
+    branch values.pop() {
+        Option.Some(item) -> { item.value = 42 }
+        Option.None -> panic("missing reference")
+    }
+    owner.value
+}
+"#,
         Ok("42"),
     );
 }

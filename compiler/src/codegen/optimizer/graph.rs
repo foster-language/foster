@@ -26,12 +26,22 @@ pub(super) fn simplify(
     pool: &mut HashMap<Scalar, u16>,
     mut rewrite: Option<&mut Rewrite>,
 ) -> bool {
+    let protected = (0..function.values.len())
+        .filter_map(|index| {
+            let value = function.values.value(index).unwrap();
+            rewrite
+                .as_ref()
+                .is_some_and(|proof| proof.protects(value))
+                .then_some(value)
+        })
+        .collect::<HashSet<_>>();
     let exposed = exposed_homes(function);
     let safe = |value: Value| {
-        !function
-            .values
-            .hint(value.index())
-            .is_some_and(|home| exposed.contains(&home))
+        !protected.contains(&value)
+            && !function
+                .values
+                .hint(value.index())
+                .is_some_and(|home| exposed.contains(&home))
     };
     // Only immutable scalar identities enter this lattice. Unknown loop inputs
     // remain unknown; facts are never guessed from a single predecessor.
@@ -175,6 +185,7 @@ pub(super) fn simplify(
         block.instructions.retain(|entry| {
             let removable = matches!(entry.instruction, I::Portable(P::Drop { value })
                 if matches!(function.values[value.index()], ir::Type::Unit | ir::Type::Bool | ir::Type::Int | ir::Type::Float | ir::Type::Byte | ir::Type::CodePoint)
+                    && !protected.contains(&value)
                     && !function.values.hint(value.index()).is_some_and(|home| exposed.contains(&home)));
             changed |= removable;
             !removable
@@ -204,6 +215,7 @@ pub(super) fn simplify(
                     I::Portable(P::LoadConstant { .. } | P::Move { .. })
                 ) && entry.destinations().iter().all(|value| {
                     !used.contains(value)
+                        && !protected.contains(value)
                         && matches!(
                             function.values[value.index()],
                             ir::Type::Unit

@@ -5,7 +5,7 @@
 //! `StringCursor`, provided by core.string, yields scalars but uses UTF-8 byte offsets.
 //! Checkpoints carry no source identity: callers must use the same source snapshot.
 //! restore validates bounds (and text boundaries); a failed restore does not move.
-//! span copies a half-open region without moving the cursor.
+//! copy_span copies a half-open region without moving the cursor.
 //!
 //! ```foster
 //! import core.string
@@ -16,7 +16,7 @@
 //!     assert(reader.next() == Option.Some('A'))
 //!     let start = reader.checkpoint()
 //!     assert(reader.next() == Option.Some('λ'))
-//!     assert(reader.text_span(start, reader.checkpoint()) == Option.Some("λ"))
+//!     assert(reader.copy_text_span(start, reader.checkpoint()) == Option.Some("λ"))
 //!     assert(reader.restore(start))
 //!     0
 //! }
@@ -26,6 +26,7 @@ import core.option.Option
 import core.result.Result
 
 import core.list.List
+import core.copy.Copy
 
 import core.bytes.Bytes
 
@@ -43,68 +44,74 @@ pub type Cursor<T> = & Iterator<T> & {
     pub func checkpoint() -> Int [read self]
     /// Restores a valid source offset, leaving the position unchanged on failure.
     pub func restore(position: Int) -> Bool [mut self]
-    /// Copies `[start, end)` without changing the position; invalid bounds return `None`.
-    /// Bounds use the source's offset unit, which can differ from the yielded item type.
-    pub func span(start: Int, end: Int) -> Option<List<T>> [read self]
 }
 
-/// A checkpointable list snapshot; reading elements requires their Copy capability.
-pub type ListCursor<T> = & Cursor<T> & {
-    values: List<T>
-    offset: Int
+/// An owned checkpointable list. Reads borrow elements; copying reads require Copy.
+pub type ListCursor<T> = {
+    values: List<T>, offset: Int
+    /// Consumes this cursor and transfers unvisited elements.
+    pub func into_iterator() -> Iterator<T> [consume self]
+    /// Returns the current element offset.
+    pub func checkpoint() -> Int [read self]
+    /// Restores an offset in [0, length]; invalid offsets leave the cursor unchanged.
+    pub func restore(position: Int) -> Bool [mut self.offset, read self.values]
 }
-
 impl ListCursor<T> {
-    /// Takes ownership of a stable list snapshot.
-    pub static func from(values: List<T>) -> ListCursor<T> [consume values] {
+    /// Moves a list into stable cursor storage.
+    pub static func from(values: List<T>) -> Self [consume values] {
         ListCursor {
             values: move values, offset: 0
         }
     }
-    /// Copies the current element without advancing; returns None when exhausted.
-    /// Panics if the current element lacks Copy, preserving the source snapshot.
-    pub func peek() -> Option<T> {
-        branch {
-            self.offset >= self.values.length -> Option.None
-            _ -> branch self.values.at(self.offset) {
-                Result.Ok(value) -> Option.Some(value) Result.Error(_) -> {
-                    panic("ListCursor.peek requires Copy to return an owned element while preserving the snapshot")
-                }
-            }
-        }
+    /// Borrows the current element without advancing; None means exhausted.
+    pub func peek() -> Option<ref[self] T> {
+        self.values.borrow(self.offset)
     }
-    /// Copies one element and advances, remaining exhausted at the end.
-    /// Panics if the current element lacks Copy.
-    pub func next() -> Option<T> {
-        let value = self.peek()
+    /// Advances and borrows an element from cursor storage; requires no Copy.
+    pub func next() -> Option<ref[self] T> {
+        let index = self.offset
         if self.offset < self.values.length self.offset = self.offset + 1
-        value
+        self.values.borrow(index)
+    }
+    /// Borrows this stateful cursor for a loop; traversal advances its position.
+    pub func iterator() -> ref[self] Self {
+        ref self
+    }
+    /// Consumes this cursor and transfers unvisited elements.
+    pub func into_iterator() -> Iterator<T> [consume self] {
+        (move self.values).drop(self.offset).into_iterator()
     }
     /// Returns the current element offset.
     pub func checkpoint() -> Int {
         self.offset
     }
-    /// Restores an element offset in `[0, length]`, including the exhausted position.
-    /// Returns false without moving for an out-of-range offset.
+    /// Restores an offset in [0, length]; invalid offsets leave the cursor unchanged.
     pub func restore(position: Int) -> Bool {
         return false if position < 0 || position > self.values.length
         self.offset = position
         true
     }
-    /// Copies the half-open element range [start, end) into an independent list.
-    /// Returns None for invalid bounds; panics if a selected element lacks Copy.
-    pub func span(start: Int, end: Int) -> Option<List<T>> {
+}
+impl ListCursor<T & Copy> {
+    /// Copies unvisited elements into an independent iterator.
+    pub func copy_iterator() -> Iterator<T> {
+        self.values.copy_drop(self.offset).into_iterator()
+    }
+
+    /// Copies the current element without advancing; None means exhausted.
+    pub func copy_peek() -> Option<T> {
+        self.values.copy_at(self.offset)
+    }
+    /// Copies the next element and advances; None means exhausted.
+    pub func copy_next() -> Option<T> {
+        let value = self.copy_peek()
+        if self.offset < self.values.length self.offset = self.offset + 1
+        value
+    }
+    /// Copies a half-open range, or None when its bounds are invalid.
+    pub func copy_span(start: Int, end: Int) -> Option<List<T>> {
         return Option.None if start < 0 || end < start || end > self.values.length
-        let result = []
-        let index = start
-        while index < end {
-            branch self.values.at(index) {
-                Result.Ok(value) -> result.push(value)
-                Result.Error(_) -> panic("ListCursor.span requires Copy to return owned elements while preserving the snapshot")
-            }
-            index = index + 1
-        }
-        Option.Some(result)
+        Option.Some(self.values.copy_slice(start, end))
     }
 }
 
@@ -114,7 +121,9 @@ pub type BytesCursor = & Cursor<Byte> & {
     offset: Int
 
     /// Copies a valid byte range without changing the current position.
-    pub func byte_span(start: Int, end: Int) -> Option<Bytes> [read self]
+    pub func copy_byte_span(start: Int, end: Int) -> Option<Bytes> [read self]
+    /// Copies the bytes in a valid range into an item list.
+    pub func copy_span(start: Int, end: Int) -> Option<List<Byte>> [read self]
 }
 impl BytesCursor {
     /// Takes ownership of a byte snapshot.
@@ -148,7 +157,7 @@ impl BytesCursor {
         true
     }
     /// Copies the bytes in a valid range into an item list.
-    pub func span(start: Int, end: Int) -> Option<List<Byte>> {
+    pub func copy_span(start: Int, end: Int) -> Option<List<Byte>> {
         return Option.None if start < 0 || end < start || end > self.data.length
         let values = []
         let index = start
@@ -159,7 +168,7 @@ impl BytesCursor {
         Option.Some(values)
     }
     /// Copies a valid byte range.
-    pub func byte_span(start: Int, end: Int) -> Option<Bytes> {
+    pub func copy_byte_span(start: Int, end: Int) -> Option<Bytes> {
         return Option.None if start < 0 || end < start || end > self.data.length
         Option.Some(self.data.slice(start, end))
     }
@@ -167,25 +176,25 @@ impl BytesCursor {
 
 test "list cursor restores checkpoints and rejects invalid offsets" {
     let cursor = ListCursor.from([10, 20])
-    assert(cursor.peek().unwrap_or(0) == 10)
+    assert(cursor.copy_peek().unwrap_or(0) == 10)
     assert(cursor.checkpoint() == 0)
-    assert(cursor.next().unwrap_or(0) == 10)
+    assert(cursor.copy_next().unwrap_or(0) == 10)
     let saved = cursor.checkpoint()
-    assert(cursor.next().unwrap_or(0) == 20)
-    assert(cursor.next().unwrap_or(0) == 0)
+    assert(cursor.copy_next().unwrap_or(0) == 20)
+    assert(cursor.copy_next().unwrap_or(0) == 0)
     assert(cursor.checkpoint() == 2)
     assert(!cursor.restore(-1))
     assert(!cursor.restore(3))
     assert(cursor.checkpoint() == 2)
     assert(cursor.restore(saved))
-    assert(cursor.next().unwrap_or(0) == 20)
+    assert(cursor.copy_next().unwrap_or(0) == 20)
 }
 
 test "byte cursor spans preserve the current position" {
     let cursor = BytesCursor.from("ab".bytes)
     assert(cursor.next().unwrap_or("z".bytes[0]) == "a".bytes[0])
     let saved = cursor.checkpoint()
-    let span = cursor.byte_span(0, 2).unwrap_or("".bytes)
+    let span = cursor.copy_byte_span(0, 2).unwrap_or("".bytes)
     assert(span.length == 2)
     assert(cursor.checkpoint() == saved)
     assert(!cursor.restore(3))

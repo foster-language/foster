@@ -109,6 +109,34 @@ impl PathPart {
     }
 }
 
+impl FlatValue {
+    /// Copies a flat value while preserving declaration markers.
+    func copy() -> Self {
+        branch self {
+            FlatValue.Value(value) -> FlatValue.Value(value.copy())
+            FlatValue.TableMarker -> FlatValue.TableMarker
+            FlatValue.ArrayTableMarker -> FlatValue.ArrayTableMarker
+        }
+    }
+}
+impl FlatEntry {
+    /// Copies a path and its independent value for recursive materialization.
+    func copy() -> Self {
+        FlatEntry {
+            path: self.path.copy_list(), value: self.value.copy()
+        }
+    }
+}
+impl Child {
+    /// Copies the name of a direct child descriptor.
+    func copy() -> Self {
+        branch self {
+            Child.Table(name) -> Child.Table(name.copy())
+            Child.Array(name) -> Child.Array(name.copy())
+        }
+    }
+}
+
 impl TomlEntry {
     /// Copies this entry and its complete TOML value.
     pub func copy() -> Self {
@@ -174,8 +202,8 @@ impl TomlDocument {
 func find_entry(entries: List<TomlEntry>, key: String) -> Option<TomlValue> {
     branch {
         entries.empty? -> Option.None
-        entries.head.key == key -> Option.Some(entries.head.value)
-        _ -> find_entry(entries.rest, key)
+        entries.copy_head().key == key -> Option.Some(entries.copy_head().value)
+        _ -> find_entry(entries.copy_rest(), key)
     }
 }
 
@@ -185,7 +213,10 @@ impl Parser {
         self.skip_document_space()
         self.parse_statements()
         branch {
-            not self.errors.empty? -> Result.Error(self.errors.head)
+            not self.errors.empty? -> branch self.errors.pop() {
+                Option.Some(error) -> Result.Error(move error)
+                Option.None -> panic("missing recorded parse error")
+            }
             _ -> Result.Ok(TomlDocument {
                 entries: materialize(self.entries, [])
             })
@@ -214,7 +245,7 @@ impl Parser {
         self.skip_horizontal_space()
         let value = self.parse_value()
         return () if self.failed?()
-        let path = [].concat(self.context)
+        let path = self.context.copy_list()
         self.insert_value((move path).concat(key_parts(move keys)), move value)
     }
 
@@ -926,7 +957,7 @@ impl Parser {
         let path = resolve_header_path(self.entries, [], move keys)
         return self.fail("table is already defined") if exact_path?(self.entries, path)
         return self.fail("table conflicts with an existing value") if scalar_prefix_conflict?(self.entries, path)
-        let context = [].concat(path)
+        let context = path.copy_list()
         self.entries = self.entries.append(FlatEntry {
             path: move path, value: FlatValue.TableMarker
         })
@@ -937,13 +968,13 @@ impl Parser {
     /// Appends the next indexed table and makes it the active assignment context.
     func declare_array_table(keys: List<String>) -> () [consume self.errors, read self(line, column), reshape self.errors, consume self.entries, reshape self(entries, context), consume keys] {
         return self.fail("array-of-tables header requires a key") if keys.empty?
-        let parents = keys.take(keys.length - 1)
-        let name = keys.last().unwrap_or("")
+        let parents = keys.copy_take(keys.length - 1)
+        let name = keys.copy_last().unwrap_or("")
         let parent = resolve_header_path(self.entries, [], move parents)
         return self.fail("array of tables conflicts with an existing value") if child_key_conflict?(self.entries, parent, name)
         let index = next_array_index(self.entries, parent, name)
         let path = parent.append(PathPart.ArrayItem(move name, index))
-        let context = [].concat(path)
+        let context = path.copy_list()
         self.entries = self.entries.append(FlatEntry {
             path: move path, value: FlatValue.ArrayTableMarker
         })
@@ -956,7 +987,7 @@ impl Parser {
 func key_parts(keys: List<String>) -> List<PathPart> {
     branch {
         keys.empty? -> []
-        _ -> [PathPart.Key(keys.head)].concat(key_parts(keys.rest))
+        _ -> [PathPart.Key(keys.copy_head())].concat(key_parts(keys.copy_rest()))
     }
 }
 
@@ -1175,24 +1206,24 @@ func decimal_component?(value: String) -> Bool {
 /// Binds array-of-tables ancestors to their most recently declared element.
 func resolve_header_path(entries: List<FlatEntry>, prefix: List<PathPart>, keys: List<String>) -> List<PathPart> [consume prefix, consume keys] {
     return prefix if keys.empty?
-    let name = keys.head
+    let name = keys.copy_head()
     let index = latest_array_index(entries, prefix, name, -1)
     let next = branch {
         index >= 0 -> prefix.append(PathPart.ArrayItem(move name, index))
         _ -> prefix.append(PathPart.Key(move name))
     }
-    resolve_header_path(entries, move next, keys.rest)
+    resolve_header_path(entries, move next, keys.copy_rest())
 }
 
 /// Finds the greatest matching array index, retaining `latest` when no match exists.
 func latest_array_index(entries: List<FlatEntry>, prefix: List<PathPart>, name: String, latest: Int) -> Int {
     return latest if entries.empty?
-    let candidate = direct_item_index(entries.head.path, prefix, name)
+    let candidate = direct_item_index(entries.copy_head().path, prefix, name)
     let next = branch {
         candidate > latest -> candidate
         _ -> latest
     }
-    latest_array_index(entries.rest, prefix, name, next)
+    latest_array_index(entries.copy_rest(), prefix, name, next)
 }
 
 /// Allocates contiguous zero-based indexes for an array of tables.
@@ -1219,24 +1250,24 @@ func direct_item_index(path: List<PathPart>, prefix: List<PathPart>, name: Strin
 func exact_path?(entries: List<FlatEntry>, path: List<PathPart>) -> Bool {
     branch {
         entries.empty? -> false
-        entries.head.path == path -> true
-        _ -> exact_path?(entries.rest, path)
+        entries.copy_head().path == path -> true
+        _ -> exact_path?(entries.copy_rest(), path)
     }
 }
 
 /// Rejects an exact redefinition or a stored value on either side of a prefix relationship.
 func path_conflict?(entries: List<FlatEntry>, path: List<PathPart>) -> Bool {
     return false if entries.empty?
-    return true if entries.head.path == path
-    return true if flat_scalar_prefix_conflict?(entries.head, path)
-    path_conflict?(entries.rest, path)
+    return true if entries.copy_head().path == path
+    return true if flat_scalar_prefix_conflict?(entries.copy_head(), path)
+    path_conflict?(entries.copy_rest(), path)
 }
 
 /// Checks all stored values for conflicts with an ancestor or descendant path.
 func scalar_prefix_conflict?(entries: List<FlatEntry>, path: List<PathPart>) -> Bool {
     return false if entries.empty?
-    return true if flat_scalar_prefix_conflict?(entries.head, path)
-    scalar_prefix_conflict?(entries.rest, path)
+    return true if flat_scalar_prefix_conflict?(entries.copy_head(), path)
+    scalar_prefix_conflict?(entries.copy_rest(), path)
 }
 
 /// Stored values block parent/child paths; table markers alone do not.
@@ -1254,8 +1285,8 @@ func flat_scalar_prefix_conflict?(entry: FlatEntry, path: List<PathPart>) -> Boo
 /// Detects an ordinary key where a new array-of-tables component would be created.
 func child_key_conflict?(entries: List<FlatEntry>, prefix: List<PathPart>, name: String) -> Bool {
     return false if entries.empty?
-    return true if direct_key_child?(entries.head.path, prefix, name)
-    child_key_conflict?(entries.rest, prefix, name)
+    return true if direct_key_child?(entries.copy_head().path, prefix, name)
+    child_key_conflict?(entries.copy_rest(), prefix, name)
 }
 
 /// Checks the component immediately below `prefix`, including paths to deeper descendants.
@@ -1275,8 +1306,8 @@ func path_starts_with?(path: List<PathPart>, prefix: List<PathPart>) -> Bool {
     branch {
         prefix.empty? -> true
         path.empty? -> false
-        path.head != prefix.head -> false
-        _ -> path_starts_with?(path.rest, prefix.rest)
+        path.copy_head() != prefix.copy_head() -> false
+        _ -> path_starts_with?(path.copy_rest(), prefix.copy_rest())
     }
 }
 
@@ -1292,12 +1323,12 @@ func materialize(entries: List<FlatEntry>, prefix: List<PathPart>) -> List<TomlE
 /// Collects each immediate child once, preserving its first appearance in the document.
 func direct_children(entries: List<FlatEntry>, prefix: List<PathPart>, output: List<Child>) -> List<Child> [consume output] {
     return output if entries.empty?
-    let child = direct_child(entries.head.path, prefix)
+    let child = direct_child(entries.copy_head().path, prefix)
     let next = branch child {
         Option.None -> output
         Option.Some(value) -> append_unique_child(move output, move value)
     }
-    direct_children(entries.rest, prefix, move next)
+    direct_children(entries.copy_rest(), prefix, move next)
 }
 
 /// Projects the first path component below `prefix` into a table or array child.
@@ -1322,8 +1353,8 @@ func append_unique_child(children: List<Child>, child: Child) -> List<Child> [co
 func contains_child?(children: List<Child>, expected: Child) -> Bool {
     branch {
         children.empty? -> false
-        child_name(children.head) == child_name(expected) -> true
-        _ -> contains_child?(children.rest, expected)
+        child_name(children.copy_head()) == child_name(expected) -> true
+        _ -> contains_child?(children.copy_rest(), expected)
     }
 }
 
@@ -1338,9 +1369,9 @@ func child_name(child: Child) -> String {
 /// Builds ordered entries while retaining the full flat index for descendant lookup.
 func materialize_children(children: List<Child>, entries: List<FlatEntry>, prefix: List<PathPart>, output: List<TomlEntry>) -> List<TomlEntry> [consume output] {
     return output if children.empty?
-    let child_prefix = [].concat(prefix)
-    let entry = materialize_child(children.head, entries, move child_prefix)
-    materialize_children(children.rest, entries, prefix, output.append(move entry))
+    let child_prefix = prefix.copy_list()
+    let entry = materialize_child(children.copy_head(), entries, move child_prefix)
+    materialize_children(children.copy_rest(), entries, prefix, output.append(move entry))
 }
 
 /// Dispatches reconstruction according to the child's table or array shape.
@@ -1362,7 +1393,7 @@ func materialize_array_child(name: String, entries: List<FlatEntry>, prefix: Lis
 
 /// Uses a stored value when present, otherwise builds the implicit or declared table.
 func materialize_table_child(name: String, entries: List<FlatEntry>, prefix: List<PathPart>) -> TomlEntry {
-    let path = prefix.append(PathPart.Key(name))
+    let path = prefix.copy_list().append(PathPart.Key(name))
     branch exact_scalar(entries, path) {
         Option.Some(value) -> TomlEntry {
             key: name, value: move value
@@ -1376,8 +1407,8 @@ func materialize_table_child(name: String, entries: List<FlatEntry>, prefix: Lis
 /// Finds a stored value at an exact path; declaration markers yield no value.
 func exact_scalar(entries: List<FlatEntry>, path: List<PathPart>) -> Option<TomlValue> {
     return Option.None if entries.empty?
-    return flat_scalar(entries.head) if entries.head.path == path
-    exact_scalar(entries.rest, path)
+    return flat_scalar(entries.copy_head()) if entries.copy_head().path == path
+    exact_scalar(entries.copy_rest(), path)
 }
 
 /// Extracts a stored TOML value, ignoring table declaration markers.
@@ -1390,7 +1421,7 @@ func flat_scalar(entry: FlatEntry) -> Option<TomlValue> {
 
 /// Builds consecutive table elements starting at `index`; stops at the first missing marker.
 func materialize_array_items(entries: List<FlatEntry>, prefix: List<PathPart>, name: String, index: Int, output: List<TomlValue>) -> List<TomlValue> [consume output] {
-    let path = prefix.append(PathPart.ArrayItem(name.slice(0, name.length), index))
+    let path = prefix.copy_list().append(PathPart.ArrayItem(name.slice(0, name.length), index))
     return output if not exact_path?(entries, path)
     let table = TomlValue.Table(materialize(entries, path))
     materialize_array_items(entries, prefix, name, index + 1, output.append(move table))
@@ -1399,8 +1430,8 @@ func materialize_array_items(entries: List<FlatEntry>, prefix: List<PathPart>, n
 /// Expands an inline-table dotted key, returning a message for duplicate or conflicting values.
 func insert_table_value(entries: List<TomlEntry>, keys: List<String>, value: TomlValue) -> Result<List<TomlEntry>, String> [consume entries, consume keys, consume value] {
     return Result.Error("inline table key cannot be empty") if keys.empty?
-    return insert_direct_table_value(move entries, keys.head, move value) if keys.rest.empty?
-    insert_nested_table_value(move entries, keys.head, keys.rest, move value)
+    return insert_direct_table_value(move entries, keys.copy_head(), move value) if keys.copy_rest().empty?
+    insert_nested_table_value(move entries, keys.copy_head(), keys.copy_rest(), move value)
 }
 
 /// Appends a new inline entry, rejecting an existing equal key.
@@ -1415,8 +1446,8 @@ func insert_direct_table_value(entries: List<TomlEntry>, key: String, value: Tom
 func table_contains_key?(entries: List<TomlEntry>, key: String) -> Bool {
     branch {
         entries.empty? -> false
-        entries.head.key == key -> true
-        _ -> table_contains_key?(entries.rest, key)
+        entries.copy_head().key == key -> true
+        _ -> table_contains_key?(entries.copy_rest(), key)
     }
 }
 
@@ -1437,18 +1468,18 @@ func create_nested_table(entries: List<TomlEntry>, key: String, rest: List<Strin
 /// Accumulates preceding entries so nested insertion preserves the original entry order.
 func rewrite_nested_table(entries: List<TomlEntry>, key: String, rest: List<String>, value: TomlValue, prefix: List<TomlEntry>) -> Result<List<TomlEntry>, String> [consume entries, consume key, consume rest, consume value, consume prefix] {
     return Result.Error("inline table key conflicts with a value") if entries.empty?
-    return rewrite_matching_table(move entries, move key, move rest, move value, move prefix) if entries.head.key == key
-    rewrite_nested_table(entries.rest, move key, move rest, move value, prefix.append(entries.head))
+    return rewrite_matching_table(move entries, move key, move rest, move value, move prefix) if entries.copy_head().key == key
+    rewrite_nested_table(entries.copy_rest(), move key, move rest, move value, prefix.append(entries.copy_head()))
 }
 
 /// Rebuilds only a table-valued matching entry; a scalar at that key is a conflict.
 func rewrite_matching_table(entries: List<TomlEntry>, key: String, rest: List<String>, value: TomlValue, prefix: List<TomlEntry>) -> Result<List<TomlEntry>, String> [consume entries, consume key, consume rest, consume value, consume prefix] {
-    branch entries.head.value {
+    branch entries.copy_head().value {
         TomlValue.Table(nested) -> {
             let updated = try insert_table_value(move nested, move rest, move value)
             Result.Ok(prefix.append(TomlEntry {
                 key: move key, value: TomlValue.Table(move updated)
-            }).concat(entries.rest))
+            }).concat(entries.copy_rest()))
         }
         _ -> Result.Error("inline table key conflicts with a value")
     }
@@ -1606,10 +1637,9 @@ func decimal_at(value: String, start: Int, count: Int, output: Int) -> Int {
 
 /// Rejects duplicate root keys and emits entries in their stored order.
 func render_entries(entries: List<TomlEntry>, output: String) -> Result<String, TomlError> [consume entries, consume output] {
-    let validation_entries = [].concat(entries)
-    return Result.Error(render_error("duplicate key in TOML document")) if duplicate_entries?(move validation_entries)
+    return Result.Error(render_error("duplicate key in TOML document")) if duplicate_entries?(entries)
     return Result.Ok(move output) if entries.empty?
-    render_entry_line(entries.head, entries.rest, move output)
+    render_entry_line(entries.copy_head(), entries.copy_rest(), move output)
 }
 
 /// Renders one root assignment followed by a newline, then the remaining entries.
@@ -1656,7 +1686,7 @@ func render_date_time(text: String) -> Result<String, TomlError> [consume text] 
 /// Closes an empty array or renders its first value without a comma.
 func render_array(values: List<TomlValue>, output: String) -> Result<String, TomlError> [consume values, consume output] {
     return Result.Ok(output + "]") if values.empty?
-    render_array_first(values.head, values.rest, move output)
+    render_array_first(values.copy_head(), values.copy_rest(), move output)
 }
 
 /// Appends the first rendered value before entering the comma-separated tail.
@@ -1668,7 +1698,7 @@ func render_array_first(value: TomlValue, remaining: List<TomlValue>, output: St
 /// Closes the array or renders another comma-prefixed value.
 func render_array_tail(values: List<TomlValue>, output: String) -> Result<String, TomlError> [consume values, consume output] {
     return Result.Ok(output + "]") if values.empty?
-    render_array_next(values.head, values.rest, move output)
+    render_array_next(values.copy_head(), values.copy_rest(), move output)
 }
 
 /// Appends a comma and the next value, propagating rendering errors.
@@ -1679,10 +1709,9 @@ func render_array_next(value: TomlValue, remaining: List<TomlValue>, output: Str
 
 /// Rejects duplicate keys before rendering an inline table in stored order.
 func render_inline_table(entries: List<TomlEntry>) -> Result<String, TomlError> [consume entries] {
-    let validation_entries = [].concat(entries)
-    return Result.Error(render_error("duplicate key in TomlValue.Table")) if duplicate_entries?(move validation_entries)
+    return Result.Error(render_error("duplicate key in TomlValue.Table")) if duplicate_entries?(entries)
     return Result.Ok("{}") if entries.empty?
-    render_inline_first(entries.head, entries.rest)
+    render_inline_first(entries.copy_head(), entries.copy_rest())
 }
 
 /// Opens an inline table with its first key-value assignment.
@@ -1694,7 +1723,7 @@ func render_inline_first(entry: TomlEntry, remaining: List<TomlEntry>) -> Result
 /// Closes the inline table or renders another comma-prefixed assignment.
 func render_inline_tail(entries: List<TomlEntry>, output: String) -> Result<String, TomlError> [consume entries, consume output] {
     return Result.Ok(output + " }") if entries.empty?
-    render_inline_next(entries.head, entries.rest, move output)
+    render_inline_next(entries.copy_head(), entries.copy_rest(), move output)
 }
 
 /// Appends one inline assignment, propagating nested rendering errors.
@@ -1707,8 +1736,8 @@ func render_inline_next(entry: TomlEntry, remaining: List<TomlEntry>, output: St
 func duplicate_entries?(entries: List<TomlEntry>) -> Bool {
     branch {
         entries.empty? -> false
-        table_contains_key?(entries.rest, entries.head.key) -> true
-        _ -> duplicate_entries?(entries.rest)
+        table_contains_key?(entries.copy_rest(), entries.copy_head().key) -> true
+        _ -> duplicate_entries?(entries.copy_rest())
     }
 }
 
@@ -1842,7 +1871,7 @@ func test_score_value(value: TomlValue) -> Int {
 /// Accumulates TOML value-category scores across test entries.
 func test_score_entries(entries: List<TomlEntry>) -> Int {
     return 0 if entries.empty?
-    test_score_value(entries.head.value) + test_score_entries(entries.rest)
+    test_score_value(entries.copy_head().value) + test_score_entries(entries.copy_rest())
 }
 
 /// Confirms that a failed parse retains a positioned diagnostic.

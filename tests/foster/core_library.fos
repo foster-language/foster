@@ -82,12 +82,19 @@ test "string algorithms cover slicing casing splitting and UTF-8 bytes" {
     assert("λ".byte_length() == 2)
 }
 
-test "ranges expose repeatable sequence and collection views" {
+test "ranges expose borrowing and copying iteration" {
     let values = Range.from([10, 20, 30])
     assert(not values.empty?())
     assert(values.length() == 3)
-    assert(values.head() == 10)
-    assert(values.rest().length() == 2)
+    branch values.first() {
+        Option.Some(value) -> {
+            assert(value == 10)
+        }
+        Option.None -> panic("missing first")
+    }
+    let copied = values.copy_iterator()
+    assert(copied.next() == Option.Some(10))
+    assert(copied.count() == 2)
     let first = values.iterator()
     let second = values.iterator()
     assert(first.next() == second.next())

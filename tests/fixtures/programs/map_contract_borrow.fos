@@ -36,10 +36,12 @@ func exercise(values: MapLookup<String, Item>) -> () {
 }
 
 func main() -> Int {
-    let ordered = Map.empty().put("answer", Item {
+    let ordered = Map.empty()
+    ordered.put("answer", Item {
         value: 40, text: "kept alive"
     })
-    let hashed = HashMap.empty(hashing::text).put("answer", Item {
+    let hashed = HashMap.empty(hashing::text)
+    hashed.put("answer", Item {
         value: 40, text: "kept alive"
     })
     exercise(ordered)

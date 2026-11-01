@@ -29,9 +29,10 @@ func for_each_report(reports: List<func(String, Int) -> ()>, name: String, score
 }
 
 func render_then_continue(reports: List<func(String, Int) -> ()>, name: String, score: Int) -> () {
-    let report = reports.head()
-    report(name, score)
-    for_each_report(reports.rest(), name, score)
+    for report in reports {
+        report(name, score)
+    }
+    println()
 }
 
 func main() -> Int {

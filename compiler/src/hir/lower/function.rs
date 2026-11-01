@@ -574,6 +574,47 @@ impl FunctionLowerer<'_> {
                                     "this branch-arm statement could not be lowered",
                                 )
                             })?;
+                        // A constant name loads an owned value; keep that value alive
+                        // while the generated for cursor borrows its elements.
+                        if let Stmt::Bind { local, value } = &lowered_statement
+                            && self.hir.locals[*local].name.starts_with("$for_cursor_")
+                            && let Expr::Call { callee, .. } = self.hir.expressions[*value]
+                            && let Expr::Member { object, ref name } = self.hir.expressions[callee]
+                            && name == "iterator"
+                        {
+                            fn constant_root(hir: &PackageHir, expression: ExprId) -> bool {
+                                match hir.expressions[expression] {
+                                    Expr::Name(ResolvedName::Constant(_)) => true,
+                                    Expr::Member { object, .. } | Expr::Index { object, .. } => {
+                                        constant_root(hir, object)
+                                    }
+                                    _ => false,
+                                }
+                            }
+                            if constant_root(self.hir, object) {
+                                let owner = self.hir.locals.alloc(Local {
+                                    span: statement_span.clone(),
+                                    function: self.function,
+                                    name: self.hir.locals[*local]
+                                        .name
+                                        .replace("$for_cursor_", "$for_source_"),
+                                    kind: LocalKind::Binding,
+                                });
+                                let name =
+                                    self.alloc_expression(Expr::Name(ResolvedName::Local(owner)));
+                                body.push(
+                                    Stmt::Bind {
+                                        local: owner,
+                                        value: object,
+                                    },
+                                    statement_span.clone(),
+                                );
+                                self.hir.expressions[callee] = Expr::Member {
+                                    object: name,
+                                    name: "iterator".into(),
+                                };
+                            }
+                        }
                         body.push(lowered_statement, statement_span.clone());
                     }
                     self.complete_unit_result(&mut body, true);

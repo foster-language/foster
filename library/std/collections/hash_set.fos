@@ -4,7 +4,9 @@
 //! must have equal, stable hashes. Iteration order is unspecified; use `ListSet` when
 //! insertion order is part of the required behavior.
 
-import core.option
+import core.option.Option
+import core.functions.Predicate
+import core.copy.Copy
 
 import std.collections.set.Set
 import std.collections.set.ListSet
@@ -12,9 +14,11 @@ import std.collections.set.ListSet
 import std.collections.hash_map.HashMap
 
 import std.iter.Iterator
+import std.iter.BorrowIterator
+import std.collections.map.Entry
 
 /// A hash-backed collection of distinct values with unspecified iteration order.
-/// Equal values must have equal, stable hashes. Updates consume the set.
+/// Equal values must have equal, stable hashes. Updates mutate the set.
 pub type HashSet<T> = & Set<T> & {
     table: HashMap<T, ()>
 
@@ -33,8 +37,8 @@ impl HashSet<T> {
     /// Creates a set containing each input value once.
     pub static func from(values: List<T>, hasher: func(T) -> Int) -> HashSet<T> [consume values, consume hasher] {
         let result = HashSet.empty(move hasher)
-        for value in values {
-            result = (move result).insert(move value)
+        for value in (move values).into_iterator() {
+            result.insert(move value)
         }
         result
     }
@@ -54,29 +58,24 @@ impl HashSet<T> {
         self.table.contains_key?(value)
     }
 
-    /// Returns a set containing the supplied value.
-    pub func insert(value: T) -> HashSet<T> [consume self, consume value] {
-        HashSet {
-            table: (move self.table).put(move value, ())
+    /// Moves value into the set; destroys duplicate inputs.
+    pub func insert(value: T) -> () [reshape self.table, consume value] {
+        self.table.put(move value, ())
+    }
+    /// Removes and transfers the equal stored value, or None if absent.
+    pub func remove(value: T) -> Option<T> {
+        branch self.table.remove_entry(value) {
+            Option.None -> Option.None
+            Option.Some(entry) -> Option.Some(move entry.key)
         }
     }
-
-    /// Returns a set without the supplied value; absent values leave it unchanged.
-    pub func remove(value: T) -> HashSet<T> [consume self] {
-        let table = move self.table
-        table.remove(value)
-        HashSet {
-            table
-        }
+    /// Borrows the stored keys in unspecified order.
+    pub func iterator() -> BorrowIterator<ref[self] T> {
+        self.table.key_iterator()
     }
-
-    /// Creates a snapshot iterator in unspecified order.
-    pub func iterator() -> Iterator<T> {
-        let values = []
-        for entry in self.table {
-            values.push(entry.key)
-        }
-        values.iterator()
+    /// Consumes this set and transfers its values.
+    pub func into_iterator() -> Iterator<T> [consume self] {
+        (move self.table).keys().into_iterator()
     }
 
     /// Consumes the set and returns its values in unspecified order.
@@ -89,11 +88,51 @@ test "hash sets deduplicate and remove colliding values" {
     let values = HashSet.from([1, 2, 1, 3], (key: Int) -> 0)
     assert(values.length() == 3)
     assert(values.contains?(2))
-    values = (move values).remove(2).remove(99).insert(3)
+    values.remove(2)
+    values.remove(99)
+    values.insert(3)
     assert(values.length() == 2)
     assert(not values.contains?(2))
     assert(values.contains?(1))
     assert(values.contains?(3))
-    values = (move values).remove(1).remove(3)
+    values.remove(1)
+    values.remove(3)
     assert(values.empty?())
+}
+
+impl HashSet<T & Copy> {
+    /// Copies keys into an independent iterator.
+    pub func copy_iterator() -> Iterator<T> {
+        let result = []
+        for value in self {
+            result.push(value.copy())
+        }
+        (move result).into_iterator()
+    }
+}
+
+impl HashSet<T> {
+    /// Borrows stored values while transferring the accumulator; requires no Copy.
+    pub func fold<U>(initial: U, combine: func(consume U, T) -> U) -> U [read self.table.buckets, consume initial] {
+        self.table.fold_keys(move initial, combine)
+    }
+}
+
+impl HashSet<T> {
+    /// Borrows the first value in iteration order, or None when empty.
+    pub func first() -> Option<ref[self] T> {
+        self.table.first_key()
+    }
+    /// Borrows the last value in iteration order, or None when empty.
+    pub func last() -> Option<ref[self] T> {
+        self.table.last_key()
+    }
+    /// Borrows the first matching value.
+    pub func find(predicate: Predicate<T>) -> Option<ref[self] T> {
+        self.table.find_key(predicate)
+    }
+    /// Borrows values and constructs fresh outputs in iteration order.
+    pub func map<U>(transform: func(T) -> U) -> List<U> {
+        self.table.map_keys(transform)
+    }
 }

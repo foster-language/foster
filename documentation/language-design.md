@@ -339,7 +339,7 @@ Explicit `return` performs an early return. Control transfers may have a postfix
 ```foster
 func first(values: List<String>) -> String {
     return "" if values.empty?
-    values.head
+    values[0]
 }
 ```
 
@@ -520,8 +520,8 @@ Implemented built-in and runtime types include:
 - `CodePoint`, with literals such as `'F'`, `'λ'`, and `'\n'`
 - symbols such as `:json_error`
 - homogeneous lists, enforced by the type checker
-- `Sequence<T>`, implemented without conversion by `List<T>` and by `String` as
-  `Sequence<String>`
+- `Sequence<T>`, implemented without conversion by `String` as `Sequence<String>`
+  and by `Bytes` as `Sequence<Byte>`; stored lists use `Collection<T>`
 - unit, written `()`
 
 There is no universally nullable reference type. The core library represents absence with
@@ -532,9 +532,7 @@ enum Option<T> = Some(T)
     | None
 ```
 
-`Sequence<T>` is a read-oriented structural view, not a storage representation. Passing a list or
-string to a sequence parameter retains the original runtime value and ownership. Its common
-members are `empty?`, `length`, `head`, and `rest`. For strings, `head` returns one extended grapheme cluster as a `String` and
+`Sequence<T>` is a read-oriented structural view, not a storage representation. Passing a string or byte sequence to a sequence parameter retains the original runtime value and ownership. Its common members are `empty?`, `length`, `head`, and `rest`. For strings, `head` returns one extended grapheme cluster as a `String` and
 `rest` remains a `String` when accessed directly; through a `Sequence<String>` parameter,
 `rest` has sequence type. A code point has the primitive `.whitespace?` query. Importing
 `core.code_point` adds the public `.as_string()` and `.as_int()` methods. `CodePoint` is a
@@ -583,7 +581,7 @@ Naming a contract is not required for conformance: another type with matching ac
 methods is accepted structurally.
 
 Method signatures may use `Self`, including inside a generic result such as
-`Option<Self>` or `Option<QueueItem<T, Self>>`. It denotes the implementing value type;
+`Option<Self>` or `Option<T>`. It denotes the implementing value type;
 adapting a value to a structural contract presents that result through the contract view.
 Required methods use `Self` only for the receiver and result. Other parameters
 must use a concrete type or type parameter; a structural contract can be implemented
@@ -1250,10 +1248,13 @@ Iteration, binary storage, resources, streams, comparison, and hashing use ordin
 structural contracts. The [library guide](../library/README.md) locates their
 authoritative declarations, effects, and usage examples in `.fos` source.
 
-`for` uses `Iterable.iterator()` and `Iterator.next()`. `next()` mutates the cursor
-and returns `Option.None` after exhaustion. Opening a list or string iterator
-borrows its source and creates an independent cursor; `Iterator.from_sequence`
-is the explicit consuming alternative. String items are grapheme-cluster strings.
+`for` calls `iterator()` on its source and `next()` on the resulting cursor.
+`next()` advances the cursor and returns `Option.None` after exhaustion. Stored
+collections return a `BorrowIterator` whose advancement preserves source storage;
+owned or generated values use `Iterator`. Stored collection iterator() borrows elements;
+into_iterator() consumes the collection and transfers elements. copy_iterator() explicitly
+copies elements and requires Copy. Iterator.copy_from_sequence explicitly copies from a
+head/rest sequence and requires Copy. String items are generated grapheme-cluster strings.
 
 Contract matching checks accessible fields, method signatures, and effects.
 It does not establish behavioral promises such as total ordering, cryptographic

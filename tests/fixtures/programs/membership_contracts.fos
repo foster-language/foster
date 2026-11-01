@@ -72,10 +72,12 @@ func main() -> Int {
     assert(lookup_only.item.value == 42 && lookup_only.item.text == "kept alive")
     assert(has_key(KeysOnly {}))
     assert(has_member(MembersOnly {}))
-    let ordered = Map.empty().put("answer", Item {
+    let ordered = Map.empty()
+    ordered.put("answer", Item {
         value: 40, text: "ordered"
     })
-    let hashed = HashMap.empty(hashing::text).put("answer", Item {
+    let hashed = HashMap.empty(hashing::text)
+    hashed.put("answer", Item {
         value: 40, text: "hashed"
     })
     exercise(ordered)

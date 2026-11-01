@@ -172,8 +172,11 @@ fn list_requirements_are_callable_through_a_composed_view() {
 import core.result
 import core.result.*
 import static core.result.*
+import core.option.Option
+import core.list
 type ListView = & List<Int> & {}
-func inspect(values: ListView) -> Int { values.at(0).unwrap_or(0) }
+func inspect(values: ListView) -> Int { branch values.first() { Option.Some(value) -> value
+Option.None -> 0 } }
 func main() -> Int { inspect([42]) }
 "#
         )

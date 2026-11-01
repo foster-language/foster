@@ -258,7 +258,7 @@ pub func generate(input: String, header: String) -> Generated {
                             operations.empty? -> "" _ -> ",\n"
                         }
                         operations = operations + "    {\"name\": " + quoted(name) + ", \"symbol\": " + quoted(name) + ", \"parameters\": [" + parameters + "], \"result\": " + returns + metadata(annotations, "F." + name) + "}"
-                        names.push(name)
+                        names.push(move name)
                     }
                     _ -> {
                         report = report + name + ": " + reason + "; provide a reviewed binding contract\n"

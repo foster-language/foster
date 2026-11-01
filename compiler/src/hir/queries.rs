@@ -97,7 +97,10 @@ fn receiver_storage(
         definition.parameters.first().and_then(|p| p.ty.as_ref()),
         Some(ast::TypeExpr::Reference { .. })
     ) || type_exposes_group(definition.return_type.as_ref(), name)
-        || definition.intrinsic.as_deref() == Some("buffer.write")
+        || matches!(
+            definition.intrinsic.as_deref(),
+            Some("buffer.write" | "list.move_at")
+        )
     {
         return true;
     }
@@ -121,7 +124,35 @@ fn receiver_storage(
                         capture.local == self.receiver && capture.mode == super::CaptureMode::Ref
                     });
                 }
-                super::Expr::Call { callee, .. } => {
+                super::Expr::Call { callee, arguments } => {
+                    if let super::Expr::Name(super::ResolvedName::Function(target)) =
+                        hir.expressions[*callee]
+                    {
+                        let target = &hir.functions[target];
+                        self.found |=
+                            target
+                                .parameters
+                                .iter()
+                                .zip(arguments)
+                                .any(|(parameter, argument)| {
+                                    let name = &hir.locals[parameter.local].name;
+                                    is_self(*argument)
+                                        && (matches!(
+                                            parameter.ty,
+                                            Some(ast::TypeExpr::Reference { .. })
+                                        ) || type_exposes_group(
+                                            target.return_type.as_ref(),
+                                            name,
+                                        ) || target.effects.iter().any(|effect| {
+                                            effect.target.root == *name
+                                                && effect.target.children.is_empty()
+                                                && matches!(
+                                                    effect.kind,
+                                                    ast::EffectKind::Mut | ast::EffectKind::Reshape
+                                                )
+                                        }))
+                                });
+                    }
                     if let super::Expr::Member { object, name } = &hir.expressions[*callee]
                         && is_self(*object)
                         && let Some(owner) = &hir.functions[self.function].owner

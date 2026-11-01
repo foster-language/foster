@@ -141,7 +141,10 @@ pub(in crate::native) fn verify(
                         ),
                     };
                     if expected != Some(release.layout) {
-                        return Err(invalid("failure release has an invalid source or layout"));
+                        return Err(invalid(&format!(
+                            "failure release {:?} has layout {:?}, expected {:?} at {:?}",
+                            release.source, release.layout, expected, instruction.instruction
+                        )));
                     }
                     if !released.insert(key) {
                         return Err(invalid("duplicate failure release"));

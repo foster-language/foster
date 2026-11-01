@@ -18,7 +18,9 @@ pub(super) fn lower_native_field(
     backend: &super::NativeBackend<'_>,
 ) -> Result<ClifValue, FosterError> {
     let NativeType::Object(layout) = receiver_type else {
-        return Err(native_error("native field load requires a Foster object"));
+        return Err(native_error(format!(
+            "native field `{field}` load requires a Foster object, found {receiver_type:?}"
+        )));
     };
     if backend.ir.contract_views.contains_key(&layout) {
         return super::contract_results::with_layout(

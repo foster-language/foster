@@ -29,7 +29,8 @@
 
 import core.copy.Copy
 import static core.copy.*
-import std.collections.Collection
+import std.collections.Sized
+import std.iter.Iterable
 
 import core.byte
 
@@ -61,7 +62,7 @@ import core.unicode as unicode
 /// length, iteration, and slice bounds count extended grapheme clusters; byte_length()
 /// measures UTF-8 bytes and scalar_length() counts Unicode scalars. StringCursor uses
 /// byte checkpoints and yields scalars. Casing does not normalize text or tailor to a locale.
-pub type String = & Copy & Sequence<String> & Collection<String> & {
+pub type String = & Copy & Sequence<String> & Sized & Iterable<String> & {
     value: Bytes
 
     /// Returns an independent text value; immutable byte storage may be shared.
@@ -189,14 +190,14 @@ impl String {
     pub func rest() -> String {
         let source = StringCursor.from(self)
         unicode::grapheme_end(source)
-        source.remaining()
+        source.copy_remaining()
     }
 
     /// Materializes the text as complete extended grapheme clusters.
     pub func graphemes() -> List<String> {
         let output = []
         for cluster in self {
-            output.push(cluster)
+            output.push(move cluster)
         }
         output
     }
@@ -211,7 +212,7 @@ impl String {
     pub func scalar_rest() -> String {
         let source = cursor(self)
         source.next()
-        source.remaining()
+        source.copy_remaining()
     }
 
     /// Counts Unicode scalar values. Use length for grapheme-cluster counts.
@@ -247,7 +248,7 @@ impl String {
             index = index + 1
             if index <= start first = source.checkpoint()
         }
-        branch source.text_span(first, source.checkpoint()) {
+        branch source.copy_text_span(first, source.checkpoint()) {
             Option.Some(text) -> text
             Option.None -> ""
         }
@@ -432,7 +433,7 @@ impl String {
             index = index + 1
             if index <= start first = source.checkpoint()
         }
-        branch source.text_span(first, source.checkpoint()) {
+        branch source.copy_text_span(first, source.checkpoint()) {
             Option.Some(text) -> text
             Option.None -> ""
         }
@@ -568,9 +569,11 @@ pub type StringCursor = & Cursor<CodePoint> & {
     offset: Int
 
     /// Copies text between scalar-aligned byte offsets without moving the cursor.
-    pub func text_span(start: Int, end: Int) -> Option<String> [read self]
+    pub func copy_text_span(start: Int, end: Int) -> Option<String> [read self]
+    /// Copies scalars from a valid byte range into an item list.
+    pub func copy_span(start: Int, end: Int) -> Option<List<CodePoint>> [read self]
     /// Copies the text from the current position to the end.
-    pub func remaining() -> String [read self]
+    pub func copy_remaining() -> String [read self]
     /// Reports whether the reader has reached the end.
     pub func empty?() -> Bool [read self]
 }
@@ -595,7 +598,7 @@ impl GraphemeCursor {
         let start = self.source.checkpoint()
         let end = unicode::grapheme_end(self.source)
         self.source.restore(end)
-        self.source.text_span(start, end)
+        self.source.copy_text_span(start, end)
     }
 }
 
@@ -631,20 +634,20 @@ impl StringCursor {
         true
     }
     /// Copies scalars between two valid byte checkpoints into an item list.
-    pub func span(start: Int, end: Int) -> Option<List<CodePoint>> {
-        branch self.text_span(start, end) {
+    pub func copy_span(start: Int, end: Int) -> Option<List<CodePoint>> {
+        branch self.copy_text_span(start, end) {
             Option.None -> Option.None
             Option.Some(text) -> Option.Some(text.code_points())
         }
     }
     /// Copies text between scalar-aligned byte offsets `[start, end)` without moving.
     /// Returns `None` for reversed bounds, out-of-range offsets, or split UTF-8 scalars.
-    pub func text_span(start: Int, end: Int) -> Option<String> {
+    pub func copy_text_span(start: Int, end: Int) -> Option<String> {
         return Option.None if end < start || !self.boundary?(start) || !self.boundary?(end)
         Option.Some(decode_bytes(self.data.slice(start, end)))
     }
     /// Copies the text from the current position to the end.
-    pub func remaining() -> String {
+    pub func copy_remaining() -> String {
         decode_bytes(self.data.slice(self.offset, self.data.length))
     }
     /// Reports whether the reader has reached the end.

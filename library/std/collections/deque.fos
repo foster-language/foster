@@ -1,132 +1,112 @@
-//! An owned collection with access at both ends.
-//!
-//! Insert and remove at the front or back. Iteration runs from front to back.
-//! Deque defines the contract; ListDeque supplies list-backed storage. Neither promises
-//! constant-time insertion or removal at both ends.
-
+//! A double-ended collection. Updates mutate storage and transfer elements.
+//! iterator borrows; into_iterator consumes; copy_iterator requires Copy.
 import std.collections.Collection
-
 import std.iter.Iterator
-
+import std.iter.BorrowIterator
 import core.option.Option
+import core.functions.Predicate
+import core.copy.Copy
 
-/// A double-ended queue.
-/// Push and pop operations consume the collection. A successful pop returns an
-/// owned endpoint value and the remaining concrete deque; an empty pop returns None.
+/// A double-ended collection. Updates preserve its binding and invalidate element loans.
 pub type Deque<T> = & Collection<T> & {
-    /// Returns a deque with `value` added at the front.
-    pub func push_front(value: T) -> Self [consume self, consume value]
-    /// Returns a deque with `value` added at the back.
-    pub func push_back(value: T) -> Self [consume self, consume value]
-    /// Removes the front value and returns the remaining deque.
-    pub func pop_front() -> Option<DequeItem<T, Self>> [consume self]
-    /// Removes the back value and returns the remaining deque.
-    pub func pop_back() -> Option<DequeItem<T, Self>> [consume self]
+    /// Moves value into the collection. Invalidates element loans.
+    pub func push_front(value: T) -> () [reshape self, consume value]
+    /// Moves value into the collection. Invalidates element loans.
+    pub func push_back(value: T) -> () [reshape self, consume value]
+    /// Removes and transfers an endpoint value; None means empty.
+    pub func pop_front() -> Option<T> [reshape self]
+    /// Removes and transfers an endpoint value; None means empty.
+    pub func pop_back() -> Option<T> [reshape self]
 }
-
 impl Deque {
     /// Creates an empty list-backed collection.
     pub static func empty<T>() -> ListDeque<T> {
         ListDeque.empty()
     }
 }
-
-/// A list-backed implementation of Deque. Updates do not promise constant-time work.
+/// List-backed double-ended storage. Endpoint removal takes O(n).
 pub type ListDeque<T> = & Deque<T> & {
     values: List<T>
 }
-
 impl ListDeque<T> {
-    /// Creates an empty deque.
-    pub static func empty() -> ListDeque<T> {
+    /// Creates empty storage.
+    pub static func empty() -> Self {
         ListDeque {
             values: []
         }
     }
-
-    /// Returns the number of values in the deque.
+    /// Returns the stored element count.
     pub func length() -> Int {
         self.values.length
     }
-
-    /// Returns whether the deque contains no values.
+    /// Returns whether no elements are stored.
     pub func empty?() -> Bool {
         self.values.empty?
     }
-
-    /// Creates an independent iterator from front to back.
-    pub func iterator() -> Iterator<T> {
+    /// Borrows elements in removal order; results retain this collection's lifetime.
+    pub func iterator() -> BorrowIterator<ref[self] T> {
         self.values.iterator()
     }
-
-    /// Returns a deque with `value` added at the front.
-    pub func push_front(value: T) -> ListDeque<T> [consume self, consume value] {
-        ListDeque {
-            values: append_all(move self.values, [value])
-        }
+    /// Consumes storage and transfers elements in removal order.
+    pub func into_iterator() -> Iterator<T> [consume self] {
+        (move self.values).into_iterator()
     }
-
-    /// Returns a deque with `value` added at the back.
-    pub func push_back(value: T) -> ListDeque<T> [consume self, consume value] {
-        ListDeque {
-            values: self.values.append(value)
-        }
+    /// Moves value into this collection.
+    pub func push_front(value: T) -> () [reshape self.values, consume value] {
+        self.values = [(move value)].concat(self.values.drain())
     }
-
-    /// Removes the front value and returns the remaining deque.
-    pub func pop_front() -> Option<DequeItem<T, ListDeque<T>>> [consume self] {
-        branch {
-            self.values.empty? -> Option.None
-            _ -> Option.Some(DequeItem {
-                value: self.values.head, remaining: ListDeque {
-                    values: self.values.rest
-                }
-            })
-        }
+    /// Moves value into this collection.
+    pub func push_back(value: T) -> () [reshape self.values.items, consume value] {
+        self.values.push(move value)
     }
-
-    /// Removes the back value and returns the remaining deque.
-    pub func pop_back() -> Option<DequeItem<T, ListDeque<T>>> [consume self] {
-        branch {
-            self.values.empty? -> Option.None
-            _ -> pop_back_values(move self.values, [])
-        }
+    /// Removes and transfers an endpoint value; preserves remaining elements.
+    pub func pop_front() -> Option<T> {
+        self.values.remove(0)
+    }
+    /// Removes and transfers an endpoint value; preserves remaining elements.
+    pub func pop_back() -> Option<T> {
+        self.values.remove(self.values.length - 1)
+    }
+}
+impl ListDeque<T & Copy> {
+    /// Copies elements into an independent iterator in removal order.
+    pub func copy_iterator() -> Iterator<T> {
+        self.values.copy_list().into_iterator()
     }
 }
 
-/// The result of removing one value from a deque.
-/// `value` is the owned element from the selected end; `remaining` owns the rest
-/// in front-to-back order. C preserves the concrete implementation type.
-pub type DequeItem<T, C> = {
-    pub value: T
-    // The remaining collection preserves its implementation type.
-    pub remaining: C
+test "deque updates preserve the collection binding" {
+    let values = Deque.empty()
+    values.push_front(1)
+    values.push_back(2)
+    assert(values.pop_front() == Option.Some(1))
+    assert(values.pop_back() == Option.Some(2))
+    assert(values.pop_front() == Option.None)
+    assert(values.empty?())
 }
 
-test "deques accept values at both ends" {
-    let deque = ListDeque {
-        values: [1, 2]
-    }
-    assert(deque.length() == 2)
-    ()
-}
-
-/// Walks to the final value while rebuilding the preceding values.
-func pop_back_values<T>(remaining: List<T>, prefix: List<T>) -> Option<DequeItem<T, ListDeque<T>>> [consume remaining, consume prefix] {
-    branch {
-        remaining.rest.empty? -> Option.Some(DequeItem {
-            value: remaining.head, remaining: ListDeque {
-                values: prefix
-            }
-        })
-        _ -> pop_back_values(remaining.rest, prefix.append(remaining.head))
+impl ListDeque<T> {
+    /// Borrows elements in iteration order while transferring the accumulator.
+    pub func fold<U>(initial: U, combine: func(consume U, T) -> U) -> U [read self.values, consume initial] {
+        self.values.fold(move initial, combine)
     }
 }
 
-/// Appends all remaining values to the result accumulator.
-func append_all<T>(remaining: List<T>, result: List<T>) -> List<T> [consume remaining, consume result] {
-    branch {
-        remaining.empty? -> result
-        _ -> append_all(remaining.rest, result.append(remaining.head))
+impl ListDeque<T> {
+    /// Borrows the first element, or None when empty.
+    pub func first() -> Option<ref[self] T> {
+        self.values.first()
+    }
+    /// Borrows the last element, or None when empty.
+    pub func last() -> Option<ref[self] T> {
+        self.values.last()
+    }
+    /// Borrows the first matching element without copying it.
+    pub func find(predicate: Predicate<T>) -> Option<ref[self] T> {
+        self.values.find(predicate)
+    }
+    /// Borrows elements and constructs fresh results in iteration order.
+    pub func map<U>(transform: func(T) -> U) -> List<U> {
+        self.values.map(transform)
     }
 }

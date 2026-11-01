@@ -6,6 +6,7 @@
 import core.option.Option
 
 import std.iter.Iterator
+import std.iter.BorrowIterator
 
 type MapIterator<T, U> = & Iterator<U> & {
     source: Iterator<T>
@@ -34,8 +35,56 @@ impl Iterator<T> {
 }
 
 test "mapped iterators transform lazily" {
-    let values = [1, 2, 3].iterator().map((value: Int) -> value * 3).collect()
+    let values = [1, 2, 3].into_iterator().map((value: Int) -> value * 3).collect()
     assert(values.length == 3)
     assert(values[2] == 9)
     ()
+}
+
+/// A mapped cursor that preserves borrowed source storage.
+type BorrowMapIterator<T, U> = {
+    source: BorrowIterator<T>
+    transform: func(T) -> U
+}
+impl BorrowMapIterator<T, U> {
+    /// Borrows one source item and constructs its mapped value without copying.
+    func next() -> Option<U> {
+        branch self.source.next() {
+            Option.Some(value) -> Option.Some(self.transform(value))
+            Option.None -> Option.None
+        }
+    }
+}
+impl BorrowIterator<T> {
+    /// Consumes this cursor and transform, borrowing each yielded input lazily.
+    /// The callback cannot reshape captures; the original source remains borrowed.
+    pub func map<U>(transform: func(T) -> U) -> BorrowIterator<U> [consume self, consume transform] {
+        BorrowMapIterator {
+            source: move self, transform: move transform
+        }
+    }
+}
+
+/// A mapped cursor borrowing the pointee of each reference yielded by its source.
+type BorrowReferenceMapIterator<T, U, Storage> = {
+    source: Storage
+    transform: func(T) -> U
+}
+impl<T, U> BorrowReferenceMapIterator<T, U, BorrowIterator<ref[self] T>> {
+    /// Borrows a referenced element and constructs one mapped output.
+    func next() -> Option<U> {
+        branch self.source.next() {
+            Option.Some(value) -> Option.Some(self.transform(value))
+            Option.None -> Option.None
+        }
+    }
+}
+impl<T> BorrowIterator<ref[self] T> {
+    /// Consumes this cursor and transform, lazily borrowing each referenced element.
+    /// No pointee is copied or removed; callbacks preserve captured storage shape.
+    pub func map<U>(transform: func(T) -> U) -> BorrowIterator<U> [consume self, consume transform] {
+        BorrowReferenceMapIterator {
+            source: move self, transform: move transform
+        }
+    }
 }

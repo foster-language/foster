@@ -24,7 +24,7 @@ module pages show how to inspect and transform those outcomes.</p>
 sees as characters. A cluster can contain several Unicode scalars and UTF-8 bytes.
 Choose explicit scalar or byte APIs when those are the units your work needs.</p>
 <p>Read each operation's ownership and boundary rules. For example, copying an
-element out of a list can fail if the element does not support <code>Copy</code>, and an
+element out of a list requires an explicitly named copy method and <code>Copy</code>, and an
 integer operation can fail if its result does not fit in 64 bits. A familiar
 method name does not imply automatic copying, clamping, or error recovery.</p>
 </article></div><p class="empty">This module has no declarations.</p></div></div></main><script>

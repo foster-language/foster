@@ -9,6 +9,7 @@ use crate::types::{Type, TypeId};
 pub(super) struct TypeLinks<'a> {
     compilation: &'a Compilation,
     module: ModuleId,
+    page: ModuleId,
     parameters: Vec<String>,
     options: GenerationOptions,
 }
@@ -23,15 +24,21 @@ impl<'a> TypeLinks<'a> {
         Self {
             compilation,
             module,
+            page: module,
             parameters: parameters.to_vec(),
             options,
         }
     }
 
+    pub fn on_page(mut self, page: ModuleId) -> Self {
+        self.page = page;
+        self
+    }
+
     pub fn scoped(&self, parameters: &[String]) -> Self {
         let mut all = self.parameters.clone();
         all.extend_from_slice(parameters);
-        Self::new(self.compilation, self.module, &all, self.options)
+        Self::new(self.compilation, self.module, &all, self.options).on_page(self.page)
     }
 
     fn link(&self, module: ModuleId, anchor: &str, label: &str) -> String {
@@ -39,7 +46,7 @@ impl<'a> TypeLinks<'a> {
         if !self.compilation.package.is_input_module(name) {
             return escape(label);
         }
-        let file = if module == self.module {
+        let file = if module == self.page {
             String::new()
         } else {
             module_file_name(name)

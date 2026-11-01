@@ -1,5 +1,6 @@
 import std.iter
 import std.iter.Iterator
+import std.iter.BorrowIterator
 
 type Counter = {
     calls: Int
@@ -13,7 +14,7 @@ type Bag = {
     values: List<Int>
 }
 impl Bag {
-    func iterator() -> Iterator<Int> {
+    func iterator() -> BorrowIterator<ref[self] Int> {
         self.values.iterator()
     }
 }
@@ -56,9 +57,9 @@ func main() -> Int {
 
     let source = [1, 2, 3]
     let count = 0
-    for item in source {
+    for item in source.copy_iterator() {
         count = count + 1
-        assert(count <= 3, "iteration did not preserve its snapshot")
+        assert(count <= 3, "explicit copied iteration did not preserve its snapshot")
         source.push(99)
         item
     }

@@ -79,7 +79,7 @@ func main() -> Int {
     let values = [10, 20]
     let selected = preserve(ref values[0])
     set(selected, 42)
-    values.head
+    values[0]
 }
 "#;
         let compilation = crate::compile(source).unwrap();

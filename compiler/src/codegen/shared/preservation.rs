@@ -72,6 +72,14 @@ impl Rewrite {
         })
     }
 
+    pub(crate) fn protects(&self, value: Value) -> bool {
+        self.values
+            .get(value.index())
+            .copied()
+            .flatten()
+            .is_none_or(|original| self.protected[original.index()])
+    }
+
     pub(crate) fn remap_values(&mut self, map: &HashMap<Value, Value>) {
         let mut values = vec![None; map.len()];
         for (old, new) in map {
@@ -268,11 +276,18 @@ impl Rewrite {
                 .flatten()
                 .collect::<Vec<_>>();
             if expected != actual {
+                let difference = expected
+                    .iter()
+                    .zip(&actual)
+                    .position(|(a, b)| a != b)
+                    .unwrap_or(expected.len().min(actual.len()));
                 return Err(invalid(
                     after,
                     &format!(
-                        "block b{} changed a storage operation, reference origin, or cleanup obligation",
-                        original.0
+                        "block b{} changed a storage operation, reference origin, or cleanup obligation: before {:?}; after {:?}",
+                        original.0,
+                        expected.get(difference),
+                        actual.get(difference)
                     ),
                 ));
             }
@@ -414,8 +429,9 @@ impl Rewrite {
                     return Err(invalid(
                         after,
                         &format!(
-                            "v{} lost its original item shape or reference relationship",
-                            original.index()
+                            "v{} lost its original item shape or reference relationship (before {expected:?}; after {:?})",
+                            original.index(),
+                            new.facts.value_types(value)
                         ),
                     ));
                 }

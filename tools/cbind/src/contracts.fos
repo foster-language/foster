@@ -40,7 +40,7 @@ pub func apply(manifest: String, report: String, declarations: String, source: S
         if fields.length >= 3 && fields[0] == "T"declared_types.push(fields[1].copy())
     }
     let replaced = []
-    let reviewed = contracts.array(0, "operations", false).iterator().map([ref contracts, ref declared, ref replaced] (operation: Int) -> {
+    let reviewed = contracts.array(0, "operations", false).into_iterator().map([ref contracts, ref declared, ref replaced] (operation: Int) -> {
         let name = contracts.string(operation, "name", true)
         let symbol = contracts.string(operation, "symbol", true)
         assert(declared.contains?(symbol), """contract symbol was not discovered in the selected header: %symbol%""")

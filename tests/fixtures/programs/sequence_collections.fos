@@ -1,403 +1,238 @@
-import core.option
 import core.option.Option
-
-import core.drop
 import core.drop.Drop
-
-import std.iter
+import core.functions.Predicate
 import std.iter.Iterator
-
-import std.collections
-import std.collections.Collection
+import std.iter.BorrowIterator
 import std.collections.Sized
-
-import std.collections.deque
-import std.collections.deque.Deque
-import std.collections.deque.ListDeque
-import std.collections.deque.DequeItem
-
-import std.collections.queue
 import std.collections.queue.Queue
 import std.collections.queue.ListQueue
-import std.collections.queue.QueueItem
-
-import std.collections.stack
 import std.collections.stack.Stack
 import std.collections.stack.ListStack
-import std.collections.stack.StackItem
+import std.collections.deque.Deque
+import std.collections.deque.ListDeque
 
-func count(collection: Sized) -> Int {
-    collection.length()
+func count(value: Sized) -> Int {
+    value.length()
 }
-func queue_push(fifo: Queue<Int>) -> Queue<Int> [consume fifo] {
-    fifo.push(2)
+func queue_push(queue: Queue<Int>) -> () [reshape queue] {
+    queue.push(2)
 }
-func queue_pop(fifo: Queue<Int>) -> Option<QueueItem<Int, Queue<Int>>> [consume fifo] {
-    fifo.pop()
-}
-func stack_push(lifo: Stack<Int>) -> Stack<Int> [consume lifo] {
-    lifo.push(2)
-}
-func stack_pop(lifo: Stack<Int>) -> Option<StackItem<Int, Stack<Int>>> [consume lifo] {
-    lifo.pop()
-}
-func deque_push(ends: Deque<Int>) -> Deque<Int> [consume ends] {
-    ends.push_front(1).push_back(3)
-}
-func deque_pop(ends: Deque<Int>) -> Option<DequeItem<Int, Deque<Int>>> [consume ends] {
-    ends.pop_back()
+func queue_pop(queue: Queue<Int>) -> Option<Int> [reshape queue] {
+    queue.pop()
 }
 
-func main() -> Int {
-    custom_implementations()
-    owned_payloads()
-    let fifo = Queue.empty().push(1).push(2)
-    assert(count(fifo) == 2)
-    let qi = fifo.iterator()
-    assert(qi.next() == Option.Some(1))
-    assert(qi.next() == Option.Some(2))
-    branch fifo.pop() {
-        Option.Some(item) -> {
-            assert(item.value == 1)
-            let remaining = move item.remaining
-            branch remaining.pop() {
-                Option.Some(last) -> {
-                    assert(last.value == 2)
-                    assert(last.remaining.empty?())
-                }
-                Option.None -> {
-                    assert(false)
-                }
-            }
-        }
-        Option.None -> {
-            assert(false)
-        }
-    }
-    let lifo = Stack.empty().push(1).push(2)
-    let si = lifo.iterator()
-    assert(si.next() == Option.Some(2))
-    assert(si.next() == Option.Some(1))
-    branch lifo.pop() {
-        Option.Some(item) -> {
-            assert(item.value == 2)
-            let remaining = move item.remaining
-            branch remaining.pop() {
-                Option.Some(last) -> {
-                    assert(last.value == 1)
-                    assert(last.remaining.empty?())
-                }
-                Option.None -> {
-                    assert(false)
-                }
-            }
-        }
-        Option.None -> {
-            assert(false)
-        }
-    }
-    let ends = Deque.empty().push_back(2).push_front(1).push_back(3)
-    let di = ends.iterator()
-    assert(di.next() == Option.Some(1))
-    assert(di.next() == Option.Some(2))
-    assert(di.next() == Option.Some(3))
-    branch ends.pop_back() {
-        Option.Some(item) -> {
-            assert(item.value == 3)
-            let remaining = move item.remaining
-            branch remaining.pop_front() {
-                Option.Some(front) -> {
-                    assert(front.value == 1)
-                    assert(front.remaining.length() == 1)
-                }
-                Option.None -> {
-                    assert(false)
-                }
-            }
-        }
-        Option.None -> {
-            assert(false)
-        }
-    }
-    let empty_queue = empty_queue()
-    let empty_stack = empty_stack()
-    let empty_deque = empty_deque()
-    branch empty_queue.pop() {
-        Option.None -> ()
-        Option.Some(item) -> {
-            assert(false)
-        }
-    }
-    branch empty_stack.pop() {
-        Option.None -> ()
-        Option.Some(item) -> {
-            assert(false)
-        }
-    }
-    branch empty_deque.pop_front() {
-        Option.None -> ()
-        Option.Some(item) -> {
-            assert(false)
-        }
-    }
-    42
-}
-
-// Different storage fields and an extra marker must not be imposed by the contracts.
 type OtherQueue = & Queue<Int> & {
     data: ListQueue<Int>, marker: Int
 }
 impl OtherQueue {
+    func fold<U>(initial: U, combine: func(consume U, Int) -> U) -> U [consume initial, read self] {
+        self.data.fold(move initial, combine)
+    }
     func length() -> Int {
         self.data.length()
     }
     func empty?() -> Bool {
         self.data.empty?()
     }
-    func iterator() -> Iterator<Int> {
+    func iterator() -> BorrowIterator<ref[self] Int> {
         self.data.iterator()
     }
-    func push(value: Int) -> Self [consume self, consume value] {
-        OtherQueue {
-            data: self.data.push(value), marker: self.marker
-        }
+    func into_iterator() -> Iterator<Int> [consume self] {
+        (move self.data).into_iterator()
     }
-    func pop() -> Option<QueueItem<Int, Self>> [consume self] {
-        branch self.data.pop() {
-            Option.None -> Option.None
-            Option.Some(item) -> Option.Some(QueueItem {
-                value: item.value, remaining: OtherQueue {
-                    data: move item.remaining, marker: self.marker
-                }
-            })
-        }
+    func push(value: Int) -> () [reshape self, consume value] {
+        self.data.push(value)
+    }
+    func pop() -> Option<Int> [reshape self] {
+        self.data.pop()
     }
 }
 type OtherStack = & Stack<Int> & {
     marker: Int, data: ListStack<Int>
 }
 impl OtherStack {
+    func fold<U>(initial: U, combine: func(consume U, Int) -> U) -> U [consume initial, read self] {
+        self.data.fold(move initial, combine)
+    }
     func length() -> Int {
         self.data.length()
     }
     func empty?() -> Bool {
         self.data.empty?()
     }
-    func iterator() -> Iterator<Int> {
+    func iterator() -> BorrowIterator<ref[self] Int> {
         self.data.iterator()
     }
-    func push(value: Int) -> Self [consume self, consume value] {
-        OtherStack {
-            data: self.data.push(value), marker: self.marker
-        }
+    func into_iterator() -> Iterator<Int> [consume self] {
+        (move self.data).into_iterator()
     }
-    func pop() -> Option<StackItem<Int, Self>> [consume self] {
-        branch self.data.pop() {
-            Option.None -> Option.None
-            Option.Some(item) -> Option.Some(StackItem {
-                value: item.value, remaining: OtherStack {
-                    data: move item.remaining, marker: self.marker
-                }
-            })
-        }
+    func push(value: Int) -> () [reshape self, consume value] {
+        self.data.push(value)
+    }
+    func pop() -> Option<Int> [reshape self] {
+        self.data.pop()
     }
 }
 type OtherDeque = & Deque<Int> & {
-    marker: Int, data: ListDeque<Int>
+    data: ListDeque<Int>, marker: Int
 }
 impl OtherDeque {
+    func fold<U>(initial: U, combine: func(consume U, Int) -> U) -> U [consume initial, read self] {
+        self.data.fold(move initial, combine)
+    }
     func length() -> Int {
         self.data.length()
     }
     func empty?() -> Bool {
         self.data.empty?()
     }
-    func iterator() -> Iterator<Int> {
+    func iterator() -> BorrowIterator<ref[self] Int> {
         self.data.iterator()
     }
-    func push_front(value: Int) -> Self [consume self, consume value] {
-        OtherDeque {
-            data: self.data.push_front(value), marker: self.marker
-        }
+    func into_iterator() -> Iterator<Int> [consume self] {
+        (move self.data).into_iterator()
     }
-    func push_back(value: Int) -> Self [consume self, consume value] {
-        OtherDeque {
-            data: self.data.push_back(value), marker: self.marker
-        }
+    func push_front(value: Int) -> () [reshape self, consume value] {
+        self.data.push_front(value)
     }
-    func pop_front() -> Option<DequeItem<Int, Self>> [consume self] {
-        branch self.data.pop_front() {
-            Option.None -> Option.None
-            Option.Some(item) -> Option.Some(DequeItem {
-                value: item.value, remaining: OtherDeque {
-                    data: move item.remaining, marker: self.marker
-                }
-            })
-        }
+    func push_back(value: Int) -> () [reshape self, consume value] {
+        self.data.push_back(value)
     }
-    func pop_back() -> Option<DequeItem<Int, Self>> [consume self] {
-        branch self.data.pop_back() {
-            Option.None -> Option.None
-            Option.Some(item) -> Option.Some(DequeItem {
-                value: item.value, remaining: OtherDeque {
-                    data: move item.remaining, marker: self.marker
-                }
-            })
-        }
+    func pop_front() -> Option<Int> [reshape self] {
+        self.data.pop_front()
+    }
+    func pop_back() -> Option<Int> [reshape self] {
+        self.data.pop_back()
     }
 }
-func custom_implementations() -> () {
-    branch queue_pop(queue_push(OtherQueue {
-        data: ListQueue.empty(), marker: 1
-    })) {
-        Option.Some(item) -> {
-            assert(item.value == 2 && item.remaining.empty?())
-        }
-        Option.None -> {
-            assert(false)
-        }
-    }
-    branch stack_pop(stack_push(OtherStack {
-        data: ListStack.empty(), marker: 1
-    })) {
-        Option.Some(item) -> {
-            assert(item.value == 2 && item.remaining.empty?())
-        }
-        Option.None -> {
-            assert(false)
-        }
-    }
-    branch deque_pop(deque_push(OtherDeque {
-        data: ListDeque.empty(), marker: 1
-    })) {
-        Option.Some(item) -> {
-            assert(item.value == 3 && item.remaining.length() == 1)
-        }
-        Option.None -> {
-            assert(false)
-        }
-    }
-    let fifo = (OtherQueue {
-        data: ListQueue.empty(), marker: 10
-    }).push(2)
-    branch fifo.pop() {
-        Option.Some(item) -> {
-            assert(item.value == 2)
-            assert(item.remaining.marker == 10)
-        }
-        Option.None -> {
-            assert(false)
-        }
-    }
-    let lifo = (OtherStack {
-        data: ListStack.empty(), marker: 20
-    }).push(2)
-    branch lifo.pop() {
-        Option.Some(item) -> {
-            assert(item.value == 2)
-            assert(item.remaining.marker == 20)
-        }
-        Option.None -> {
-            assert(false)
-        }
-    }
-    let ends = (OtherDeque {
-        data: ListDeque.empty(), marker: 30
-    }).push_front(1).push_back(3)
-    branch ends.pop_back() {
-        Option.Some(item) -> {
-            assert(item.value == 3)
-            assert(item.remaining.marker == 30)
-        }
-        Option.None -> {
-            assert(false)
-        }
-    }
+func stack_push(stack: Stack<Int>) -> () [reshape stack] {
+    stack.push(2)
 }
-func empty_queue() -> ListQueue<Int> {
-    ListQueue.empty()
+func stack_pop(stack: Stack<Int>) -> Option<Int> [reshape stack] {
+    stack.pop()
 }
-
-func empty_stack() -> ListStack<Int> {
-    ListStack.empty()
+func deque_push(deque: Deque<Int>) -> () [reshape deque] {
+    deque.push_front(1)
+    deque.push_back(3)
 }
-
-func empty_deque() -> ListDeque<Int> {
-    ListDeque.empty()
+func deque_pop(deque: Deque<Int>) -> Option<Int> [reshape deque] {
+    deque.pop_back()
 }
-
-type Payload = & Drop & {
-    text: String
+type Item = & Drop & {
+    value: Int
 }
-impl Payload {
+impl Item {
     func deinit() -> () {
-        assert(not self.text.empty?, "payload released intact")
+        assert(self.value > 0)
     }
 }
-func take_queue(items: Queue<Payload>) -> Option<QueueItem<Payload, Queue<Payload>>> [consume items] {
-    items.pop()
-}
-func take_stack(items: Stack<Payload>) -> Option<StackItem<Payload, Stack<Payload>>> [consume items] {
-    items.pop()
-}
-func take_deque(items: Deque<Payload>) -> Option<DequeItem<Payload, Deque<Payload>>> [consume items] {
-    items.pop_front()
-}
-func owned_payloads() -> () {
-    let fifo = ListQueue.empty().push(Payload {
-        text: "front" + " value"
-    }).push(Payload {
-        text: "back" + " value"
-    })
-    branch take_queue(move fifo) {
-        Option.Some(item) -> {
-            assert(item.value.text == "front value")
-            branch take_queue(move item.remaining) {
-                Option.Some(last) -> {
-                    assert(last.value.text == "back value")
-                    assert(last.remaining.empty?())
-                }
-                Option.None -> {
-                    assert(false)
-                }
-            }
-        }
-        Option.None -> {
-            assert(false)
-        }
+func main() -> Int {
+    let queue = Queue.empty()
+    queue.push(1)
+    queue_push(queue)
+    assert(count(queue) == 2)
+    assert(queue_pop(queue) == Option.Some(1))
+    assert(queue_pop(queue) == Option.Some(2))
+    assert(queue_pop(queue) == Option.None)
+    assert(queue.empty?())
+    let stack = Stack.empty()
+    stack.push(1)
+    stack.push(2)
+    assert(stack.pop() == Option.Some(2))
+    assert(stack.pop() == Option.Some(1))
+    assert(stack.pop() == Option.None)
+    let deque = Deque.empty()
+    deque.push_back(2)
+    deque.push_front(1)
+    deque.push_back(3)
+    assert(deque.pop_front() == Option.Some(1))
+    assert(deque.pop_back() == Option.Some(3))
+    assert(deque.pop_back() == Option.Some(2))
+    assert(deque.pop_front() == Option.None)
+    let custom = OtherQueue {
+        data: ListQueue.empty(), marker: 7
     }
-    let lifo = ListStack.empty().push(Payload {
-        text: "top" + " value"
-    })
-    branch take_stack(move lifo) {
-        Option.Some(item) -> {
-            assert(item.value.text == "top value")
-            branch take_stack(move item.remaining) {
-                Option.None -> ()
-                Option.Some(extra) -> {
-                    assert(false)
-                }
-            }
-        }
-        Option.None -> {
-            assert(false)
-        }
+    queue_push(custom)
+    assert(queue_pop(custom) == Option.Some(2))
+    assert(custom.marker == 7 && custom.empty?())
+    let custom_stack = OtherStack {
+        marker: 8, data: ListStack.empty()
     }
-    let ends = ListDeque.empty().push_front(Payload {
-        text: "end" + " value"
+    stack_push(custom_stack)
+    assert(stack_pop(custom_stack) == Option.Some(2))
+    assert(custom_stack.marker == 8 && custom_stack.empty?())
+    let custom_deque = OtherDeque {
+        data: ListDeque.empty(), marker: 9
+    }
+    deque_push(custom_deque)
+    assert(deque_pop(custom_deque) == Option.Some(3))
+    assert(custom_deque.marker == 9 && custom_deque.length() == 1)
+    assert(custom_deque.pop_front() == Option.Some(1))
+    let owned = Queue.empty()
+    owned.push(Item {
+        value: 40
     })
-    branch take_deque(move ends) {
-        Option.Some(item) -> {
-            assert(item.value.text == "end value")
-            branch take_deque(move item.remaining) {
-                Option.None -> ()
-                Option.Some(extra) -> {
-                    assert(false)
-                }
-            }
-        }
-        Option.None -> {
-            assert(false)
-        }
+    owned.push(Item {
+        value: 2
+    })
+    let total = 0
+    for item in owned {
+        total = total + item.value
+    }
+    assert(total == 42 && owned.length() == 2)
+    for item in (move owned).into_iterator() {
+        assert(item.value > 0)
+    }
+    let snapshot_source = Stack.empty()
+    snapshot_source.push(1)
+    snapshot_source.push(2)
+    let snapshot = snapshot_source.copy_iterator()
+    snapshot_source.push(3)
+    assert(snapshot.collect() == [2, 1])
+    42
+}
+
+impl OtherQueue {
+    func first() -> Option<ref[self] Int> {
+        self.data.first()
+    }
+    func last() -> Option<ref[self] Int> {
+        self.data.last()
+    }
+    func find(predicate: Predicate<Int>) -> Option<ref[self] Int> {
+        self.data.find(predicate)
+    }
+    func map<U>(transform: func(Int) -> U) -> List<U> {
+        self.data.map(transform)
+    }
+}
+
+impl OtherStack {
+    func first() -> Option<ref[self] Int> {
+        self.data.first()
+    }
+    func last() -> Option<ref[self] Int> {
+        self.data.last()
+    }
+    func find(predicate: Predicate<Int>) -> Option<ref[self] Int> {
+        self.data.find(predicate)
+    }
+    func map<U>(transform: func(Int) -> U) -> List<U> {
+        self.data.map(transform)
+    }
+}
+
+impl OtherDeque {
+    func first() -> Option<ref[self] Int> {
+        self.data.first()
+    }
+    func last() -> Option<ref[self] Int> {
+        self.data.last()
+    }
+    func find(predicate: Predicate<Int>) -> Option<ref[self] Int> {
+        self.data.find(predicate)
+    }
+    func map<U>(transform: func(Int) -> U) -> List<U> {
+        self.data.map(transform)
     }
 }

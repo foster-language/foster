@@ -21,7 +21,8 @@ impl CopyItem {
 }
 
 func main() -> Int {
-    let map = HashMap.empty((key: Int) -> key).put(1, [Item {
+    let map = HashMap.empty((key: Int) -> key)
+    map.put(1, [Item {
         value: 20
     }, Item {
         value: 22
@@ -57,7 +58,8 @@ func main() -> Int {
     }]
     let independent = original.copy_slice(0, 1)
     assert(original[0].value == 41 && independent[0].value == 42)
-    let tokens = HashMap.empty((key: Int) -> key).put(1, [Token.Number(42), Token.Word("word")])
+    let tokens = HashMap.empty((key: Int) -> key)
+    tokens.put(1, [Token.Number(42), Token.Word("word")])
     branch tokens.borrow(1) {
         Option.Some(body) -> {
             let view = body.slice(0, 2)

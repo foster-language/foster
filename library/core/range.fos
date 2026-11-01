@@ -1,4 +1,4 @@
-//! Reusable sequence views backed by an owned list.
+//! Ordered collections backed by an owned list.
 //!
 //! `Range<T>` stores supplied values; it is not a lazy numeric interval. Use `Int.range`
 //! to construct consecutive integers. Iterators traverse the stored order.
@@ -6,18 +6,22 @@
 import std.collections.Collection
 
 import std.iter.Iterator
+import std.iter.BorrowIterator
+import core.copy.Copy
+import core.option.Option
+import core.functions.Predicate
 
-/// A reusable sequence view over a bounded list of values.
+/// An ordered collection owning a bounded list of values.
 ///
 /// Construct with `Range.from`, which takes ownership of the supplied list.
 /// This is stored data, not a lazy arithmetic interval; `Int.range` constructs integer lists.
 /// Iteration preserves stored order and creates an independent cursor.
-pub type Range<T> = & Sequence<T> & Collection<T> & {
+pub type Range<T> = & Collection<T> & {
     values: List<T>
 }
 
 impl Range<T> {
-    /// Creates a range view over `values`.
+    /// Moves `values` into a range.
     pub static func from(values: List<T>) -> Range<T> [consume values] {
         Range {
             values: move values
@@ -29,23 +33,54 @@ impl Range<T> {
         self.values.empty?
     }
 
-    /// Returns the number of values remaining in the range.
+    /// Returns the number of stored values in the range.
     pub func length() -> Int {
         self.values.length
     }
 
-    /// Returns the first range value.
-    pub func head() -> T {
-        self.values.head
+    /// Borrows the first stored element, or None when empty.
+    pub func first() -> Option<ref[self] T> {
+        self.values.first()
     }
 
-    /// Returns a sequence containing all values after the head.
-    pub func rest() -> Sequence<T> {
-        self.values.rest
-    }
-
-    /// Creates an independent iterator over the range values.
-    pub func iterator() -> Iterator<T> {
+    /// Creates a cursor borrowing the stored range values.
+    pub func iterator() -> BorrowIterator<ref[self] T> {
         self.values.iterator()
+    }
+}
+
+impl Range<T> {
+    /// Consumes the range and transfers its stored elements in order.
+    pub func into_iterator() -> Iterator<T> [consume self] {
+        (move self.values).into_iterator()
+    }
+}
+
+impl Range<T & Copy> {
+    /// Copies stored elements into an independent iterator.
+    pub func copy_iterator() -> Iterator<T> {
+        self.values.copy_iterator()
+    }
+}
+
+impl Range<T> {
+    /// Borrows stored values in order while transferring the accumulator.
+    pub func fold<U>(initial: U, combine: func(consume U, T) -> U) -> U [read self.values, consume initial] {
+        self.values.fold(move initial, combine)
+    }
+}
+
+impl Range<T> {
+    /// Borrows the final stored value, or None when empty.
+    pub func last() -> Option<ref[self] T> {
+        self.values.last()
+    }
+    /// Borrows the first matching stored value.
+    pub func find(predicate: Predicate<T>) -> Option<ref[self] T> {
+        self.values.find(predicate)
+    }
+    /// Borrows values and constructs fresh results in order.
+    pub func map<U>(transform: func(T) -> U) -> List<U> {
+        self.values.map(transform)
     }
 }

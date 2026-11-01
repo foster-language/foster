@@ -982,10 +982,10 @@ func make() -> View { Item { extra: "retained", text: "original" } }
             "func source() -> func() -> View { make }\nfunc main() -> String { let item = source()()\nmove item.text }",
             "enum Box<T> = Some(T)\nfunc main() -> String { let box = Box.Some(make())\nbranch box { Box.Some(item) -> move item.text } }",
             "func main() -> String { let item = make()\nlet extract = [move item] () -> move item.text\nextract() }",
-            "func main() -> String { let items = [make()]\nlet item = items.head\nmove item.text }",
+            "func main() -> String { let items = [make()]\nlet item = move items[0]\nmove item.text }",
             "import core.list\nfunc main() -> String { let items = []\nitems.push(make())\nlet item = items[0]\nmove item.text }",
             "import core.list\nfunc main() -> String { let items = [].append(make())\nlet item = items[0]\nmove item.text }",
-            "func main() -> String { let items = [View { text: \"plain\" }, make()]\nlet item = items.rest.head\nmove item.text }",
+            "func main() -> String { let items = [View { text: \"plain\" }, make()]\nlet item = move items[1]\nmove item.text }",
             "func choose(flag: Bool) -> View { branch { flag -> make()\n_ -> View { text: \"plain\" } } }\nfunc main() -> String { let item = choose(true)\nmove item.text }",
         ] {
             let (imports, body) = body

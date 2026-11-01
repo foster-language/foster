@@ -84,18 +84,21 @@ func main() -> Int {
 #[test]
 fn generic_blocks_supply_receiver_types_and_preserve_member_generics() {
     let source = r#"
+import core.copy.Copy
+
 type Box<T> = { value: T }
-impl Box<T> {
+impl Box<T & Copy> {
     static func new(value: T) -> Box<T> { Box { value } }
-    func get() -> T { self.value }
+    func copy_value() -> T { self.value.copy() }
     func apply<U>(transform: func(T) -> U) -> U { transform(self.value) }
 }
-impl Box<T> {
-    func again() -> T { self.get() }
+impl Box<T & Copy> {
+    func copy_again() -> T { self.copy_value() }
 }
 func main() -> Int {
     let box = Box.new(20)
-    box.again() + box.apply((value: Int) -> value + 2)
+    let value = box.copy_again()
+    value + box.apply((value: Int) -> value + 2)
 }
 "#;
     assert_eq!(foster::run(source).unwrap(), Value::Integer(42));

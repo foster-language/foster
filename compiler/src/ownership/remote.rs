@@ -70,7 +70,7 @@ impl State {
                 values
             }
             BorrowValue::Tracked { place, .. } => self.read(place),
-            BorrowValue::Place(place) => self.read(place),
+            BorrowValue::Place(place) | BorrowValue::PointeeContents(place) => self.read(place),
             BorrowValue::MovePlace(place) => {
                 let result = self.read(place);
                 self.remove(place);
@@ -336,6 +336,32 @@ pub(super) fn check_function(
                         let mut place = destination.clone();
                         place.projections.extend(suffix);
                         state.contents.entry(place).or_default().extend(identities);
+                    }
+                    Some(span)
+                }
+                Operation::RetainBorrower {
+                    destination,
+                    value,
+                    span,
+                } => {
+                    let identities = state.identities(value);
+                    if !identities.is_empty() {
+                        let before = &program.provenance[&function].points[block_id]
+                            .as_ref()
+                            .unwrap()[index];
+                        for mut target in super::regions::retention_targets(
+                            destination,
+                            before,
+                            &mir.loans,
+                            &program.reference_places,
+                        ) {
+                            target.projections.push(hir::Projection::Dereference);
+                            state
+                                .contents
+                                .entry(target)
+                                .or_default()
+                                .extend(identities.iter().cloned());
+                        }
                     }
                     Some(span)
                 }

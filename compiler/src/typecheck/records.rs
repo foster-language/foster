@@ -129,11 +129,6 @@ impl Checker<'_> {
         {
             return self.unify((**element).clone(), Ty::Byte, function);
         }
-        if let Ty::Sequence(element) = &expected
-            && let Some(actual) = self.list_element(&actual)
-        {
-            return self.unify((**element).clone(), actual, function);
-        }
         match (expected, actual) {
             (Ty::Sequence(expected), Ty::RawList(actual)) => {
                 self.unify(*expected, *actual, function)
@@ -640,6 +635,9 @@ impl Checker<'_> {
     }
 
     pub(super) fn builtin_collection_method(&self, actual: &Ty, name: &str) -> Option<Ty> {
+        if self.list_element(actual).is_some() && matches!(name, "head" | "rest") {
+            return None;
+        }
         let element = if self.is_string_type(actual) {
             self.string_type()
         } else if self.is_bytes_type(actual) {
@@ -659,7 +657,9 @@ impl Checker<'_> {
             "head" => element.clone(),
             "rest" => actual.clone(),
             "bytes" if self.is_string_type(actual) => self.bytes_type(),
-            "iterator" => self.core_record_type("std.iter", "Iterator", element)?,
+            "iterator" if self.is_string_type(actual) || self.is_bytes_type(actual) => {
+                self.core_record_type("std.iter", "Iterator", element)?
+            }
             _ => return None,
         };
         Some(Ty::Callable {

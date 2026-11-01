@@ -1,0 +1,199 @@
+import core.option.Option
+import std.collections.map.Map
+import std.collections.hash_map.HashMap
+import std.collections.set.Set
+import std.collections.hash_set.HashSet
+import std.collections.stack.Stack
+import std.collections.queue.Queue
+import std.collections.deque.Deque
+
+type Item = {
+    pub id: Int
+}
+func reduce_right<T>(values: List<T>, combine: func(consume T, consume T) -> T) -> T [consume values] {
+    let index = values.length - 1
+    let total = branch values.remove(index) {
+        Option.Some(value) -> value
+        Option.None -> panic("missing last operand")
+    }
+    while index != 0 {
+        index = index - 1
+        let left = branch values.remove(index) {
+            Option.Some(value) -> value
+            Option.None -> panic("missing operand")
+        }
+        total = combine(move left, move total)
+    }
+    total
+}
+func subtract(left: Item, right: Item) -> Item [consume left, consume right] {
+    Item {
+        id: left.id - right.id
+    }
+}
+func main() -> Int {
+    let reduced = reduce_right([Item {
+        id: 8
+    }, Item {
+        id: 3
+    }, Item {
+        id: 1
+    }], subtract)
+    assert(reduced.id == 6)
+    let scalar_owner = [42]
+    let parent = ref scalar_owner[0]
+    let child = ref parent
+    assert(child == 42)
+
+    let values = [Item {
+        id: 1
+    }, Item {
+        id: 2
+    }, Item {
+        id: 3
+    }]
+    let total = values.fold(0, (total: Int, item: Item) -> total + item.id)
+    assert(total == 6 && values.length == 3)
+    for item in values {
+        item.id = item.id + 10
+    }
+    assert(values[0].id == 11 && values[2].id == 13)
+    let indices = [1]
+    let borrowed_index = ref indices[0]
+    let indexed_item = ref values[borrowed_index]
+    assert(indexed_item.id == 12)
+    branch values.remove(1) {
+        Option.Some(item) -> {
+            assert(item.id == 12)
+        }
+        Option.None -> panic("missing")
+    }
+    assert(values.length == 2)
+    let retained = (move values).drop(1)
+    assert(retained.length == 1 && retained[0].id == 13)
+    let combined = [Item {
+        id: 1
+    }].concat([Item {
+        id: 2
+    }])
+    let selected = (move combined).filter((item: Item) -> item.id == 2)
+    assert(selected.length == 1 && selected[0].id == 2)
+    let flat = [1, 2].flat_map((id: Int) -> [Item {
+        id
+    }])
+    assert(flat.length == 2)
+    let nested = [[Item {
+        id: 4
+    }], [Item {
+        id: 5
+    }]].flatten()
+    let sum = 0
+    for item in (move nested).into_iterator() {
+        sum = sum + item.id
+    }
+    assert(sum == 9)
+    let map = Map.empty()
+    map.put(1, Item {
+        id: 7
+    })
+    branch map.remove(1) {
+        Option.Some(item) -> {
+            assert(item.id == 7)
+        }
+        Option.None -> panic("missing")
+    }
+    assert(map.empty?())
+    let table = HashMap.empty((key: Int) -> 0)
+    table.put(1, Item {
+        id: 8
+    })
+    table.put(2, Item {
+        id: 9
+    })
+    for entry in table {
+        entry.value.id = entry.value.id + 1
+    }
+    assert(table.length() == 2)
+    let index = 3
+    while index <= 40 {
+        table.put(index, Item {
+            id: index
+        })
+        index = index + 1
+    }
+    assert(table.length() == 40)
+    let observed = 0
+    for entry in table {
+        observed = observed + entry.value.id
+    }
+    assert(observed == 836)
+    index = 1
+    while index <= 40 {
+        branch table.remove(index) {
+            Option.Some(_) -> ()
+            Option.None -> panic("lost entry during growth")
+        }
+        index = index + 1
+    }
+    assert(table.empty?())
+
+    let stack = Stack.empty()
+    stack.push(Item {
+        id: 1
+    })
+    branch stack.pop() {
+        Option.Some(item) -> {
+            assert(item.id == 1)
+        }
+        Option.None -> panic("missing")
+    }
+    assert(stack.empty?())
+    let queue = Queue.empty()
+    queue.push(Item {
+        id: 2
+    })
+    branch queue.pop() {
+        Option.Some(item) -> {
+            assert(item.id == 2)
+        }
+        Option.None -> panic("missing")
+    }
+    let deque = Deque.empty()
+    deque.push_front(Item {
+        id: 3
+    })
+    deque.push_back(Item {
+        id: 4
+    })
+    branch deque.pop_back() {
+        Option.Some(item) -> {
+            assert(item.id == 4)
+        }
+        Option.None -> panic("missing")
+    }
+    let set = Set.empty()
+    set.insert(Item {
+        id: 5
+    })
+    branch set.remove(Item {
+        id: 5
+    }) {
+        Option.Some(item) -> {
+            assert(item.id == 5)
+        }
+        Option.None -> panic("missing")
+    }
+    let hashed = HashSet.empty((item: Item) -> item.id)
+    hashed.insert(Item {
+        id: 6
+    })
+    branch hashed.remove(Item {
+        id: 6
+    }) {
+        Option.Some(item) -> {
+            assert(item.id == 6)
+        }
+        Option.None -> panic("missing")
+    }
+    42
+}

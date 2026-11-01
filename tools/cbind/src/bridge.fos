@@ -1627,7 +1627,7 @@ impl Contract {
                     resource_checks = resource_checks + "    try " + place + ".value.check_callbacks()\n"
                     resource_effects.push(branch {
                         self.boolean(parameter, "consume") -> "consume " + place
-                        _ -> "mut " + place + ".value.callback"
+                        _ -> "read " + place + ".value.token, mut " + place + ".value.callback"
                     })
                 }
                 ty.starts_with?("^") -> {
@@ -1712,9 +1712,15 @@ impl Contract {
         let owner = branch {
             receiver.empty? -> "bridge()" _ -> "resource.value"
         }
-        output = output + "    let packet = try " + branch {
+        // A callback can capture caller storage. Materialize wire errors from
+        // their public values so the generated result cannot retain that environment.
+        let packet_call = branch {
             !borrowed_place.empty? -> owner + "." + borrowed_method + "(" + id.as_string() + ", arguments, " + borrowed_place + ")"
             callback_call.empty? -> owner + ".call(" + id.as_string() + ", arguments)" _ -> callback_call.copy()
+        }
+        output = output + "    let packet = " + branch {
+            callback_call.empty? -> "try " + packet_call
+            _ -> "branch " + packet_call + " {\n        Result.Ok(value) -> move value\n        Result.Error(error) -> { return Result.Error(CError { message: error.message.copy(), status: error.status }) }\n    }"
         } + "\n" + resource_checks
         let values = []
         index = 0

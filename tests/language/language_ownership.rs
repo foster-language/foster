@@ -673,7 +673,7 @@ func main() -> Int {
     let increment = incrementer(ref values[0])
     increment()
     increment()
-    values.head
+    values[0]
 }
 "#;
     let compilation = foster::compile(source).unwrap();
@@ -1332,9 +1332,11 @@ func main() -> Int {
 #[test]
 fn vm_parameter_access_follows_helper_receiver_replacement() {
     let source = r#"
-type Item = { value: Int }
+pub type Item = { value: Int
+    func reset() -> () [reshape self]
+}
 impl Item {
-    func reset() -> () [reshape self] { self = Item { value: 42 } }
+    pub func reset() -> () [reshape self] { self = Item { value: 42 } }
 }
 func update(item: Item) -> () { item.reset() }
 func inspect(item: Item) -> Int {
@@ -1499,8 +1501,8 @@ func main() -> Int {
 #[test]
 fn reacquiring_a_projected_reference_replaces_invalid_loan_state() {
     let source = r#"
-type Selection = {
-    item: Int
+type Selection<Storage> = {
+    item: Storage
 }
 
 func main() -> Int {
@@ -1946,16 +1948,17 @@ func main() -> Int {
 #[test]
 fn propagates_projected_borrow_invalidation_through_records() {
     let source = r#"
-type Selection = {
-    item: Int
+type Item = { value: Int }
+type Selection<Storage> = {
+    item: Storage
 }
 
 func main() -> Int {
-    let values = [10, 20]
+    let values = [Item { value: 10 }, Item { value: 20 }]
     let selected = ref values[0]
-    let saved = Selection { item: selected }
-    values.push(30)
-    saved.item
+    let saved = Selection { item: ref selected }
+    values.push(Item { value: 30 })
+    saved.item.value
 }
 "#;
     let error = foster::compile(source).unwrap_err();
@@ -2237,19 +2240,21 @@ func main() -> Int {
 #[test]
 fn ownership_mir_tracks_disjoint_fields_and_move_transfer() {
     let source = r#"
-type Saved = {
-    left: Int
-    right: Int
+type Saved<Left, Right> = {
+    left: Left
+    right: Right
 }
 
 func main() -> Int {
     let values = [10, 20]
     let left = ref values[0]
     let right = ref values[1]
-    let saved = Saved { left: left, right: right }
-    saved.left = 0
+    let saved = Saved { left: ref left, right: ref right }
+    let replacement = 0
+    saved.left = ref replacement
     let moved = move saved
-    moved.right
+    let result = moved.right
+    result
 }
 "#;
     let compilation = foster::compile(source).unwrap();
@@ -2535,7 +2540,7 @@ func set(value: Int, next: Int) -> Int [mut value] {
 func main() -> Int {
     let values = [1, 2]
     set(ref values[0], 7)
-    values.head
+    values[0]
 }
 "#;
     foster::compile(source).unwrap();

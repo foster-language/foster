@@ -1,6 +1,6 @@
 # Foster Ownership and Borrowing
 
-Language version 24, ownership-model version 9.
+Language version 25, ownership-model version 10.
 
 This document describes Foster's ownership model, its source-level behavior, and how the compiler
 implements it today. It is intentionally separate from
@@ -432,6 +432,13 @@ and nested branch results. If any such value contains a projected reference and 
 reshaped, using the aggregate or calling the closure is rejected. Named record fields and distinct
 constant list indices are disjoint. Dynamic indices also become disjoint when a live branch fact
 proves their stable index operands unequal; otherwise they conservatively overlap every element.
+
+Moving a value into a collection preserves any references carried by that value,
+including when insertion uses a reference to the collection. Removing it, draining
+the collection, or consuming an iterator transfers those same lifetime dependencies
+to the result. Movement never extends a referenced owner's lifetime. Borrowing a
+stored callable uses its captured references; an owned callback result does not
+borrow the collection slot merely because the callback was borrowed.
 
 Invalidation comes from the callee's typed `reshape` and `consume` effects, including indirect and
 extension calls; it is not inferred from a method's spelling. A guarded return applies effects from

@@ -79,7 +79,10 @@ impl FunctionCompiler<'_> {
     pub(super) fn expression(&mut self, id: ExprId) -> Result<Slot, FosterError> {
         // Ownership MIR decides transfers. Cleanup follows the original item,
         // including when a contract hides its destructor; reads remain reads.
-        let source = if self.moves.contains(&id) {
+        let source = if self.moves.contains(&id)
+            && !self.types.expression_type(id).is_some_and(|ty| {
+                matches!(self.types.types[ty], crate::types::Type::Reference { .. })
+            }) {
             let span = self.hir.expression_spans[&id].clone();
             self.move_expression(id, span)?
         } else {
@@ -1354,6 +1357,12 @@ impl FunctionCompiler<'_> {
         destination: Slot,
         span: std::ops::Range<usize>,
     ) -> Result<bool, FosterError> {
+        // Keep the trusted slot-transfer primitive behind its typed function
+        // signature, so generic element ownership remains visible to both backends.
+        if self.intrinsic(function).and_then(Intrinsic::opcode) == Some(OpcodeIntrinsic::ListMoveAt)
+        {
+            return Ok(false);
+        }
         if let Some(opcode @ (OpcodeIntrinsic::BufferRead | OpcodeIntrinsic::BufferWrite)) =
             self.intrinsic(function).and_then(Intrinsic::opcode)
         {
@@ -1406,9 +1415,9 @@ impl FunctionCompiler<'_> {
     fn iterator_factory(&self, expression: ExprId) -> Option<(&'static str, &'static str)> {
         let ty = self.types.expression_type(expression)?;
         match self.types.types[ty] {
-            crate::types::Type::RawList(_) => Some(("std.iter", "Iterator.from_list")),
+            crate::types::Type::RawList(_) => None,
             crate::types::Type::RawBytes => Some(("std.iter", "Iterator.from_bytes")),
-            crate::types::Type::Sequence(_) => Some(("std.iter", "Iterator.from_sequence")),
+            crate::types::Type::Sequence(_) => None,
             crate::types::Type::Record { record, .. } => {
                 match (
                     self.hir.modules[self.hir.records[record].module]
@@ -1416,7 +1425,7 @@ impl FunctionCompiler<'_> {
                         .as_str(),
                     self.hir.records[record].name.as_str(),
                 ) {
-                    ("core.list", "List") => Some(("std.iter", "Iterator.from_list")),
+                    ("core.list", "List") => None,
                     ("core.bytes", "Bytes") => Some(("std.iter", "Iterator.from_bytes")),
                     ("core.string", "String") => Some(("core.string", "String.iterator")),
                     _ => None,

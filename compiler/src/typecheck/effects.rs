@@ -323,7 +323,10 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
             hir::Expr::Name(hir::ResolvedName::Local(local))
                 if !self.expression_is_copy(expression) =>
             {
-                self.add(crate::ast::EffectKind::Consume, self.local_group(*local));
+                self.add(
+                    crate::ast::EffectKind::Consume,
+                    self.consumed_binding_group(*local),
+                );
             }
             hir::Expr::Member { .. } | hir::Expr::Index { .. }
                 if !self.expression_is_copy(expression)
@@ -516,7 +519,13 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
             hir::Expr::Reference(place) => self.walk_place_address(*place),
             hir::Expr::MoveOut(place) => {
                 self.walk_place_address(*place);
-                self.add(crate::ast::EffectKind::Consume, self.place_group(*place));
+                let group = match self.checker.hir.expressions[*place] {
+                    hir::Expr::Name(ResolvedName::Local(local)) => {
+                        self.consumed_binding_group(local)
+                    }
+                    _ => self.place_group(*place),
+                };
+                self.add(crate::ast::EffectKind::Consume, group);
             }
             hir::Expr::Remote(value) => self.walk_expr(*value),
             hir::Expr::Panic(value) => self.walk_expr(*value),
@@ -634,6 +643,10 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
             }
             if let Some(method) = self.call_target(callee) {
                 self.apply_callee(method, Some(*object), arguments);
+                return;
+            }
+            if let Some(target) = self.call_target(callee) {
+                self.apply_callee(target, Some(*object), arguments);
                 return;
             }
             if let Some(Ty::Callable {
@@ -755,23 +768,28 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
                 ("self", None) => crate::ast::GroupPath::root(FRAME_GROUP),
                 _ => {
                     let offset = usize::from(receiver.is_some());
-                    definition
-                        .parameters
-                        .iter()
-                        .enumerate()
-                        .find(|(index, local)| {
-                            self.checker.hir.locals[local.local].name == effect.target.root
-                                || self.checker.functions[&target]
-                                    .parameters
-                                    .get(*index)
-                                    .and_then(|p| reference_group(&p.ty))
-                                    .as_deref()
-                                    == Some(effect.target.root.as_str())
-                        })
-                        .and_then(|(index, _)| arguments.get(index.saturating_sub(offset)))
-                        .and_then(|argument| self.argument_group(*argument))
-                        .unwrap_or_else(|| crate::ast::GroupPath::root(effect.target.root.clone()))
-                        .with_children(&effect.target.children)
+                    let parameter =
+                        definition
+                            .parameters
+                            .iter()
+                            .enumerate()
+                            .find(|(index, local)| {
+                                self.checker.hir.locals[local.local].name == effect.target.root
+                                    || self.checker.functions[&target]
+                                        .parameters
+                                        .get(*index)
+                                        .and_then(|p| reference_group(&p.ty))
+                                        .as_deref()
+                                        == Some(effect.target.root.as_str())
+                            });
+                    let group = match parameter {
+                        Some((index, _)) => arguments
+                            .get(index.saturating_sub(offset))
+                            .and_then(|argument| self.argument_group(*argument))
+                            .unwrap_or_else(|| crate::ast::GroupPath::root(FRAME_GROUP)),
+                        None => crate::ast::GroupPath::root(effect.target.root.clone()),
+                    };
+                    group.with_children(&effect.target.children)
                 }
             };
             self.add(effect.kind, group);
@@ -828,6 +846,13 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
             }
         }
         let ty = self.checker.expressions.get(&expression)?;
+        // An owned record containing a loan has its own mutable storage. A
+        // cursor's position is not part of the collection it borrows. Reference
+        // fields retain their groups when projected; enum loan payloads keep the
+        // existing pattern-binding provenance.
+        if matches!(self.checker.resolved(ty.clone()), Ty::Record(_, _)) {
+            return None;
+        }
         if !contains_reference(&self.checker.resolved(ty.clone()), None) {
             return None;
         }
@@ -885,7 +910,20 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
                     matches!(self.checker.resolved(ty.clone()), Ty::Reference(..))
                 }) =>
             {
-                if let Some(group) = self.borrowed_result_group(subject) {
+                let subject_group = self.borrowed_result_group(subject);
+                let type_group = self
+                    .checker
+                    .locals
+                    .get(local)
+                    .and_then(|ty| reference_group(&self.checker.resolved(ty.clone())))
+                    .map(crate::ast::GroupPath::root);
+                let group = subject_group
+                    .as_ref()
+                    .filter(|group| group.root != FRAME_GROUP)
+                    .cloned()
+                    .or_else(|| type_group.filter(|group| group.root != FRAME_GROUP))
+                    .or(subject_group);
+                if let Some(group) = group {
                     self.owners.insert(*local, group);
                 }
             }
@@ -930,6 +968,15 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
     }
 
     fn place_group(&self, expression: ExprId) -> crate::ast::GroupPath {
+        if let hir::Expr::Member { .. } = self.checker.hir.expressions[expression]
+            && let Some(group) = self
+                .checker
+                .expressions
+                .get(&expression)
+                .and_then(|ty| reference_group(&self.checker.resolved(ty.clone())))
+        {
+            return crate::ast::GroupPath::root(group);
+        }
         match self.checker.hir.expressions[expression] {
             hir::Expr::Name(ResolvedName::Local(local)) => self.local_group(local),
             hir::Expr::Member { object, ref name } => {
@@ -945,6 +992,25 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
             hir::Expr::Index { object, .. } => self.place_group(object).child("items"),
             hir::Expr::Reference(object) => self.place_group(object),
             _ => crate::ast::GroupPath::root(FRAME_GROUP),
+        }
+    }
+
+    fn consumed_binding_group(&self, local: LocalId) -> crate::ast::GroupPath {
+        let definition = &self.checker.hir.locals[local];
+        if definition.function == self.function
+            && definition.kind == hir::LocalKind::Binding
+            && self
+                .checker
+                .locals
+                .get(&local)
+                .is_some_and(|ty| !matches!(self.checker.resolved(ty.clone()), Ty::Reference(..)))
+        {
+            // Moving an owned wrapper transfers its loans, not their pointees.
+            // Keep its payload provenance for pattern access without attributing
+            // destruction of the local wrapper to the caller's source storage.
+            crate::ast::GroupPath::root(FRAME_GROUP)
+        } else {
+            self.local_group(local)
         }
     }
 

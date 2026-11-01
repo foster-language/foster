@@ -132,7 +132,9 @@ impl Checker<'_> {
             ) || refinement
                 .as_ref()
                 .is_some_and(|receiver| self.layout_generic_receiver(receiver)))
-                && !contract_overloads.is_empty();
+                && contract_overloads
+                    .iter()
+                    .any(|method| method.requirement.is_some());
             if name == "freeze"
                 && self.is_byte_buffer_type(&object_type)
                 && !matches!(self.hir.expressions[object], hir::Expr::MoveOut(_))
@@ -856,13 +858,13 @@ impl Checker<'_> {
                 ),
             };
         }
-        if let Some(element) = self.list_element(&object) {
+        if self.list_element(&object).is_some() {
             return match name {
                 "empty?" => Ok(Ty::Bool),
                 "length" => Ok(Ty::Int),
-                "head" => Ok(element.clone()),
-                "rest" => Ok(self.list_type(element.clone())),
-                "iterator" => self.collection_iterator_method(element.clone(), function),
+                "iterator" => {
+                    self.primitive_method_type(function, object.clone(), "core.list", "iterator")
+                }
                 member => self.primitive_method_type(function, object, "core.list", member),
             };
         }
@@ -908,16 +910,10 @@ impl Checker<'_> {
             (Ty::Sequence(_), "length") => Ok(self.sequence_accessor_method(Ty::Int)),
             (Ty::Sequence(element), "head") => Ok(self.sequence_accessor_method(*element)),
             (sequence @ Ty::Sequence(_), "rest") => Ok(self.sequence_accessor_method(sequence)),
-            (Ty::Sequence(element), "iterator") => {
-                self.collection_iterator_method(*element, function)
-            }
             (Ty::RawList(_), "empty?") => Ok(Ty::Bool),
             (Ty::RawList(_), "length") => Ok(Ty::Int),
             (Ty::RawList(element), "head") => Ok(*element),
             (list @ Ty::RawList(_), "rest") => Ok(list),
-            (Ty::RawList(element), "iterator") => {
-                self.collection_iterator_method(*element, function)
-            }
             (Ty::Record(record, arguments), member) => {
                 if self
                     .effective_record_fields(record, &arguments)?
@@ -1139,6 +1135,25 @@ impl Checker<'_> {
         let hir::Expr::Member { name, .. } = &self.hir.expressions[callee] else {
             return;
         };
+        // An impl-only algorithm belongs to the contract's implementation. It is
+        // not an extra required operation on every structurally conforming item.
+        // Concrete composed methods still dispatch through the item's descriptor.
+        if let hir::Expr::Member { object, .. } = self.hir.expressions[callee]
+            && let Some(receiver) = self.expressions.get(&object).cloned()
+        {
+            let receiver = self.resolved(receiver);
+            let receiver = match receiver {
+                Ty::Reference(_, value) => *value,
+                value => value,
+            };
+            if self.reference_parameter_contract(
+                &receiver,
+                &crate::types::CoreRecords::resolve(self.hir),
+            ) && self.contract_method_requirement(receiver, name).is_none()
+            {
+                return;
+            }
+        }
         let name = name.clone();
         let Ty::Callable { parameters, .. } = self.resolved(callable.clone()) else {
             return;
@@ -1164,11 +1179,7 @@ impl Checker<'_> {
     ) -> Result<Option<Ty>, FosterError> {
         // Builtin sequence tails preserve their concrete representation. The inherited
         // Sequence.rest contract returns a Sequence, which would erase that information.
-        if name == "rest"
-            && (self.is_string_type(&object)
-                || self.is_bytes_type(&object)
-                || self.list_element(&object).is_some())
-        {
+        if name == "rest" && (self.is_string_type(&object) || self.is_bytes_type(&object)) {
             return Ok(Some(self.sequence_accessor_method(self.resolved(object))));
         }
         match self.resolved(object) {

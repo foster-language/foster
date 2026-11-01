@@ -5,9 +5,104 @@ use crate::codegen::{ir::Value, types::ExecutableType};
 use crate::error::FosterError;
 use crate::hir::VariantId;
 use std::collections::{HashMap, HashSet};
+// SSA numbering can include many block arguments. Share unchanged chunks between
+// program points instead of cloning a dense type array for every instruction.
+const BINDING_CHUNK: usize = 64;
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FlowBindings {
+    chunks: Vec<std::sync::Arc<Vec<Option<ExecutableType>>>>,
+    empty: std::sync::Arc<Vec<Option<ExecutableType>>>,
+    len: usize,
+}
+impl FlowBindings {
+    pub fn empty(len: usize) -> Self {
+        let empty = std::sync::Arc::new(vec![None; BINDING_CHUNK]);
+        Self {
+            chunks: vec![empty.clone(); len.div_ceil(BINDING_CHUNK)],
+            empty,
+            len,
+        }
+    }
+    pub fn len(&self) -> usize {
+        self.len
+    }
+    pub fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+    pub fn present(&self) -> impl Iterator<Item = (usize, &ExecutableType)> {
+        self.chunks
+            .iter()
+            .enumerate()
+            .filter(|(_, chunk)| !std::sync::Arc::ptr_eq(chunk, &self.empty))
+            .flat_map(|(chunk, values)| {
+                values.iter().enumerate().filter_map(move |(offset, ty)| {
+                    ty.as_ref().map(|ty| (chunk * BINDING_CHUNK + offset, ty))
+                })
+            })
+    }
+    pub fn iter(&self) -> FlowBindingsIter<'_> {
+        FlowBindingsIter {
+            bindings: self,
+            index: 0,
+        }
+    }
+}
+impl From<Vec<Option<ExecutableType>>> for FlowBindings {
+    fn from(values: Vec<Option<ExecutableType>>) -> Self {
+        let mut bindings = Self::empty(values.len());
+        for (index, value) in values.into_iter().enumerate() {
+            if value.is_some() {
+                bindings[index] = value;
+            }
+        }
+        bindings
+    }
+}
+impl std::ops::Index<usize> for FlowBindings {
+    type Output = Option<ExecutableType>;
+    fn index(&self, index: usize) -> &Self::Output {
+        assert!(index < self.len);
+        &self.chunks[index / BINDING_CHUNK][index % BINDING_CHUNK]
+    }
+}
+impl std::ops::IndexMut<usize> for FlowBindings {
+    fn index_mut(&mut self, index: usize) -> &mut Self::Output {
+        assert!(index < self.len);
+        &mut std::sync::Arc::make_mut(&mut self.chunks[index / BINDING_CHUNK])
+            [index % BINDING_CHUNK]
+    }
+}
+pub struct FlowBindingsIter<'a> {
+    bindings: &'a FlowBindings,
+    index: usize,
+}
+impl<'a> Iterator for FlowBindingsIter<'a> {
+    type Item = &'a Option<ExecutableType>;
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.index == self.bindings.len {
+            return None;
+        }
+        let index = self.index;
+        self.index += 1;
+        Some(&self.bindings[index])
+    }
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let remaining = self.bindings.len - self.index;
+        (remaining, Some(remaining))
+    }
+}
+impl ExactSizeIterator for FlowBindingsIter<'_> {}
+impl<'a> IntoIterator for &'a FlowBindings {
+    type Item = &'a Option<ExecutableType>;
+    type IntoIter = FlowBindingsIter<'a>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FlowState {
-    pub bindings: Vec<Option<ExecutableType>>,
+    pub bindings: FlowBindings,
     pub(super) boolean_constants: HashMap<Value, bool>,
     pub(super) pending_pattern: Option<PendingPattern>,
     pub(super) excluded_variants: HashMap<Value, HashSet<VariantId>>,
@@ -135,19 +230,38 @@ pub(super) fn merge_state(
     incoming: &FlowState,
 ) -> Result<bool, FosterError> {
     let mut changed = false;
-    for (left, right) in current.bindings.iter_mut().zip(&incoming.bindings) {
-        let merged = match (&*left, right) {
-            (Some(left_type), Some(right_type)) => {
-                // Value coloring can reuse one physical register for unrelated values on
-                // disjoint predecessors. An incompatible join becomes unavailable; any later
-                // read is then rejected by definite-initialization checking.
-                merge_types(function, index, left_type, right_type).ok()
+    for chunk in 0..current.bindings.chunks.len() {
+        // None joined with any incoming state stays unavailable. Identical
+        // shared chunks also need no element-by-element merge.
+        if std::sync::Arc::ptr_eq(&current.bindings.chunks[chunk], &current.bindings.empty)
+            || std::sync::Arc::ptr_eq(
+                &current.bindings.chunks[chunk],
+                &incoming.bindings.chunks[chunk],
+            )
+        {
+            continue;
+        }
+        let start = chunk * BINDING_CHUNK;
+        let end = (start + BINDING_CHUNK).min(current.bindings.len());
+        for position in start..end {
+            let left = &current.bindings[position];
+            let right = &incoming.bindings[position];
+            if left == right {
+                continue;
             }
-            _ => None,
-        };
-        if *left != merged {
-            *left = merged;
-            changed = true;
+            let merged = match (left, right) {
+                (Some(left_type), Some(right_type)) => {
+                    // Value coloring can reuse one physical register for unrelated values on
+                    // disjoint predecessors. An incompatible join becomes unavailable; any later
+                    // read is then rejected by definite-initialization checking.
+                    merge_types(function, index, left_type, right_type).ok()
+                }
+                _ => None,
+            };
+            if *left != merged {
+                current.bindings[position] = merged;
+                changed = true;
+            }
         }
     }
     let pending = (current.pending_pattern == incoming.pending_pattern)
@@ -187,4 +301,38 @@ pub(super) fn merge_state(
         .retain(|value, literal| incoming.boolean_constants.get(value) == Some(literal));
     changed |= before != current.boolean_constants.len();
     Ok(changed)
+}
+
+#[cfg(test)]
+mod binding_tests {
+    use super::*;
+    #[test]
+    fn flow_snapshots_isolate_writes_across_chunk_boundaries() {
+        let mut original = FlowBindings::empty(BINDING_CHUNK * 3 + 1);
+        original[0] = Some(ExecutableType::Integer);
+        original[BINDING_CHUNK] = Some(ExecutableType::Bool);
+        let mut branch = original.clone();
+        branch[BINDING_CHUNK] = None;
+        branch[BINDING_CHUNK * 3] = Some(ExecutableType::Byte);
+        assert_eq!(original[BINDING_CHUNK], Some(ExecutableType::Bool));
+        assert_eq!(original[BINDING_CHUNK * 3], None);
+        assert_eq!(branch[0], Some(ExecutableType::Integer));
+        assert!(std::sync::Arc::ptr_eq(
+            &original.chunks[0],
+            &branch.chunks[0]
+        ));
+        assert!(!std::sync::Arc::ptr_eq(
+            &original.chunks[1],
+            &branch.chunks[1]
+        ));
+        assert_eq!(branch.iter().count(), BINDING_CHUNK * 3 + 1);
+        assert_eq!(
+            branch.present().map(|(index, _)| index).collect::<Vec<_>>(),
+            vec![0, BINDING_CHUNK * 3]
+        );
+        let from_values: FlowBindings = vec![Some(ExecutableType::Integer), None].into();
+        let mut padded = FlowBindings::empty(2);
+        padded[0] = Some(ExecutableType::Integer);
+        assert_eq!(from_values, padded);
+    }
 }

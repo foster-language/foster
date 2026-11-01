@@ -32,6 +32,6 @@
 //! Choose explicit scalar or byte APIs when those are the units your work needs.
 //!
 //! Read each operation's ownership and boundary rules. For example, copying an
-//! element out of a list can fail if the element does not support `Copy`, and an
+//! element out of a list requires an explicitly named copy method and `Copy`, and an
 //! integer operation can fail if its result does not fit in 64 bits. A familiar
 //! method name does not imply automatic copying, clamping, or error recovery.

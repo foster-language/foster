@@ -22,10 +22,10 @@ pub use mir::{
 };
 
 /// Current source-language revision; does not select older semantics.
-pub const LANGUAGE_VERSION: u16 = 24;
+pub const LANGUAGE_VERSION: u16 = 25;
 
 /// Current ownership-contract revision; does not select older semantics.
-pub const MODEL_VERSION: u16 = 9;
+pub const MODEL_VERSION: u16 = 10;
 
 use crate::error::FosterError;
 use crate::hir::PackageHir;
@@ -119,6 +119,16 @@ fn lower_and_infer(
     crate::compiler::profile::measure("ownership.summary", || {
         regions::infer_result_provenance(hir, &mut program)
     });
+    for (id, definition) in hir.functions.iter() {
+        if definition.intrinsic.as_deref() == Some("list.move_at") {
+            program.functions.get_mut(&id).unwrap().result_provenance = ResultProvenance {
+                callable: None,
+                parameters: vec![0],
+                receiver: true,
+                fresh_owned: false,
+            };
+        }
+    }
     for (id, external) in &hir.external_functions {
         if let Some(function) = program.functions.get_mut(id) {
             let descriptor = &external.definition.descriptor;

@@ -1,6 +1,6 @@
 //! Mutable byte construction with immutable snapshots.
 //!
-//! Append with push or extend. snapshot preserves the buffer; freeze consumes it
+//! Append with push or extend. copy_snapshot preserves the buffer; freeze consumes it
 //! and returns `Bytes`. Capacity and reservation APIs are allocation hints, not
 //! guarantees about reserved storage. Negative sizes fail an assertion.
 
@@ -31,7 +31,7 @@ pub type ByteBuffer = {
     /// Consumes the buffer and packs its values into immutable bytes.
     pub func freeze() -> Bytes [consume self]
     /// Copies the current values into immutable bytes.
-    pub func snapshot() -> Bytes [read self.value]
+    pub func copy_snapshot() -> Bytes [read self.value]
     /// Returns whether the buffer contains no bytes.
     pub func empty?() -> Bool
     /// Returns the number of buffered bytes.
@@ -94,7 +94,13 @@ impl ByteBuffer {
     /// Asserts if `length` is negative. Invalidates borrows into the previous storage.
     pub func truncate(length: Int) -> () [reshape self.value] {
         assert(length >= 0, "truncate length cannot be negative")
-        self.value = self.value.take(length)
+        let retained = []
+        let index = 0
+        while index < length && index < self.value.length {
+            retained.push(self.value[index])
+            index = index + 1
+        }
+        self.value = move retained
         ()
     }
 
@@ -111,7 +117,7 @@ impl ByteBuffer {
     }
 
     /// Copies the current values into immutable bytes.
-    pub func snapshot() -> Bytes {
+    pub func copy_snapshot() -> Bytes {
         Bytes.from(self.value.map((value: Byte) -> value))
     }
 }
@@ -119,7 +125,7 @@ impl ByteBuffer {
 test "byte buffers append snapshot and freeze contents" {
     let buffer = ByteBuffer.empty()
     buffer.extend("ok".bytes)
-    assert(buffer.snapshot().hex() == "6f6b")
+    assert(buffer.copy_snapshot().hex() == "6f6b")
     assert((move buffer).freeze().hex() == "6f6b")
     ()
 }

@@ -665,7 +665,12 @@ pub fn type_states(
         },
         &body,
     )
-    .map(|states| states.into_iter().map(|s| s.map(|s| s.bindings)).collect())
+    .map(|states| {
+        states
+            .into_iter()
+            .map(|s| s.map(|s| s.bindings.iter().cloned().collect()))
+            .collect()
+    })
 }
 pub fn slot_instruction(instruction: &crate::codegen::storage::Instruction) -> engine::Instruction {
     match instruction {

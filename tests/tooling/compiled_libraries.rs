@@ -121,7 +121,7 @@ pub func echo(values: List<Int>, remaining: Int) -> List<Int> [consume values] {
 "#,
     );
     let compilation = workspace
-        .consumer("import api\nimport api.*\nimport static api.*\nfunc main() -> Int { api::echo([42], 2).head }")
+        .consumer("import api\nimport api.*\nimport static api.*\nimport core.list\nfunc main() -> Int { api::echo([42], 2).copy_head() }")
         .unwrap();
     assert_eq!(run(&compilation), Value::Integer(42));
     foster::native::prepare(&compilation).unwrap();

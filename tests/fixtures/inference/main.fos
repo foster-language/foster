@@ -8,7 +8,7 @@ func add_one(value: Int) {
 
 func first(values) {
     return "" if values.empty?
-    values.head
+    values[0]
 }
 
 func use_first() -> String {

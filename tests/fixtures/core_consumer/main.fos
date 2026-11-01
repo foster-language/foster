@@ -12,7 +12,7 @@ func initial() -> Result<Int, String> {
 
 func main() -> Int {
     let values = [1, 2, 3].map(double)
-    let first = (move values).first()
+    let first = values.first()
     let mapped = initial().map(double)
     branch first {
         Option.Some(value) -> branch mapped {

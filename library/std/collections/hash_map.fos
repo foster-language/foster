@@ -6,6 +6,8 @@
 //! returns the owned value and preserves the table and its other entries.
 
 import core.option.Option
+import core.functions.Predicate
+import core.copy.Copy
 
 import std.collections
 
@@ -13,15 +15,20 @@ import std.collections.map.Entry
 import std.collections.map.Map
 
 import std.iter.Iterator
+import std.iter.BorrowIterator
 
 /// An unordered associative collection using equality and a caller-supplied hash.
 /// Equal keys must have equal, stable hashes. Hashes may be any Int, including negatives.
-/// put consumes the table; remove mutates it in place. Iteration uses a snapshot in unspecified bucket order.
+/// put mutates the table; remove mutates it in place. Iteration borrows entries in unspecified bucket order. Stored keys must retain their hash and equality.
 /// Lookups are expected O(1), worst-case O(n); growth rehashes all entries.
 pub type HashMap<K, V> = & Map<K, V> & {
     buckets: List<List<Entry<K, V>>>
     size: Int
     hasher: func(K) -> Int
+    /// Borrows keys and threads an owned accumulator through them.
+    pub func fold_keys<U>(initial: U, combine: func(consume U, K) -> U) -> U [read self.buckets, consume initial]
+    /// Borrows keys and constructs fresh output values in bucket order.
+    pub func map_keys<U>(transform: func(K) -> U) -> List<U> [read self]
 
 }
 
@@ -60,28 +67,22 @@ impl HashMap<K, V> {
         }
     }
 
-    /// Consumes the table, key, and value and returns the updated table.
-    /// Replaces an equal key's entry without changing length; new keys may trigger
-    /// rehashing. Replaced entries are released. Iteration order is not preserved.
-    pub func put(key: K, value: V) -> HashMap<K, V> [mut self.size, reshape self.buckets.items, consume self, consume key, consume value] {
+    /// Moves key and value into the table, destroying any replaced entry.
+    pub func put(key: K, value: V) -> () [mut self.size, reshape self.buckets, read self, consume key, consume value] {
         let bucket = bucket_index(self.hasher(key), self.buckets.length)
         let index = find_index(self.buckets[bucket], key)
         branch {
             index >= 0 -> {
                 self.buckets[bucket][index] = Entry {
-                    key, value
+                    key: move key, value: move value
                 }
-                self
             }
             _ -> {
-                self.buckets[bucket] = self.buckets[bucket].append(Entry {
-                    key, value
+                self.buckets[bucket].push(Entry {
+                    key: move key, value: move value
                 })
                 self.size = self.size + 1
-                branch {
-                    self.size > (self.buckets.length / 4) * 3 -> grow(move self)
-                    _ -> self
-                }
+                if self.size > (self.buckets.length / 4) * 3 grow(self)
             }
         }
     }
@@ -89,42 +90,37 @@ impl HashMap<K, V> {
     /// Removes and returns the owned value, leaving other colliding entries and the hasher intact.
     /// An absent key returns `None` and leaves the map unchanged. Values need not support `Copy`.
     pub func remove(key: K) -> Option<V> {
-        let bucket = bucket_index(self.hasher(key), self.buckets.length)
-        let index = find_index(self.buckets[bucket], key)
-        branch {
-            index < 0 -> Option.None
-            _ -> {
-                let remaining = []
-                let removed = Option.None
-                let cursor = 0
-                for entry in self.buckets[bucket] {
-                    branch {
-                        cursor != index -> remaining.push(entry)
-                        _ -> {
-                            removed = Option.Some(entry.value)
-                        }
-                    }
-                    cursor = cursor + 1
-                }
-                self.buckets[bucket] = remaining
-                self.size = self.size - 1
-                removed
-            }
+        branch self.remove_entry(key) {
+            Option.None -> Option.None
+            Option.Some(entry) -> Option.Some(move entry.value)
         }
     }
+    /// Removes and transfers the complete stored entry, including its key.
+    pub func remove_entry(key: K) -> Option<Entry<K, V>> {
+        let bucket = bucket_index(self.hasher(key), self.buckets.length)
+        let index = find_index(self.buckets[bucket], key)
+        return Option.None if index < 0
+        let removed = self.buckets[bucket].remove(index)
+        self.size = self.size - 1
+        removed
+    }
 
-    /// Creates a snapshot iterator over entries in unspecified order.
-    pub func iterator() -> Iterator<Entry<K, V>> {
-        BucketIterator {
-            buckets: self.buckets.iterator(), current: [].iterator()
+    /// Borrows stored entries in unspecified bucket order.
+    pub func iterator() -> BorrowIterator<ref[self] Entry<K, V>> {
+        BorrowedBucketIterator {
+            source: ref self, bucket: 0, index: 0
         }
+    }
+    /// Consumes the table and transfers its entries in bucket order.
+    pub func into_iterator() -> Iterator<Entry<K, V>> [consume self] {
+        (move self.buckets).flatten().into_iterator()
     }
 
     /// Consumes the table and returns its keys in unspecified order.
     pub func keys() -> List<K> [consume self] {
         let result = []
-        for entry in self {
-            result.push(entry.key)
+        for entry in (move self).into_iterator() {
+            result.push(move entry.key)
         }
         result
     }
@@ -132,40 +128,10 @@ impl HashMap<K, V> {
     /// Consumes the table and returns its values in unspecified order.
     pub func values() -> List<V> [consume self] {
         let result = []
-        for entry in self {
-            result.push(entry.value)
+        for entry in (move self).into_iterator() {
+            result.push(move entry.value)
         }
         result
-    }
-}
-
-/// Holds a stable bucket snapshot and traverses it without flattening entries.
-type BucketIterator<K, V> = & Iterator<Entry<K, V>> & {
-    buckets: Iterator<List<Entry<K, V>>>
-    current: Iterator<Entry<K, V>>
-}
-
-impl BucketIterator<K, V> {
-    /// Advances across empty buckets and yields each stored entry once.
-    func next() -> Option<Entry<K, V>> {
-        loop {
-            branch self.current.next() {
-                Option.Some(entry) -> {
-                    return Option.Some(entry)
-                }
-                Option.None -> {
-                    branch self.buckets.next() {
-                        Option.None -> {
-                            return Option.None
-                        }
-                        Option.Some(bucket) -> {
-                            self.current = bucket.iterator()
-                        }
-                    }
-                }
-            }
-        }
-        Option.None
     }
 }
 
@@ -199,20 +165,25 @@ func find_index<K, V>(entries: List<Entry<K, V>>, key: K) -> Int {
 }
 
 /// Doubles bucket storage and redistributes entries without recursive insertion.
-func grow<K, V>(table: HashMap<K, V>) -> HashMap<K, V> [consume table] {
+func grow<K, V>(table: HashMap<K, V>) -> () [reshape table.buckets] {
     let capacity = table.buckets.length * 2
-    let buckets = empty_buckets(capacity)
-    for entry in table {
+    let previous = table.buckets.drain()
+    table.buckets = empty_buckets(capacity)
+    for entry in (move previous).flatten().into_iterator() {
         let destination = bucket_index(table.hasher(entry.key), capacity)
-        buckets[destination] = buckets[destination].append(entry)
-    }
-    HashMap {
-        buckets, size: table.size, hasher: table.hasher
+        table.buckets[destination].push(move entry)
     }
 }
 
 test "hash maps retain colliding keys through replacement and removal" {
-    let table = HashMap.empty((key: Int) -> -1).put(1, "one").put(2, "two").put(3, "three").put(2, "updated")
+    let table = :collection_update {
+        let updated_collection = HashMap.empty((key: Int) -> -1)
+        updated_collection.put(1, "one")
+        updated_collection.put(2, "two")
+        updated_collection.put(3, "three")
+        updated_collection.put(2, "updated")
+        move updated_collection
+    }
     assert(table.length() == 3)
     assert(table.contains_key?(1))
     assert(table.remove(2) == Option.Some("updated"))
@@ -231,7 +202,7 @@ test "hash maps grow and accept every signed hash" {
     let index = 0
     while index < 100 {
         let next = index + 1
-        table = (move table).put(index, index * 2)
+        table.put(index, index * 2)
         index = next
     }
     assert(table.length() == 100)
@@ -245,9 +216,213 @@ test "hash maps grow and accept every signed hash" {
         Option.None -> false
     })
     let negative = HashMap.empty((key: Int) -> -9223372036854775807 - 1)
-    negative = (move negative).put(1, 42)
+    negative.put(1, 42)
     assert(branch negative.borrow(1) {
         Option.Some(value) -> value == 42
         Option.None -> false
     })
+}
+
+type BorrowedBucketIterator<Storage> = {
+    source: Storage, bucket: Int, index: Int
+}
+impl<K, V> BorrowedBucketIterator<ref[self] HashMap<K, V>> {
+    /// Borrows the next entry, retaining the table's original storage group.
+    func next() -> Option<ref[self] Entry<K, V>> {
+        while self.bucket < self.source.buckets.length {
+            if self.index < self.source.buckets[self.bucket].length {
+                let index = self.index
+                self.index = self.index + 1
+                return Option.Some(ref self.source.buckets[self.bucket][index])
+            }
+            self.bucket = self.bucket + 1
+            self.index = 0
+        }
+        Option.None
+    }
+}
+impl HashMap<K & Copy, V & Copy> {
+    /// Copies entries into an independent iterator; does not copy the hasher.
+    pub func copy_iterator() -> Iterator<Entry<K, V>> {
+        let values = []
+        for entry in self {
+            values.push(Entry {
+                key: entry.key.copy(), value: entry.value.copy()
+            })
+        }
+        (move values).into_iterator()
+    }
+}
+
+impl HashMap<K, V> {
+    /// Borrows entries in bucket order while transferring the accumulator.
+    pub func fold<U>(initial: U, combine: func(consume U, Entry<K, V>) -> U) -> U [read self.buckets, consume initial] {
+        let result = move initial
+        let bucket = 0
+        while bucket < self.buckets.length {
+            let index = 0
+            while index < self.buckets[bucket].length {
+                result = combine(move result, self.buckets[bucket][index])
+                index = index + 1
+            }
+            bucket = bucket + 1
+        }
+        result
+    }
+    /// Borrows keys in bucket order without copying them or the stored values.
+    pub func fold_keys<U>(initial: U, combine: func(consume U, K) -> U) -> U [read self.buckets, consume initial] {
+        let result = move initial
+        let bucket = 0
+        while bucket < self.buckets.length {
+            let index = 0
+            while index < self.buckets[bucket].length {
+                result = combine(move result, self.buckets[bucket][index].key)
+                index = index + 1
+            }
+            bucket = bucket + 1
+        }
+        result
+    }
+}
+
+impl HashMap<K & Copy, V> {
+    /// Copies keys without consuming the map; values need not support Copy.
+    pub func copy_keys() -> List<K> {
+        let result = []
+        for entry in self {
+            result.push(entry.key.copy())
+        }
+        result
+    }
+}
+impl HashMap<K, V & Copy> {
+    /// Copies values without consuming the map; keys need not support Copy.
+    pub func copy_values() -> List<V> {
+        let result = []
+        for entry in self {
+            result.push(entry.value.copy())
+        }
+        result
+    }
+}
+
+impl HashMap<K, V> {
+    /// Borrows the first entry in bucket order, or None when empty.
+    pub func first() -> Option<ref[self] Entry<K, V>> {
+        let bucket = 0
+        while bucket < self.buckets.length {
+            return self.buckets[bucket].first() if !self.buckets[bucket].empty?
+            bucket = bucket + 1
+        }
+        Option.None
+    }
+    /// Borrows the last entry in bucket order, or None when empty.
+    pub func last() -> Option<ref[self] Entry<K, V>> {
+        let bucket = self.buckets.length
+        while bucket > 0 {
+            bucket = bucket - 1
+            return self.buckets[bucket].last() if !self.buckets[bucket].empty?
+        }
+        Option.None
+    }
+    /// Borrows the first matching entry without copying it.
+    pub func find(predicate: Predicate<Entry<K, V>>) -> Option<ref[self] Entry<K, V>> {
+        let bucket = 0
+        while bucket < self.buckets.length {
+            let index = 0
+            while index < self.buckets[bucket].length {
+                return self.buckets[bucket].borrow(index) if predicate(self.buckets[bucket][index])
+                index = index + 1
+            }
+            bucket = bucket + 1
+        }
+        Option.None
+    }
+    /// Borrows entries and constructs fresh output values in bucket order.
+    pub func map<U>(transform: func(Entry<K, V>) -> U) -> List<U> {
+        let result = []
+        let bucket = 0
+        while bucket < self.buckets.length {
+            let index = 0
+            while index < self.buckets[bucket].length {
+                result.push(transform(self.buckets[bucket][index]))
+                index = index + 1
+            }
+            bucket = bucket + 1
+        }
+        result
+    }
+    /// Borrows the first stored key, or None when empty.
+    pub func first_key() -> Option<ref[self] K> {
+        let bucket = 0
+        while bucket < self.buckets.length {
+            return Option.Some(ref self.buckets[bucket][0].key) if !self.buckets[bucket].empty?
+            bucket = bucket + 1
+        }
+        Option.None
+    }
+    /// Borrows the last stored key, or None when empty.
+    pub func last_key() -> Option<ref[self] K> {
+        let bucket = self.buckets.length
+        while bucket > 0 {
+            bucket = bucket - 1
+            let length = self.buckets[bucket].length
+            return Option.Some(ref self.buckets[bucket][length - 1].key) if length > 0
+        }
+        Option.None
+    }
+    /// Borrows the first matching key without copying it.
+    pub func find_key(predicate: Predicate<K>) -> Option<ref[self] K> {
+        let bucket = 0
+        while bucket < self.buckets.length {
+            let index = 0
+            while index < self.buckets[bucket].length {
+                return Option.Some(ref self.buckets[bucket][index].key) if predicate(self.buckets[bucket][index].key)
+                index = index + 1
+            }
+            bucket = bucket + 1
+        }
+        Option.None
+    }
+    /// Borrows keys and constructs fresh output values in bucket order.
+    pub func map_keys<U>(transform: func(K) -> U) -> List<U> {
+        let result = []
+        let bucket = 0
+        while bucket < self.buckets.length {
+            let index = 0
+            while index < self.buckets[bucket].length {
+                result.push(transform(self.buckets[bucket][index].key))
+                index = index + 1
+            }
+            bucket = bucket + 1
+        }
+        result
+    }
+}
+
+impl HashMap<K, V> {
+    /// Borrows keys in bucket order without copying stored keys or values.
+    pub func key_iterator() -> BorrowIterator<ref[self] K> {
+        BorrowedKeyIterator {
+            source: ref self, bucket: 0, index: 0
+        }
+    }
+}
+type BorrowedKeyIterator<Storage> = {
+    source: Storage, bucket: Int, index: Int
+}
+impl<K, V> BorrowedKeyIterator<ref[self] HashMap<K, V>> {
+    /// Borrows the next entry, retaining the table's original storage group.
+    func next() -> Option<ref[self] K> {
+        while self.bucket < self.source.buckets.length {
+            if self.index < self.source.buckets[self.bucket].length {
+                let index = self.index
+                self.index = self.index + 1
+                return Option.Some(ref self.source.buckets[self.bucket][index].key)
+            }
+            self.bucket = self.bucket + 1
+            self.index = 0
+        }
+        Option.None
+    }
 }

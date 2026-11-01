@@ -283,6 +283,14 @@ fn prepare_shared(
         if optimized {
             super::optimization::run(&mut lowered, &mut failure_cleanup);
         }
+        // Pruned definitions remain zero-valued SSA seeds so value identities
+        // stay valid. They are not writes to the original binding's storage:
+        // a removed block parameter can share a home with a live input.
+        let mut values = std::mem::take(&mut lowered.values).into_builder();
+        for seed in &lowered.entry_seeds {
+            values.set_storage_hint(*seed, None);
+        }
+        lowered.values = values.finish();
         lowered.verify(&prepared.function_types).map_err(|error| {
             native_error(format!("invalid native IR for `{}`: {error}", source.name))
         })?;
@@ -333,7 +341,17 @@ fn prepare_shared(
             if let Some(home) = home
                 && (!optimized || addressable.contains(home))
             {
-                home_types.entry(*home).or_insert(lowered.values[value]);
+                let ty = lowered.values[value];
+                // An entry seed is Unit before its binding is initialized. Its
+                // eventual value determines the storage needed for an address.
+                home_types
+                    .entry(*home)
+                    .and_modify(|current| {
+                        if *current == NativeType::Unit && ty != NativeType::Unit {
+                            *current = ty;
+                        }
+                    })
+                    .or_insert(ty);
             }
         }
         let specialize = |ty: &ExecutableType| ty.specialize(&instance.key.substitutions);

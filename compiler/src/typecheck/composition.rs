@@ -460,15 +460,14 @@ impl Checker<'_> {
             .skip(1)
             .zip(required.parameters.iter().map(|p| p.mode))
         {
-            if mode == crate::ast::ParameterMode::Borrow {
-                allowed_effects.push(crate::ast::Effect {
-                    capture: false,
-                    kind: crate::ast::EffectKind::Read,
-                    target: crate::ast::GroupPath::root(
-                        self.hir.locals[parameter.local].name.clone(),
-                    ),
-                });
-            }
+            allowed_effects.push(crate::ast::Effect {
+                capture: false,
+                kind: match mode {
+                    crate::ast::ParameterMode::Borrow => crate::ast::EffectKind::Read,
+                    crate::ast::ParameterMode::Consume => crate::ast::EffectKind::Consume,
+                },
+                target: crate::ast::GroupPath::root(self.hir.locals[parameter.local].name.clone()),
+            });
         }
         if !effects_are_subset(&implementation.effects, &allowed_effects) {
             return Err(self.error(function, format!(
@@ -831,7 +830,23 @@ impl Checker<'_> {
             result,
             returns_self,
             receiver_result,
-            effects: requirement.effects.clone(),
+            // Consuming a parameter is represented by its mode. Keeping its
+            // declaration name as a callable effect would leak that name into
+            // callers, where an unrelated binding may have the same spelling.
+            effects: requirement
+                .effects
+                .iter()
+                .filter(|effect| {
+                    effect.kind != crate::ast::EffectKind::Consume
+                        || effect.target.root == "self"
+                        || !requirement
+                            .parameters
+                            .iter()
+                            .skip(1)
+                            .any(|parameter| parameter.name == effect.target.root)
+                })
+                .cloned()
+                .collect(),
             suspends: requirement.suspends,
             requirement: origin,
         })
@@ -1064,15 +1079,14 @@ impl Checker<'_> {
             .skip(1)
             .zip(required.parameters.iter().map(|p| p.mode))
         {
-            if mode == crate::ast::ParameterMode::Borrow {
-                allowed_effects.push(crate::ast::Effect {
-                    capture: false,
-                    kind: crate::ast::EffectKind::Read,
-                    target: crate::ast::GroupPath::root(
-                        self.hir.locals[parameter.local].name.clone(),
-                    ),
-                });
-            }
+            allowed_effects.push(crate::ast::Effect {
+                capture: false,
+                kind: match mode {
+                    crate::ast::ParameterMode::Borrow => crate::ast::EffectKind::Read,
+                    crate::ast::ParameterMode::Consume => crate::ast::EffectKind::Consume,
+                },
+                target: crate::ast::GroupPath::root(self.hir.locals[parameter.local].name.clone()),
+            });
         }
         if !effects_are_subset(&implementation_effects, &allowed_effects) {
             let actual = describe_effects(&implementation_effects);

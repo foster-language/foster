@@ -21,6 +21,10 @@
 import std.collections.Collection
 
 import std.iter.Iterator
+import std.iter.BorrowIterator
+import core.option.Option
+import core.functions.Predicate
+import core.copy.Copy
 
 /// Value membership without requiring sizing, traversal, or collection updates.
 pub type Membership<T> = {
@@ -29,12 +33,12 @@ pub type Membership<T> = {
 }
 
 /// A collection of unique values with implementation-defined iteration order.
-/// Membership borrows the set; updates consume and preserve the concrete implementation.
+/// Membership borrows the set; updates mutate and preserve the concrete implementation.
 pub type Set<T> = & Collection<T> & Membership<T> & {
-    /// Returns this implementation containing `value`.
-    pub func insert(value: T) -> Self [mut self, consume self, consume value]
-    /// Returns this implementation without `value`.
-    pub func remove(value: T) -> Self [mut self, consume self]
+    /// Moves value into the set; destroys a duplicate input.
+    pub func insert(value: T) -> () [reshape self, consume value]
+    /// Removes and transfers the equal stored value; None means absent.
+    pub func remove(value: T) -> Option<T> [reshape self, read value]
 }
 
 impl Set {
@@ -51,7 +55,7 @@ impl Set {
 /// An insertion-ordered collection containing no duplicate values.
 /// Construct with ListSet.empty() or ListSet.from(values), which consumes the list.
 /// Equality determines membership. Repeated insertion retains the original position;
-/// insertion and removal consume the set. Membership searches are linear.
+/// insertion and removal mutate the set. Membership searches are linear.
 pub type ListSet<T> = & Set<T> & {
     values: List<T>
 }
@@ -81,8 +85,8 @@ impl ListSet<T> {
         self.values.empty?
     }
 
-    /// Creates an independent iterator in insertion order.
-    pub func iterator() -> Iterator<T> {
+    /// Borrows an iterator in insertion order.
+    pub func iterator() -> BorrowIterator<ref[self] T> {
         self.values.iterator()
     }
 
@@ -91,21 +95,28 @@ impl ListSet<T> {
         contains_value?(self.values, value)
     }
 
-    /// Returns a set containing `value`.
-    pub func insert(value: T) -> ListSet<T> [consume self, consume value] {
-        branch {
-            self.contains?(value) -> self
-            _ -> ListSet {
-                values: self.values.append(value)
-            }
-        }
+    /// Moves a new value into this set; destroys duplicate inputs.
+    pub func insert(value: T) -> () [read self.values, reshape self.values.items, consume value] {
+        if !contains_value?(self.values, value) self.values.push(move value)
     }
-
-    /// Returns a set without `value`.
-    pub func remove(value: T) -> ListSet<T> [consume self] {
-        ListSet {
-            values: without(move self.values, value, [])
+    /// Removes and transfers the equal stored value, or None when absent.
+    pub func remove(value: T) -> Option<T> {
+        let index = 0
+        while index < self.values.length {
+            return self.values.remove(index) if self.values[index] == value
+            index = index + 1
         }
+        Option.None
+    }
+    /// Consumes the set and transfers its values in insertion order.
+    pub func into_iterator() -> Iterator<T> [consume self] {
+        (move self.values).into_iterator()
+    }
+}
+impl ListSet<T & Copy> {
+    /// Copies elements into an independent iterator.
+    pub func copy_iterator() -> Iterator<T> {
+        self.values.copy_iterator()
     }
 }
 
@@ -119,27 +130,45 @@ test "sets preserve insertion order while removing duplicates" {
 
 /// Searches the remaining backing values for `expected`.
 func contains_value?<T>(values: List<T>, expected: T) -> Bool {
-    branch {
-        values.empty? -> false
-        values.head == expected -> true
-        _ -> contains_value?(values.rest, expected)
+    let index = 0
+    while index < values.length {
+        return true if values[index] == expected
+        index = index + 1
     }
+    false
 }
 
 /// Appends values not already present in the result accumulator.
 func unique<T>(remaining: List<T>, result: List<T>) -> List<T> [consume remaining, consume result] {
-    branch {
-        remaining.empty? -> result
-        contains_value?(result, remaining.head) -> unique(remaining.rest, move result)
-        _ -> unique(remaining.rest, result.append(remaining.head))
+    let output = move result
+    for value in (move remaining).into_iterator() {
+        if !contains_value?(output, value) output.push(move value)
+    }
+    output
+}
+
+impl ListSet<T> {
+    /// Borrows elements in iteration order while transferring the accumulator.
+    pub func fold<U>(initial: U, combine: func(consume U, T) -> U) -> U [read self.values, consume initial] {
+        self.values.fold(move initial, combine)
     }
 }
 
-/// Copies values other than `expected` into the result accumulator.
-func without<T>(remaining: List<T>, expected: T, result: List<T>) -> List<T> [consume remaining, consume result] {
-    branch {
-        remaining.empty? -> result
-        remaining.head == expected -> without(remaining.rest, expected, move result)
-        _ -> without(remaining.rest, expected, result.append(remaining.head))
+impl ListSet<T> {
+    /// Borrows the first element, or None when empty.
+    pub func first() -> Option<ref[self] T> {
+        self.values.first()
+    }
+    /// Borrows the last element, or None when empty.
+    pub func last() -> Option<ref[self] T> {
+        self.values.last()
+    }
+    /// Borrows the first matching element without copying it.
+    pub func find(predicate: Predicate<T>) -> Option<ref[self] T> {
+        self.values.find(predicate)
+    }
+    /// Borrows elements and constructs fresh results in iteration order.
+    pub func map<U>(transform: func(T) -> U) -> List<U> {
+        self.values.map(transform)
     }
 }

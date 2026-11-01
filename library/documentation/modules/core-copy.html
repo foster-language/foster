@@ -5,8 +5,7 @@ allocation. Implementations may share immutable backing storage.</p>
 <h4>Required methods</h4><ul><li><code>copy</code><br><small>Creates an independent value of the concrete receiver type without consuming the source.</small></li></ul></article></div></section></div><article id="Copy"><h2><a class="anchor" href="#Copy">Copy</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type Copy = {
     pub func copy() -&gt; Self [read self]
 }</code></pre><p>A value that can produce another value of its concrete type without consuming itself.</p>
-<a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="copy"><h2><a class="anchor" href="#copy">copy</a><span class="badge kind">function</span><span class="badge visibility-public">public</span></h2><pre><code>pub func copy&lt;T&gt;(value: T) -&gt; T</code></pre><p>Creates an independent copy without consuming the source, including in generic code.
-The value must support Copy; a noncopyable value raises a runtime error.</p>
+<a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="copy"><h2><a class="anchor" href="#copy">copy</a><span class="badge kind">function</span><span class="badge visibility-public">public</span></h2><pre><code>pub func copy&lt;T &amp; <a class="type-link" href="#Copy" title="core.copy.Copy">Copy</a>&gt;(value: T) -&gt; T</code></pre><p>Creates an independent copy; the input must satisfy Copy at compile time.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article></div></div></main><script>
 const filter = document.querySelector('[data-module-filter]');
 if (filter) {

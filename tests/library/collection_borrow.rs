@@ -59,8 +59,16 @@ func main() {{ inspect([Item {{ value: 1 }}]) }}
 #[test]
 fn collection_borrows_cannot_survive_removal_or_escape_the_owner() {
     for constructor in [
-        "Map.empty().put(0, Item { value: 42 })",
-        "HashMap.empty((key: Int) -> 0).put(0, Item { value: 42 })",
+        ":collection_update {
+    let updated_collection = Map.empty()
+    updated_collection.put(0, Item { value: 42 })
+    move updated_collection
+}",
+        ":collection_update {
+    let updated_collection = HashMap.empty((key: Int) -> 0)
+    updated_collection.put(0, Item { value: 42 })
+    move updated_collection
+}",
         "[Item { value: 42 }]",
     ] {
         for body in [
@@ -139,4 +147,416 @@ impl Box {
 func main() { Box { value: 42 }.invalid() }
 "#;
     assert!(compile(source).is_err());
+}
+
+#[test]
+fn collection_operations_transfer_noncopyable_elements() {
+    let source = include_str!("../fixtures/programs/collection_transfer.fos");
+    let compilation = compile(source).unwrap();
+    for optimize in [false, true] {
+        let result =
+            foster::vm::run_with_options(&compilation, foster::vm::CompileOptions { optimize })
+                .unwrap();
+        assert_eq!(result.to_string(), "42");
+    }
+}
+
+#[test]
+fn copying_collection_methods_require_copy_even_for_empty_inputs() {
+    for operation in [
+        "copy_at(0)",
+        "copy_first()",
+        "copy_last()",
+        "copy_slice(0, 0)",
+        "copy_iterator()",
+        "copy_filter((item: Item) -> true)",
+    ] {
+        for values in ["[]", "[Item { value: 1 }]"] {
+            let source = format!(
+                "import core.list.List\ntype Item = {{ value: Int }}\nfunc use(values: List<Item>) {{ values.{operation} }}\nfunc main() {{ use({values}) }}"
+            );
+            assert!(
+                compile(&source).is_err(),
+                "accepted unavailable copying operation: {source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn every_collection_copy_iterator_requires_copy_on_empty_storage() {
+    for (module, ty, factory) in [
+        ("map", "ListMap<Item, Int>", "ListMap.empty()"),
+        (
+            "hash_map",
+            "HashMap<Int, Item>",
+            "HashMap.empty((key: Int) -> key)",
+        ),
+        ("set", "ListSet<Item>", "ListSet.empty()"),
+        (
+            "hash_set",
+            "HashSet<Item>",
+            "HashSet.empty((item: Item) -> item.value)",
+        ),
+        ("stack", "ListStack<Item>", "ListStack.empty()"),
+        ("queue", "ListQueue<Item>", "ListQueue.empty()"),
+        ("deque", "ListDeque<Item>", "ListDeque.empty()"),
+    ] {
+        let name = ty.split('<').next().unwrap();
+        let source = format!(
+            "import std.collections.{module}.{name}\ntype Item = {{ value: Int }}\nfunc inspect(values: {ty}) {{ values.copy_iterator() }}\nfunc main() {{ inspect({factory}) }}"
+        );
+        compile(&source.replace("copy_iterator()", "length()")).unwrap();
+        assert!(
+            compile(&source).is_err(),
+            "accepted a copying cursor for {ty}"
+        );
+    }
+}
+
+#[test]
+fn borrowed_collection_iteration_cannot_escape_or_survive_reshape() {
+    for body in [
+        "let cursor = values.iterator()\nvalues.push(Item { value: 2 })\ncursor.next()",
+        "values.iterator()",
+        "let cursor = values.iterator()\nlet item = cursor.next()\nvalues.clear()\nitem",
+    ] {
+        let source = format!(
+            "type Item = {{ value: Int }}\nfunc main() {{ let values = [Item {{ value: 1 }}]\n{body} }}"
+        );
+        assert!(
+            compile(&source).is_err(),
+            "accepted invalid collection loan: {source}"
+        );
+    }
+}
+
+#[test]
+fn consuming_required_parameters_do_not_leak_names_into_caller_effects() {
+    let source = r#"
+import core.string.String
+import core.list.List
+func inspect(value: String, values: List<String>) -> () [read value, reshape values.items] {
+    values.push(value.copy())
+}
+func main() -> Int {
+    let value = "kept"
+    let values = []
+    inspect(value, values)
+    assert(value == "kept" && values.length == 1)
+    42
+}
+"#;
+    assert_eq!(foster::run(source).unwrap().to_string(), "42");
+}
+
+#[test]
+fn yielded_references_keep_collection_provenance_after_cursor_destruction() {
+    let source = r#"
+import core.list.List
+import core.option.Option
+type Item = { value: Int }
+func first(values: List<Item>) -> Option<ref[values] Item> {
+    let cursor = values.iterator()
+    cursor.next()
+}
+func main() -> Int {
+    let values = [Item { value: 42 }]
+    branch first(values) { Option.Some(item) -> item.value Option.None -> 0 }
+}
+"#;
+    assert_eq!(foster::run(source).unwrap().to_string(), "42");
+    let escaped = source
+        .replace("func main() -> Int {", "func main() {")
+        .replace(
+            "branch first(values) { Option.Some(item) -> item.value Option.None -> 0 }",
+            "first(values)",
+        );
+    assert!(compile(&escaped).is_err());
+}
+
+#[test]
+fn borrowing_iterator_contract_cannot_return_its_own_local_storage_as_an_input_loan() {
+    let source = r#"
+import core.option.Option
+import std.iter.BorrowIterator
+type Item = { value: Int }
+type Fake = { local: Item }
+impl Fake {
+    func next() -> Option<ref[self] Item> [mut self] { Option.Some(ref self.local) }
+}
+func invalid(owner: Item) -> BorrowIterator<ref[owner] Item> {
+    Fake { local: Item { value: 1 } }
+}
+func main() { invalid(Item { value: 42 }) }
+"#;
+    assert!(compile(source).is_err());
+}
+
+#[test]
+fn iterator_algorithms_work_for_structural_sources_without_composition() {
+    let source = r#"
+import std.iter.Iterator
+import core.option.Option
+type Counter = { index: Int }
+impl Counter {
+    func next() -> Option<Int> {
+        return Option.None if self.index >= 3
+        self.index = self.index + 1
+        Option.Some(self.index)
+    }
+}
+func cursor() -> Iterator<Int> { Counter { index: 0 } }
+func main() -> Int {
+    let values = cursor().collect()
+    assert(values == [1, 2, 3])
+    42
+}
+"#;
+    assert_eq!(foster::run(source).unwrap().to_string(), "42");
+}
+
+#[test]
+fn iteration_does_not_hide_mutation_from_read_only_collection_contracts() {
+    let source = r#"
+import core.list.List
+type Item = { value: Int }
+func inspect(values: List<Item>) -> () [read values] {
+    for item in values { item.value = 42 }
+}
+func main() { inspect([Item { value: 1 }]) }
+"#;
+    let error = compile(source).unwrap_err();
+    assert!(error.message.contains("effect"), "{error:?}");
+}
+
+#[test]
+fn moved_collection_elements_preserve_their_contained_loans() {
+    for operation in [
+        "values.remove(0)",
+        "(move values).into_iterator().next()",
+        "values.drain().pop()",
+    ] {
+        let source = format!(
+            r#"
+import core.option.Option
+type Item = {{ value: Int }}
+func main() -> Int {{
+    let owner = Item {{ value: 42 }}
+    let values = [(ref owner)]
+    let removed = {operation}
+    branch removed {{ Option.Some(item) -> item.value Option.None -> 0 }}
+}}
+"#
+        );
+        let invalid = source.replace(
+            "    branch removed",
+            "    owner = Item { value: 0 }\n    branch removed",
+        );
+        let error = compile(&invalid)
+            .err()
+            .unwrap_or_else(|| panic!("accepted dangling contents through {operation}"));
+        assert_eq!(error.code.as_deref(), Some("E0401"), "{error:?}");
+        let escaped = source.replace("func main() -> Int", "func main()").replace(
+            "branch removed { Option.Some(item) -> item.value Option.None -> 0 }",
+            "removed",
+        );
+        assert!(
+            compile(&escaped).is_err(),
+            "accepted escaped contents: {escaped}"
+        );
+    }
+}
+
+#[test]
+fn lists_do_not_expose_implicit_copy_accessors_or_sequence_adaptation() {
+    for source in [
+        "func main() { [1].head }",
+        "func main() { [1].rest() }",
+        "func inspect(values: Sequence<Int>) -> Int { values.length() }\nfunc main() { inspect([1]) }",
+    ] {
+        assert!(
+            compile(source).is_err(),
+            "accepted obsolete list surface: {source}"
+        );
+    }
+}
+
+#[test]
+fn consumed_wrappers_transfer_existing_loans_but_cannot_lend_owned_fields() {
+    let source = r#"
+type Item = { value: Int }
+type View<Storage> = { item: Storage, local: Item }
+impl<> View<ref[self] Item> {
+    func transfer() -> ref[self] Item [consume self] { move self.item }
+}
+func main() -> Int {
+    let owner = Item { value: 42 }
+    let view = View { item: ref owner, local: Item { value: 0 } }
+    let item = (move view).transfer()
+    item.value
+}
+"#;
+    assert_eq!(foster::run(source).unwrap().to_string(), "42");
+    let invalid = source.replace("move self.item", "ref self.local");
+    let error = compile(&invalid).unwrap_err();
+    assert_eq!(error.code.as_deref(), Some("E0402"), "{error:?}");
+}
+
+#[test]
+fn borrowed_lazy_pipelines_support_noncopyable_inputs() {
+    let source = r#"
+import std.iter.map
+import std.iter.filter
+import std.iter.skip
+import std.iter.take
+type Item = { value: Int }
+func main() -> Int {
+    let values = [Item { value: 1 }, Item { value: 20 }, Item { value: 22 }]
+    let cursor = values.iterator().filter((item: Item) -> item.value > 1)
+    let numbers = (move cursor).map((item: Item) -> item.value).skip(0).take(2).collect()
+    assert(values.length == 3 && values[0].value == 1)
+    numbers[0] + numbers[1]
+}
+"#;
+    let compilation = compile(source).unwrap();
+    for optimize in [false, true] {
+        assert_eq!(
+            foster::vm::run_with_options(&compilation, foster::vm::CompileOptions { optimize })
+                .unwrap()
+                .to_string(),
+            "42"
+        );
+    }
+    let invalid = source.replace("    let numbers", "    values.clear()\n    let numbers");
+    assert!(compile(&invalid).is_err());
+}
+
+#[test]
+fn borrowed_callable_iteration_transfers_noncopyable_results() {
+    let source = r#"
+import core.list.List
+type Item = { value: Int }
+func gather<T>(callbacks: List<func() -> T>) -> List<T> {
+    let result = []
+    for callback in callbacks { result.push(callback()) }
+    result
+}
+func main() -> Int {
+    let values = gather([() -> Item { value: 42 }])
+    values[0].value
+}
+"#;
+    assert_eq!(foster::run(source).unwrap().to_string(), "42");
+}
+
+#[test]
+fn consumed_insertions_preserve_loans_through_aliases() {
+    for insertion in [
+        "values.push(ref owner)",
+        "let alias = ref values\nalias.push(ref owner)",
+    ] {
+        let source = format!(
+            r#"
+import core.option.Option
+type Item = {{ value: Int }}
+func main() -> Int {{
+    let owner = Item {{ value: 42 }}
+    let values = []
+    {insertion}
+    owner = Item {{ value: 0 }}
+    branch values.pop() {{ Option.Some(item) -> item.value Option.None -> 0 }}
+}}
+"#
+        );
+        let error = compile(&source)
+            .err()
+            .unwrap_or_else(|| panic!("lost insertion loan: {source}"));
+        assert_eq!(error.code.as_deref(), Some("E0401"), "{error:?}");
+    }
+}
+
+#[test]
+fn borrowed_iterator_results_cannot_forge_an_external_group_using_owned_fields() {
+    let source = r#"
+import core.option.Option
+import std.iter.BorrowIterator
+pub type Item = { value: Int }
+pub type Fake<Storage> = { source: Storage, local: Item }
+impl<> Fake<ref[self] Item> {
+    pub func next() -> Option<ref[self] Item> { Option.Some(ref self.local) }
+}
+func main() {}
+"#;
+    let error = compile(source)
+        .err()
+        .expect("accepted a reference to the cursor's owned field as an external loan");
+    assert_eq!(error.code.as_deref(), Some("E0402"), "{error:?}");
+}
+
+#[test]
+fn copied_scalar_fields_do_not_borrow_a_mutable_receiver() {
+    let source = r#"
+type Item = { value: Int }
+impl Item {
+    func snapshot() -> Item [mut self] {
+        self.value = self.value + 1
+        Item { value: self.value }
+    }
+}
+func main() -> Int {
+    let owner = Item { value: 41 }
+    let saved = owner.snapshot()
+    owner = Item { value: 0 }
+    saved.value
+}
+"#;
+    assert_eq!(foster::run(source).unwrap().to_string(), "42");
+}
+
+#[test]
+fn consuming_callbacks_preserve_references_carried_by_moved_elements() {
+    let source = r#"
+type Item = { value: Int }
+func apply<T>(value: T, transform: func(consume T) -> T) -> T [consume value] {
+    transform(move value)
+}
+func main() -> Int {
+    let owner = Item { value: 42 }
+    let values = apply([(ref owner)], (items) -> move items)
+    values[0].value
+}
+"#;
+    assert_eq!(foster::run(source).unwrap().to_string(), "42");
+    let invalid = source.replace(
+        "    values[0].value",
+        "    owner = Item { value: 0 }\n    values[0].value",
+    );
+    let error = compile(&invalid)
+        .err()
+        .expect("lost the moved callback argument's contained loan");
+    assert_eq!(error.code.as_deref(), Some("E0401"), "{error:?}");
+}
+
+#[test]
+fn container_mutation_keeps_alias_pointee_invalidation() {
+    let source = r#"
+import core.list
+type Target = { values: List<Int> }
+type Holder<Storage> = { target: Storage }
+impl<> Holder<ref[self] Target> {
+    func reset() -> () [reshape self] { self.target.values.clear() }
+}
+func main() -> Int {
+    let owner = Target { values: [42] }
+    let borrowed = ref owner.values[0]
+    let holder = Holder { target: ref owner }
+    holder.reset()
+    borrowed
+}
+"#;
+    let error = compile(source)
+        .err()
+        .expect("ignored mutation through the holder's alias");
+    assert_eq!(error.code.as_deref(), Some("E0401"), "{error:?}");
 }

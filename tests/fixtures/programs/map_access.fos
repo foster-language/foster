@@ -139,27 +139,41 @@ func main() -> Int {
     assert(items.length == 2, "list remove length")
     assert(items[0].value == 1, "list remove first")
     assert(items[1].value == 3, "list remove last")
-    let ordered = Map.empty().put(1, Payload {
+    let ordered = Map.empty()
+    ordered.put(1, Payload {
         values: [42]
-    }).put(2, Payload {
+    })
+    ordered.put(2, Payload {
         values: [7]
     })
     exercise(ordered)
-    let hashed = HashMap.empty((key: Int) -> 0).put(1, Payload {
+    let hashed = HashMap.empty((key: Int) -> 0)
+    hashed.put(1, Payload {
         values: [42]
-    }).put(2, Payload {
+    })
+    hashed.put(2, Payload {
         values: [7]
     })
     exercise(hashed)
-    remove_owned(Map.empty().put(1, Owned {
-        value: 42
-    }).put(2, Owned {
-        value: 7
-    }))
-    remove_owned(HashMap.empty((key: Int) -> 0).put(1, Owned {
-        value: 42
-    }).put(2, Owned {
-        value: 7
-    }))
+    remove_owned(:collection_update {
+        let updated_collection = Map.empty()
+        updated_collection.put(1, Owned {
+            value: 42
+        })
+        updated_collection.put(2, Owned {
+            value: 7
+        })
+        move updated_collection
+    })
+    remove_owned(:collection_update {
+        let updated_collection = HashMap.empty((key: Int) -> 0)
+        updated_collection.put(1, Owned {
+            value: 42
+        })
+        updated_collection.put(2, Owned {
+            value: 7
+        })
+        move updated_collection
+    })
     42
 }
