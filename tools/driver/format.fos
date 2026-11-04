@@ -10,7 +10,7 @@ import core.string.String
 
 import std.process.Arguments
 
-type ScanState = {
+type ScanState {
     depth: Int, mode: Int, escaped: Bool, comment: Int, parents: List<Int>, indents: List<Int>
 }
 
@@ -22,14 +22,14 @@ func literal_state() -> ScanState {
     }
 }
 
-func close_literal(state: ScanState) -> () {
+func close_literal(state: &ScanState) -> () {
     state.mode = state.parents[state.parents.length - 1]
     state.parents.remove(state.parents.length - 1)
     ()
 }
 
 // Both formatting passes use the same literal boundaries, including nested expressions.
-func literal_step(points: Bytes, index: Int, state: ScanState) -> Int {
+func literal_step(points: &Bytes, index: &Int, state: &ScanState) -> Int {
     let c = points[index].int
     let next = branch {
         index + 1 < points.length -> points[index + 1].int _ -> 0
@@ -109,29 +109,29 @@ func literal_step(points: Bytes, index: Int, state: ScanState) -> Int {
     }
 }
 
-func declaration(line: String) -> String {
+func declaration(line: &String) -> String {
     line.strip_prefix("pub ")
 }
 
-func begins_declaration(line: String) -> Bool {
+func begins_declaration(line: &String) -> Bool {
     let text = declaration(line)
-    for prefix in ["import ", "const ", "type ", "enum ", "impl ", "impl<", "func ", "static func ", "test "] {
+    for prefix in ["import ", "const ", "type ", "interface ", "enum ", "impl ", "impl<", "func ", "static func ", "test "] {
         return true if text.starts_with?(prefix)
     }
     false
 }
 
-func continues_type(lines: List<String>, start: Int) -> Bool {
+func continues_type(lines: &List<String>, start: &Int) -> Bool {
     let index = start
     while index < lines.length {
         let text = lines[index].copy().trim()
-        return text.starts_with?("|") || text.starts_with?("&") if !text.empty?
+        return text.starts_with?("|") || text.starts_with?("&") || text.starts_with?("implements") || text.starts_with?("{") if !text.empty?
         index = index + 1
     }
     false
 }
 
-func closers(line: String, state: ScanState) -> Int {
+func closers(line: &String, state: &ScanState) -> Int {
     return 0 if state.depth != 0 || state.mode != 0
     let count = 0
     for point in line.bytes {
@@ -142,7 +142,7 @@ func closers(line: String, state: ScanState) -> Int {
     count
 }
 
-func scan(line: String, indent: Int, state: ScanState) -> () {
+func scan(line: &String, indent: &Int, state: &ScanState) -> () {
     let characters = line.bytes
     let index = 0
     while index < characters.length {
@@ -200,7 +200,7 @@ func scan(line: String, indent: Int, state: ScanState) -> () {
 }
 
 // Insert structural line breaks without interpreting braces inside literals or comments.
-func expand_braces(source: String) -> String {
+func expand_braces(source: &String) -> String {
     let points = source.bytes
     let output = []
     let literal = literal_state()
@@ -321,7 +321,7 @@ func expand_braces(source: String) -> String {
     }
 }
 
-func format(source: String) -> String {
+func format(source: &String) -> String {
     // Splitting and joining also handles a lone CR, without splitting Unicode scalars.
     let normalized = branch {
         source.contains?("\r") -> source.copy().split("\r\n").join("\n").split("\r").join("\n")
@@ -364,7 +364,7 @@ func format(source: String) -> String {
         let next_continues = continues_type(lines, line_index)
         if begins_declaration(content) && !content.starts_with?("|") && !content.starts_with?("&") {
             let text = declaration(content)
-            type_continuation = (text.starts_with?("type ") || text.starts_with?("enum ")) && (content.ends_with?("=") || next_continues)
+            type_continuation = (text.starts_with?("type ") || text.starts_with?("interface ") || text.starts_with?("enum ") || text.starts_with?("impl ") || text.starts_with?("impl<")) && (content.ends_with?("=") || content.ends_with?(",") || content.ends_with?("implements") || next_continues)
         }
         let leading = closers(content, state)
         let retained = branch {
@@ -381,7 +381,7 @@ func format(source: String) -> String {
             _ -> ()
         }
         let text = declaration(content)
-        let header = text.starts_with?("type ") || text.starts_with?("enum ")
+        let header = text.starts_with?("type ") || text.starts_with?("interface ") || text.starts_with?("enum ") || text.starts_with?("impl ") || text.starts_with?("impl<")
         if type_continuation && !header && indent < 1 indent = 1
         let joins = false
         if type_continuation && !output.empty? {
@@ -403,7 +403,7 @@ func format(source: String) -> String {
             }
         }
         scan(content, indent, state)
-        if type_continuation && state.indents.empty? && !header && !next_continues type_continuation = false
+        if type_continuation && state.indents.empty? && !header && !next_continues && !content.ends_with?(",") && !content.ends_with?("implements") type_continuation = false
     }
     while !output.empty? {
         break if !output[output.length - 1].empty?
@@ -412,7 +412,7 @@ func format(source: String) -> String {
     output.join("\n") + "\n"
 }
 
-func main(arguments: Arguments) -> Result<String, String> {
+func main(arguments: &Arguments) -> Result<String, String> {
     Result.Ok(format(arguments.values[0]))
 }
 

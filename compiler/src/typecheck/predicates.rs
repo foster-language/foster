@@ -132,21 +132,16 @@ pub(super) fn function_parameter_modes(
         .iter()
         .map(|parameter| {
             let name = &hir.locals[parameter.local].name;
-            let reference_group = parameter
-                .ty
-                .as_ref()
-                .and_then(|annotation| match annotation {
-                    crate::ast::TypeExpr::Reference { group, .. } => Some(group.as_str()),
-                    _ => None,
-                });
-            if definition.effects.iter().any(|effect| {
-                effect.kind == crate::ast::EffectKind::Consume
-                    && (effect.target.root == *name
-                        || reference_group == Some(effect.target.root.as_str()))
-            }) {
-                crate::ast::ParameterMode::Consume
+            if definition.receiver == Some(parameter.local) || parameter.ty.is_none() {
+                if definition.effects.iter().any(|effect| {
+                    effect.kind == crate::ast::EffectKind::Consume && effect.target.root == *name
+                }) {
+                    crate::ast::ParameterMode::Consume
+                } else {
+                    crate::ast::ParameterMode::Borrow
+                }
             } else {
-                crate::ast::ParameterMode::Borrow
+                parameter.mode
             }
         })
         .collect()

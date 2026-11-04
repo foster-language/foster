@@ -3,15 +3,15 @@ import core.buffer.Buffer
 import core.byte
 import core.option.Option
 
-type Frame = {
+type Frame {
     pixels: Buffer<Int>
 }
 
-func update(values: Buffer<Int>, index: Int, value: Int) -> () {
+func update(values: &Buffer<Int>, index: &Int, value: &Int) -> () {
     values.write(index, value)
 }
 
-func read_reference(values: Buffer<Int>, index: Int) -> Int {
+func read_reference(values: &Buffer<Int>, index: &Int) -> Int {
     values.read(index)
 }
 
@@ -45,7 +45,7 @@ func main() -> Int {
         ints.write(index, index * 2)
     }
     assert(ints.read(7) == 14, "buffer check 13")
-    update(ref ints, 7, 99)
+    update(& ints, 7, 99)
     assert(view.read(0) == 4 && ints.read(7) == 99, "buffer check 14")
     let frame = Frame {
         pixels: buffer::integers(4, 0)
@@ -54,7 +54,7 @@ func main() -> Int {
         frame.pixels.write(index, index + 39)
     }
     assert(frame.pixels.read(3) == 42, "buffer check 15")
-    assert(read_reference(ref frame.pixels, 3) == 42, "read through a projected reference")
+    assert(read_reference(& frame.pixels, 3) == 42, "read through a projected reference")
     assert(buffer::integers(2, 42).read(1) == 42, "temporary integer owner")
     assert(buffer::floats(2, 1.25).read(1) == 1.25, "temporary float owner")
     assert(buffer::bytes(2, Byte.unchecked(255)).read(1).int == 255, "temporary byte owner")

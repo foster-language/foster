@@ -117,10 +117,7 @@ pub(super) fn build(
                                         && !source.body_is_recovery_stub
                                         && source.owner.as_ref().is_some_and(|owner| {
                                             module.records.get(owner).is_some_and(|record| {
-                                                !compilation.hir.records[*record]
-                                                    .fields
-                                                    .iter()
-                                                    .any(|field| !field.public)
+                                                compilation.hir.records[*record].interface
                                             })
                                         })
                                 })
@@ -155,13 +152,23 @@ pub(super) fn build(
                     Ok(ast::Parameter {
                         span: 0..0,
                         name: format!("p{i}"),
-                        ty: Some(annotation(&p.ty)?),
+                        ty: Some({
+                            let ty = annotation(&p.ty)?;
+                            if p.mode == symbols::Mode::Borrow {
+                                ast::TypeExpr::Reference {
+                                    group: format!("p{i}"),
+                                    value: Box::new(ty),
+                                }
+                            } else {
+                                ty
+                            }
+                        }),
                         type_span: None,
                     })
                 })
                 .collect::<Result<Vec<_>, FosterError>>()?;
             let mut effects = effects(&descriptor.effects)?;
-            // Parameter ownership is expressed by consume effects in declarations.
+            // Reconstruct ownership annotations and the internal consume permissions.
             for (i, p) in descriptor.parameters.iter().enumerate() {
                 if p.mode == symbols::Mode::Consume
                     && !effects.iter().any(|e| {
@@ -802,7 +809,19 @@ pub(super) fn validate_function(
         .parameters
         .iter()
         .enumerate()
-        .map(|(i, p)| Ok((format!("p{i}"), annotation(&p.ty)?)))
+        .map(|(i, p)| {
+            let name = format!("p{i}");
+            let ty = annotation(&p.ty)?;
+            let ty = if p.mode == symbols::Mode::Borrow {
+                ast::TypeExpr::Reference {
+                    group: name.clone(),
+                    value: Box::new(ty),
+                }
+            } else {
+                ty
+            };
+            Ok((name, ty))
+        })
         .collect::<Result<Vec<_>, FosterError>>()?;
     let mut expected_effects = effects(&descriptor.effects)?;
     for (i, p) in descriptor.parameters.iter().enumerate() {

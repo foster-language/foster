@@ -9,8 +9,10 @@ func main() -> Int {
         assert(a == b)
         assert(b == c)
         assert(c == d)
-        total = total + branch { a -> 1
-            _ -> 2 }
+        total = total + branch {
+            a -> 1
+            _ -> 2
+        }
         index = index + 1
     }
     total

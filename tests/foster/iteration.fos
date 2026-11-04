@@ -19,14 +19,14 @@ import std.iter.take as taking
 
 import std.sequence
 
-func option_or(value: Option<Int>, fallback: Int) -> Int {
+func option_or(value: &Option<Int>, fallback: &Int) -> Int {
     branch value {
         Option.Some(item) -> item
         Option.None -> fallback
     }
 }
 
-func collection_size(values: Sized) -> Int {
+func collection_size(values: &Sized) -> Int {
     values.length()
 }
 
@@ -34,7 +34,7 @@ func double(value: Int) -> Int [consume value] {
     value * 2
 }
 
-func greater_than_four?(value: Int) -> Bool {
+func greater_than_four?(value: &Int) -> Bool {
     value > 4
 }
 
@@ -56,8 +56,8 @@ test "iterator consumers preserve state and exhaustion" {
     let cursor = [1, 2, 3, 4].into_iterator()
     assert(cursor.fold(0, add) == 10)
     assert(cursor.count() == 0)
-    assert([1, 2, 3].into_iterator().any?((value: Int) -> value == 2))
-    assert([1, 2, 3].into_iterator().all?((value: Int) -> value > 0))
+    assert([1, 2, 3].into_iterator().any?((value: &Int) -> value == 2))
+    assert([1, 2, 3].into_iterator().all?((value: &Int) -> value > 0))
 }
 
 test "lazy iterator adaptors compose" {
@@ -68,7 +68,7 @@ test "lazy iterator adaptors compose" {
 }
 
 test "sequence algorithms operate without conversion" {
-    let letters = sequence::count("banana".graphemes(), (value: String) -> value == "a")
-    let evens = sequence::count([1, 2, 3, 4], (value: Int) -> value / 2 * 2 == value)
+    let letters = sequence::count("banana".graphemes(), (value: &String) -> value == "a")
+    let evens = sequence::count([1, 2, 3, 4], (value: &Int) -> value / 2 * 2 == value)
     assert(letters * 10 + evens == 32)
 }

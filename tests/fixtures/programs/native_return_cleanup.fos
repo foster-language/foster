@@ -1,12 +1,12 @@
 import core.string
 
-pub type View = {
-    pub text: String
+pub interface View {
+    func text() -> &[self] String [read self]
 }
-pub type Returned = {
+pub type Returned implements View {
     pub text: String, pub extra: String
 }
-type Local = {
+type Local {
     text: String
 }
 impl Local {
@@ -26,5 +26,11 @@ func build() -> View {
 
 func main() -> Int {
     let result = build()
-    result.text.length
+    result.text().length
+}
+
+impl Returned {
+    pub func text() -> &[self] String {
+        & self.text
+    }
 }

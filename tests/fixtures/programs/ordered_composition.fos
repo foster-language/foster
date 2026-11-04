@@ -1,12 +1,12 @@
-pub type Bar = {
-    pub value: Int, pub func fighter() -> Int
+pub interface Bar implements Requirement {
+    func value() -> Int [read self]
 }
-pub type Monkey = {
-    pub value: Int, pub func fighter() -> Int
+pub interface Monkey implements Requirement {
+    func value() -> Int [read self]
 }
 impl Bar {
     pub func fighter() -> Int {
-        self.value + 1
+        self.value() + 1
     }
     pub func twice() -> Int {
         self.fighter() * 2
@@ -14,29 +14,37 @@ impl Bar {
 }
 impl Monkey {
     pub func fighter() -> Int {
-        self.value + 2
+        self.value() + 2
     }
 }
-type Foo = & Bar & Monkey & {}
-type Reverse = & Monkey & Bar & {}
-pub type Requirement = {
+type Foo implements Bar, Monkey {
+    value: Int
+}
+type Reverse implements Monkey, Bar {
+    value: Int
+}
+pub interface Requirement {
     pub func fighter() -> Int
 }
-type Required = & Bar & Requirement & {}
-pub type Local = & Bar & Monkey & {}
+type Required implements Bar, Requirement {
+    value: Int
+}
+pub type Local implements Requirement, Bar, Monkey {
+    value: Int
+}
 impl Local {
     pub func fighter() -> Int {
-        self.value + 3
+        self.value() + 3
     }
 }
-pub type NumberDefault = {}
+pub interface NumberDefault {}
 impl NumberDefault {
     pub func number() -> Int {
         42
     }
 }
-enum Choice = First | Second & NumberDefault
-func invoke(value: Bar) -> Int {
+enum Choice = First | Second implements NumberDefault
+func invoke(value: &Bar) -> Int {
     value.fighter()
 }
 func main() -> Int {
@@ -59,4 +67,28 @@ func main() -> Int {
     invoke(Foo {
         value: 40
     })
+}
+
+impl Foo {
+    func value() -> Int {
+        self.value
+    }
+}
+
+impl Reverse {
+    func value() -> Int {
+        self.value
+    }
+}
+
+impl Required {
+    func value() -> Int {
+        self.value
+    }
+}
+
+impl Local {
+    pub func value() -> Int {
+        self.value
+    }
 }

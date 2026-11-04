@@ -1,4 +1,4 @@
-type Counter = {
+type Counter {
     value: Int
 }
 impl Counter {
@@ -26,20 +26,20 @@ func assigned() -> () {
     let value = 0
     value = 42
 }
-func result(counter: Counter) -> Int [mut counter] {
+func result(counter: &Counter) -> Int [mut counter] {
     counter.value = counter.value + 1
     counter.value
 }
-func call(counter: Counter) -> () [mut counter] {
+func call(counter: &Counter) -> () [mut counter] {
     result(counter)
 }
-func selected(counter: Counter, flag: Bool) -> () [mut counter] {
+func selected(counter: &Counter, flag: &Bool) -> () [mut counter] {
     branch flag {
         true -> result(counter)
         false -> 0
     }
 }
-func guarded(counter: Counter, skip: Bool) -> () [mut counter] {
+func guarded(counter: &Counter, skip: &Bool) -> () [mut counter] {
     return () if skip
     counter.value = counter.value + 1
 }
@@ -47,13 +47,13 @@ func local_borrow() -> () {
     let local = Counter {
         value: 42
     }
-    ref local
+    & local
 }
 func inferred() {
     let value = 42
 }
-func nested(counter: Counter) -> () [mut counter] {
-    func increment(value: Counter) -> () {
+func nested(counter: &Counter) -> () [mut counter] {
+    func increment(value: &Counter) -> () {
         value.value = value.value + 1
     }
     increment(counter)

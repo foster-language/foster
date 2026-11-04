@@ -19,7 +19,7 @@ import core.string
 import core.string.*
 import static core.string.*
 func count(value: String) -> Int [consume value] { value.length }
-func inspect(value: String) -> Int [read value] {
+func inspect(value: &String) -> Int [read value] {
     let owned = "test"
     count(move owned) + value.length
 }

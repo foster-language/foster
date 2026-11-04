@@ -39,7 +39,7 @@ fn rejects_invalid_local_declarations_and_assignments_with_actionable_messages()
         },
         ErrorCase {
             name: "parameter redeclaration",
-            source: "func main(value: Int) { let value = 1 }",
+            source: "func main(value: &Int) { let value = 1 }",
             expected: "local `value` is already declared; omit `let` to assign to it",
         },
         ErrorCase {

@@ -27,13 +27,13 @@ Closures should:
 An expression body is concise:
 
 ```foster
-let triple = (value: Int) -> value * 3
+let triple = (value: &Int) -> value * 3
 ```
 
 A block body supports statements:
 
 ```foster
-let describe = (name: String, score: Int) -> {
+let describe = (name: &String, score: &Int) -> {
     println(name, ":", score)
     score
 }
@@ -50,8 +50,8 @@ let increment = (value) -> value + 1
 Nested functions are closures when they use bindings from an enclosing function:
 
 ```foster
-func multiplier(factor: Int) {
-    func apply(value: Int) -> Int {
+func multiplier(factor: &Int) {
+    func apply(value: &Int) -> Int {
         factor * value
     }
 }
@@ -68,15 +68,15 @@ Capture sets are inferred by default. A capture clause documents or overrides in
 modes:
 
 ```foster
-let counter = [ref count] () -> count
+let counter = [& count] () -> count
 let consumer = [move resource] () -> use(resource)
 let snapshot = [copy scale] (value) -> scale * value
-let mixed = [move name, ref person] () -> rename(person, name)
+let mixed = [move name, & person] () -> rename(person, name)
 ```
 
 Capture modes are:
 
-- `ref local`: capture a non-owning `PlaceHandle` for the local's place;
+- `& local`: capture a non-owning `PlaceHandle` for the local's place;
 - `move value`: transfer ownership into the closure environment;
 - `copy value`: copy one of Foster's built-in copy types.
 
@@ -87,7 +87,7 @@ Whole-closure shorthand is reserved but not implemented:
 
 ```foster
 move (value) -> factor * value
-ref () -> count
+& () -> count
 ```
 
 ## Closure environments
@@ -96,18 +96,18 @@ A closure has a unique anonymous record type. This closure:
 
 ```foster
 let factor = 3
-let triple = [copy factor] (value: Int) -> factor * value
+let triple = [copy factor] (value: &Int) -> factor * value
 ```
 
 lowers conceptually to:
 
 ```foster
-type TripleEnvironmentGenerated = {
+type TripleEnvironmentGenerated {
     factor: Int
 }
 
 impl TripleEnvironmentGenerated {
-    func triple_call_generated(value: Int) -> Int {
+    func triple_call_generated(value: &Int) -> Int {
         self.factor * value
     }
 }
@@ -147,7 +147,7 @@ The implemented mode inference rules are:
 1. An explicit capture clause wins.
 2. A read of a `Copy` value is captured by copy.
 3. Any other implicit capture moves the value into the closure.
-4. Borrowing is always explicit with `[ref value]`; a borrowed capture may escape only when its
+4. Borrowing is always explicit with `[& value]`; a borrowed capture may escape only when its
    group is exposed by the enclosing function's result contract.
 
 This keeps the default independent of escape analysis. When a borrowed local would escape, the
@@ -169,9 +169,9 @@ A closure's effects occur when it is called, not when it is created or passed ar
 types therefore include a latent effect row:
 
 ```foster
-func(Int) -> Int
+func(&Int) -> Int
 func() -> String [read people]
-func(String) -> () [mut people]
+func(&String) -> () [mut people]
 func() -> () [reshape entities.items]
 func() -> Resource [consume self]
 ```
@@ -204,7 +204,7 @@ A callable contract can permit effects on its environment without naming each ca
 captured group:
 
 ```foster
-func(consume Int) -> Int [reshape captures]
+func(Int) -> Int [reshape captures]
 ```
 
 `captures` denotes storage reachable through that callable's captures. `mut captures`
@@ -219,17 +219,17 @@ effects on their receiver, including its borrowed callback environment. Referenc
 storage reshaped during iteration cannot be used afterward. The iterator cannot escape
 the lifetime of a borrowed capture.
 
-Use `[ref name]` at the closure expression to retain ownership in the surrounding scope.
+Use `[& name]` at the closure expression to retain ownership in the surrounding scope.
 The capability on the library signature does not change closure capture inference.
 
 Multiple closures may capture references into the same mutable group:
 
 ```foster
-let rename = [ref person] (name: String) -> {
+let rename = [& person] (name: &String) -> {
     person.name = name
 }
 
-let birthday = [ref person] () -> {
+let birthday = [& person] () -> {
     person.age = person.age + 1
 }
 ```
@@ -237,7 +237,7 @@ let birthday = [ref person] () -> {
 Their inferred callable types are approximately:
 
 ```foster
-rename: func(String) -> () [mut people]
+rename: func(&String) -> () [mut people]
 birthday: func() -> () [mut people]
 ```
 
@@ -276,10 +276,10 @@ A call may have both kinds of effect.
 A borrowed closure can escape only if its group relationship appears in the result type:
 
 ```foster
-func make_renamer(person: Person)
-    -> func(String) -> () [reshape person.name]
+func make_renamer(person: &Person)
+    -> func(&String) -> () [reshape person.name]
 {
-    [ref person] (name: String) -> {
+    [& person] (name: &String) -> {
         person.name = name
     }
 }
@@ -290,7 +290,7 @@ Returning a closure that borrows an unexposed local group is rejected:
 ```foster
 func invalid() {
     let person = Person { name: "Grace" age: 37 }
-    [ref person] () -> person.name
+    [& person] () -> person.name
 }
 ```
 
@@ -308,8 +308,8 @@ func valid() {
 A closure may contain a reference into a dynamic child group:
 
 ```foster
-let selected = ref people[0]
-let show = [ref selected] () -> println(selected.name)
+let selected = & people[0]
+let show = [& selected] () -> println(selected.name)
 ```
 
 Value mutation preserves callability:
@@ -336,7 +336,7 @@ after a container changes shape.
 
 ## Calling capability
 
-Foster exposes one `func(...) -> ... [effects]` type syntax rather than separate `Fn`, `FnMut`, and
+Foster exposes one `func(&...) -> ... [effects]` type syntax rather than separate `Fn`, `FnMut`, and
 `FnOnce` traits.
 
 The compiler derives call requirements from effects:
@@ -369,7 +369,7 @@ Every closure expression has a different concrete type. A callable type states t
 needed for heterogeneous storage:
 
 ```foster
-handlers: List<func(Event) -> () [mut app]>
+handlers: List<func(&Event) -> () [mut app]>
 ```
 
 When necessary, the compiler erases the concrete closure representation while retaining its VM call
@@ -438,9 +438,9 @@ The exact `Send`, `Share`, task, and synchronization model is deferred to the co
 ## Closure rules
 
 1. Arrow syntax for anonymous closures and ordinary `func` syntax for nested named closures.
-2. Minimal inferred capture sets with `[ref ...]`, `[move ...]`, and `[copy ...]` overrides.
+2. Minimal inferred capture sets with `[& ...]`, `[move ...]`, and `[copy ...]` overrides.
 3. Capture mode is independent of escape: implicit captures copy built-in copy values and move
-   ownership-bearing values; borrowing requires explicit `ref`.
+   ownership-bearing values; borrowing requires explicit `&`.
 4. One surface function type with latent effects rather than `Fn`/`FnMut`/`FnOnce` traits.
 5. Safe mutable aliasing between closures through overlapping parameter storage groups.
 6. Structural mutation invalidates affected captured references instead of being prohibited.

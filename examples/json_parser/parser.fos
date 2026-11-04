@@ -9,24 +9,24 @@ pub enum Json = Null
     | Array(List<Json>)
     | Object(List<JsonMember>)
 
-pub type JsonMember = {
+pub type JsonMember {
     pub key: String
     pub value: Json
 }
 
-pub type JsonError = {
+pub type JsonError {
     pub message: String
 }
 
 pub enum ParseResult<T> = ParseOk(T)
     | ParseError(JsonError)
 
-type Parsed<T> = {
+type Parsed<T> {
     value: T
     rest: String
 }
 
-type ScannedNumber = {
+type ScannedNumber {
     token: String
     rest: String
     digits: Int
@@ -39,7 +39,7 @@ func fail<T>(message: String) -> ParseResult<T> {
 }
 
 func skip_whitespace(characters: String) -> String {
-    let prefix = characters.scalar_take_while((character: CodePoint) -> [' ', '\n', '\r', '\t'].contains?(character))
+    let prefix = characters.scalar_take_while((character: &CodePoint) -> [' ', '\n', '\r', '\t'].contains?(character))
     characters.scalar_slice(prefix.scalar_length(), characters.scalar_length())
 }
 
@@ -76,7 +76,7 @@ func consume_hex(characters: String, value: Int, remaining: Int) -> ParseResult<
 }
 
 func scan_digits(characters: String, token: String, count: Int) -> ScannedNumber {
-    let prefix = characters.scalar_take_while((character: CodePoint) -> digit_value(character) >= 0)
+    let prefix = characters.scalar_take_while((character: &CodePoint) -> digit_value(character) >= 0)
     let matched = prefix.scalar_length()
     ScannedNumber {
         token: token + prefix
@@ -277,7 +277,7 @@ func append_array_value(parsed: ParseResult<Parsed<Json>>, items: List<Json>) ->
         ParseError(error) -> ParseError(error)
         ParseOk({
             value, rest
-        }) -> array_separator(move rest, items.append(value))
+        }) -> array_separator(move rest, (move items).append(move value))
     }
 }
 
@@ -327,7 +327,7 @@ func parse_object_value(parsed: ParseResult<Parsed<Json>>, key: String, members:
         ParseError(error) -> ParseError(error)
         ParseOk({
             value, rest
-        }) -> object_separator(move rest, members.append(JsonMember {
+        }) -> object_separator(move rest, (move members).append(JsonMember {
             key, value
         }))
     }

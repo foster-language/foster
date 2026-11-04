@@ -1,19 +1,20 @@
-pub type Value = {
-    pub value: Int
+pub interface Value {
+    func get() -> Int [read self]
+    func set(value: &Int) -> () [mut self]
 }
-pub type Answer = {
+pub interface Answer {
     pub func answer() -> Int
 }
-pub type First = {
+pub type First implements Value, Answer {
     pub extra: Int, pub value: Int
 }
-pub type Second = {
+pub type Second implements Value, Answer {
     pub value: Int, pub tail: String
 }
-pub type Owner = {
+pub type Owner {
     pub first: First, pub second: Second
 }
-pub type Envelope<T> = {
+pub type Envelope<T> {
     pub value: T
 }
 
@@ -29,7 +30,7 @@ impl Second {
     }
 }
 
-func choose_owned(first: Bool) -> Value {
+func choose_owned(first: &Bool) -> Value {
     branch {
         first -> First {
             extra: 0, value: 20
@@ -39,7 +40,7 @@ func choose_owned(first: Bool) -> Value {
         }
     }
 }
-func choose_method(first: Bool) -> Answer {
+func choose_method(first: &Bool) -> Answer {
     branch {
         first -> First {
             extra: 0, value: 20
@@ -49,16 +50,16 @@ func choose_method(first: Bool) -> Answer {
         }
     }
 }
-func choose_borrowed(owner: Owner, first: Bool) -> ref[owner] Value {
+func choose_borrowed(owner: &Owner, first: &Bool) -> &[owner] Value {
     branch {
-        first -> ref owner.first
-        _ -> ref owner.second
+        first -> & owner.first
+        _ -> & owner.second
     }
 }
-func forwarded(owner: Owner, first: Bool) -> ref[owner] Value {
+func forwarded(owner: &Owner, first: &Bool) -> &[owner] Value {
     choose_borrowed(owner, first)
 }
-func choose_nested_branches(first: Bool) -> Value {
+func choose_nested_branches(first: &Bool) -> Value {
     branch {
         first -> branch {
             first -> First {
@@ -73,7 +74,7 @@ func choose_nested_branches(first: Bool) -> Value {
         }
     }
 }
-func choose_nested(first: Bool) -> Envelope<Value> {
+func choose_nested(first: &Bool) -> Envelope<Value> {
     Envelope {
         value: choose_owned(first)
     }
@@ -81,13 +82,13 @@ func choose_nested(first: Bool) -> Envelope<Value> {
 func main() -> Int {
     let left = choose_owned(true)
     let right = choose_owned(false)
-    assert(left.value + right.value == 42)
-    left.value = 21
-    right.value = 21
-    assert(left.value + right.value == 42)
+    assert(left.get() + right.get() == 42)
+    left.set(21)
+    right.set(21)
+    assert(left.get() + right.get() == 42)
     assert(choose_method(true).answer() + choose_method(false).answer() == 42)
-    assert(choose_nested_branches(true).value + choose_nested_branches(false).value == 42)
-    assert(choose_nested(true).value.value + choose_nested(false).value.value == 42)
+    assert(choose_nested_branches(true).get() + choose_nested_branches(false).get() == 42)
+    assert(choose_nested(true).value.get() + choose_nested(false).value.get() == 42)
     let owner = Owner {
         first: First {
             extra: 0, value: 20
@@ -98,9 +99,27 @@ func main() -> Int {
     }
     let first = forwarded(owner, true)
     let second = forwarded(owner, false)
-    first.value = 21
-    second.value = 21
-    assert(owner.first.value == 21 && owner.second.value == 21)
+    first.set(21)
+    second.set(21)
+    assert(owner.first.get() == 21 && owner.second.get() == 21)
     assert(owner.first.extra == 0 && owner.second.tail == "tail")
-    first.value + second.value
+    first.get() + second.get()
+}
+
+impl First {
+    pub func get() -> Int {
+        self.value
+    }
+    pub func set(value: &Int) -> () {
+        self.value = value
+    }
+}
+
+impl Second {
+    pub func get() -> Int {
+        self.value
+    }
+    pub func set(value: &Int) -> () {
+        self.value = value
+    }
 }

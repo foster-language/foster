@@ -12,7 +12,7 @@ import std.net.tcp.NetworkError
 import std.net.tcp.Connection
 import std.net.tcp.Listener
 
-type CountOnly = {
+type CountOnly implements Sized {
     count: Int
 }
 impl CountOnly {
@@ -24,59 +24,59 @@ impl CountOnly {
     }
 }
 
-type ClientOnly = {}
+type ClientOnly implements Connector<Int> {}
 impl ClientOnly {
-    func connect(address: String, port: Int) -> Result<Int, NetworkError> [consume address] {
+    func connect(address: String, port: &Int) -> Result<Int, NetworkError> [consume address] {
         Result.Ok(port)
     }
 }
 
-type ServerOnly = {}
+type ServerOnly implements ListenerProvider<Int> {}
 impl ServerOnly {
-    func listen(address: String, port: Int) -> Result<Int, NetworkError> [consume address] {
+    func listen(address: String, port: &Int) -> Result<Int, NetworkError> [consume address] {
         Result.Ok(port + 1)
     }
 }
 
-type Both = & NetworkProvider<Int, Int> & {}
+type Both implements NetworkProvider<Int, Int> {}
 impl Both {
-    func connect(address: String, port: Int) -> Result<Int, NetworkError> [consume address] {
+    func connect(address: String, port: &Int) -> Result<Int, NetworkError> [consume address] {
         Result.Ok(port)
     }
-    func listen(address: String, port: Int) -> Result<Int, NetworkError> [consume address] {
+    func listen(address: String, port: &Int) -> Result<Int, NetworkError> [consume address] {
         Result.Ok(port + 1)
     }
 }
 
-func size(value: Sized) -> Int {
+func size(value: &Sized) -> Int {
     assert(value.empty?() == (value.length() == 0))
     value.length()
 }
 
-func sequence_size<T>(values: Sequence<T>) -> Int {
+func sequence_size<T>(values: &Sequence<T>) -> Int {
     size(values)
 }
-func collection_size(values: Collection<Int>) -> Int {
+func collection_size(values: &Collection<Int>) -> Int {
     size(values)
 }
-func connect(provider: Connector<Int>) -> Int {
+func connect(provider: &Connector<Int>) -> Int {
     provider.connect("memory", 20).unwrap_or(-1)
 }
-func listen(provider: ListenerProvider<Int>) -> Int {
+func listen(provider: &ListenerProvider<Int>) -> Int {
     provider.listen("memory", 21).unwrap_or(-1)
 }
-func connected(provider: NetworkProvider<Int, Int>) -> Int {
+func connected(provider: &NetworkProvider<Int, Int>) -> Int {
     connect(provider)
 }
-func listening(provider: NetworkProvider<Int, Int>) -> Int {
+func listening(provider: &NetworkProvider<Int, Int>) -> Int {
     listen(provider)
 }
 
 // These functions check RuntimeHost conformance without opening sockets.
-func runtime_connector(provider: Connector<Connection>) -> Int {
+func runtime_connector(provider: &Connector<Connection>) -> Int {
     1
 }
-func runtime_listener(provider: ListenerProvider<Listener>) -> Int {
+func runtime_listener(provider: &ListenerProvider<Listener>) -> Int {
     1
 }
 

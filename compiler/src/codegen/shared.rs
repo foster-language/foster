@@ -308,7 +308,8 @@ mod tests {
                         );
                         checked[1] = true;
                     }
-                    Op::MakeReference { pointee_type, .. } => {
+                    Op::MakeReference { pointee_type, .. }
+                    | Op::MakeFieldReference { pointee_type, .. } => {
                         assert!(!matches!(pointee_type, ExecutableType::Unknown));
                         checked[2] = true;
                     }
@@ -393,15 +394,7 @@ mod tests {
     #[test]
     fn forwarded_results_do_not_choose_one_of_multiple_item_layouts() {
         let compilation = crate::compile(
-            "type View = { pub value: Int }\n\
-             type Middle = { pub value: Int, pub tail: Int }\n\
-             type Item = { pub prefix: Int, pub value: Int, pub tail: Int }\n\
-             func leaf() -> Middle { Item { prefix: 7, value: 20, tail: 9 } }\n\
-             func choose(first: Bool) -> View { branch {\n\
-                 first -> leaf()\n\
-                 _ -> Middle { value: 22, tail: 9 }\n\
-             } }\n\
-             func main() -> Int { choose(true).value + choose(false).value }",
+            "interface View { func value() -> Int [read self] }\ntype Middle implements View { pub value: Int, pub tail: Int }\ntype Item implements View { pub prefix: Int, pub value: Int, pub tail: Int }\nimpl Middle { func value() -> Int { self.value } }\nimpl Item { func value() -> Int { self.value } }\nfunc leaf() -> View { Item { prefix: 7, value: 20, tail: 9 } }\nfunc choose(first: &Bool) -> View { branch {\nfirst -> leaf()\n_ -> Middle { value: 22, tail: 9 }\n} }\nfunc main() -> Int { choose(true).value() + choose(false).value() }",
         )
         .unwrap();
         for optimize in [false, true] {
@@ -421,11 +414,7 @@ mod tests {
     #[test]
     fn scalar_operands_are_read_before_later_mutations() {
         let compilation = crate::compile(
-            "func update(number: Int) -> Int { number = 40\n2 }\n\
-             func calculate(number: Int) -> Int { number + update(number) }\n\
-             func saved(number: Int) -> Int { let before = number\nbefore + update(number) }\n\
-             func main() -> Int { let number = 1\nassert(calculate(number) == 3)\n\
-             number = 1\nassert(saved(number) == 3)\n42 }",
+            "func update(number: &Int) -> Int { number = 40\n2 }\nfunc calculate(number: &Int) -> Int { number + update(number) }\nfunc saved(number: &Int) -> Int { let before = number\nbefore + update(number) }\nfunc main() -> Int { let number = 1\nassert(calculate(number) == 3)\nnumber = 1\nassert(saved(number) == 3)\n42 }",
         )
         .unwrap();
         for optimize in [false, true] {
@@ -485,7 +474,7 @@ mod tests {
 
     #[test]
     fn optimization_rebuilds_sites_and_values_after_inlining_and_branch_pruning() {
-        let compilation = crate::compile("func choose(flag: Bool) -> Int { return 20 + 22 if flag\n 7 }\nfunc main() -> Int { choose(true) }").unwrap();
+        let compilation = crate::compile("func choose(flag: &Bool) -> Int { return 20 + 22 if flag\n 7 }\nfunc main() -> Int { choose(true) }").unwrap();
         let baseline = crate::vm::compile_shared(&compilation).unwrap();
         let id = baseline.metadata().main.unwrap();
         let optimized = baseline.clone().optimized().unwrap();

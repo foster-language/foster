@@ -1,17 +1,17 @@
 const DEFINITIONS: &str = r#"
-type Reset = { pub func reset() -> () [reshape self] }
-type Nested = { value: Int }
-type Item = & Reset & { value: Int, nested: Nested }
+interface Reset { pub func reset() -> () [reshape self] }
+type Nested { value: Int }
+type Item implements Reset { value: Int, nested: Nested }
 impl Item {
     func reset() -> () EFFECTS {
         self = Item { value: 42, nested: Nested { value: 43 } }
     }
     func increment() -> () [mut self.value] { self.value = self.value + 1 }
 }
-func generic<T & Reset>(item: T) -> () { item.reset() }
-func update(item: Reset) -> () { generic(item) }
-func forward(item: Reset) -> () { update(item) }
-func related(owner: Reset, view: ref[owner] Reset) -> () { view.reset() }
+func generic<T & Reset>(item: &T) -> () { item.reset() }
+func update(item: &Reset) -> () { generic(item) }
+func forward(item: &Reset) -> () { update(item) }
+func related(owner: &Reset, view: &[owner] Reset) -> () { view.reset() }
 "#;
 
 fn source(body: &str, effects: &str) -> String {
@@ -54,15 +54,15 @@ fn whole_receiver_replacement_invalidates_named_fields_and_direct_root_loans() {
                 "generic(item)",
                 "update(item)",
                 "forward(item)",
-                "let alias = ref item\nupdate(alias)",
-                "related(item, ref item)",
-                "let change = [ref item] () -> item.reset()\nchange()",
-                "let change = branch true { _ -> { let view = ref item\n[move view] () -> view.reset() } }\nchange()",
+                "let alias = & item\nupdate(alias)",
+                "related(item, & item)",
+                "let change = [& item] () -> item.reset()\nchange()",
+                "let change = branch true { _ -> { let view = & item\n[move view] () -> view.reset() } }\nchange()",
                 "let action = update\naction(item)",
-                "let action = (value: Item) -> value.reset()\naction(item)",
+                "let action = (value: &Item) -> value.reset()\naction(item)",
             ] {
                 reject(&source(
-                    &format!("let selected = ref {borrow}\n{call}\n{use_value}"),
+                    &format!("let selected = & {borrow}\n{call}\n{use_value}"),
                     effects,
                 ));
             }
@@ -73,7 +73,7 @@ fn whole_receiver_replacement_invalidates_named_fields_and_direct_root_loans() {
 #[test]
 fn named_field_invalidation_preserves_the_effect_explanation() {
     let error = reject(&source(
-        "let selected = ref item.value\nforward(item)\nselected",
+        "let selected = & item.value\nforward(item)\nselected",
         "",
     ));
     let notes = error.notes.join("\n");
@@ -88,17 +88,17 @@ fn named_field_invalidation_preserves_the_effect_explanation() {
 #[test]
 fn closures_and_aggregates_cannot_keep_replaced_named_fields_alive() {
     for (binding, use_value) in [
-        ("let saved = [ref selected] () -> selected", "saved()"),
+        ("let saved = [& selected] () -> selected", "saved()"),
         (
-            "let saved = Saved { field: ref selected }",
+            "let saved = Saved { field: & selected }",
             "saved.field.copy()",
         ),
     ] {
-        let definitions = "type Saved<T> = { field: T }\n";
+        let definitions = "type Saved<T> { field: T }\n";
         reject(&format!(
             "{definitions}{}",
             source(
-                &format!("let selected = ref item.value\n{binding}\nupdate(item)\n{use_value}"),
+                &format!("let selected = & item.value\n{binding}\nupdate(item)\n{use_value}"),
                 ""
             )
         ));
@@ -108,14 +108,14 @@ fn closures_and_aggregates_cannot_keep_replaced_named_fields_alive() {
 #[test]
 fn replacement_allows_last_use_reacquisition_and_current_parameter_access() {
     for body in [
-        "let selected = ref item.value\nlet previous = selected.copy()\nupdate(item)\nprevious + item.value",
-        "update(item)\nlet selected = ref item.value\nselected",
-        "let selected = ref item.value\nselected\nitem.reset()\nlet selected_again = ref item.nested.value\nselected_again",
+        "let selected = & item.value\nlet previous = selected.copy()\nupdate(item)\nprevious + item.value",
+        "update(item)\nlet selected = & item.value\nselected",
+        "let selected = & item.value\nselected\nitem.reset()\nlet selected_again = & item.nested.value\nselected_again",
     ] {
         accept(&source(body, ""));
     }
     accept(&format!(
-        "{}\nfunc twice(item: Item) -> Int {{ item.reset()\nitem.reset()\nitem.value }}\nfunc main() -> Int {{ twice(Item {{ value: 1, nested: Nested {{ value: 2 }} }}) }}",
+        "{}\nfunc twice(item: &Item) -> Int {{ item.reset()\nitem.reset()\nitem.value }}\nfunc main() -> Int {{ twice(Item {{ value: 1, nested: Nested {{ value: 2 }} }}) }}",
         DEFINITIONS.replace("EFFECTS", "")
     ));
 }
@@ -127,22 +127,22 @@ fn nested_record_replacement_invalidates_its_field_borrows() {
             for call in [
                 "owner.replace()",
                 "forward(owner)",
-                "let alias = ref owner\nalias.replace()",
-                "let action = [ref owner] () -> owner.replace()\naction()",
+                "let alias = & owner\nalias.replace()",
+                "let action = [& owner] () -> owner.replace()\naction()",
                 "replace_child(owner.child)",
             ] {
                 reject(&format!(
                     r#"
-type Child = {{ value: Int, func replace() -> () [reshape self] }}
+type Child {{ value: Int, func replace() -> () [reshape self] }}
 {destructor}
-type Owner = {{ child: Child, sibling: Int }}
+type Owner {{ child: Child, sibling: Int }}
 impl Owner {{ func replace() -> () {effects} {{ self.child = Child {{ value: 42 }} }} }}
 impl Child {{ func replace() -> () {{ self = Child {{ value: 42 }} }} }}
-func forward(owner: Owner) -> () {{ owner.replace() }}
-func replace_child(child: Child) -> () {{ child.replace() }}
+func forward(owner: &Owner) -> () {{ owner.replace() }}
+func replace_child(child: &Child) -> () {{ child.replace() }}
 func main() -> Int {{
     let owner = Owner {{ child: Child {{ value: 1 }}, sibling: 7 }}
-    let selected = ref owner.child.value
+    let selected = & owner.child.value
     {call}
     selected
 }}
@@ -157,22 +157,22 @@ func main() -> Int {{
 fn nested_replacement_preserves_scalar_and_sibling_borrows() {
     accept(
         r#"
-type Child = { value: Int }
-type Owner = { child: Child, sibling: Int }
+type Child { value: Int }
+type Owner { child: Child, sibling: Int }
 impl Owner {
     func replace() -> () { self.child = Child { value: 42 } }
     func increment() -> () [mut self.child.value] { self.child.value = self.child.value + 1 }
 }
 func main() -> Int {
     let owner = Owner { child: Child { value: 1 }, sibling: 7 }
-    let selected = ref owner.child.value
+    let selected = & owner.child.value
     owner.increment()
     assert(selected == 2)
     owner.child.value = 3
     assert(selected == 3)
-    let sibling = ref owner.sibling
+    let sibling = & owner.sibling
     owner.replace()
-    let current = ref owner.child.value
+    let current = & owner.child.value
     sibling + current
 }
 "#,
@@ -183,18 +183,18 @@ func main() -> Int {
 fn direct_scalar_assignment_preserves_loans_and_updates_predicates() {
     accept(
         r#"
-func replace(number: Int) -> Int {
-    let selected = ref number
+func replace(number: &Int) -> Int {
+    let selected = & number
     number = 42
     selected
 }
 func main() -> Int {
     let number = 1
-    let selected = ref number
+    let selected = & number
     number = 42
     assert(selected == 42)
     let flag = false
-    let selected_flag = ref flag
+    let selected_flag = & flag
     flag = number == 42
     assert(selected_flag)
     replace(number)
@@ -206,33 +206,33 @@ func main() -> Int {
 #[test]
 fn nested_replacement_tracks_borrows_issued_through_aliases() {
     for aliases in [
-        "let alias = ref owner",
-        "let first = ref owner\nlet alias = ref first",
+        "let alias = & owner",
+        "let first = & owner\nlet alias = & first",
     ] {
         let source = format!(
             r#"
-type Child = {{ value: Int }}
-type Owner = {{ child: Child, sibling: Child }}
+type Child {{ value: Int }}
+type Owner {{ child: Child, sibling: Child }}
 impl Owner {{ func replace() -> () {{ self.child = Child {{ value: 42 }} }} }}
 func main() -> Int {{
     let owner = Owner {{ child: Child {{ value: 1 }}, sibling: Child {{ value: 7 }} }}
     {aliases}
-    let selected = ref alias.child.value
+    let selected = & alias.child.value
     owner.replace()
     selected
 }}
 "#
         );
         reject(&source);
-        accept(&source.replace("ref alias.child.value", "ref alias.sibling.value"));
+        accept(&source.replace("& alias.child.value", "& alias.sibling.value"));
     }
 }
 
 #[test]
 fn explicit_scalar_mutation_does_not_authorize_record_replacement() {
     let source = r#"
-type Child = { value: Int }
-type Owner = { child: Child }
+type Child { value: Int }
+type Owner { child: Child }
 impl Owner { func replace() -> () [mut self] { self.child = Child { value: 42 } } }
 func main() -> Int { 0 }
 "#;
@@ -248,15 +248,15 @@ fn scalar_writes_forget_comparison_facts_through_aliases() {
     for mutation in ["i = j", "change(i, j)"] {
         let source = format!(
             r#"
-type Item = {{ value: Int }}
+type Item {{ value: Int }}
 impl Item {{ func reset() -> () [reshape self] {{ self = Item {{ value: 42 }} }} }}
-func change(number: Int, next: Int) -> () {{ number = next }}
-func inspect(i: Int, j: Int) -> Int {{
+func change(number: &Int, next: &Int) -> () {{ number = next }}
+func inspect(i: &Int, j: &Int) -> Int {{
     let items = [Item {{ value: 1 }}, Item {{ value: 2 }}]
-    let alias = ref i
+    let alias = & i
     branch alias != j {{
         true -> {{
-            let selected = ref items[j].value
+            let selected = & items[j].value
             {mutation}
             items[alias].reset()
             selected
@@ -275,7 +275,7 @@ func main() -> Int {{ inspect(0, 1) }}
 #[test]
 fn ordinary_field_mutation_preserves_named_field_loans() {
     accept(&source(
-        "let selected = ref item.value\nitem.increment()\nselected",
+        "let selected = & item.value\nitem.increment()\nselected",
         "",
     ));
 }
@@ -283,12 +283,12 @@ fn ordinary_field_mutation_preserves_named_field_loans() {
 #[test]
 fn projected_replacement_preserves_disjoint_siblings_through_aliases() {
     let definitions = DEFINITIONS.replace("EFFECTS", "");
-    for alias in ["ref pair", "ref first"] {
+    for alias in ["& pair", "& first"] {
         let source = format!(
-            "{definitions}\ntype Pair = {{ left: Item, right: Item }}\nfunc main() -> Int {{\nlet pair = Pair {{ left: Item {{ value: 1, nested: Nested {{ value: 2 }} }}, right: Item {{ value: 3, nested: Nested {{ value: 4 }} }} }}\nlet first = ref pair\nlet alias = {alias}\nlet selected = ref pair.right.value\nalias.left.reset()\nselected\n}}"
+            "{definitions}\ntype Pair {{ left: Item, right: Item }}\nfunc main() -> Int {{\nlet pair = Pair {{ left: Item {{ value: 1, nested: Nested {{ value: 2 }} }}, right: Item {{ value: 3, nested: Nested {{ value: 4 }} }} }}\nlet first = & pair\nlet alias = {alias}\nlet selected = & pair.right.value\nalias.left.reset()\nselected\n}}"
         );
         accept(&source);
-        reject(&source.replace("ref pair.right.value", "ref pair.left.value"));
+        reject(&source.replace("& pair.right.value", "& pair.left.value"));
     }
 }
 
@@ -296,21 +296,21 @@ fn projected_replacement_preserves_disjoint_siblings_through_aliases() {
 fn reshaping_list_contents_preserves_references_to_the_container() {
     for operation in ["values.push(20)", "first.push(20)", "second.push(20)"] {
         accept(&format!(
-            "func main() -> Int {{\nlet values = [10]\nlet first = ref values\nlet second = ref first\n{operation}\nfirst.length + second.length\n}}"
+            "func main() -> Int {{\nlet values = [10]\nlet first = & values\nlet second = & first\n{operation}\nfirst.length + second.length\n}}"
         ));
     }
 }
 
 #[test]
 fn captured_child_reshapes_preserve_container_references_and_disjoint_fields() {
-    for capture in ["ref values", "move values"] {
+    for capture in ["& values", "move values"] {
         let binding = if capture.starts_with("move") {
-            "let owned = [10]\nlet values = ref owned"
+            "let owned = [10]\nlet values = & owned"
         } else {
             "let values = [10]"
         };
         accept(&format!(
-            "func main() -> Int {{\n{binding}\nlet append = [{capture}] (value: Int) -> values.push(value)\nappend(20)\nappend(30)\n0\n}}"
+            "func main() -> Int {{\n{binding}\nlet append = [{capture}] (value: &Int) -> values.push(value)\nappend(20)\nappend(30)\n0\n}}"
         ));
     }
     accept(
@@ -319,8 +319,8 @@ func main() -> Int {
     let values = [1]
     let append = branch true {
         _ -> {
-            let view = ref values
-            [move view] (value: Int) -> view.push(value)
+            let view = & values
+            [move view] (value: &Int) -> view.push(value)
         }
     }
     append(2)
@@ -331,14 +331,14 @@ func main() -> Int {
     );
     let definitions = DEFINITIONS.replace("EFFECTS", "");
     for binding in [
-        "let change = [ref pair] () -> pair.left.reset()",
-        "let change = branch true { _ -> { let view = ref pair\n[move view] () -> view.left.reset() } }",
+        "let change = [& pair] () -> pair.left.reset()",
+        "let change = branch true { _ -> { let view = & pair\n[move view] () -> view.left.reset() } }",
     ] {
         let source = format!(
-            "{definitions}\ntype Pair = {{ left: Item, right: Item }}\nfunc main() -> Int {{\nlet pair = Pair {{ left: Item {{ value: 1, nested: Nested {{ value: 2 }} }}, right: Item {{ value: 3, nested: Nested {{ value: 4 }} }} }}\nlet selected = ref pair.right.value\n{binding}\nchange()\nselected\n}}"
+            "{definitions}\ntype Pair {{ left: Item, right: Item }}\nfunc main() -> Int {{\nlet pair = Pair {{ left: Item {{ value: 1, nested: Nested {{ value: 2 }} }}, right: Item {{ value: 3, nested: Nested {{ value: 4 }} }} }}\nlet selected = & pair.right.value\n{binding}\nchange()\nselected\n}}"
         );
         accept(&source);
-        reject(&source.replace("ref pair.right.value", "ref pair.left.value"));
+        reject(&source.replace("& pair.right.value", "& pair.left.value"));
     }
 }
 
@@ -347,10 +347,10 @@ fn reference_fields_preserve_the_projected_invalidation_path() {
     let definitions = DEFINITIONS.replace("EFFECTS", "");
     for receiver in ["view.target", "alias.target"] {
         let source = format!(
-            "{definitions}\ntype Pair = {{ left: Item, right: Item }}\ntype View<T> = {{ target: T }}\nfunc main() -> Int {{\nlet pair = Pair {{ left: Item {{ value: 1, nested: Nested {{ value: 2 }} }}, right: Item {{ value: 3, nested: Nested {{ value: 4 }} }} }}\nlet view = View {{ target: ref pair }}\nlet alias = ref view\nlet selected = ref pair.right.value\n{receiver}.left.reset()\nselected\n}}"
+            "{definitions}\ntype Pair {{ left: Item, right: Item }}\ntype View<T> {{ target: T }}\nfunc main() -> Int {{\nlet pair = Pair {{ left: Item {{ value: 1, nested: Nested {{ value: 2 }} }}, right: Item {{ value: 3, nested: Nested {{ value: 4 }} }} }}\nlet view = View {{ target: & pair }}\nlet alias = & view\nlet selected = & pair.right.value\n{receiver}.left.reset()\nselected\n}}"
         );
         accept(&source);
-        reject(&source.replace("ref pair.right.value", "ref pair.left.value"));
+        reject(&source.replace("& pair.right.value", "& pair.left.value"));
     }
 }
 
@@ -358,17 +358,17 @@ fn reference_fields_preserve_the_projected_invalidation_path() {
 fn projected_replacement_preserves_distinct_constant_indices_through_an_alias() {
     let definitions = DEFINITIONS.replace("EFFECTS", "");
     let source = format!(
-        "{definitions}\nfunc main() -> Int {{\nlet items = [Item {{ value: 1, nested: Nested {{ value: 2 }} }}, Item {{ value: 3, nested: Nested {{ value: 4 }} }}]\nlet alias = ref items\nlet selected = ref items[1].value\nalias[0].reset()\nselected\n}}"
+        "{definitions}\nfunc main() -> Int {{\nlet items = [Item {{ value: 1, nested: Nested {{ value: 2 }} }}, Item {{ value: 3, nested: Nested {{ value: 4 }} }}]\nlet alias = & items\nlet selected = & items[1].value\nalias[0].reset()\nselected\n}}"
     );
     accept(&source);
-    reject(&source.replace("ref items[1].value", "ref items[0].value"));
+    reject(&source.replace("& items[1].value", "& items[0].value"));
 }
 
 #[test]
 fn conditional_replacement_keeps_only_the_unaffected_paths_valid() {
     let definitions = DEFINITIONS.replace("EFFECTS", "");
     let source = format!(
-        "{definitions}\nfunc choose(flag: Bool) -> Int {{\nlet item = Item {{ value: 10, nested: Nested {{ value: 11 }} }}\nlet selected = ref item.value\nif flag update(item)\nbranch flag {{ true -> item.value\nfalse -> selected }}\n}}\nfunc main() -> Int {{ choose(true) + choose(false) }}"
+        "{definitions}\nfunc choose(flag: &Bool) -> Int {{\nlet item = Item {{ value: 10, nested: Nested {{ value: 11 }} }}\nlet selected = & item.value\nif flag update(item)\nbranch flag {{ true -> item.value\nfalse -> selected }}\n}}\nfunc main() -> Int {{ choose(true) + choose(false) }}"
     );
     accept(&source);
     reject(&source.replace(
@@ -382,13 +382,13 @@ fn disjointness_must_cover_every_possible_alias_target() {
     for (left, right, valid) in [("i", "j", false), ("j", "i", false), ("i", "i", true)] {
         let source = format!(
             r#"
-type Item = {{ value: Int }}
+type Item {{ value: Int }}
 impl Item {{ func reset() -> () [reshape self] {{ self = Item {{ value: 42 }} }} }}
-func choose(flag: Bool, i: Int, j: Int) -> Int {{
+func choose(flag: &Bool, i: &Int, j: &Int) -> Int {{
     let items = [Item {{ value: 1 }}, Item {{ value: 2 }}]
-    let alias = branch flag {{ true -> ref items[{left}]
-        false -> ref items[{right}] }}
-    let selected = ref items[j].value
+    let alias = branch flag {{ true -> & items[{left}]
+        false -> & items[{right}] }}
+    let selected = & items[j].value
     branch i != j {{
         true -> {{ alias.reset()
             selected }}
@@ -410,14 +410,14 @@ func main() -> Int {{ choose(false, 0, 1) }}
 fn captured_opaque_results_retain_their_conservative_owner_footprint() {
     reject(
         r#"
-type Item = { value: Int }
+type Item { value: Int }
 impl Item { func reset() -> () [reshape self] { self = Item { value: 42 } } }
-type Pair = { left: Item }
-type Outer = { pair: Pair }
-impl Outer { func view() -> ref[self] Pair { ref self.pair } }
+type Pair { left: Item }
+type Outer { pair: Pair }
+impl Outer { func view() -> &[self] Pair { & self.pair } }
 func main() -> Int {
     let outer = Outer { pair: Pair { left: Item { value: 1 } } }
-    let selected = ref outer.pair.left.value
+    let selected = & outer.pair.left.value
     let view = outer.view()
     let change = [move view] () -> view.left.reset()
     change()
@@ -429,16 +429,10 @@ func main() -> Int {
 
 #[test]
 fn captured_storage_groups_cannot_be_shadowed_by_parameters() {
-    let definitions = "type Root = { value: Int, func reset() -> () [reshape self] }\nimpl Root { func reset() -> () [reshape self] { self = Root { value: 42 } } }\n";
-    for mode in ["ref", "move"] {
+    let definitions = "type Root { value: Int, func reset() -> () [reshape self] }\nimpl Root { func reset() -> () [reshape self] { self = Root { value: 42 } } }\n";
+    for mode in ["&", "move"] {
         let source = format!(
-            "{definitions}
-func change(owner: Root, other: Root) -> () {{
-    let alias = ref owner
-    let action = [{mode} alias] (owner: Root) -> alias.reset()
-    action(other)
-}}
-func main() -> Int {{ 0 }}"
+            "{definitions}\nfunc change(owner: &Root, other: &Root) -> () {{\n    let alias = & owner\n    let action = [{mode} alias] (owner: &Root) -> alias.reset()\n    action(other)\n}}\nfunc main() -> Int {{ 0 }}"
         );
         let error = match crate::compile(&source) {
             Err(error) => error,
@@ -455,17 +449,17 @@ func main() -> Int {{ 0 }}"
                 .is_some_and(|help| help.contains("rename the parameter")),
             "{error:#?}"
         );
-        accept(&source.replace("(owner: Root) ->", "(item: Root) ->"));
+        accept(&source.replace("(owner: &Root) ->", "(item: &Root) ->"));
     }
 }
 
 #[test]
 fn callback_free_groups_apply_to_the_owner_even_when_an_argument_shares_it() {
     let source = r#"
-type Item = { value: Int }
-type Root = { value: Int, child: Item }
-func inspect(owner: Root, child: ref[owner] Item, action: func(ref[owner] Item) -> () [reshape owner]) -> Int {
-    let selected = ref owner.value
+type Item { value: Int }
+type Root { value: Int, child: Item }
+func inspect(owner: &Root, child: &[owner] Item, action: &func(&[owner] Item) -> () [reshape owner]) -> Int {
+    let selected = & owner.value
     action(child)
     selected
 }

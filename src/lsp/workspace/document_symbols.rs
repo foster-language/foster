@@ -28,7 +28,11 @@ impl Workspace {
         for record in &program.records {
             symbols.push(symbol(
                 &record.name,
-                SymbolKind::STRUCT,
+                if record.interface {
+                    SymbolKind::INTERFACE
+                } else {
+                    SymbolKind::STRUCT
+                },
                 &source,
                 record.span.clone(),
             ));
@@ -85,7 +89,11 @@ impl Workspace {
         {
             symbols.push(symbol(
                 &record.name,
-                SymbolKind::STRUCT,
+                if record.interface {
+                    SymbolKind::INTERFACE
+                } else {
+                    SymbolKind::STRUCT
+                },
                 source,
                 record.span.clone(),
             ));

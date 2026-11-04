@@ -1,9 +1,6 @@
 import core.string
 
-pub type View = {
-    pub text: String, pub number: Int
-}
-pub type Wide = {
+pub type Wide {
     pub text: String, pub number: Int, pub extra: String
 }
 impl Wide {
@@ -13,13 +10,13 @@ impl Wide {
 }
 enum Packet<T> = Value(T) | Empty
 
-func make() -> View {
+func make() -> Wide {
     Wide {
         text: "payload", number: 42, extra: "original"
     }
 }
 
-func borrowed(packet: Packet<View>) -> Int {
+func borrowed(packet: &Packet<Wide>) -> Int {
     branch packet {
         Packet.Value({
             text, number: 0

@@ -16,31 +16,31 @@ import core.bytes.buffer.ByteBuffer
 import core.result
 import core.result.Result
 
-func byte_or(value: Result<Byte, ByteError>, fallback: Byte) -> Byte {
+func byte_or(value: &Result<Byte, ByteError>, fallback: &Byte) -> Byte {
     branch value {
         Result.Ok(item) -> item
         Result.Error(_) -> fallback
     }
 }
 
-func text_or(value: Result<String, Utf8Error>) -> String {
+func text_or(value: &Result<String, Utf8Error>) -> String {
     branch value {
         Result.Ok(text) -> text
         Result.Error(_) -> "invalid"
     }
 }
 
-func accept_int(value: Int) -> Int {
+func accept_int(value: &Int) -> Int {
     value
 }
 
-func require(condition: Bool, message: String) -> () {
+func require(condition: &Bool, message: &String) -> () {
     assert(condition, message)
     ()
 }
 
 test "floating point arithmetic flows through closures" {
-    let halve = (value: Float) -> value / 2.0
+    let halve = (value: &Float) -> value / 2.0
     assert(halve(1.25e1 * 2.0) == 12.5)
 }
 

@@ -31,10 +31,10 @@ import contracts
 import contracts.*
 import static contracts.*
 
-type Options = {
+type Options {
     headers: List<String>, sources: List<String>, libraries: List<String>, includes: List<String>, functions: List<String>, strings: List<String>, output: String, module_path: String, compiler: String, manifest: String, contracts: String, skip: Bool, manifest_only: Bool
 }
-func options(arguments: List<String>) -> Options {
+func options(arguments: &List<String>) -> Options {
     let config = Options {
         headers: [], sources: [], libraries: [], includes: [], functions: [], strings: [], output: "", module_path: "", compiler: "clang", manifest: "", contracts: "", skip: false, manifest_only: false
     }
@@ -88,17 +88,17 @@ func options(arguments: List<String>) -> Options {
     if config.module_path.empty? config.module_path = config.output.split("\\").join("/")
     config
 }
-func text(tree: Contract, node: Int, key: String) -> String {
+func text(tree: &Contract, node: &Int, key: &String) -> String {
     let field = tree.member(node, key)
     return "" if field < 0 || tree.nodes[field].kind == "null"
     assert(tree.nodes[field].kind == "string", "expected Clang string field " + key)
     tree.nodes[field].text.copy()
 }
-func spelling(tree: Contract, node: Int) -> String {
+func spelling(tree: &Contract, node: &Int) -> String {
     let ty = tree.member(node, "type")
-    text(tree, ty, "desugaredQualType").if_empty([ref tree] () -> text(tree, ty, "qualType"))
+    text(tree, ty, "desugaredQualType").if_empty([& tree] () -> text(tree, ty, "qualType"))
 }
-func comment(tree: Contract, node: Int) -> String {
+func comment(tree: &Contract, node: &Int) -> String {
     let output = StringBuilder.empty()
     for child in tree.array(node, "inner", false) {
         let kind = text(tree, child, "kind")
@@ -113,7 +113,7 @@ func comment(tree: Contract, node: Int) -> String {
     }
     (move output).finish().trim()
 }
-func trailing_text(source: Bytes, offset: Int) -> String {
+func trailing_text(source: &Bytes, offset: &Int) -> String {
     return "" if offset < 0 || offset >= source.length
     let end = offset
     while end < source.length && source[end].int != 10 {
@@ -125,7 +125,7 @@ func trailing_text(source: Bytes, offset: Int) -> String {
     return suffix.strip_prefix("/*").split("*/")[0].copy().trim() if suffix.starts_with?("/*") && suffix.contains?("*/")
     ""
 }
-func location_number(tree: Contract, node: Int, key: String) -> Int {
+func location_number(tree: &Contract, node: &Int, key: &String) -> Int {
     let field = tree.member(node, key)
     return -1 if field < 0
     let number = branch JsonNumber.parse(tree.nodes[field].text) {
@@ -135,7 +135,7 @@ func location_number(tree: Contract, node: Int, key: String) -> Int {
     }
     number.as_int().unwrap_or(-1)
 }
-func documentation(tree: Contract, node: Int, name: String, rows: List<String>, source: Bytes) {
+func documentation(tree: &Contract, node: &Int, name: &String, rows: &List<String>, source: &Bytes) {
     let description = comment(tree, node)
     if description.empty? && !source.empty? {
         let end = tree.member(tree.member(node, "range"), "end")
@@ -149,7 +149,7 @@ func documentation(tree: Contract, node: Int, name: String, rows: List<String>, 
         rows.push("D\t" + name + "\t" + bindings::quoted(description))
     }
 }
-func declarations(ast: String, config: Options) -> String {
+func declarations(ast: &String, config: &Options) -> String {
     let tree = bridge::decode_json(ast)
     let nodes = tree.array(0, "inner", true)
     let anonymous_ids = []
@@ -311,7 +311,7 @@ func declarations(ast: String, config: Options) -> String {
     }
     rows.join("\n")
 }
-func json_strings(values: List<String>) -> String {
+func json_strings(values: &List<String>) -> String {
     let items = []
     for value in values {
         items.push(JsonValue.String(value.copy()))
@@ -320,7 +320,7 @@ func json_strings(values: List<String>) -> String {
         Result.Ok(text) -> move text Result.Error(error) -> panic(error.message)
     }
 }
-func import_header(config: Options) {
+func import_header(config: &Options) {
     println("Discovering declarations with Clang...")
     let output = bridge::absolute(config.output)
     bridge::make_parent(output)
@@ -383,7 +383,7 @@ func import_header(config: Options) {
     bridge::build(manifest_path, output, config.compiler, config.module_path.copy())
     println(bridge::artifact(output, ".fos"))
 }
-func main(args: Arguments) {
+func main(args: &Arguments) {
     if args.values.empty? || args.values.contains?("--help") {
         println("cbind --header FILE --output FILE.dll [options]\ncbind --manifest FILE.json --output FILE.dll [--clang EXE]\nRepeat: --header --source --library --include --function --c-string NAME:INDEX\nOwnership: --contracts FILE.json\nFlags: --module-path NAME --skip-unsupported --manifest-only\nThe module path names the bridge for the runtime; relative names resolve against FOSTER_BRIDGE_DIR, the current directory, and the executable directory.\nClang and a Windows x64 C toolchain are required; Foster is not needed at runtime.")
         return ()

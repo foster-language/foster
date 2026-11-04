@@ -6,7 +6,7 @@ fn compiles_reachable_primitive_functions_to_an_object() {
         r#"
 func unused_text() -> String { "the native reachability pass must ignore this" }
 
-func choose(early: Bool, left: Float, right: Float) -> Float {
+func choose(early: &Bool, left: &Float, right: &Float) -> Float {
     return left if early
     right
 }
@@ -80,10 +80,10 @@ fn compiles_the_command_arguments_entry_abi() {
 fn lowers_records_and_copy_on_write_field_updates_to_cranelift() {
     let compilation = foster::compile(
         r#"
-type Inner = { label: String, value: Int }
-type Pair = { left: Inner, right: Inner }
+type Inner { label: String, value: Int }
+type Pair { left: Inner, right: Inner }
 
-func inner_value(inner: Inner) -> Int { inner.value }
+func inner_value(inner: &Inner) -> Int { inner.value }
 
 func main() -> Int {
     let pair = Pair {
@@ -122,23 +122,23 @@ fn lowers_native_reference_captures() {
         r#"
 func main() -> Int {
     let value = 39
-    let add = [ref value] (amount: Int) -> {
+    let add = [& value] (amount: &Int) -> {
         value = value + amount
         value
     }
     assert(add(1) == 40)
     let direct = 40
-    assert(increment(ref direct, 2) == 42)
+    assert(increment(& direct, 2) == 42)
     let values = [40]
-    assert(increment(ref values[0], 2) == 42)
+    assert(increment(& values[0], 2) == 42)
     let boxed = Outer { inner: Boxed { value: 40 } }
-    increment(ref boxed.inner.value, 2)
+    increment(& boxed.inner.value, 2)
 }
 
-type Boxed<T> = { value: T }
-type Outer<T> = { inner: Boxed<T> }
+type Boxed<T> { value: T }
+type Outer<T> { inner: Boxed<T> }
 
-func increment(value: Int, amount: Int) -> Int [mut value] {
+func increment(value: &Int, amount: &Int) -> Int [mut value] {
     value = value + amount
     value
 }
@@ -165,7 +165,7 @@ func increment(value: Int, amount: Int) -> Int [mut value] {
 fn lowers_variant_tags_payloads_and_pattern_bindings_to_cranelift() {
     let compilation = foster::compile(
         r#"
-type Boxed = { value: Int }
+type Boxed { value: Int }
 enum Choice = Number(Boxed) | Empty
 
 func main() -> Int {
@@ -201,7 +201,7 @@ func main() -> Int {
 fn monomorphizes_generic_functions_and_record_layouts() {
     let compilation = foster::compile(
         r#"
-type Boxed<T> = { value: T }
+type Boxed<T> { value: T }
 enum Maybe<T> = Some(T) | None
 
 func identity<T>(value: T) -> T [consume value] { value }
@@ -243,10 +243,10 @@ func main() -> Int {
 fn specializes_closure_environments_and_capture_destructors() {
     let compilation = foster::compile(
         r#"
-type Offset = { value: Int }
+type Offset { value: Int }
 
 func make_offset<T>(marker: T, offset: Offset) [consume marker, consume offset] {
-    [move marker, move offset] (value: Int) -> {
+    [move marker, move offset] (value: &Int) -> {
         marker
         offset.value + value
     }
@@ -279,14 +279,14 @@ func main() -> Int {
 fn lowers_erased_callable_parameters_through_uniform_thunks() {
     let compilation = foster::compile(
         r#"
-func apply(value: Int, operation: func(Int) -> Int) -> Int {
+func apply(value: &Int, operation: &func(&Int) -> Int) -> Int {
     operation(value)
 }
 
 func main() -> Int {
     let offset = 40
-    let add = [copy offset] (value: Int) -> offset + value
-    let double = (value: Int) -> value * 2
+    let add = [copy offset] (value: &Int) -> offset + value
+    let double = (value: &Int) -> value * 2
     assert(apply(21, double) == 42)
     apply(2, add)
 }
@@ -320,7 +320,7 @@ import core.option
 import core.option.*
 import static core.option.*
 enum Tree = Empty | Array(List<Int>)
-func total(tree: Tree) -> Int {
+func total(tree: &Tree) -> Int {
     branch tree {
         Tree.Empty -> 0
         Tree.Array(values) -> {
@@ -364,7 +364,7 @@ fn lowers_enum_alternatives_with_owned_payloads() {
         r#"
 enum Scalar = Text(String) | Number(Int)
 
-func count(value: Scalar) -> Int { 1 }
+func count(value: &Scalar) -> Int { 1 }
 
 func main() -> Int {
     count(Scalar.Text("Foster")) + count(Scalar.Number(42))
@@ -418,7 +418,7 @@ func main() -> Int {
     assert(Byte.valid(255))
     assert(!Byte.valid(256))
     assert(Byte.unchecked(42) == Byte.unchecked(42))
-    let add = (total: Int, value: Int) -> total + value
+    let add = (total: &Int, value: &Int) -> total + value
     assert(values.fold(0, add) == 42)
     branch values.last() {
         Option.Some(value) -> value + 30
@@ -537,24 +537,24 @@ func main() -> String {
 fn dispatches_contract_methods_with_arguments() {
     let compilation = foster::compile(
         r#"
-type Identified = {
+interface Identified {
     pub func id() -> Int [read self]
-    pub func offset(amount: Int) -> Int [read self]
+    pub func offset(amount: &Int) -> Int [read self]
 }
 
-type User = & Identified & { value: Int }
-type Device = & Identified & { value: Int }
+type User implements Identified { value: Int }
+type Device implements Identified { value: Int }
 
 impl User {
     func id() -> Int { self.value }
-    func offset(amount: Int) -> Int { self.value + amount }
+    func offset(amount: &Int) -> Int { self.value + amount }
 }
 impl Device {
     func id() -> Int { self.value }
-    func offset(amount: Int) -> Int { self.value + amount }
+    func offset(amount: &Int) -> Int { self.value + amount }
 }
 
-func increment_id(value: Identified) -> Int {
+func increment_id(value: &Identified) -> Int {
     value.id() + value.offset(2)
 }
 
@@ -585,19 +585,19 @@ func main() -> Int {
 fn dispatches_generic_contract_implementations() {
     let compilation = foster::compile(
         r#"
-type Renderer<T> = {
-    pub func render(value: T) -> String [read self]
+interface Renderer<T> {
+    pub func render(value: &T) -> String [read self]
 }
 
-type Formatter<T> = & Renderer<T> & {}
+type Formatter<T> implements Renderer<T> {}
 
 impl<T> Formatter<T> {
-    func render(value: T) -> String {
+    func render(value: &T) -> String {
         "generic"
     }
 }
 
-func render(value: Renderer<Int>) -> String { value.render(42) }
+func render(value: &Renderer<Int>) -> String { value.render(42) }
 func main() -> String { render(Formatter {}) }
 "#,
     )
@@ -622,11 +622,11 @@ func main() -> String { render(Formatter {}) }
 fn dispatches_contracts_to_tagged_variants() {
     let compilation = foster::compile(
         r#"
-type Scored = { pub func score() -> Int [read self] }
+interface Scored { pub func score() -> Int [read self] }
 
 enum Choice = Number(Int)
     | Empty
-    & Scored
+    implements Scored
 
 impl Choice {
     func score() -> Int {
@@ -637,7 +637,7 @@ impl Choice {
     }
 }
 
-func score_of(value: Scored) -> Int { value.score() }
+func score_of(value: &Scored) -> Int { value.score() }
 func main() -> Int { score_of(Choice.Number(42)) }
 "#,
     )
@@ -663,7 +663,7 @@ fn formats_and_releases_descriptor_backed_main_results() {
     let compilation = foster::compile(
         r#"
 enum Choice = Number(Int) | Empty
-type Summary = { choice: Choice, values: List<Int> }
+type Summary { choice: Choice, values: List<Int> }
 func main() -> Summary {
     Summary { choice: Choice.Number(42), values: [20, 22] }
 }
@@ -693,14 +693,14 @@ func main() -> Summary {
 fn lowers_printing_and_string_and_symbol_patterns() {
     let compilation = foster::compile(
         r#"
-func text(value: String) -> Int {
+func text(value: &String) -> Int {
     branch value {
         "Foster" -> 20
         _ -> 0
     }
 }
 
-func symbol(value: Symbol) -> Int {
+func symbol(value: &Symbol) -> Int {
     branch value {
         :ready -> 22
         _ -> 0
@@ -781,7 +781,7 @@ import std.time
 import std.time.*
 import static std.time.*
 
-func require_unit(outcome: Result<(), IoError>) -> () {
+func require_unit(outcome: &Result<(), IoError>) -> () {
     branch outcome {
         Result.Ok(_) -> ()
         Result.Error(error) -> {
@@ -801,7 +801,7 @@ func require_bytes(outcome: Result<Bytes, IoError>) -> Bytes [consume outcome] {
     }
 }
 
-func require_length(outcome: Result<Int, IoError>) -> Int {
+func require_length(outcome: &Result<Int, IoError>) -> Int {
     branch outcome {
         Result.Ok(value) -> value
         Result.Error(error) -> {
@@ -957,22 +957,22 @@ import core.result as outcomes
 import core.result.*
 import static core.result.*
 
-type Counter = {
+type Counter {
     value: Int
 }
 
-type Inspector = {}
-type Snapshot = { value: Int }
-type Echo = {}
+type Inspector {}
+type Snapshot { value: Int }
+type Echo {}
 
 impl Counter {
-    func increment(amount: Int) -> Int [mut self] {
+    func increment(amount: &Int) -> Int [mut self] {
         self.value = self.value + amount
         self.value
     }
 
     func snapshot() -> Int [read self.value] { self.value }
-    func assign(value: Int) -> Int [mut self] {
+    func assign(value: &Int) -> Int [mut self] {
         self.value = value
         self.value
     }
@@ -981,12 +981,12 @@ impl Counter {
     }
 }
 impl Inspector {
-    func inspect(counter: Counter) -> Int [read counter.value] {
+    func inspect(counter: &Counter) -> Int [read counter.value] {
         counter.value
     }
 }
 impl Echo {
-    func tag<T>(value: T) -> Int {
+    func tag<T>(value: &T) -> Int {
         value
         1
     }
@@ -1000,7 +1000,7 @@ func main() -> Int {
     let snapshot = (await counter.snapshot_record()).unwrap_or(Snapshot { value: 0 })
 
     let local = Counter { value: 0 }
-    let reader = remote ref local
+    let reader = remote & local
     let before = (await reader.snapshot()).unwrap_or(0)
     local.assign(42)
     let after = (await reader.snapshot()).unwrap_or(0)

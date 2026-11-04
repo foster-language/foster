@@ -109,6 +109,7 @@ impl ProgramMetadata {
 #[derive(Debug, Clone, PartialEq)]
 pub struct RuntimeRecord {
     pub name: String,
+    pub interface: bool,
     /// Generic parameters in declaration order.
     pub parameters: Vec<String>,
     layout: Arc<RecordLayout>,
@@ -125,9 +126,15 @@ impl RuntimeRecord {
     /// Preserve declared storage order and reject ambiguous field-name lookup.
     pub fn new(
         name: String,
+        interface: bool,
         parameters: Vec<String>,
         fields: Vec<RecordField>,
     ) -> Result<Self, crate::error::FosterError> {
+        if interface && !fields.is_empty() {
+            return Err(crate::error::FosterError::runtime(
+                "an interface cannot contain storage fields",
+            ));
+        }
         let layout = RecordLayout::new(fields.iter().map(|field| field.name.clone()).collect());
         if layout.indices.len() != fields.len() {
             return Err(crate::error::FosterError::runtime(format!(
@@ -136,6 +143,7 @@ impl RuntimeRecord {
         }
         Ok(Self {
             name,
+            interface,
             parameters,
             layout: Arc::new(layout),
             fields,
@@ -218,6 +226,7 @@ mod tests {
     fn record_fields_preserve_storage_order_and_names_when_types_are_remapped() {
         let mut record = RuntimeRecord::new(
             "Pair".into(),
+            false,
             vec![],
             vec![
                 RecordField {
@@ -253,10 +262,15 @@ mod tests {
             ty: ExecutableType::Integer,
         };
         assert!(
-            RuntimeRecord::new("Duplicate".into(), vec![], vec![field.clone(), field])
-                .unwrap_err()
-                .to_string()
-                .contains("duplicate field names")
+            RuntimeRecord::new(
+                "Duplicate".into(),
+                false,
+                vec![],
+                vec![field.clone(), field]
+            )
+            .unwrap_err()
+            .to_string()
+            .contains("duplicate field names")
         );
     }
 }

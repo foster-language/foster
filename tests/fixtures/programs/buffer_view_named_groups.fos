@@ -3,7 +3,7 @@ import core.buffer.Buffer
 import core.buffer.BufferView
 import core.option.Option
 
-func inspect(owner: Buffer<Int>, view: BufferView<ref[owner] Buffer<Int>>) -> Int {
+func inspect(owner: &Buffer<Int>, view: &BufferView<&[owner] Buffer<Int>>) -> Int {
     assert(view.length() == 1)
     view.write(0, 40)
     branch view.borrow(0) {
@@ -18,7 +18,7 @@ func inspect(owner: Buffer<Int>, view: BufferView<ref[owner] Buffer<Int>>) -> In
     view.read(0)
 }
 
-func relay(source: Buffer<Int>, window: BufferView<ref[source] Buffer<Int>>) -> Int {
+func relay(source: &Buffer<Int>, window: &BufferView<&[source] Buffer<Int>>) -> Int {
     inspect(source, window)
 }
 

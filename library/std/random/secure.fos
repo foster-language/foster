@@ -16,13 +16,13 @@ import std.random.RandomSource
 import std.random.SystemRandom
 
 /// A fallible source of bytes drawn from external entropy.
-pub type EntropySource = {
+pub interface EntropySource {
     /// Returns exactly `count` entropy bytes or a typed failure.
-    pub func bytes(count: Int) -> Result<Bytes, RandomError> [mut self]
+    pub func bytes(count: &Int) -> Result<Bytes, RandomError> [mut self]
 }
 
 /// An operating-system-backed source implementing both integer and entropy contracts.
-pub type SecureRandom = & RandomSource & EntropySource & {
+pub type SecureRandom implements RandomSource, EntropySource {
     source_value: SystemRandom
 }
 
@@ -45,20 +45,20 @@ impl SecureRandom {
     }
 
     /// Returns exactly `count` operating-system entropy bytes.
-    pub func bytes(count: Int) -> Result<Bytes, RandomError> {
+    pub func bytes(count: &Int) -> Result<Bytes, RandomError> {
         self.source_value.bytes(count)
     }
 }
 
 /// Returns exactly `count` operating-system entropy bytes.
-pub func random_bytes(count: Int) -> Result<Bytes, RandomError> {
+pub func random_bytes(count: &Int) -> Result<Bytes, RandomError> {
     SecureRandom.new().bytes(count)
 }
 
 /// Returns a lowercase hexadecimal security token containing `byte_count` random bytes.
 /// The result has `2 * byte_count` characters. Accepts `0..1048576`, inclusive;
 /// invalid sizes and unavailable entropy return `RandomError`.
-pub func token_hex(byte_count: Int) -> Result<String, RandomError> {
+pub func token_hex(byte_count: &Int) -> Result<String, RandomError> {
     let entropy = try random_bytes(byte_count)
     Result.Ok(entropy.hex())
 }
@@ -66,14 +66,14 @@ pub func token_hex(byte_count: Int) -> Result<String, RandomError> {
 /// Returns a URL-safe token with exactly `length` uniformly selected ASCII characters.
 /// Uses `A-Z`, `a-z`, `0-9`, `-`, and `_`, without padding. Accepts `0..4096`,
 /// inclusive; zero returns an empty string. Invalid sizes or entropy failures return `RandomError`.
-pub func token(length: Int) -> Result<String, RandomError> {
+pub func token(length: &Int) -> Result<String, RandomError> {
     return failure("token", length, "token length must not be negative") if length < 0
     return failure("token", length, "token length must not exceed 4096") if length > 4096
     token_remaining(SecureRandom.new(), length, "")
 }
 
 /// Appends URL-safe alphabet characters until the requested token length is reached.
-func token_remaining(source: SecureRandom, remaining: Int, output: String) -> Result<String, RandomError> [mut source, consume output] {
+func token_remaining(source: &SecureRandom, remaining: &Int, output: String) -> Result<String, RandomError> [mut source, consume output] {
     return Result.Ok(move output) if remaining == 0
     let index = try random::below_with(source, 64)
     let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
@@ -81,14 +81,14 @@ func token_remaining(source: SecureRandom, remaining: Int, output: String) -> Re
 }
 
 /// Constructs a typed secure-randomness error.
-func failure<T>(operation: String, value: Int, message: String) -> Result<T, RandomError> {
+func failure<T>(operation: String, value: &Int, message: String) -> Result<T, RandomError> {
     Result.Error(RandomError {
         operation, value, message
     })
 }
 
 /// Exercises the byte-oriented entropy contract for tests.
-func entropy_length(source: EntropySource, count: Int) -> Int [mut source] {
+func entropy_length(source: &EntropySource, count: &Int) -> Int [mut source] {
     branch source.bytes(count) {
         Result.Error(_) -> -1
         Result.Ok(value) -> value.length

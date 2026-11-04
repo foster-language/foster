@@ -13,7 +13,7 @@ import std.collections.map.Map
 import std.collections.hash_map
 import std.collections.hash_map.HashMap
 
-type Payload = {
+type Payload {
     pub values: List<Int>
 }
 impl Payload {
@@ -23,11 +23,11 @@ impl Payload {
         }
     }
 }
-type Owned = {
+type Owned {
     pub value: Int
 }
 
-func exercise(values: Map<Int, Payload>) -> () [reshape values] {
+func exercise(values: &Map<Int, Payload>) -> () [reshape values] {
     let borrowed = values.borrow(1)
     branch borrowed {
         Option.Some(item) -> {
@@ -66,7 +66,7 @@ func exercise(values: Map<Int, Payload>) -> () [reshape values] {
     ()
 }
 
-func remove_owned(values: Map<Int, Owned>) -> () [reshape values] {
+func remove_owned(values: &Map<Int, Owned>) -> () [reshape values] {
     branch values.borrow(1) {
         Option.Some(item) -> {
             item.value = 43
@@ -147,7 +147,7 @@ func main() -> Int {
         values: [7]
     })
     exercise(ordered)
-    let hashed = HashMap.empty((key: Int) -> 0)
+    let hashed = HashMap.empty((key: &Int) -> 0)
     hashed.put(1, Payload {
         values: [42]
     })
@@ -166,7 +166,7 @@ func main() -> Int {
         move updated_collection
     })
     remove_owned(:collection_update {
-        let updated_collection = HashMap.empty((key: Int) -> 0)
+        let updated_collection = HashMap.empty((key: &Int) -> 0)
         updated_collection.put(1, Owned {
             value: 42
         })

@@ -22,7 +22,7 @@ fn formatter_storage_facts_survive_optimization() {
 fn repeated_false_constant_keeps_assertion_failure_and_unobserved_storage() {
     let compilation = crate::compile(
         r#"
-func checked(flag: Bool) -> String {
+func checked(flag: &Bool) -> String {
     assert(flag == false)
     println("checking")
     assert(false, "expected failure")

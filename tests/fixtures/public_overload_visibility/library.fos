@@ -1,4 +1,4 @@
-func render(value: Int) -> String {
+func render(value: &Int) -> String {
     "private"
 }
 

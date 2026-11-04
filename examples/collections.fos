@@ -6,15 +6,8 @@ import core.range.Range
 
 import std.collections.set.Set
 
-func size(values: Sized) -> Int {
+func size(values: &Sized) -> Int {
     values.length()
-}
-
-func value_or(candidate: Option<Int>, fallback: Int) -> Int {
-    branch candidate {
-        Option.Some(value) -> value
-        Option.None -> fallback
-    }
 }
 
 func main() -> Int {
@@ -22,5 +15,9 @@ func main() -> Int {
     let values = Range.from([10, 20, 30])
     let cursor = values.iterator()
 
-    size(distinct) + size(values) + value_or(cursor.next(), 0)
+    let first = branch cursor.next() {
+        Option.Some(value) -> value.copy()
+        Option.None -> 0
+    }
+    size(distinct) + size(values) + first
 }

@@ -1,14 +1,18 @@
 import core.string.String
 
-type Named = {
-    pub name: String
+interface Named {
+    func name() -> &[self] String [read self]
 }
 
-type TextSlice = & Named & Sequence<String> & {
+type TextSlice implements Named, Sequence<String> {
+    name: String
     text: String
 }
 
 impl TextSlice {
+    func name() -> &[self] String {
+        & self.name
+    }
     func empty?() -> Bool {
         self.text.empty?
     }
@@ -23,8 +27,8 @@ impl TextSlice {
     }
 }
 
-func describe(value: Named & Sequence<String>) -> String {
-    value.name + ": " + value.head()
+func describe(value: &Named & Sequence<String>) -> String {
+    value.name().copy() + ": " + value.head()
 }
 
 func main() -> String {

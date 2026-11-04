@@ -8,14 +8,14 @@ import core.result.Result
 
 import core.remote_error.RemoteError
 
-type ParserWorker = {}
+type ParserWorker {}
 
-type Statistics = {
+type Statistics {
     processed: Int
     failed: Int
 }
 
-type PipelineReport = {
+type PipelineReport {
     processed: Int
     failed: Int
 }
@@ -37,7 +37,7 @@ impl Statistics {
         self.failed
     }
 
-    func record_result(result: ParseResult<Json>) -> Int {
+    func record_result(result: &ParseResult<Json>) -> Int {
         branch result {
             ParseResult.ParseOk(_) -> self.record_success()
             ParseResult.ParseError(_) -> self.record_failure()

@@ -169,16 +169,7 @@ mod tests {
     #[test]
     fn folds_scalars_inside_mutating_functions_without_reusing_places() {
         let compilation = crate::compile(
-            "func update(value: Int) -> Int [mut value] {
-                 let before = 20 + 22
-                 value = value + 1
-                 let after = 3 * 4
-                 before + after + value
-             }
-             func main() -> Int {
-                 let value = 5
-                 update(ref value) + value
-             }",
+            "func update(value: &Int) -> Int [mut value] {\n                 let before = 20 + 22\n                 value = value + 1\n                 let after = 3 * 4\n                 before + after + value\n             }\n             func main() -> Int {\n                 let value = 5\n                 update(& value) + value\n             }",
         )
         .unwrap();
         let mut program =
@@ -222,16 +213,7 @@ mod tests {
     #[test]
     fn direct_and_contract_calls_preserve_receiver_storage() {
         let compilation = crate::compile(
-            "type Probe = { func done() -> Bool }
-             type Counter = & Probe & { value: Int }
-             impl Counter { func done() -> Bool { false } }
-             func check(value: Probe) -> Bool { value.done() }
-             func main() -> Int {
-                 let counter = Counter { value: 42 }
-                 assert(not counter.done())
-                 assert(not check(counter))
-                 counter.value
-             }",
+            "interface Probe { func done() -> Bool }\n             type Counter implements Probe { value: Int }\n             impl Counter { func done() -> Bool { false } }\n             func check(value: &Probe) -> Bool { value.done() }\n             func main() -> Int {\n                 let counter = Counter { value: 42 }\n                 assert(not counter.done())\n                 assert(not check(counter))\n                 counter.value\n             }",
         )
         .unwrap();
         for optimize in [false, true] {
@@ -250,16 +232,7 @@ mod tests {
     #[test]
     fn barrier_functions_keep_constants_without_disabling_pure_optimization() {
         let compilation = crate::compile(
-            "func answer() -> Int { 20 + 22 }
-             func replace(value: Int) -> Int [mut value] {
-                 value = 7
-                 value
-             }
-             func main() -> Int {
-                 let value = 0
-                 replace(ref value)
-                 answer() + value
-             }",
+            "func answer() -> Int { 20 + 22 }\n             func replace(value: &Int) -> Int [mut value] {\n                 value = 7\n                 value\n             }\n             func main() -> Int {\n                 let value = 0\n                 replace(& value)\n                 answer() + value\n             }",
         )
         .unwrap();
         let mut program =
@@ -316,11 +289,7 @@ mod tests {
     #[test]
     fn folds_arithmetic_after_agreeing_branch_assignments() {
         let compilation = crate::compile(
-            "func answer(condition: Bool) -> Int {
-                 let value = branch { condition -> 40 _ -> 40 }
-                 value + 2
-             }
-             func main() -> Int { answer(true) + answer(false) }",
+            "func answer(condition: &Bool) -> Int {\n                 let value = branch { condition -> 40 _ -> 40 }\n                 value + 2\n             }\n             func main() -> Int { answer(true) + answer(false) }",
         )
         .unwrap();
         let program = vm::compile(&compilation).unwrap();

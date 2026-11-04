@@ -1,4 +1,4 @@
-type Pair = {
+type Pair {
     left: Int, right: Int
 }
 impl Pair {

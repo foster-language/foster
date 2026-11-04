@@ -1,25 +1,25 @@
 use foster::vm::Value;
 
 const PRELUDE: &str = r#"
-func describe(value: Int) -> String { "number" }
-func other(value: Int) -> String { "second" }
-type Holder = { callback: func(Int) -> String }
-func invoke(callback: func(Int) -> String, value: Int) -> String { callback(value) }
-func make() -> func(Int) -> String { describe }
+func describe(value: &Int) -> String { "number" }
+func other(value: &Int) -> String { "second" }
+type Holder { callback: func(&Int) -> String }
+func invoke(callback: &func(&Int) -> String, value: &Int) -> String { callback(value) }
+func make() -> func(&Int) -> String { describe }
 "#;
 
 fn dynamic_source(setup: &str, call: &str, changed: &str) -> String {
     format!(
         r#"
-type Holder<T> = {{ value: T }}
-func first(left: Int, right: ref[left] Int) -> ref[left] Int {{ ref left }}
-func also_first(left: Int, right: ref[left] Int) -> ref[left] Int {{ ref left }}
-func second(left: Int, right: ref[left] Int) -> ref[left] Int {{ ref right }}
-func choose(index: Int, flag: Bool) -> Int {{
+type Holder<T> {{ value: T }}
+func first(left: &Int, right: &[left] Int) -> &[left] Int {{ & left }}
+func also_first(left: &Int, right: &[left] Int) -> &[left] Int {{ & left }}
+func second(left: &Int, right: &[left] Int) -> &[left] Int {{ & right }}
+func choose(index: &Int, flag: &Bool) -> Int {{
     let left = [10]
     let right = [32]
     {setup}
-    let selected = {call}(ref left[0], ref right[0])
+    let selected = {call}(& left[0], & right[0])
     {changed}
     println(selected)
     0
@@ -76,8 +76,8 @@ fn dynamic_target_unions_keep_all_origins_and_forget_mutated_lists() {
         "let callbacks = [first, also_first]\ncallbacks[index] = second",
         "let callbacks = [first, also_first]\ncallbacks[0] = second",
         "let callbacks = [first, also_first]\ncallbacks.push(second)",
-        "let callbacks = [first, also_first]\nlet alias = ref callbacks[0]\nalias = second",
-        "let callbacks = [first, also_first]\nlet change = [ref callbacks] () -> { callbacks[0] = second\n() }\nchange()",
+        "let callbacks = [first, also_first]\nlet alias = & callbacks[0]\nalias = second",
+        "let callbacks = [first, also_first]\nlet change = [& callbacks] () -> { callbacks[0] = second\n() }\nchange()",
         "let callbacks = branch flag { true -> [first, also_first]\n_ -> [first, second] }",
     ] {
         let source = dynamic_source(setup, "callbacks[index]", "right.push(99)");
@@ -95,7 +95,7 @@ fn dynamic_target_unions_keep_all_origins_and_forget_mutated_lists() {
 fn dynamic_target_limits_and_unknown_entries_use_the_full_contract() {
     for count in [8, 9] {
         let functions = (0..count).map(|index| format!(
-            "func target{index}(left: Int, right: ref[left] Int) -> ref[left] Int {{ ref left }}\n"
+            "func target{index}(left: &Int, right: &[left] Int) -> &[left] Int {{ & left }}\n"
         )).collect::<String>();
         let names = (0..count)
             .map(|index| format!("target{index}"))
@@ -117,7 +117,7 @@ fn dynamic_target_limits_and_unknown_entries_use_the_full_contract() {
         }
     }
     let source = dynamic_source("let callbacks = [unknown, first]", "callbacks[index]", "right.push(99)")
-        .replace("func choose(index: Int, flag: Bool)", "func choose(unknown: func(ref[unknown] Int, ref[unknown] Int) -> ref[unknown] Int, index: Int, flag: Bool)")
+        .replace("func choose(index: &Int, flag: &Bool)", "func choose(unknown: func(&[unknown] Int, &[unknown] Int) -> &[unknown] Int, index: &Int, flag: &Bool)")
         .replace("choose(0, true) + choose(1, false)", "choose(second, 0, true)");
     foster::compile(&source.replace("right.push(99)", "()")).unwrap();
     assert_eq!(
@@ -129,10 +129,10 @@ fn dynamic_target_limits_and_unknown_entries_use_the_full_contract() {
 #[test]
 fn dynamic_targets_retain_captured_loans() {
     let source = r#"
-func choose(index: Int) -> Int {
+func choose(index: &Int) -> Int {
     let values = [10]
-    let selected = ref values[0]
-    let callbacks = [[ref selected] () -> selected, [ref selected] () -> selected]
+    let selected = & values[0]
+    let callbacks = [[& selected] () -> selected, [& selected] () -> selected]
     let callback = callbacks[index]
     values.push(20)
     callback()
@@ -169,16 +169,16 @@ fn independent_results_survive_callable_storage_adaptation_and_capture() {
         ("let callback = make()", "callback(selected)"),
         ("let callback = describe", "invoke(callback, selected)"),
         (
-            "let callback = [ref selected] (value: Int) -> { selected\n\"number\" }",
+            "let callback = [& selected] (value: &Int) -> { selected\n\"number\" }",
             "callback(0)",
         ),
         (
-            "let callback = describe\nlet adapter = [move callback] (value: Int) -> callback(value)",
+            "let callback = describe\nlet adapter = [move callback] (value: &Int) -> callback(value)",
             "adapter(selected)",
         ),
     ] {
         let source = format!(
-            "{PRELUDE}\nfunc check(flag: Bool) -> Int {{ let values = [10]\nlet selected = ref values[0]\n{setup}\nlet text = {call}\nvalues.push(20)\ntext.length }}\nfunc main() -> Int {{ check(true) }}"
+            "{PRELUDE}\nfunc check(flag: &Bool) -> Int {{ let values = [10]\nlet selected = & values[0]\n{setup}\nlet text = {call}\nvalues.push(20)\ntext.length }}\nfunc main() -> Int {{ check(true) }}"
         );
         assert_eq!(
             foster::run(&source).unwrap_or_else(|error| panic!("{setup}: {error:?}")),
@@ -198,14 +198,14 @@ fn known_callable_results_keep_only_the_used_reference_parameter() {
     ] {
         let source = format!(
             r#"
-type Holder<T> = {{ value: T }}
-func first(left: Int, right: ref[left] Int) -> ref[left] Int {{ ref left }}
-func second(left: Int, right: ref[left] Int) -> ref[left] Int {{ ref right }}
-func check(flag: Bool) -> Int {{
+type Holder<T> {{ value: T }}
+func first(left: &Int, right: &[left] Int) -> &[left] Int {{ & left }}
+func second(left: &Int, right: &[left] Int) -> &[left] Int {{ & right }}
+func check(flag: &Bool) -> Int {{
     let left = [10]
     let right = [20]
     {setup}
-    let selected = callback(ref left[0], ref right[0])
+    let selected = callback(& left[0], & right[0])
     right.push(30)
     println(selected)
     0
@@ -232,13 +232,13 @@ fn constant_index_selection_preserves_each_slots_reference_summary() {
     ] {
         let source = format!(
             r#"
-func first(left: Int, right: ref[left] Int) -> ref[left] Int {{ ref left }}
-func second(left: Int, right: ref[left] Int) -> ref[left] Int {{ ref right }}
+func first(left: &Int, right: &[left] Int) -> &[left] Int {{ & left }}
+func second(left: &Int, right: &[left] Int) -> &[left] Int {{ & right }}
 func main() -> Int {{
     let left = [10]
     let right = [32]
     let callbacks = [first, second]
-    let selected = callbacks[{index}](ref left[0], ref right[0])
+    let selected = callbacks[{index}](& left[0], & right[0])
     {changed}.push(99)
     println(selected)
     0
@@ -261,14 +261,14 @@ fn constant_index_selection_does_not_reuse_replaced_or_dynamic_targets() {
     for (setup, index) in [("callbacks[0] = second", "0"), ("", "index")] {
         let source = format!(
             r#"
-func first(left: Int, right: ref[left] Int) -> ref[left] Int {{ ref left }}
-func second(left: Int, right: ref[left] Int) -> ref[left] Int {{ ref right }}
-func choose(index: Int) -> Int {{
+func first(left: &Int, right: &[left] Int) -> &[left] Int {{ & left }}
+func second(left: &Int, right: &[left] Int) -> &[left] Int {{ & right }}
+func choose(index: &Int) -> Int {{
     let left = [10]
     let right = [32]
     let callbacks = [first, second]
     {setup}
-    let selected = callbacks[{index}](ref left[0], ref right[0])
+    let selected = callbacks[{index}](& left[0], & right[0])
     right.push(99)
     println(selected)
     0
@@ -287,14 +287,14 @@ func main() -> Int {{ choose(1) }}
 #[test]
 fn unknown_and_mixed_targets_keep_possible_reference_origins() {
     let source = r#"
-func first(left: Int, right: ref[left] Int) -> ref[left] Int { ref left }
-func second(left: Int, right: ref[left] Int) -> ref[left] Int { ref right }
-func check(flag: Bool) -> Int {
+func first(left: &Int, right: &[left] Int) -> &[left] Int { & left }
+func second(left: &Int, right: &[left] Int) -> &[left] Int { & right }
+func check(flag: &Bool) -> Int {
     let left = [10]
     let right = [20]
     let callback = branch flag { true -> first
         _ -> second }
-    let selected = callback(ref left[0], ref right[0])
+    let selected = callback(& left[0], & right[0])
     right.push(30)
     println(selected)
     0
@@ -310,13 +310,13 @@ func main() -> Int { check(false) }
 #[test]
 fn returned_closures_keep_captured_parameter_origins() {
     let source = r#"
-func make(selected: Int) -> func() -> Int [read selected] {
-    [ref selected] () -> selected
+func make(selected: &Int) -> func() -> Int [read selected] {
+    [& selected] () -> selected
 }
 func main() -> Int {
     let values = [10]
     let factory = make
-    let reader = factory(ref values[0])
+    let reader = factory(& values[0])
     values.push(20)
     reader()
 }
@@ -333,14 +333,14 @@ fn unknown_callable_parameters_use_reference_group_contracts() {
     for (mutation, valid) in [("right.push(30)", true), ("left.push(30)", false)] {
         let source = format!(
             r#"
-func first(left: Int, right: Int) -> ref[left] Int {{ ref left }}
-func invoke(callback: func(ref[left] Int, Int) -> ref[left] Int, left: Int, right: Int) -> ref[left] Int {{
-    callback(ref left, ref right)
+func first(left: &Int, right: &Int) -> &[left] Int {{ & left }}
+func invoke(callback: &func(&[left] Int, &Int) -> &[left] Int, left: &Int, right: &Int) -> &[left] Int {{
+    callback(& left, & right)
 }}
 func main() -> Int {{
     let left = [10]
     let right = [20]
-    let selected = invoke(first, ref left[0], ref right[0])
+    let selected = invoke(first, & left[0], & right[0])
     {mutation}
     println(selected)
     0
@@ -356,21 +356,21 @@ func main() -> Int {{
 fn callable_target_replacement_and_unknown_joins_do_not_keep_stale_summaries() {
     for setup in [
         "let callback = first\ncallback = second",
-        "let callback = first\nlet replace = [ref callback] () -> { callback = second\n() }\nreplace()",
+        "let callback = first\nlet replace = [& callback] () -> { callback = second\n() }\nreplace()",
         "let callback = first\nloop { callback = second\nbreak }",
-        "let callback = first\nlet alias = ref callback\nalias = second",
+        "let callback = first\nlet alias = & callback\nalias = second",
         "let callback = branch flag { true -> unknown\n_ -> first }",
     ] {
         let source = format!(
             r#"
-type Holder<T> = {{ value: T }}
-func first(left: Int, right: ref[left] Int) -> ref[left] Int {{ ref left }}
-func second(left: Int, right: ref[left] Int) -> ref[left] Int {{ ref right }}
-func check(unknown: func(ref[unknown] Int, ref[unknown] Int) -> ref[unknown] Int, flag: Bool) -> Int {{
+type Holder<T> {{ value: T }}
+func first(left: &Int, right: &[left] Int) -> &[left] Int {{ & left }}
+func second(left: &Int, right: &[left] Int) -> &[left] Int {{ & right }}
+func check(unknown: func(&[unknown] Int, &[unknown] Int) -> &[unknown] Int, flag: &Bool) -> Int {{
     let left = [10]
     let right = [20]
     {setup}
-    let selected = callback(ref left[0], ref right[0])
+    let selected = callback(& left[0], & right[0])
     right.push(30)
     println(selected)
     0
@@ -395,11 +395,11 @@ func main() -> Int {{ check(second, false) }}
 #[test]
 fn generic_result_fields_are_checked_recursively_for_borrowers() {
     let source = r#"
-type Box<T> = { value: T }
-func wrap(value: Int) -> Box<String> { Box { value: "number" } }
+type Box<T> { value: T }
+func wrap(value: &Int) -> Box<String> { Box { value: "number" } }
 func main() -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     let callback = wrap
     let held = callback(selected)
     values.push(20)
@@ -408,14 +408,14 @@ func main() -> Int {
 "#;
     assert_eq!(foster::run(source).unwrap(), Value::Integer(6));
     let borrowed = r#"
-type Box<T> = { value: T }
-func make(selected: Int) -> Box<func() -> Int [read selected]> {
-    Box { value: [ref selected] () -> selected }
+type Box<T> { value: T }
+func make(selected: &Int) -> Box<func() -> Int [read selected]> {
+    Box { value: [& selected] () -> selected }
 }
 func main() -> Int {
     let values = [10]
     let factory = make
-    let held = factory(ref values[0])
+    let held = factory(& values[0])
     values.push(20)
     held.value()
 }
@@ -430,23 +430,23 @@ func main() -> Int {
 #[test]
 fn recursive_target_summaries_preserve_reborrow_ancestry() {
     let source = r#"
-func follow(value: Int, count: Int) -> func() -> Int [read value] {
+func follow(value: &Int, count: &Int) -> func() -> Int [read value] {
     branch {
         count == 0 -> () -> 1
-        _ -> follow(ref value, count - 1)
+        _ -> follow(& value, count - 1)
     }
 }
 func main() -> Int {
     let values = [10]
     let callback = follow
-    let result = callback(ref values[0], 2)
+    let result = callback(& values[0], 2)
     values.push(20)
     result()
 }
 "#;
     foster::compile(source).unwrap();
     assert_eq!(
-        foster::compile(&source.replace("() -> 1", "[ref value] () -> value"))
+        foster::compile(&source.replace("() -> 1", "[& value] () -> value"))
             .unwrap_err()
             .code
             .as_deref(),
@@ -457,14 +457,14 @@ func main() -> Int {
 #[test]
 fn callable_adaptation_cannot_omit_a_result_group() {
     let source = r#"
-func wrong(left: Int, right: Int) -> ref[right] Int { ref right }
-func invoke(callback: func(ref[left] Int, ref[right] Int) -> ref[left] Int, left: Int, right: Int) -> ref[left] Int {
-    callback(ref left, ref right)
+func wrong(left: &Int, right: &Int) -> &[right] Int { & right }
+func invoke(callback: &func(&[left] Int, &[right] Int) -> &[left] Int, left: &Int, right: &Int) -> &[left] Int {
+    callback(& left, & right)
 }
 func main() -> Int {
     let left = [10]
     let right = [20]
-    let selected = invoke(wrong, ref left[0], ref right[0])
+    let selected = invoke(wrong, & left[0], & right[0])
     println(selected)
     0
 }

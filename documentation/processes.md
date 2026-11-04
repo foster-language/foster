@@ -31,7 +31,7 @@ import core.string
 import core.string.String
 
 
-func main(arguments: Arguments) -> Result<Int, ProcessError> {
+func main(arguments: &Arguments) -> Result<Int, ProcessError> {
     return Result.Error(ProcessError { message: "pass an executable and its arguments" }) if arguments.values.empty?
     let child = try process::spawn(arguments.values[0], arguments.values.copy_rest())
     println("Started", child.pid())

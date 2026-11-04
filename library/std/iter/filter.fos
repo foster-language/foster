@@ -10,7 +10,7 @@ import core.option.Option
 import std.iter.Iterator
 import std.iter.BorrowIterator
 
-type FilterIterator<T> = & Iterator<T> & {
+type FilterIterator<T> implements Iterator<T> {
     source: Iterator<T>
     predicate: Predicate<T>
 }
@@ -44,14 +44,14 @@ impl Iterator<T> {
 }
 
 test "filtered iterators retain matching values" {
-    let values = [1, 2, 3, 4].into_iterator().filter((value: Int) -> value > 2).collect()
+    let values = [1, 2, 3, 4].into_iterator().filter((value: &Int) -> value > 2).collect()
     assert(values.length == 2)
     assert(values[0] == 3)
     ()
 }
 
 /// A cursor selecting borrowed source items without copying their pointees.
-type BorrowFilterIterator<T> = {
+type BorrowFilterIterator<T> implements BorrowIterator<T> {
     source: BorrowIterator<T>
     predicate: Predicate<T>
 }
@@ -83,13 +83,13 @@ impl BorrowIterator<T> {
 }
 
 /// A selection cursor borrowing each referenced element for its predicate.
-type BorrowReferenceFilterIterator<T, Storage> = {
+type BorrowReferenceFilterIterator<T, Storage> {
     source: Storage
     predicate: Predicate<T>
 }
-impl<T> BorrowReferenceFilterIterator<T, BorrowIterator<ref[self] T>> {
+impl<T> BorrowReferenceFilterIterator<T, BorrowIterator<&[self] T>> implements BorrowIterator<&[self] T> {
     /// Retains the original reference when its pointee matches.
-    func next() -> Option<ref[self] T> {
+    func next() -> Option<&[self] T> {
         loop {
             let candidate = self.source.next()
             branch candidate {
@@ -104,10 +104,10 @@ impl<T> BorrowReferenceFilterIterator<T, BorrowIterator<ref[self] T>> {
         Option.None
     }
 }
-impl<T> BorrowIterator<ref[self] T> {
+impl<T> BorrowIterator<&[self] T> {
     /// Consumes this cursor and predicate, selecting referenced elements lazily.
     /// Selection preserves the source's lifetime and never copies its elements.
-    pub func filter(predicate: Predicate<T>) -> BorrowIterator<ref[self] T> [consume self, consume predicate] {
+    pub func filter(predicate: Predicate<T>) -> BorrowIterator<&[self] T> [consume self, consume predicate] {
         BorrowReferenceFilterIterator {
             source: move self, predicate: move predicate
         }

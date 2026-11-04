@@ -1,4 +1,4 @@
-pub type Sized = {
+pub interface Sized {
     pub func length() -> Int
     pub func empty?() -> Bool
 }
@@ -9,7 +9,7 @@ impl Sized {
     }
 }
 
-pub type Counted = & Sized & {
+pub type Counted implements Sized {
     count: Int
 }
 impl Counted {
@@ -18,7 +18,7 @@ impl Counted {
     }
 }
 
-pub type Pair = & Sized & {
+pub type Pair implements Sized {
     first: Int, second: Int
 }
 impl Pair {
@@ -27,7 +27,7 @@ impl Pair {
     }
 }
 
-func is_empty(value: Sized) -> Bool {
+func is_empty(value: &Sized) -> Bool {
     value.empty?()
 }
 

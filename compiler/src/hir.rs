@@ -44,6 +44,7 @@ pub struct PackageHir {
     pub locals: IdentityArena<Local, foster_bytecode::hir::Local>,
     pub expressions: Arena<Expr>,
     pub tests: Vec<FunctionId>,
+    pub interface_impls: Vec<(ModuleId, ast::Implementation)>,
     pub expression_spans: HashMap<ExprId, std::ops::Range<usize>>,
     pub expression_functions: HashMap<ExprId, FunctionId>,
     pub modules_by_name: BTreeMap<String, ModuleId>,
@@ -126,6 +127,7 @@ pub struct Record {
     pub name: String,
     pub public: bool,
     pub intrinsic: bool,
+    pub interface: bool,
     pub parameters: Vec<String>,
     pub compositions: Vec<ast::TypeExpr>,
     pub fields: Vec<RecordField>,
@@ -141,9 +143,10 @@ pub struct RecordField {
 
 #[derive(Debug, Clone)]
 /// One parameter binding and its source annotation; inferred parameters have neither
-/// an annotation nor an annotation span. Ownership modes are derived during type checking.
+/// an annotation nor an annotation span. The ownership mode is preserved separately from storage shape.
 pub struct Parameter {
     pub local: LocalId,
+    pub mode: ast::ParameterMode,
     pub ty: Option<ast::TypeExpr>,
     pub type_span: Option<std::ops::Range<usize>>,
 }

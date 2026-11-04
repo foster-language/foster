@@ -1,16 +1,16 @@
-type Counter = { value: Int }
+type Counter { value: Int }
 
-func condition(counter: Counter, result: Bool) -> Bool [mut counter.value] {
+func condition(counter: &Counter, result: &Bool) -> Bool [mut counter.value] {
     counter.value = counter.value + 1
     result
 }
 
-func selected(flag: Bool) -> Int {
+func selected(flag: &Bool) -> Int {
     branch { flag -> { return 40 } }
     2
 }
 
-func unit(flag: Bool) -> () {
+func unit(flag: &Bool) -> () {
     branch { flag -> () }
 }
 

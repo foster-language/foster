@@ -964,21 +964,21 @@ impl Graph<'_> {
 #[cfg(test)]
 mod tests {
     const TYPES: &str = r#"
-pub type View = { pub text: String }
-pub type Item = { pub extra: String, pub text: String }
+pub type View { pub text: String }
+pub type Item { pub extra: String, pub text: String }
 impl Item { func deinit() -> () { println(self.text) } }
-func make() -> View { Item { extra: "retained", text: "original" } }
+func make() -> Item { Item { extra: "retained", text: "original" } }
 "#;
 
     #[test]
-    fn hidden_destructors_reject_partial_moves_through_contract_views() {
+    fn destructors_reject_partial_moves_across_exact_storage_paths() {
         for body in [
             "func extract(item: View) -> String [consume item] { move item.text }\nfunc main() -> String { extract(make()) }",
             "func extract(item: View) -> String [consume item] { item.text }\nfunc main() -> String { extract(make()) }",
             "func main() -> String { let item = make()\nmove item.text }",
             "func main() -> String { let { text } = make()\nmove text }",
             "func forward(item: View) -> View [consume item] { move item }\nfunc main() -> String { let item = forward(make())\nmove item.text }",
-            "type Holder<T> = { item: T }\nfunc main() -> String { let holder = Holder { item: make() }\nmove holder.item.text }",
+            "type Holder<T> { item: T }\nfunc main() -> String { let holder = Holder { item: make() }\nmove holder.item.text }",
             "func source() -> func() -> View { make }\nfunc main() -> String { let item = source()()\nmove item.text }",
             "enum Box<T> = Some(T)\nfunc main() -> String { let box = Box.Some(make())\nbranch box { Box.Some(item) -> move item.text } }",
             "func main() -> String { let item = make()\nlet extract = [move item] () -> move item.text\nextract() }",
@@ -986,8 +986,12 @@ func make() -> View { Item { extra: "retained", text: "original" } }
             "import core.list\nfunc main() -> String { let items = []\nitems.push(make())\nlet item = items[0]\nmove item.text }",
             "import core.list\nfunc main() -> String { let items = [].append(make())\nlet item = items[0]\nmove item.text }",
             "func main() -> String { let items = [View { text: \"plain\" }, make()]\nlet item = move items[1]\nmove item.text }",
-            "func choose(flag: Bool) -> View { branch { flag -> make()\n_ -> View { text: \"plain\" } } }\nfunc main() -> String { let item = choose(true)\nmove item.text }",
+            "func choose(flag: &Bool) -> View { branch { flag -> make()\n_ -> View { text: \"plain\" } } }\nfunc main() -> String { let item = choose(true)\nmove item.text }",
         ] {
+            let body = body
+                .replace("View { text:", "Item { extra: \"plain\", text:")
+                .replace("View", "Item");
+            let body = body.as_str();
             let (imports, body) = body
                 .strip_prefix("import core.list\n")
                 .map_or(("", body), |body| ("import core.list\n", body));
@@ -1000,14 +1004,6 @@ func make() -> View { Item { extra: "retained", text: "original" } }
                 error.message.contains("cannot move a field"),
                 "{source}\n{error:#?}"
             );
-            assert!(
-                error
-                    .notes
-                    .iter()
-                    .any(|note| note.contains("original `Item`")),
-                "{error:#?}"
-            );
-            assert!(error.help.is_some(), "{error:#?}");
         }
     }
 
@@ -1015,7 +1011,7 @@ func make() -> View { Item { extra: "retained", text: "original" } }
     fn unrelated_destructors_do_not_forbid_partial_moves_from_plain_items() {
         let source = format!(
             r#"{TYPES}
-func inspect(item: View) -> () [consume item] {{ assert(item.text == "original") }}
+func inspect(item: Item) -> () [consume item] {{ assert(item.text == "original") }}
 func plain() -> View {{ View {{ text: "original" }} }}
 func extract(item: View) -> String [consume item] {{ move item.text }}
 func main() -> Int {{
@@ -1041,9 +1037,9 @@ func main() -> Int {{
         let source = format!(
             r#"{TYPES}
 func forward<T>(item: T) -> T [consume item] {{ move item }}
-type Holder<T> = {{ item: T }}
+type Holder<T> {{ item: T }}
 func wrap<T>(item: T) -> Holder<T> [consume item] {{ Holder {{ item: move item }} }}
-func inspect(item: View) -> () [consume item] {{ assert(item.text == "original") }}
+func inspect(item: Item) -> () [consume item] {{ assert(item.text == "original") }}
 func plain() -> View {{ View {{ text: "original" }} }}
 func extract(item: View) -> String [consume item] {{ move item.text }}
 func main() -> Int {{
@@ -1088,15 +1084,18 @@ func main() -> Int {{
     }
 
     #[test]
-    fn compiled_helpers_cannot_partially_move_a_callers_destructor_item() {
+    fn compiled_helpers_require_exact_storage_before_partial_moves() {
         let library = library(
-            "pub type View = { pub text: String }\npub func extract(item: View) -> String [consume item] { move item.text }",
+            "pub type View { pub text: String }\npub func extract(item: View) -> String [consume item] { move item.text }",
         );
-        let source = "pub type Item = { pub text: String, pub extra: Int }\nimpl Item { func deinit() -> () { println(self.text) } }\nfunc main() -> String { dep::extract(Item { text: \"original\", extra: 42 }) }";
+        let source = "pub type Item { pub text: String, pub extra: Int }\nimpl Item { func deinit() -> () { println(self.text) } }\nfunc main() -> String { dep::extract(Item { text: \"original\", extra: 42 }) }";
         let error = client(source, library.clone()).unwrap_err();
-        assert!(error.message.contains("cannot move a field"), "{error:#?}");
+        assert!(
+            error.message.contains("requires its own identity"),
+            "{error:#?}"
+        );
         assert_eq!(error.source_module.as_deref(), Some("main"), "{error:#?}");
-        let source = "type Plain = { pub text: String }\nfunc main() -> Int { let text = dep::extract(Plain { text: \"plain\" })\nassert(text == \"plain\")\n42 }";
+        let source = "type Plain = dep::View\nfunc main() -> Int { let text = dep::extract(dep::View { text: \"plain\" })\nassert(text == \"plain\")\n42 }";
         let compilation = client(source, library).unwrap();
         for optimize in [false, true] {
             assert_eq!(
@@ -1110,7 +1109,7 @@ func main() -> Int {{
     #[test]
     fn compiled_results_keep_private_original_destructor_obligations() {
         let library = library(
-            "pub type View = { pub text: String }\ntype Item = { pub text: String, extra: Int }\nimpl Item { func deinit() -> () { println(self.text) } }\npub func make() -> View { Item { text: \"original\", extra: 42 } }",
+            "pub type View { pub text: String }\nimpl View { func deinit() -> () { println(self.text) } }\npub func make() -> View { View { text: \"original\" } }",
         );
         let error = client(
             "func main() -> String { let item = dep::make()\nmove item.text }",
@@ -1123,9 +1122,9 @@ func main() -> Int {{
     #[test]
     fn compiled_contract_parameters_keep_cleanup_until_their_scope_ends() {
         let library = library(
-            "pub type View = { pub text: String }\npub func fail(item: View) -> () [consume item] { assert(false, \"body failure\") }",
+            "pub interface View {}\npub func fail(item: View) -> () [consume item] { assert(false, \"body failure\") }",
         );
-        let source = "pub type Item = { pub text: String }\nimpl Item { func deinit() -> () { assert(false, \"cleanup failure\") } }\nfunc main() -> Int { dep::fail(Item { text: \"original\" })\n42 }";
+        let source = "pub type Item implements dep::View { pub text: String }\nimpl Item { func deinit() -> () { assert(false, \"cleanup failure\") } }\nfunc main() -> Int { dep::fail(Item { text: \"original\" })\n42 }";
         let compilation = client(source, library).unwrap();
         for optimize in [false, true] {
             let error =
@@ -1137,7 +1136,7 @@ func main() -> Int {{
 
     #[test]
     fn field_reborrows_keep_the_ancestor_destructors_complete_item() {
-        let source = "pub type Child = { pub text: String }\npub type Owner = { pub child: Child }\nimpl Owner { func deinit() -> () { println(self.child.text) } }\nfunc child(owner: Owner) -> ref[owner] Child { ref owner.child }\nfunc main() -> Int { let owner = Owner { child: Child { text: \"original\" } }\nlet item = child(owner)\nlet text = move item.text\nassert(text == \"original\")\n42 }";
+        let source = "pub type Child { pub text: String }\npub type Owner { pub child: Child }\nimpl Owner { func deinit() -> () { println(self.child.text) } }\nfunc child(owner: &Owner) -> &[owner] Child { & owner.child }\nfunc main() -> Int { let owner = Owner { child: Child { text: \"original\" } }\nlet item = child(owner)\nlet text = move item.text\nassert(text == \"original\")\n42 }";
         let error = crate::compile(source).unwrap_err();
         assert!(error.message.contains("cannot move a field"), "{error:#?}");
     }

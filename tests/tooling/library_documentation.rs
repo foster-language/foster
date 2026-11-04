@@ -32,6 +32,7 @@ fn public_source_types_have_comments_and_match_the_contract_inventory() {
             if let Some(declaration) = line
                 .strip_prefix("pub type ")
                 .or_else(|| line.strip_prefix("pub enum "))
+                .or_else(|| line.strip_prefix("pub interface "))
             {
                 let name = declaration
                     .split(|character: char| !character.is_alphanumeric() && character != '_')
@@ -64,7 +65,7 @@ fn public_source_types_have_comments_and_match_the_contract_inventory() {
         "contract inventory must cover every public source type"
     );
     assert!(audit.contains(&format!(
-        "**{} public type declarations**",
+        "**{} public type and interface declarations**",
         declarations.len()
     )));
 }
@@ -216,7 +217,7 @@ func main() -> Int { 0 }
         "missing documentation: {}",
         undocumented.join(", ")
     );
-    assert_eq!(checked, 1278);
+    assert_eq!(checked, 1281);
 
     let mut modules = 0;
     let mut types = 0;

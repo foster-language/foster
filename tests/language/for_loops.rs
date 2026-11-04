@@ -2,15 +2,7 @@ use foster::vm::Value;
 
 #[test]
 fn for_headers_allow_records_in_delimited_expressions() {
-    let source = "type Item = { value: Int }
-        func values(item: Item) -> List<Int> { [item.value] }
-        func main() -> Int {
-            let total = 0
-            for item in [Item { value: 10 }] { total = total + item.value }
-            for item in values(Item { value: 12 }) { total = total + item }
-            for item in [(Item { value: 20 }).value] { total = total + item }
-            total
-        }";
+    let source = "type Item { value: Int }\n        func values(item: &Item) -> List<Int> { [item.value] }\n        func main() -> Int {\n            let total = 0\n            for item in [Item { value: 10 }] { total = total + item.value }\n            for item in values(Item { value: 12 }) { total = total + item }\n            for item in [(Item { value: 20 }).value] { total = total + item }\n            total\n        }";
     let compilation = foster::compile(source).unwrap();
     for optimize in [false, true] {
         assert_eq!(
@@ -32,37 +24,13 @@ fn for_matches_an_explicit_iterator_and_option_loop() {
     let body =
         "visits = visits + 1\ncontinue if item == 2\nbreak if item == 4\ntotal = total + item\n()";
     for iteration in [
-        format!("for item in values(ref calls) {{ {body} }}"),
+        format!("for item in values(& calls) {{ {body} }}"),
         format!(
-            "let source = values(ref calls)
-            let cursor = source.iterator()
-            loop {{
-                branch cursor.next() {{
-                    Option.None -> {{ break }}
-                    Option.Some(item) -> {{ {body} }}
-                }}
-            }}"
+            "let source = values(& calls)\n            let cursor = source.iterator()\n            loop {{\n                branch cursor.next() {{\n                    Option.None -> {{ break }}\n                    Option.Some(item) -> {{ {body} }}\n                }}\n            }}"
         ),
     ] {
         let source = format!(
-            "import core.option
-import core.option.*
-import static core.option.*
-            type Calls = {{ count: Int }}
-            func values(calls: Calls) -> List<Int> {{
-                calls.count = calls.count + 1
-                [1, 2, 3, 4, 5]
-            }}
-            func main() -> Int {{
-                let calls = Calls {{ count: 0 }}
-                let visits = 0
-                let total = 0
-                {iteration}
-                assert(calls.count == 1)
-                assert(visits == 4)
-                assert(total == 4)
-                42
-            }}"
+            "import core.option\nimport core.option.*\nimport static core.option.*\n            type Calls {{ count: Int }}\n            func values(calls: &Calls) -> List<Int> {{\n                calls.count = calls.count + 1\n                [1, 2, 3, 4, 5]\n            }}\n            func main() -> Int {{\n                let calls = Calls {{ count: 0 }}\n                let visits = 0\n                let total = 0\n                {iteration}\n                assert(calls.count == 1)\n                assert(visits == 4)\n                assert(total == 4)\n                42\n            }}"
         );
         let compilation = foster::compile(&source).unwrap();
         for optimize in [false, true] {

@@ -1,20 +1,20 @@
 //! Ownership groups, references, closure captures, and partial application.
 
-func set(value: Int, next: Int) -> Int {
+func set(value: &Int, next: &Int) -> Int {
     value = next
     value
 }
 
-func add(left: Int, right: Int) -> Int {
+func add(left: &Int, right: &Int) -> Int {
     left + right
 }
 
 func main() -> Int {
     let values = [1, 2]
-    set(ref values[0], 7)
+    set(& values[0], 7)
 
     let count = 0
-    let increment = [ref count] () -> {
+    let increment = [& count] () -> {
         count = count + 1
     }
     increment()

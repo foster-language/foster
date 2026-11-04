@@ -124,7 +124,9 @@ fn lower_resolved_instruction(
                 destination,
                 source,
             } => {
-                if let Some(layout) = object_layout(*destination) {
+                // A reference destination stores the handle itself. Loading its
+                // pointee here would box the handle before copying it.
+                if let NativeType::Object(layout) = values[destination.index()] {
                     sources.push((source, Some(layout)));
                 }
             }
@@ -413,6 +415,16 @@ fn lower_resolved_instruction(
                     ir::PortableInstruction::Move {
                         destination: *destination,
                         source: reference,
+                    },
+                )))
+            } else if matches!(ty(*object), NativeType::Object(layout)
+                if matches!(environment.layouts.get(layout).kind, LayoutKind::Pointer { .. }))
+            {
+                // Reborrowing a computed reference keeps its original address.
+                Ok(one(ir::Instruction::Portable(
+                    ir::PortableInstruction::Move {
+                        destination: *destination,
+                        source: *object,
                     },
                 )))
             } else {

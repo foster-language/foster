@@ -136,7 +136,7 @@ impl<'a> TypeLinks<'a> {
                 .collect::<Vec<_>>()
                 .join(" &amp; "),
             TypeExpr::Reference { group, value } => {
-                format!("ref[{}] {}", escape(group), self.source(value))
+                format!("&amp;[{}] {}", escape(group), self.source(value))
             }
             TypeExpr::Function {
                 parameters,
@@ -152,8 +152,10 @@ impl<'a> TypeLinks<'a> {
                         .zip(parameter_modes)
                         .map(|(ty, mode)| format!(
                             "{}{}",
-                            if *mode == ParameterMode::Consume {
-                                "consume "
+                            if *mode == ParameterMode::Borrow
+                                && !matches!(ty, TypeExpr::Reference { .. })
+                            {
+                                "&amp;"
                             } else {
                                 ""
                             },
@@ -196,7 +198,7 @@ impl<'a> TypeLinks<'a> {
                 .map(|contract| self.resolved(*contract))
                 .unwrap_or_else(|| escape(name)),
             Type::Reference { group, value } => {
-                format!("ref[{}] {}", escape(group), self.resolved(*value))
+                format!("&amp;[{}] {}", escape(group), self.resolved(*value))
             }
             Type::Intersection(types) => types
                 .iter()
@@ -226,8 +228,10 @@ impl<'a> TypeLinks<'a> {
                     .iter()
                     .map(|parameter| format!(
                         "{}{}",
-                        if parameter.mode == ParameterMode::Consume {
-                            "consume "
+                        if parameter.mode == ParameterMode::Borrow
+                            && !matches!(types.types[parameter.ty], Type::Reference { .. })
+                        {
+                            "&amp;"
                         } else {
                             ""
                         },

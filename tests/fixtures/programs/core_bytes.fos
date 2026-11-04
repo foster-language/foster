@@ -14,11 +14,11 @@ import core.code_point
 
 import core.string
 
-type Packet = {
+type Packet {
     bytes: Int
 }
 
-func borrowed_bytes(value: Int) -> Bytes [read value] {
+func borrowed_bytes(value: &Int) -> Bytes [read value] {
     value.bytes
 }
 
@@ -62,7 +62,7 @@ func main() -> Int {
     let encoded = number.bytes
     assert(number == 42)
     assert(encoded.length == 8)
-    let borrowed = borrowed_bytes(ref number)
+    let borrowed = borrowed_bytes(& number)
     number = 7
     assert(borrowed.hex() == "2a00000000000000")
     let packet = Packet {

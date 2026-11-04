@@ -1,18 +1,19 @@
+import core.copy.Copy
 import core.list.List
 import core.option.Option
 import std.collections.hash_map.HashMap
 
-type Item = {
+type Item {
     value: Int
 }
 
 enum Token = Number(Int) | Word(String)
 
-pub type CopyItem = {
+pub type CopyItem {
     pub value: Int
 }
 
-impl CopyItem {
+impl CopyItem implements Copy {
     pub func copy() -> Self [read self.value] {
         CopyItem {
             value: self.value + 1
@@ -21,7 +22,7 @@ impl CopyItem {
 }
 
 func main() -> Int {
-    let map = HashMap.empty((key: Int) -> key)
+    let map = HashMap.empty((key: &Int) -> key)
     map.put(1, [Item {
         value: 20
     }, Item {
@@ -58,7 +59,7 @@ func main() -> Int {
     }]
     let independent = original.copy_slice(0, 1)
     assert(original[0].value == 41 && independent[0].value == 42)
-    let tokens = HashMap.empty((key: Int) -> key)
+    let tokens = HashMap.empty((key: &Int) -> key)
     tokens.put(1, [Token.Number(42), Token.Word("word")])
     branch tokens.borrow(1) {
         Option.Some(body) -> {

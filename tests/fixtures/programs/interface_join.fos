@@ -4,13 +4,13 @@ import core.result.Result
 import core.string
 import core.string.String
 
-pub type Named = {
+pub interface Named {
     pub func id() -> String
 }
-pub type First = & Named & {
+pub type First implements Named {
     text: String
 }
-pub type Second = & Named & {
+pub type Second implements Named {
     text: String
 }
 impl First {

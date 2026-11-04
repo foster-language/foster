@@ -36,13 +36,13 @@ pub enum JsonErrorKind = Syntax | DuplicateKey | DepthLimit | InvalidUtf8 | Numb
 /// are one-based, columns count bytes, and LF starts a new line (including CRLF).
 /// Non-source failures use offset -1 and line/column 0. Messages are explanatory,
 /// not a stable interface for branching; use `kind` instead.
-pub type JsonError = {
+pub type JsonError {
     pub kind: JsonErrorKind, pub message: String, pub offset: Int, pub line: Int, pub column: Int
 }
 
 /// Parser nesting budget. Counts arrays and objects, including an outer container.
 /// A budget of zero accepts scalars only; the supported range is 0 through 256.
-pub type JsonParseOptions = {
+pub type JsonParseOptions {
     pub max_depth: Int
 }
 impl JsonParseOptions {
@@ -56,7 +56,7 @@ impl JsonParseOptions {
 
 /// Writer settings. `indent` is 0 for compact output or 1..8 spaces per level.
 /// `max_depth` counts containers and must be in 0..256. Output has no final newline.
-pub type JsonWriteOptions = {
+pub type JsonWriteOptions {
     pub indent: Int, pub max_depth: Int
 }
 impl JsonWriteOptions {
@@ -71,7 +71,7 @@ impl JsonWriteOptions {
 /// A validated JSON number, stored as exact decimal text without precision loss.
 /// Construction validates syntax; exponent and coefficient size are not restricted
 /// by machine numeric ranges. `copy` and `text` preserve spelling, including -0.
-pub type JsonNumber = & Copy & {
+pub type JsonNumber implements Copy {
     spelling: String
     /// Returns an independent copy of the exact number spelling.
     pub func text() -> String [read self]
@@ -84,7 +84,7 @@ pub type JsonNumber = & Copy & {
 }
 impl JsonNumber {
     /// Validates a number alone, without leading/trailing whitespace or other values.
-    pub static func parse(text: String) -> Result<JsonNumber, JsonError> {
+    pub static func parse(text: &String) -> Result<JsonNumber, JsonError> {
         let parser = Parser {
             data: text.bytes, offset: 0, line: 1, column: 1, max_depth: 0
         }
@@ -93,13 +93,13 @@ impl JsonNumber {
         Result.Ok(move number)
     }
     /// Constructs the exact decimal representation of a signed Int.
-    pub static func from_int(value: Int) -> JsonNumber {
+    pub static func from_int(value: &Int) -> JsonNumber {
         JsonNumber {
             spelling: value.as_string()
         }
     }
     /// Uses round-trippable binary64 text. NaN and infinities return NumberRange.
-    pub static func from_float(value: Float) -> Result<JsonNumber, JsonError> {
+    pub static func from_float(value: &Float) -> Result<JsonNumber, JsonError> {
         return Result.Error(failure(JsonErrorKind.NumberRange, "JSON numbers must be finite")) if value - value != 0.0
         JsonNumber.parse(value.as_string())
     }
@@ -148,7 +148,7 @@ impl JsonNumber {
 
 /// One object member. Object lists preserve insertion order; serialization rejects
 /// duplicate keys even in trees constructed manually. Keys compare without normalization.
-pub type JsonMember = & Copy & {
+pub type JsonMember implements Copy {
     pub key: String, pub value: JsonValue
 }
 impl JsonMember {
@@ -164,14 +164,14 @@ impl JsonMember {
 /// Numbers use validated exact text. `copy` makes an independent tree.
 pub enum JsonValue = Null | Bool(Bool) | Number(JsonNumber) | String(String)
     | Array(List<JsonValue>) | Object(List<JsonMember>)
-    & Copy
-    & {
+    implements Copy
+    {
         /// Returns a copy of the first exact object-key match; returns None for an absent
         /// key or non-object. JSON null is Some(Null); dots are literal. Scans members in
         /// order, with current List indexing copying inspected entries and their subtrees.
-        pub func get(key: String) -> Option<JsonValue> [read self, read key]
+        pub func get(key: &String) -> Option<JsonValue> [read self, read key]
         /// Copies one array subtree. Negative/out-of-bounds indexes and non-arrays return None.
-        pub func at(index: Int) -> Option<JsonValue> [read self]
+        pub func at(index: &Int) -> Option<JsonValue> [read self]
         /// Returns a copy of a string payload; other kinds return None without coercion.
         pub func as_string() -> Option<String> [read self]
         /// Copies a number payload; other kinds return None without coercion.
@@ -190,14 +190,14 @@ impl JsonValue {
             JsonValue.Bool(value) -> JsonValue.Bool(value)
             JsonValue.Number(value) -> JsonValue.Number(value.copy())
             JsonValue.String(value) -> JsonValue.String(value.copy())
-            JsonValue.Array(values) -> JsonValue.Array(values.map((value: JsonValue) -> value.copy()))
-            JsonValue.Object(members) -> JsonValue.Object(members.map((member: JsonMember) -> member.copy()))
+            JsonValue.Array(values) -> JsonValue.Array(values.map((value: &JsonValue) -> value.copy()))
+            JsonValue.Object(members) -> JsonValue.Object(members.map((member: &JsonMember) -> member.copy()))
         }
     }
     /// Returns a copy of the first exact object-key match; returns None for an absent
     /// key or non-object. JSON null is Some(Null); dots are literal. Scans members in
     /// order, with current List indexing copying inspected entries and their subtrees.
-    pub func get(key: String) -> Option<JsonValue> {
+    pub func get(key: &String) -> Option<JsonValue> {
         branch self {
             JsonValue.Object(members) -> {
                 let index = 0
@@ -211,7 +211,7 @@ impl JsonValue {
         }
     }
     /// Copies one array subtree. Negative/out-of-bounds indexes and non-arrays return None.
-    pub func at(index: Int) -> Option<JsonValue> {
+    pub func at(index: &Int) -> Option<JsonValue> {
         branch self {
             JsonValue.Array(values) -> branch {
                 index < 0 || index >= values.length -> Option.None
@@ -248,13 +248,13 @@ impl JsonValue {
 
 /// Parses one complete value, preserving the source. Rejects duplicate decoded keys,
 /// trailing data, invalid escapes, and nesting beyond 128 containers.
-pub func parse(source: String) -> Result<JsonValue, JsonError> {
+pub func parse(source: &String) -> Result<JsonValue, JsonError> {
     parse_with(source, JsonParseOptions.defaults())
 }
 
 /// Parses UTF-8 bytes without consuming them. Invalid UTF-8 returns InvalidUtf8;
 /// its position is unknown (-1, 0, 0). Valid text uses positioned syntax errors.
-pub func parse_bytes(source: Bytes) -> Result<JsonValue, JsonError> {
+pub func parse_bytes(source: &Bytes) -> Result<JsonValue, JsonError> {
     branch String.from_utf8(source.copy()) {
         Result.Ok(text) -> parse(text)
         Result.Error(_) -> Result.Error(failure(JsonErrorKind.InvalidUtf8, "JSON input is not valid UTF-8"))
@@ -263,7 +263,7 @@ pub func parse_bytes(source: Bytes) -> Result<JsonValue, JsonError> {
 
 /// Parses with an explicit nesting budget in 0..256. The first error is returned;
 /// partial trees never escape. No implicit numeric conversion or Unicode normalization occurs.
-pub func parse_with(source: String, options: JsonParseOptions) -> Result<JsonValue, JsonError> {
+pub func parse_with(source: &String, options: &JsonParseOptions) -> Result<JsonValue, JsonError> {
     return Result.Error(failure(JsonErrorKind.InvalidOptions, "max_depth must be in 0..256")) if options.max_depth < 0 || options.max_depth > 256
     let parser = Parser {
         data: source.bytes, offset: 0, line: 1, column: 1, max_depth: options.max_depth
@@ -276,12 +276,12 @@ pub func parse_with(source: String, options: JsonParseOptions) -> Result<JsonVal
 
 /// Serializes a borrowed tree compactly, preserving object order and number spelling.
 /// Rejects duplicate keys and nesting beyond 128. No partial text escapes on failure.
-pub func stringify(value: JsonValue) -> Result<String, JsonError> [read value] {
+pub func stringify(value: &JsonValue) -> Result<String, JsonError> [read value] {
     stringify_with(value, JsonWriteOptions.defaults())
 }
 
 /// Serializes with two-space indentation, preserving the tree. No trailing newline.
-pub func pretty(value: JsonValue) -> Result<String, JsonError> [read value] {
+pub func pretty(value: &JsonValue) -> Result<String, JsonError> [read value] {
     stringify_with(value, JsonWriteOptions {
         indent: 2, max_depth: 128
     })
@@ -289,7 +289,7 @@ pub func pretty(value: JsonValue) -> Result<String, JsonError> [read value] {
 
 /// Serializes using checked indentation and nesting settings. Object order is stable;
 /// strings escape quotes, backslashes, and controls while preserving other UTF-8 text.
-pub func stringify_with(value: JsonValue, options: JsonWriteOptions) -> Result<String, JsonError> [read value, read options(indent, max_depth)] {
+pub func stringify_with(value: &JsonValue, options: &JsonWriteOptions) -> Result<String, JsonError> [read value, read options(indent, max_depth)] {
     return Result.Error(failure(JsonErrorKind.InvalidOptions, "invalid JSON writer options")) if options.indent < 0 || options.indent > 8 || options.max_depth < 0 || options.max_depth > 256
     let writer = Writer {
         output: ByteBuffer.empty(), indent: options.indent, max_depth: options.max_depth
@@ -309,7 +309,7 @@ func failure(kind: JsonErrorKind, message: String) -> JsonError [consume kind, c
 
 // The cursor counts UTF-8 bytes. All input is valid UTF-8 before this parser runs.
 // Peek returns -1 at EOF; advancing never slices/copies the unparsed suffix.
-type Parser = {
+type Parser {
     data: Bytes, offset: Int, line: Int, column: Int, max_depth: Int
 }
 impl Parser {
@@ -350,7 +350,7 @@ impl Parser {
         }
     }
     /// Parses one value at the current container depth.
-    func value(depth: Int) -> Result<JsonValue, JsonError> {
+    func value(depth: &Int) -> Result<JsonValue, JsonError> {
         self.space()
         branch self.peek() {
             110 -> {
@@ -372,7 +372,7 @@ impl Parser {
         }
     }
     /// Matches one fixed ASCII literal, stopping at its first mismatch.
-    func literal(expected: String) -> Result<(), JsonError> {
+    func literal(expected: &String) -> Result<(), JsonError> {
         for byte in expected.bytes {
             return Result.Error(self.error("invalid JSON literal")) if self.peek() != byte.int
             self.take()
@@ -486,7 +486,7 @@ impl Parser {
         Result.Ok(65536 + (first - 55296) * 1024 + second - 56320)
     }
     /// Checks depth before allocating a new container.
-    func container(depth: Int) -> Result<(), JsonError> {
+    func container(depth: &Int) -> Result<(), JsonError> {
         return Result.Error(JsonError {
             kind: JsonErrorKind.DepthLimit, message: "JSON nesting limit exceeded", offset: self.offset, line: self.line, column: self.column
         }) if depth >= self.max_depth
@@ -495,7 +495,7 @@ impl Parser {
         Result.Ok(())
     }
     /// Reads an array, requiring separators and prohibiting a trailing comma.
-    func array(depth: Int) -> Result<JsonValue, JsonError> {
+    func array(depth: &Int) -> Result<JsonValue, JsonError> {
         try self.container(depth)
         let values = []
         if self.peek() == 93 {
@@ -521,7 +521,7 @@ impl Parser {
         }
     }
     /// Reads ordered object members and rejects duplicate decoded keys.
-    func object(depth: Int) -> Result<JsonValue, JsonError> {
+    func object(depth: &Int) -> Result<JsonValue, JsonError> {
         try self.container(depth)
         let members = []
         let keys = []
@@ -564,27 +564,27 @@ impl Parser {
 }
 
 /// Tests an ASCII decimal byte, also excluding the EOF sentinel.
-func digit?(code: Int) -> Bool {
+func digit?(code: &Int) -> Bool {
     code >= 48 && code <= 57
 }
 /// Decodes one ASCII hexadecimal byte, or returns -1.
-func hex_digit(code: Int) -> Int {
+func hex_digit(code: &Int) -> Int {
     branch {
         digit?(code) -> code - 48 code >= 65 && code <= 70 -> code - 55 code >= 97 && code <= 102 -> code - 87 _ -> -1
     }
 }
 
 // One append-only byte builder avoids repeated copying of an expanding string.
-type Writer = {
+type Writer {
     output: ByteBuffer, indent: Int, max_depth: Int
 }
 impl Writer {
     /// Appends UTF-8 bytes without changing their scalar content.
-    func text(text: String) -> () {
+    func text(text: &String) -> () {
         self.output.extend(text.bytes)
     }
     /// Emits a line break and indentation only in pretty mode.
-    func line(depth: Int) -> () {
+    func line(depth: &Int) -> () {
         return () if self.indent == 0
         self.output.push(Byte.unchecked(10))
         let spaces = depth * self.indent
@@ -595,7 +595,7 @@ impl Writer {
         }
     }
     /// Emits a quoted string with mandatory JSON escapes and literal Unicode text.
-    func string(value: String) -> () {
+    func string(value: &String) -> () {
         self.output.push(Byte.unchecked(34))
         for byte in value.bytes {
             let code = byte.int
@@ -613,7 +613,7 @@ impl Writer {
         self.output.push(Byte.unchecked(34))
     }
     /// Emits one tree node, checking container depth and object-key uniqueness.
-    func value(value: JsonValue, depth: Int) -> Result<(), JsonError> [read value, read depth, reshape self.output, read self(indent, max_depth)] {
+    func value(value: &JsonValue, depth: &Int) -> Result<(), JsonError> [read value, read depth, reshape self.output, read self(indent, max_depth)] {
         branch value {
             JsonValue.Null -> {
                 self.text("null")
@@ -677,7 +677,7 @@ impl Writer {
         Result.Ok(())
     }
     /// Rejects excess container nesting before writing an opening delimiter.
-    func depth(depth: Int) -> Result<(), JsonError> {
+    func depth(depth: &Int) -> Result<(), JsonError> {
         branch {
             depth >= self.max_depth -> Result.Error(failure(JsonErrorKind.DepthLimit, "JSON nesting limit exceeded")) _ -> Result.Ok(())
         }
@@ -685,7 +685,7 @@ impl Writer {
 }
 
 /// Encodes a nibble as a lowercase ASCII hexadecimal byte.
-func hex_byte(value: Int) -> Byte {
+func hex_byte(value: &Int) -> Byte {
     Byte.unchecked(branch {
         value < 10 -> value + 48 _ -> value + 87
     })

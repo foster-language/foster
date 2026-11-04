@@ -85,7 +85,7 @@ pub fn compatible(found: &ExecutableType, expected: &ExecutableType) -> bool {
             expected.iter().any(|expected| compatible(found, expected))
         }
         (ExecutableType::CodePoint | ExecutableType::Byte, ExecutableType::Integer) => true,
-        // Structural record and variant conformance is resolved before bytecode lowering. The
+        // Structural interface conformance is proved before bytecode lowering. The
         // verification vocabulary retains runtime representation, not the source contract proof.
         (ExecutableType::Record { .. }, ExecutableType::Record { .. })
         | (ExecutableType::Variant { .. }, ExecutableType::Variant { .. }) => true,

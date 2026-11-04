@@ -22,7 +22,7 @@ import tzdata
 import tzdata.*
 import static tzdata.*
 
-func expected(records: Bytes, position: Int) -> Int {
+func expected(records: &Bytes, position: &Int) -> Int {
     let number = 0
     let index = position + 1
     loop {
@@ -35,7 +35,7 @@ func expected(records: Bytes, position: Int) -> Int {
     }
 }
 
-func verify(rules: TimeZone, records: Bytes, position: Int) -> () {
+func verify(rules: &TimeZone, records: &Bytes, position: &Int) -> () {
     let instants = [-2208988800, 0, 1768435200, 1784073600, 2525817600, 2541456000, 13570675200, 13586400000]
     let index = 0
     loop {

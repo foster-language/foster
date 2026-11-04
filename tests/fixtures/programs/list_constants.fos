@@ -11,7 +11,7 @@ func parse_map() -> Int {
     total
 }
 
-func sum(values: List<Int>) -> Int {
+func sum(values: &List<Int>) -> Int {
     values[0] + values[1]
 }
 

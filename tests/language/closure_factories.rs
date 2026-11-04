@@ -7,10 +7,10 @@ fn source(factory: &str, setup: &str, mutation: &str, result: &str) -> String {
 func main() -> Int {{
     let left = [21]
     let right = [99]
-    let selected = ref left[0]
-    let ignored = ref right[0]
-    let keep = [ref selected] () -> selected
-    let discard = [ref ignored] () -> ignored
+    let selected = & left[0]
+    let ignored = & right[0]
+    let keep = [& selected] () -> selected
+    let discard = [& ignored] () -> ignored
     {setup}
     {mutation}
     {result}
@@ -21,7 +21,7 @@ func main() -> Int {{
 
 #[test]
 fn factories_preserve_only_the_captured_callable_parameter() {
-    let factory = "func wrap(keep: func() -> Int, discard: func() -> Int) -> func() -> Int { [move keep] () -> keep() }";
+    let factory = "func wrap(keep: func() -> Int, discard: &func() -> Int) -> func() -> Int { [move keep] () -> keep() }";
     for setup in [
         "let reader = wrap(move keep, discard)",
         "let factory = wrap\nlet reader = factory(move keep, discard)",
@@ -39,9 +39,9 @@ fn factories_preserve_only_the_captured_callable_parameter() {
 #[test]
 fn nested_factories_forward_hidden_borrowers() {
     let factory = r#"
-func wrap(keep: func() -> Int, discard: func() -> Int) -> func() -> Int { [move keep] () -> keep() }
-func relay(keep: func() -> Int, discard: func() -> Int) -> func() -> Int { wrap(move keep, discard) }
-func nested(keep: func() -> Int, discard: func() -> Int) -> func() -> func() -> Int {
+func wrap(keep: func() -> Int, discard: &func() -> Int) -> func() -> Int { [move keep] () -> keep() }
+func relay(keep: func() -> Int, discard: &func() -> Int) -> func() -> Int { wrap(move keep, discard) }
+func nested(keep: func() -> Int, discard: &func() -> Int) -> func() -> func() -> Int {
     [move keep] () -> { let inner = move keep
         [move inner] () -> inner() }
 }
@@ -64,7 +64,7 @@ func nested(keep: func() -> Int, discard: func() -> Int) -> func() -> func() -> 
 
 #[test]
 fn callable_parameter_slot_borrows_cannot_escape_as_contents() {
-    let factory = "func wrap(keep: func() -> Int, discard: func() -> Int) -> func() -> Int { [ref keep] () -> keep() }";
+    let factory = "func wrap(keep: &func() -> Int, discard: &func() -> Int) -> func() -> Int { [& keep] () -> keep() }";
     assert!(
         foster::compile(&source(
             factory,
@@ -79,8 +79,8 @@ fn callable_parameter_slot_borrows_cannot_escape_as_contents() {
 #[test]
 fn returned_record_and_mutating_aliases_preserve_hidden_dependencies() {
     let factory = r#"
-type Box<T> = { value: T }
-func wrap(keep: func() -> Int, discard: func() -> Int) -> Box<func() -> Int> {
+type Box<T> { value: T }
+func wrap(keep: func() -> Int, discard: &func() -> Int) -> Box<func() -> Int> {
     Box { value: [move keep] () -> keep() }
 }
 "#;
@@ -93,8 +93,8 @@ func wrap(keep: func() -> Int, discard: func() -> Int) -> Box<func() -> Int> {
     assert_eq!(foster::run(&valid).unwrap(), Value::Integer(21));
     for mutation in [
         "left.push(100)",
-        "let alias = ref left\nalias.push(100)",
-        "let change = [ref left] () -> left.push(100)\nchange()",
+        "let alias = & left\nalias.push(100)",
+        "let change = [& left] () -> left.push(100)\nchange()",
     ] {
         assert_eq!(
             foster::compile(&valid.replace("right.push(100)", mutation))
@@ -110,8 +110,8 @@ func wrap(keep: func() -> Int, discard: func() -> Int) -> Box<func() -> Int> {
 #[test]
 fn returned_factory_targets_preserve_precise_dependencies() {
     let factory = r#"
-func wrap(keep: func() -> Int, discard: func() -> Int) -> func() -> Int { [move keep] () -> keep() }
-func get_factory() -> func(consume func() -> Int, func() -> Int) -> func() -> Int { wrap }
+func wrap(keep: func() -> Int, discard: &func() -> Int) -> func() -> Int { [move keep] () -> keep() }
+func get_factory() -> func(func() -> Int, &func() -> Int) -> func() -> Int { wrap }
 "#;
     let valid = source(
         factory,
@@ -134,8 +134,8 @@ func get_factory() -> func(consume func() -> Int, func() -> Int) -> func() -> In
 #[test]
 fn unknown_factory_parameters_keep_all_possible_dependencies() {
     let factory = r#"
-func wrap(keep: func() -> Int, discard: func() -> Int) -> func() -> Int { [move keep] () -> keep() }
-func invoke(factory: func(consume func() -> Int, func() -> Int) -> func() -> Int, keep: func() -> Int, discard: func() -> Int) -> func() -> Int {
+func wrap(keep: func() -> Int, discard: &func() -> Int) -> func() -> Int { [move keep] () -> keep() }
+func invoke(factory: &func(func() -> Int, &func() -> Int) -> func() -> Int, keep: func() -> Int, discard: &func() -> Int) -> func() -> Int {
     factory(move keep, discard)
 }
 "#;
@@ -162,9 +162,9 @@ func invoke(factory: func(consume func() -> Int, func() -> Int) -> func() -> Int
 #[test]
 fn generic_and_aggregate_parameters_preserve_hidden_borrowers() {
     let factory = r#"
-type Box<T> = { value: T }
-func choose<T>(keep: T, discard: T) -> T { keep }
-func boxed(keep: Box<func() -> Int>, discard: Box<func() -> Int>) -> Box<func() -> Int> { keep }
+type Box<T> { value: T }
+func choose<T>(keep: T, discard: &T) -> T { keep }
+func boxed(keep: Box<func() -> Int>, discard: &Box<func() -> Int>) -> Box<func() -> Int> { keep }
 "#;
     for (setup, result) in [
         ("let reader = choose(move keep, discard)", "reader()"),

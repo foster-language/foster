@@ -66,6 +66,7 @@ impl FunctionLowerer<'_> {
                 });
                 parameters.push(Parameter {
                     local,
+                    mode: ast::ParameterMode::Borrow,
                     ty: None,
                     type_span: None,
                 });

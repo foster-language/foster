@@ -17,7 +17,7 @@ use crate::intrinsics::Builtin;
 use crate::types::{DispatchSlot, NominalTypeId};
 
 const MAGIC: &[u8; 8] = b"FOSTERBC";
-pub const FORMAT_VERSION: u16 = 44;
+pub const FORMAT_VERSION: u16 = 45;
 const MAX_ITEMS: usize = 16_777_216;
 const MAX_STRING: usize = 64 * 1024 * 1024;
 
@@ -78,6 +78,7 @@ pub fn encode_program(program: &Program) -> Result<Vec<u8>, BinaryError> {
     for (id, record) in records {
         w.id(*id);
         w.string(&record.name)?;
+        w.u8(u8::from(record.interface));
         w.u32(record.parameters.len())?;
         for parameter in &record.parameters {
             w.string(parameter)?;
@@ -155,6 +156,7 @@ pub fn decode_program(bytes: &[u8]) -> Result<Program, BinaryError> {
     let records = r.map(|r| {
         let id = r.id::<Record>()?;
         let name = r.string()?;
+        let interface = r.bool()?;
         let parameters = r.vec(|r| r.string())?;
         let fields = r.vec(|r| {
             Ok(crate::codegen::metadata::RecordField {
@@ -164,7 +166,7 @@ pub fn decode_program(bytes: &[u8]) -> Result<Program, BinaryError> {
         })?;
         Ok((
             id,
-            RuntimeRecord::new(name, parameters, fields)
+            RuntimeRecord::new(name, interface, parameters, fields)
                 .map_err(|error| BinaryError::new(error.to_string()))?,
         ))
     })?;

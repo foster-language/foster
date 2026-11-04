@@ -23,7 +23,7 @@ import core.string.String
 /// Blocking standard input implementing the binary `Reader<IoError>` contract.
 /// Construction performs no I/O. All instances share the host input cursor; avoid
 /// concurrent reads when line boundaries matter. Dropping an instance does not close stdin.
-pub type Stdin = & Reader<IoError> & {}
+pub type Stdin implements Reader<IoError> {}
 
 impl Stdin {
     /// Creates an adapter for the installed host provider's standard input.
@@ -34,7 +34,7 @@ impl Stdin {
     /// Reads at most `maximum` bytes, blocking until input, EOF, or an error.
     /// `maximum` must be in `1..1048576` inclusive; invalid requests return `IoError`.
     /// Empty bytes mean EOF. Bytes consumed before a subsequent error are not restored.
-    pub func read(maximum: Int) -> Result<Bytes, IoError> {
+    pub func read(maximum: &Int) -> Result<Bytes, IoError> {
         input_read(maximum)
     }
 
@@ -66,7 +66,7 @@ impl Stdin {
 }
 
 /// Requests a bounded read from the invocation's shared standard input provider.
-func input_read(maximum: Int) -> Result<Bytes, IoError> = intrinsic("io.stdin_read")
+func input_read(maximum: &Int) -> Result<Bytes, IoError> = intrinsic("io.stdin_read")
 
 /// Decodes a consumed line without converting decoding failures into EOF.
 func input_line(contents: Bytes) -> Result<Option<String>, IoError> [consume contents] {
@@ -82,21 +82,21 @@ func input_line(contents: Bytes) -> Result<Option<String>, IoError> [consume con
 
 /// Timed readiness for reading or accepting. Zero polls without waiting; negative timeouts fail.
 /// True includes EOF and pending I/O errors. Readiness is advisory when consumers race.
-pub type ReadReady<E> = {
+pub interface ReadReady<E> {
     /// Waits up to `milliseconds`; false means timeout, Error means the wait failed.
-    pub func wait_readable(milliseconds: Int) -> Result<Bool, E> [read self]
+    pub func wait_readable(milliseconds: &Int) -> Result<Bool, E> [read self]
 }
 
 /// Timed readiness for writing. Readiness does not promise a complete write will fit.
-pub type WriteReady<E> = {
+pub interface WriteReady<E> {
     /// Waits up to `milliseconds`; zero polls, false means timeout, negative values fail.
-    pub func wait_writable(milliseconds: Int) -> Result<Bool, E> [read self]
+    pub func wait_writable(milliseconds: &Int) -> Result<Bool, E> [read self]
 }
 
 /// Describes a failed host I/O operation.
 /// `operation` identifies the failing action and `path` its target when available.
 /// `message` is human-readable host text whose wording may vary by platform.
-pub type IoError = {
+pub type IoError {
     pub operation: String
     pub path: String
     pub message: String
@@ -106,11 +106,11 @@ pub type IoError = {
 ///
 /// `read` returns at most `maximum` bytes. Empty bytes indicate clean end-of-stream.
 /// A successful read of a non-empty stream must return at least one byte.
-pub type Reader<E> = {
+pub interface Reader<E> {
     /// Reads at most `maximum` bytes; callers supply a positive maximum.
     /// For that positive request, empty bytes mean EOF and a nonempty result means progress.
     /// Reading may replace internal storage and invalidate borrows into the reader.
-    pub func read(maximum: Int) -> Result<Bytes, E> [reshape self]
+    pub func read(maximum: &Int) -> Result<Bytes, E> [reshape self]
 }
 
 /// A stateful destination for binary data.
@@ -118,40 +118,40 @@ pub type Reader<E> = {
 /// `write` may accept fewer bytes than supplied and reports the accepted count. A successful write
 /// of non-empty bytes must accept at least one byte. `flush` makes buffered output visible to the
 /// destination.
-pub type Writer<E> = {
+pub interface Writer<E> {
     /// Writes a prefix of `contents` and returns its byte count.
     /// For nonempty input, success must report `1..contents.length`; empty input may report zero.
     /// Writing may replace internal storage and invalidate borrows into the writer.
-    pub func write(contents: Bytes) -> Result<Int, E> [reshape self]
+    pub func write(contents: &Bytes) -> Result<Int, E> [reshape self]
     /// Makes buffered output visible to the destination.
     pub func flush() -> Result<(), E> [mut self]
 }
 
 /// A stateful source which decodes text while preserving character boundaries between reads.
 /// Empty text indicates clean end-of-stream.
-pub type TextReader<E> = {
+pub interface TextReader<E> {
     /// Reads decoded text without splitting a character boundary; internal storage may be replaced.
-    pub func read_text(maximum: Int) -> Result<String, E> [reshape self]
+    pub func read_text(maximum: &Int) -> Result<String, E> [reshape self]
 }
 
 /// A stateful text destination.
 ///
 /// `write_text` accepts the complete string or returns an error. `flush` makes buffered text visible
 /// to the destination.
-pub type TextWriter<E> = {
+pub interface TextWriter<E> {
     /// Writes the complete text value or returns an error; internal storage may be replaced.
-    pub func write_text(text: String) -> Result<(), E> [reshape self]
+    pub func write_text(text: &String) -> Result<(), E> [reshape self]
     /// Makes buffered text visible to the destination.
     pub func flush() -> Result<(), E> [mut self]
 }
 
 /// A bidirectional binary stream combining the `Reader<E>` and `Writer<E>` contracts.
-pub type Duplex<E> = & Reader<E> & Writer<E> & {}
+pub interface Duplex<E> implements Reader<E>, Writer<E> {}
 
 /// Reads through EOF and returns all bytes, retaining the reader for further use.
 /// Propagates the first read error; already consumed bytes are not restored.
 /// Memory use grows with the input size, so the stream must eventually terminate.
-pub func read_all<E>(reader: Reader<E>) -> Result<Bytes, E> [reshape reader] {
+pub func read_all<E>(reader: &Reader<E>) -> Result<Bytes, E> [reshape reader] {
     let buffer = ByteBuffer.empty()
     read_remaining(reader, move buffer)
 }
@@ -159,7 +159,7 @@ pub func read_all<E>(reader: Reader<E>) -> Result<Bytes, E> [reshape reader] {
 /// Writes all bytes, retrying partial writes, then flushes once.
 /// Empty input still flushes. A write or flush error is returned unchanged; bytes
 /// already accepted by the destination are not rolled back.
-pub func write_all<E>(writer: Writer<E>, contents: Bytes) -> Result<(), E> [reshape writer] {
+pub func write_all<E>(writer: &Writer<E>, contents: &Bytes) -> Result<(), E> [reshape writer] {
     branch {
         contents.empty? -> writer.flush()
         _ -> continue_write(writer, contents, writer.write(contents))
@@ -169,12 +169,12 @@ pub func write_all<E>(writer: Writer<E>, contents: Bytes) -> Result<(), E> [resh
 /// Copies through EOF, flushes the writer, and returns the total byte count.
 /// Reads chunks of at most 8192 bytes and retries partial writes. The first read,
 /// write, or flush error ends the operation; completed I/O is not rolled back.
-pub func copy<E>(reader: Reader<E>, writer: Writer<E>) -> Result<Int, E> [reshape reader, reshape writer] {
+pub func copy<E>(reader: &Reader<E>, writer: &Writer<E>) -> Result<Int, E> [reshape reader, reshape writer] {
     copy_remaining(reader, writer, 0)
 }
 
 /// Continues accumulating chunks until the reader reports EOF.
-func read_remaining<E>(reader: Reader<E>, buffer: ByteBuffer) -> Result<Bytes, E> [reshape reader, reshape buffer, consume buffer] {
+func read_remaining<E>(reader: &Reader<E>, buffer: ByteBuffer) -> Result<Bytes, E> [reshape reader, reshape buffer, consume buffer] {
     let chunk = try reader.read(8192)
     branch {
         chunk.empty? -> Result.Ok((move buffer).freeze())
@@ -183,19 +183,19 @@ func read_remaining<E>(reader: Reader<E>, buffer: ByteBuffer) -> Result<Bytes, E
 }
 
 /// Appends one successful read before requesting another chunk.
-func append_and_read<E>(reader: Reader<E>, buffer: ByteBuffer, chunk: Bytes) -> Result<Bytes, E> [reshape reader, reshape buffer, consume buffer] {
+func append_and_read<E>(reader: &Reader<E>, buffer: ByteBuffer, chunk: &Bytes) -> Result<Bytes, E> [reshape reader, reshape buffer, consume buffer] {
     buffer.extend(chunk)
     read_remaining(reader, move buffer)
 }
 
 /// Handles one partial write and retries the unwritten suffix.
-func continue_write<E>(writer: Writer<E>, contents: Bytes, outcome: Result<Int, E>) -> Result<(), E> [reshape writer, consume outcome] {
+func continue_write<E>(writer: &Writer<E>, contents: &Bytes, outcome: Result<Int, E>) -> Result<(), E> [reshape writer, consume outcome] {
     let written = try move outcome
     write_all(writer, contents.slice(written, contents.length))
 }
 
 /// Continues copying after requesting one chunk.
-func copy_remaining<E>(reader: Reader<E>, writer: Writer<E>, total: Int) -> Result<Int, E> [reshape reader, reshape writer] {
+func copy_remaining<E>(reader: &Reader<E>, writer: &Writer<E>, total: &Int) -> Result<Int, E> [reshape reader, reshape writer] {
     let chunk = try reader.read(8192)
     branch {
         chunk.empty? -> finish_copy(total, writer.flush())
@@ -204,7 +204,7 @@ func copy_remaining<E>(reader: Reader<E>, writer: Writer<E>, total: Int) -> Resu
 }
 
 /// Handles a partial chunk write without flushing between input chunks.
-func write_copy_chunk<E>(reader: Reader<E>, writer: Writer<E>, chunk: Bytes, total: Int, outcome: Result<Int, E>) -> Result<Int, E> [reshape reader, reshape writer, consume outcome] {
+func write_copy_chunk<E>(reader: &Reader<E>, writer: &Writer<E>, chunk: &Bytes, total: &Int, outcome: Result<Int, E>) -> Result<Int, E> [reshape reader, reshape writer, consume outcome] {
     let written = try move outcome
     branch {
         written == chunk.length -> copy_remaining(reader, writer, total + written)
@@ -213,28 +213,28 @@ func write_copy_chunk<E>(reader: Reader<E>, writer: Writer<E>, chunk: Bytes, tot
 }
 
 /// Converts the final flush result into the completed byte count.
-func finish_copy<E>(total: Int, outcome: Result<(), E>) -> Result<Int, E> [consume outcome] {
+func finish_copy<E>(total: &Int, outcome: Result<(), E>) -> Result<Int, E> [consume outcome] {
     try move outcome
     Result.Ok(total)
 }
 
-type IoTestError = {
+type IoTestError {
     message: String
 }
 
-type IoTestReader = & Reader<IoTestError> & {
+type IoTestReader implements Reader<IoTestError> {
     remaining: Bytes
     chunk_size: Int
 }
 
-type IoTestWriter = & Writer<IoTestError> & {
+type IoTestWriter implements Writer<IoTestError> {
     contents: Bytes
     chunk_size: Int
 }
 
 impl IoTestReader {
     /// Reads a bounded chunk for the generic stream contract test.
-    func read(maximum: Int) -> Result<Bytes, IoTestError> [reshape self.remaining, read self.chunk_size] {
+    func read(maximum: &Int) -> Result<Bytes, IoTestError> [reshape self.remaining, read self.chunk_size] {
         let limit = branch {
             maximum < self.chunk_size -> maximum _ -> self.chunk_size
         }
@@ -249,7 +249,7 @@ impl IoTestReader {
 
 impl IoTestWriter {
     /// Accepts a bounded chunk for the generic stream contract test.
-    func write(contents: Bytes) -> Result<Int, IoTestError> [reshape self.contents, read self.chunk_size] {
+    func write(contents: &Bytes) -> Result<Int, IoTestError> [reshape self.contents, read self.chunk_size] {
         let amount = branch {
             self.chunk_size < contents.length -> self.chunk_size _ -> contents.length
         }
@@ -264,7 +264,7 @@ impl IoTestWriter {
 }
 
 /// Extracts valid hexadecimal bytes for stream fixtures.
-func io_test_bytes(outcome: Result<Bytes, bytes::HexError>) -> Bytes {
+func io_test_bytes(outcome: &Result<Bytes, bytes::HexError>) -> Bytes {
     branch outcome {
         Result.Ok(contents) -> contents
         Result.Error(_) -> Bytes.empty()
@@ -272,7 +272,7 @@ func io_test_bytes(outcome: Result<Bytes, bytes::HexError>) -> Bytes {
 }
 
 /// Asserts one stream-test condition while keeping branch result types uniform.
-func io_test_require(condition: Bool, message: String) -> () {
+func io_test_require(condition: &Bool, message: &String) -> () {
     assert(condition, message)
     ()
 }

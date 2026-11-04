@@ -46,7 +46,7 @@ fn compiler_benchmarks(criterion: &mut Criterion) {
         constants.push_str(&format!("value = value + {value}\n"));
     }
     constants.push_str("value }");
-    let mut loop_source = String::from("func work(seed: Int) -> Int {\n");
+    let mut loop_source = String::from("func work(seed: &Int) -> Int {\n");
     for index in 0..64 {
         loop_source.push_str(&format!("let value{index} = seed + {}\n", index + 1000));
     }

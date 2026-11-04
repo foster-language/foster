@@ -10,18 +10,18 @@ import core.result.Result
 import std.json
 import std.json.JsonValue
 
-pub type Generated = {
+pub type Generated {
     pub manifest: String, pub report: String
 }
 
-type Metadata = {
+type Metadata {
     names: List<String>, parts: List<String>
 }
 
 // The adapter supplies tab-separated T(alias, type), F(name, result, parameters),
 // S(name, C type, field/type pairs), and R(name, reason) records. Clang parses C.
 
-func scalar(spelling: String, declarations: List<String>) -> String {
+func scalar(spelling: &String, declarations: &List<String>) -> String {
     let name = spelling.copy().trim()
     let depth = 0
     while depth < 32 {
@@ -66,7 +66,7 @@ func scalar(spelling: String, declarations: List<String>) -> String {
 
 // Returns a complete JSON type, resolving aliases before matching record tags.
 
-pub func binding_type(spelling: String, declarations: List<String>, accepted: List<String>) -> String {
+pub func binding_type(spelling: &String, declarations: &List<String>, accepted: &List<String>) -> String {
     let primitive = scalar(spelling, declarations)
     return quoted(primitive) if !primitive.empty?
     let name = spelling.copy()
@@ -111,14 +111,14 @@ pub func binding_type(spelling: String, declarations: List<String>, accepted: Li
 
 // Preserve paths and diagnostic characters as JSON text, never source fragments.
 
-pub func quoted(text: String) -> String {
+pub func quoted(text: &String) -> String {
     branch json::stringify(JsonValue.String(text.copy())) {
         Result.Ok(output) -> move output
         Result.Error(error) -> panic(error.message)
     }
 }
 
-func metadata(data: Metadata, name: String) -> String {
+func metadata(data: &Metadata, name: &String) -> String {
     let output = ""
     let index = 0
     while index < data.names.length {
@@ -144,7 +144,7 @@ test "JSON quoting preserves controls and combining marks beside syntax" {
 
 /// Produces a manifest and diagnostics for rejected functions. Value records are
 /// accepted only when every field resolves to a scalar or an accepted value record.
-pub func generate(input: String, header: String) -> Generated {
+pub func generate(input: &String, header: &String) -> Generated {
     let declarations = input.copy().split("\n")
     let types = []
     let annotations = Metadata {

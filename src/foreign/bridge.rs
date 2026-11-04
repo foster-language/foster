@@ -116,13 +116,13 @@ mod tests {
         )
         .unwrap();
         let source = manifest.foster_source(Path::new("unused.dll")).unwrap();
-        assert!(source.contains("pub type Color ="));
-        assert!(source.contains("pub type Self_ ="));
+        assert!(source.contains("pub type Color {"));
+        assert!(source.contains("pub type Self_ {"));
         assert!(source.contains("pub type CMode = Int"));
         assert!(source.contains("pub const C_ANSWER = 42"));
         assert!(source.contains("pub func c_original()"));
         assert!(source.contains("pub func type_()"));
-        assert!(source.contains("pub func roundTrip(p0: Color) -> Result<Color, CError>"));
+        assert!(source.contains("pub func roundTrip(p0: &Color) -> Result<Color, CError>"));
         assert!(source.contains("Calls the C symbol `RoundTrip`"));
         let program = crate::compile(&(source + "\nfunc main() -> Int {\nlet color = Color { type_: 1, type__: 2, c_type: 3, copy_: 4 }\nlet copied = color.copy()\nassert(copied.type_ + copied.type__ + copied.c_type + copied.copy_ == 10)\nlet escaped = Self_ { value: 42 }.copy()\nassert(escaped.value == 42)\nC_ANSWER\n}\n")).unwrap();
         assert_eq!(crate::vm::run(&program).unwrap().to_string(), "42");
@@ -146,7 +146,7 @@ mod tests {
     fn large_array_results_decode_in_separate_statements() {
         let manifest = Manifest::parse(r#"{"abi":1,"headers":[],"records":[{"name":"Large","c_type":"Large","fields":[{"name":"items","type":{"array":"f32","length":80}}]}],"operations":[{"name":"large","symbol":"large","parameters":["i32"],"parameter_names":["slot0"],"result":{"record":"Large"}}]}"#).unwrap();
         let source = manifest.foster_source(Path::new("large.dll")).unwrap();
-        assert!(source.contains("large(slot0_: Int)"));
+        assert!(source.contains("large(slot0_: &Int)"));
         assert!(source.contains("let slot79 = (try (try value.slot(79)).floating())"));
         assert!(source.contains("Result.Ok(Large { items: [slot0, slot1"));
         crate::compile(&(source + "\nfunc main() -> Int { 42 }")).unwrap();
@@ -271,7 +271,9 @@ mod tests {
         }"#).unwrap();
         let source = manifest.foster_source(Path::new("unused.dll")).unwrap();
         assert!(
-            source.contains("arguments_: Int, value_: Int, result_: Int, type_: Int, c_type: Int")
+            source.contains(
+                "arguments_: &Int, value_: &Int, result_: &Int, type_: &Int, c_type: &Int"
+            )
         );
         assert!(source.contains("/// First line.\n/// Second line."));
         let program = crate::compile(

@@ -1,4 +1,4 @@
-type Note = {
+type Note {
     value: Int
 }
 impl Note {
@@ -6,7 +6,7 @@ impl Note {
         println(self.value)
     }
 }
-type Item = {
+type Item {
     value: Int
 }
 impl Item {
@@ -14,7 +14,7 @@ impl Item {
         println(self.value)
         assert(self.value != 1, "replacement cleanup failed")
     }
-    func replace(value: Int) -> () [reshape self] {
+    func replace(value: &Int) -> () [reshape self] {
         let note = Note {
             value: 7
         }

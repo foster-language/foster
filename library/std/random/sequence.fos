@@ -18,19 +18,19 @@ import std.random.SystemRandom
 import std.random.generator.LehmerRandom
 
 /// Chooses one list element with `source`, returning `None` for an empty list.
-pub func choose_with<T>(source: RandomSource, values: List<T>) -> Result<Option<ref[values] T>, RandomError> [mut source] {
+pub func choose_with<T>(source: &RandomSource, values: &List<T>) -> Result<Option<&[values] T>, RandomError> [mut source] {
     return Result.Ok(Option.None) if values.empty?
     let index = try random::below_with(source, values.length)
     Result.Ok(values.borrow(index))
 }
 
 /// Borrows a uniformly chosen element; None means the list is empty.
-pub func choose<T>(values: List<T>) -> Result<Option<ref[values] T>, RandomError> {
+pub func choose<T>(values: &List<T>) -> Result<Option<&[values] T>, RandomError> {
     choose_with(SystemRandom.new(), values)
 }
 
 /// Returns a uniformly shuffled list using `source`.
-pub func shuffle_with<T>(source: RandomSource, values: List<T>) -> Result<List<T>, RandomError> [mut source, consume values] {
+pub func shuffle_with<T>(source: &RandomSource, values: List<T>) -> Result<List<T>, RandomError> [mut source, consume values] {
     shuffle_remaining(source, move values, [])
 }
 
@@ -40,25 +40,25 @@ pub func shuffle<T>(values: List<T>) -> Result<List<T>, RandomError> [consume va
 }
 
 /// Selects `count` elements without replacement using `source`.
-pub func sample_with<T>(source: RandomSource, values: List<T>, count: Int) -> Result<List<T>, RandomError> [mut source, consume values] {
+pub func sample_with<T>(source: &RandomSource, values: List<T>, count: &Int) -> Result<List<T>, RandomError> [mut source, consume values] {
     return failure("sample", count, "sample count must not be negative") if count < 0
     return failure("sample", count, "sample count must not exceed the list length") if count > values.length
     sample_remaining(source, move values, count, [])
 }
 
 /// Selects `count` elements without replacement using operating-system randomness.
-pub func sample<T>(values: List<T>, count: Int) -> Result<List<T>, RandomError> [consume values] {
+pub func sample<T>(values: List<T>, count: &Int) -> Result<List<T>, RandomError> [consume values] {
     sample_with(SystemRandom.new(), move values, count)
 }
 
 /// One extracted list value and the remaining owned values.
-type Selection<T> = {
+type Selection<T> {
     value: T
     remaining: List<T>
 }
 
 /// Repeatedly extracts a uniformly chosen value into the shuffled result.
-func shuffle_remaining<T>(source: RandomSource, values: List<T>, output: List<T>) -> Result<List<T>, RandomError> [mut source, consume values, consume output] {
+func shuffle_remaining<T>(source: &RandomSource, values: List<T>, output: List<T>) -> Result<List<T>, RandomError> [mut source, consume values, consume output] {
     return Result.Ok(move output) if values.empty?
     let index = try random::below_with(source, values.length)
     let selected = select_at(move values, index)
@@ -66,7 +66,7 @@ func shuffle_remaining<T>(source: RandomSource, values: List<T>, output: List<T>
 }
 
 /// Extracts at most the requested number of uniformly chosen values.
-func sample_remaining<T>(source: RandomSource, values: List<T>, count: Int, output: List<T>) -> Result<List<T>, RandomError> [mut source, consume values, consume output] {
+func sample_remaining<T>(source: &RandomSource, values: List<T>, count: &Int, output: List<T>) -> Result<List<T>, RandomError> [mut source, consume values, consume output] {
     return Result.Ok(move output) if count == 0
     let index = try random::below_with(source, values.length)
     let selected = select_at(move values, index)
@@ -74,7 +74,7 @@ func sample_remaining<T>(source: RandomSource, values: List<T>, count: Int, outp
 }
 
 /// Removes one valid index while rebuilding the unselected list in original order.
-func select_at<T>(values: List<T>, index: Int) -> Selection<T> [consume values] {
+func select_at<T>(values: List<T>, index: &Int) -> Selection<T> [consume values] {
     let selected = Option.None
     let remaining = []
     let offset = 0
@@ -96,7 +96,7 @@ func select_at<T>(values: List<T>, index: Int) -> Selection<T> [consume values] 
 }
 
 /// Constructs a typed sequence-randomization error.
-func failure<T>(operation: String, value: Int, message: String) -> Result<T, RandomError> {
+func failure<T>(operation: String, value: &Int, message: String) -> Result<T, RandomError> {
     Result.Error(RandomError {
         operation, value, message
     })

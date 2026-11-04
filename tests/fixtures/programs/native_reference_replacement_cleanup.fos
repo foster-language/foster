@@ -1,19 +1,19 @@
-type Item = {
+type Item {
     value: Int
-    func replace(value: Int) -> () [reshape self]
+    func replace(value: &Int) -> () [reshape self]
 }
 impl Item {
     func deinit() -> () {
         println(self.value)
     }
-    func replace(value: Int) -> () [reshape self] {
+    func replace(value: &Int) -> () [reshape self] {
         self = Item {
             value
         }
     }
 }
 
-func inspect(item: Item) -> Int {
+func inspect(item: &Item) -> Int {
     item.replace(42)
     item.value
 }

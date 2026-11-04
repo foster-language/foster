@@ -1,4 +1,4 @@
-pub type Provider<T> = {}
+pub interface Provider<T> {}
 impl<T> Provider<T> {
     pub func echo(value: T) -> T [consume value] {
         value
@@ -6,30 +6,30 @@ impl<T> Provider<T> {
 }
 
 impl<T> Provider<T> {
-    pub func score(value: Int) -> Int {
+    pub func score(value: &Int) -> Int {
         value + 1
     }
 }
 
 impl<T> Provider<T> {
-    pub func score(value: String) -> Int {
+    pub func score(value: &String) -> Int {
         9
     }
 }
 
 impl<T> Provider<T> {
-    pub func closure() -> func(Int) -> Int {
-        (value: Int) -> value + 1
+    pub func closure() -> func(&Int) -> Int {
+        (value: &Int) -> value + 1
     }
 }
-pub type Middle<U> = & Provider<U> & {}
-pub type Other = {}
+pub interface Middle<U> implements Provider<U> {}
+pub interface Other {}
 impl Other {
-    pub func score(value: Int) -> Int {
+    pub func score(value: &Int) -> Int {
         value + 2
     }
 }
-type Concrete = & Middle<Int> & Other & {}
+type Concrete implements Middle<Int>, Other {}
 func main() -> Int {
     let value = Concrete {}
     assert(value.score(10) == 12)

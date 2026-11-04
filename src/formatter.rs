@@ -98,7 +98,7 @@ mod tests {
 
     #[test]
     fn multiline_comma_lists_format_and_keep_their_behavior() {
-        let source = "func sum(\na: Int\n, b: Int\n) -> Int { a + b }\nfunc main() -> Int {\nlet values = [\n20\n, 22\n]\nsum(\nvalues[0]\n, values[1]\n)\n}\n";
+        let source = "func sum(\na: &Int\n, b: &Int\n) -> Int { a + b }\nfunc main() -> Int {\nlet values = [\n20\n, 22\n]\nsum(\nvalues[0]\n, values[1]\n)\n}\n";
         let formatted = format(source).unwrap();
         crate::parse(&formatted).unwrap();
         assert_eq!(format(&formatted).unwrap(), formatted);
@@ -120,11 +120,20 @@ mod tests {
     #[test]
     fn formats_multiline_type_composition() {
         let source =
-            "type Foo =\nBar\n& What\n& SomeContract\n& {\npub func describe() -> String\n}\n";
+            "type Foo\nimplements Bar,\nWhat,\nSomeContract\n{\npub func describe() -> String\n}\n";
         assert_eq!(
             format(source).unwrap(),
-            "type Foo =\n    Bar\n    & What\n    & SomeContract\n    & {\n        pub func describe() -> String\n    }\n"
+            "type Foo\n    implements Bar,\n    What,\n    SomeContract\n    {\n        pub func describe() -> String\n    }\n"
         );
+    }
+
+    #[test]
+    fn formats_multiline_implements_lists() {
+        let source = "type Foo\nimplements First,\nSecond\n{\nvalue: Int\n}\nimpl Foo\nimplements First,\nSecond\n{\n}\n";
+        let expected = "type Foo\n    implements First,\n    Second\n    {\n        value: Int\n    }\nimpl Foo\n    implements First,\n    Second\n    {}\n";
+        let formatted = format(source).unwrap();
+        assert_eq!(formatted, expected);
+        assert_eq!(format(&formatted).unwrap(), formatted);
     }
 
     #[test]

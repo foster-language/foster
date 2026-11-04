@@ -737,6 +737,23 @@ impl Checker<'_> {
             .zip(parameters.iter().map(|p| p.mode))
             .enumerate()
         {
+            let expected = self.resolved(parameters[index].ty.clone());
+            let concrete_owned = match &expected {
+                Ty::Record(record, _) => {
+                    !self.hir.records[*record].interface && !self.is_copy_type(&expected)
+                }
+                Ty::Variant(..) => true,
+                _ => false,
+            };
+            if mode == crate::ast::ParameterMode::Consume
+                && concrete_owned
+                && matches!(self.resolved(argument_type.clone()), Ty::Reference(..))
+            {
+                return Err(self.error_at_expression(
+                    self.error(function, format!("owned argument {} cannot take ownership through a borrow; move the original owned value or explicitly copy it", index + 1)),
+                    function, *argument, "this expression supplies borrowed storage, not ownership",
+                ));
+            }
             let generated_partial_parameter = matches!(
                 self.hir.expressions[*argument],
                 hir::Expr::Name(ResolvedName::Local(local))

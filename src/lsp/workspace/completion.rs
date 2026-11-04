@@ -287,7 +287,7 @@ pub(super) fn add_module_completions(
                     signature
                         .parameters
                         .iter()
-                        .map(|ty| compilation.types.display(ty.ty))
+                        .map(|ty| compilation.types.display_parameter(ty))
                         .collect::<Vec<_>>()
                         .join(", "),
                     compilation.types.display(signature.result)
@@ -307,8 +307,19 @@ pub(super) fn add_module_completions(
             insert_documented_completion(
                 items,
                 name,
-                CompletionItemKind::STRUCT,
-                Some("type".into()),
+                if compilation.hir.records[*record].interface {
+                    CompletionItemKind::INTERFACE
+                } else {
+                    CompletionItemKind::STRUCT
+                },
+                Some(
+                    if compilation.hir.records[*record].interface {
+                        "interface"
+                    } else {
+                        "type"
+                    }
+                    .into(),
+                ),
                 compilation.hir.records[*record].documentation.as_deref(),
             );
         }
@@ -374,7 +385,7 @@ fn add_associated_completions(
                 signature
                     .parameters
                     .iter()
-                    .map(|ty| compilation.types.display(ty.ty))
+                    .map(|ty| compilation.types.display_parameter(ty))
                     .collect::<Vec<_>>()
                     .join(", "),
                 compilation.types.display(signature.result)
@@ -435,9 +446,32 @@ pub(super) fn insert_documented_completion(
 
 fn add_keyword_completions(items: &mut std::collections::BTreeMap<String, CompletionItem>) {
     for keyword in [
-        "panic", "assert", "await", "branch", "break", "continue", "false", "func", "impl",
-        "import", "let", "loop", "while", "for", "in", "move", "not", "pub", "ref", "remote",
-        "return", "true", "type", "enum", "try",
+        "panic",
+        "assert",
+        "await",
+        "branch",
+        "break",
+        "continue",
+        "false",
+        "func",
+        "impl",
+        "implements",
+        "import",
+        "let",
+        "loop",
+        "while",
+        "for",
+        "in",
+        "move",
+        "not",
+        "pub",
+        "remote",
+        "return",
+        "true",
+        "type",
+        "interface",
+        "enum",
+        "try",
     ] {
         insert_completion(items, keyword, CompletionItemKind::KEYWORD, None);
     }

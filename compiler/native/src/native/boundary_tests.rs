@@ -249,20 +249,27 @@ fn native_reference_parameter_contracts_preserve_storage_and_dispatch() {
     ] {
         check(source);
     }
-    for (declaration, annotation) in [
-        ("type Alias = Replace", "Alias"),
-        ("type More = & Replace & {}", "More"),
-        ("type Marker = { pub value: Int }", "Replace & Marker"),
+    for (declaration, annotation, conformance) in [
+        ("type Alias = Replace", "Alias", "Replace"),
+        ("interface More implements Replace {}", "More", "More"),
+        (
+            "interface Marker {}",
+            "Replace & Marker",
+            "Replace, Marker",
+        ),
     ] {
-        check(&format!("{SOURCE}\n{declaration}").replace(": Replace", &format!(": {annotation}")));
+        let source = format!("{SOURCE}")
+            .replace(": &Replace", &format!(": &{annotation}"))
+            .replace("implements Replace {", &format!("implements {conformance} {{"));
+        check(&format!("{source}\n{declaration}"));
     }
-    let required = SOURCE.replace("type Replace =", "pub type Replace =").replace("func main() -> Int", r#"
-pub type Updater = { pub func apply(item: Replace) -> () [reshape item] }
-pub type Implementation = & Updater & {}
+    let required = SOURCE.replace("interface Replace {", "pub interface Replace {").replace("func main() -> Int", r#"
+pub interface Updater { pub func apply(item: &Replace) -> () [reshape item] }
+pub type Implementation implements Updater {}
 impl Implementation {
-    pub func apply(item: Replace) -> () [reshape item] { update(item) }
+    pub func apply(item: &Replace) -> () [reshape item] { update(item) }
 }
-func invoke(updater: Updater, item: Replace) -> () [reshape item] {
+func invoke(updater: &Updater, item: &Replace) -> () [reshape item] {
     updater.apply(item)
 }
 func main() -> Int"#).replace("pair(holder.first, holder.second)", "let updater = Implementation {}\ninvoke(updater, holder.first)\ninvoke(updater, holder.second)");

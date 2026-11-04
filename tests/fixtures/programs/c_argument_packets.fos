@@ -2,11 +2,11 @@ import std.ffi.CArguments
 import core.bytes.Bytes
 import core.float
 
-type Holder = {
+type Holder {
     packet: CArguments
 }
 
-func append(packet: CArguments) -> () {
+func append(packet: &CArguments) -> () {
     packet.integer(42)
 }
 
@@ -14,7 +14,7 @@ func main() -> Int {
     let holder = Holder {
         packet: CArguments.with_capacity(1)
     }
-    append(ref holder.packet)
+    append(& holder.packet)
     assert(holder.packet.reply().hex() == "002a00000000000000")
     for capacity in [0, 1, 7, 8, 136, 4096] {
         let packet = CArguments.with_capacity(capacity)

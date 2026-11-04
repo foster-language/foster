@@ -5,10 +5,10 @@
 //! describe signatures; they do not schedule or execute a callback.
 
 /// A callable that borrows a value and decides whether it satisfies a condition.
-pub type Predicate<T> = func(T) -> Bool
+pub type Predicate<T> = func(&T) -> Bool
 
 /// A callable that takes ownership of a value and produces no result.
-pub type Consumer<T> = func(consume T) -> ()
+pub type Consumer<T> = func(T) -> ()
 
 /// A callable that produces an owned value without receiving an argument.
 pub type Supplier<T> = func() -> T

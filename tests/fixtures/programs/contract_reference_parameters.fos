@@ -1,11 +1,11 @@
-type Replace = {
-    pub func replace(value: Int) -> () [reshape self]
+interface Replace {
+    pub func replace(value: &Int) -> () [reshape self]
 }
-type Item = & Replace & {
+type Item implements Replace {
     value: Int
 }
 impl Item {
-    func replace(value: Int) -> () [reshape self] {
+    func replace(value: &Int) -> () [reshape self] {
         self = Item {
             value
         }
@@ -14,36 +14,36 @@ impl Item {
         42
     }
 }
-type Other = & Replace & {
+type Other implements Replace {
     value: Int, marker: Int
 }
 impl Other {
-    func replace(value: Int) -> () [reshape self] {
+    func replace(value: &Int) -> () [reshape self] {
         self = Other {
             value, marker: 100
         }
     }
 }
-func update(item: Replace) -> () {
+func update(item: &Replace) -> () {
     item.replace(21)
 }
-func forward(item: Replace) -> () {
+func forward(item: &Replace) -> () {
     update(item)
 }
-func captured(item: Replace) -> () {
-    let change = [ref item] () -> {
+func captured(item: &Replace) -> () {
+    let change = [& item] () -> {
         item.replace(21)
         ()
     }
     change()
 }
-func pair(left: Replace, right: Replace) -> () {
+func pair(left: &Replace, right: &Replace) -> () {
     forward(left)
     forward(right)
     captured(left)
     captured(right)
 }
-type Holder = {
+type Holder {
     first: Item, second: Other
 }
 func main() -> Int {

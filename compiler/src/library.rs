@@ -18,7 +18,7 @@ mod interface;
 mod linking;
 
 const MAGIC: &[u8; 8] = b"FOSTERLB";
-pub const FORMAT_VERSION: u16 = 5;
+pub const FORMAT_VERSION: u16 = 6;
 const MAX_SECTION: usize = 256 * 1024 * 1024;
 
 #[derive(Debug, Clone)]
@@ -182,6 +182,40 @@ impl Library {
                 || !module.declarations.tests.is_empty()
             {
                 return Err(error("duplicate module or inconsistent declaration table"));
+            }
+            for declaration in &module.declarations.records {
+                if declaration.interface
+                    && (declaration.intrinsic
+                        || !declaration.fields.is_empty()
+                        || declaration.methods.iter().any(|method| !method.public))
+                {
+                    return Err(error("invalid interface declaration"));
+                }
+                let binding = self
+                    .code
+                    .metadata
+                    .symbols
+                    .modules
+                    .iter()
+                    .flat_map(|module| &module.types)
+                    .find(|binding| {
+                        !binding.variant
+                            && binding.name.module == module.identity
+                            && binding.name.name == declaration.name
+                    })
+                    .ok_or_else(|| error("missing type or interface binding"))?;
+                let id = la_arena::Idx::from_raw(la_arena::RawIdx::from_u32(binding.id));
+                if self
+                    .code
+                    .metadata
+                    .records
+                    .get(&id)
+                    .is_none_or(|record| record.interface != declaration.interface)
+                {
+                    return Err(error(
+                        "type/interface kind differs between declarations and executable metadata",
+                    ));
+                }
             }
             for (declaration, binding) in
                 module.declarations.functions.iter().zip(&module.functions)

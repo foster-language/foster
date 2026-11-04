@@ -62,7 +62,7 @@ import core.unicode as unicode
 /// length, iteration, and slice bounds count extended grapheme clusters; byte_length()
 /// measures UTF-8 bytes and scalar_length() counts Unicode scalars. StringCursor uses
 /// byte checkpoints and yields scalars. Casing does not normalize text or tailor to a locale.
-pub type String = & Copy & Sequence<String> & Sized & Iterable<String> & {
+pub type String implements Copy, Sequence<String>, Sized, Iterable<String> {
     value: Bytes
 
     /// Returns an independent text value; immutable byte storage may be shared.
@@ -73,7 +73,7 @@ pub type String = & Copy & Sequence<String> & Sized & Iterable<String> & {
 
     /// Copies nonempty text, or calls `fallback` exactly once when empty.
     /// Borrows both inputs; whitespace is nonempty and the fallback result may be empty.
-    pub func if_empty(fallback: Supplier<String>) -> String [read fallback, read self]
+    pub func if_empty(fallback: &Supplier<String>) -> String [read fallback, read self]
 
     // Required public operations; implementations live in impl blocks.
     /// Returns the first grapheme cluster, or `None` when the string is empty.
@@ -83,15 +83,15 @@ pub type String = & Copy & Sequence<String> & Sized & Iterable<String> & {
     /// Returns the string with its extended grapheme clusters in reverse order.
     pub func reverse() -> String [read self]
     /// Returns whether the text begins with `prefix`; an empty prefix always matches.
-    pub func starts_with?(prefix: String) -> Bool [read prefix, read self]
+    pub func starts_with?(prefix: &String) -> Bool [read prefix, read self]
     /// Removes one exact leading `prefix`, returning unchanged text if absent or empty.
     /// Borrows both inputs. Matching is case-sensitive without normalization and may split a grapheme cluster.
-    pub func strip_prefix(prefix: String) -> String [read prefix, read self]
+    pub func strip_prefix(prefix: &String) -> String [read prefix, read self]
     /// Returns whether the text ends with `suffix`; an empty suffix always matches.
-    pub func ends_with?(suffix: String) -> Bool [read self, read suffix]
+    pub func ends_with?(suffix: &String) -> Bool [read self, read suffix]
     /// Returns whether `fragment` occurs as an exact substring.
     /// An empty fragment matches. No normalization or case folding is performed.
-    pub func contains?(fragment: String) -> Bool [read fragment, read self]
+    pub func contains?(fragment: &String) -> Bool [read fragment, read self]
     /// Consumes the string and removes leading Unicode whitespace.
     pub func trim_start() -> String [consume self]
     /// Removes trailing Unicode whitespace, copying the retained range once.
@@ -109,21 +109,21 @@ pub type String = & Copy & Sequence<String> & Sized & Iterable<String> & {
     /// Counts Unicode scalar values. Use length for grapheme-cluster counts.
     pub func scalar_length() -> Int [read self]
     /// Returns the longest prefix whose Unicode scalars satisfy predicate.
-    pub func scalar_take_while(predicate: Predicate<CodePoint>) -> String [read predicate, read self]
+    pub func scalar_take_while(predicate: &Predicate<CodePoint>) -> String [read predicate, read self]
     /// Slices a clamped half-open scalar range; this may split a grapheme cluster.
-    pub func scalar_slice(start: Int, end: Int) -> String [read end, read self, read start]
+    pub func scalar_slice(start: &Int, end: &Int) -> String [read end, read self, read start]
     /// Returns the longest prefix whose grapheme clusters satisfy `predicate`.
     /// Calls the predicate once per inspected cluster, stopping at the first false result.
     /// An empty input or a rejected first cluster returns `""`.
-    pub func take_while(predicate: Predicate<String>) -> String [read predicate, read self]
+    pub func take_while(predicate: &Predicate<String>) -> String [read predicate, read self]
     /// Returns the half-open range `[start, end)` measured in extended grapheme clusters.
     /// Bounds are clamped to the available text; reversed or empty ranges return `""`.
     /// This differs from the asserting bounds checks on `List.slice` and `Bytes.slice`.
-    pub func slice(start: Int, end: Int) -> String [read end, read self, read start]
+    pub func slice(start: &Int, end: &Int) -> String [read end, read self, read start]
     /// Splits around nonoverlapping separators, preserving empty fields.
     /// An empty separator produces one string per extended grapheme cluster, with no extra empty fields.
     /// Empty input yields `[]` with an empty separator and `[""]` otherwise.
-    pub func split(separator: String) -> List<String> [consume self]
+    pub func split(separator: &String) -> List<String> [consume self]
     /// Returns full Unicode lowercase text, including contextual final sigma.
     pub func lower() -> String [read self]
     /// Returns full Unicode uppercase text, including multi-scalar expansions.
@@ -227,7 +227,7 @@ impl String {
     }
 
     /// Returns the longest prefix whose Unicode scalars satisfy predicate.
-    pub func scalar_take_while(predicate: Predicate<CodePoint>) -> String {
+    pub func scalar_take_while(predicate: &Predicate<CodePoint>) -> String {
         let source = cursor(self)
         let end = 0
         while !source.empty?() {
@@ -238,7 +238,7 @@ impl String {
     }
 
     /// Slices a clamped half-open scalar range; this may split a grapheme cluster.
-    pub func scalar_slice(start: Int, end: Int) -> String {
+    pub func scalar_slice(start: &Int, end: &Int) -> String {
         return "" if end <= 0 || end <= start
         let source = cursor(self)
         let index = 0
@@ -289,13 +289,13 @@ impl String {
     }
 
     /// Returns whether the text begins with `prefix`; an empty prefix always matches.
-    pub func starts_with?(prefix: String) -> Bool {
+    pub func starts_with?(prefix: &String) -> Bool {
         matches_at(self.bytes, prefix.bytes, 0)
     }
 
     /// Removes one exact leading `prefix`, returning unchanged text if absent or empty.
     /// Borrows both inputs. Matching is case-sensitive without normalization and may split a grapheme cluster.
-    pub func strip_prefix(prefix: String) -> String {
+    pub func strip_prefix(prefix: &String) -> String {
         return self.copy() if prefix.empty? || !self.starts_with?(prefix)
         let data = self.bytes
         decode_bytes(data.slice(prefix.byte_length(), data.length))
@@ -303,7 +303,7 @@ impl String {
 
     /// Copies nonempty text, or calls `fallback` exactly once when empty.
     /// Borrows both inputs; whitespace is nonempty and the fallback result may be empty.
-    pub func if_empty(fallback: Supplier<String>) -> String {
+    pub func if_empty(fallback: &Supplier<String>) -> String {
         branch {
             self.empty? -> fallback()
             _ -> self.copy()
@@ -311,7 +311,7 @@ impl String {
     }
 
     /// Returns whether the text ends with `suffix`; an empty suffix always matches.
-    pub func ends_with?(suffix: String) -> Bool {
+    pub func ends_with?(suffix: &String) -> Bool {
         let data = self.bytes
         let pattern = suffix.bytes
         return false if pattern.length > data.length
@@ -320,7 +320,7 @@ impl String {
 
     /// Returns whether `fragment` occurs as an exact substring.
     /// An empty fragment matches. No normalization or case folding is performed.
-    pub func contains?(fragment: String) -> Bool {
+    pub func contains?(fragment: &String) -> Bool {
         let data = self.bytes
         let pattern = fragment.bytes
         return true if pattern.empty?
@@ -389,7 +389,7 @@ impl String {
     }
 
     /// Concatenates a sequence of Unicode scalar values using one UTF-8 builder.
-    pub static func from_code_points(characters: List<CodePoint>) -> String {
+    pub static func from_code_points(characters: &List<CodePoint>) -> String {
         let output = StringBuilder.empty()
         for character in characters {
             output.push(character)
@@ -411,7 +411,7 @@ impl String {
     /// Returns the longest prefix whose grapheme clusters satisfy `predicate`.
     /// Calls the predicate once per inspected cluster, stopping at the first false result.
     /// An empty input or a rejected first cluster returns `""`.
-    pub func take_while(predicate: Predicate<String>) -> String {
+    pub func take_while(predicate: &Predicate<String>) -> String {
         let output = StringBuilder.empty()
         for cluster in self {
             break if !predicate(cluster)
@@ -423,7 +423,7 @@ impl String {
     /// Returns the half-open range `[start, end)` measured in extended grapheme clusters.
     /// Bounds are clamped to the available text; reversed or empty ranges return `""`.
     /// This differs from the asserting bounds checks on `List.slice` and `Bytes.slice`.
-    pub func slice(start: Int, end: Int) -> String {
+    pub func slice(start: &Int, end: &Int) -> String {
         return "" if end <= 0 || end <= start
         let source = StringCursor.from(self)
         let index = 0
@@ -442,7 +442,7 @@ impl String {
     /// Splits around nonoverlapping separators, preserving empty fields.
     /// An empty separator produces one string per extended grapheme cluster, with no extra empty fields.
     /// Empty input yields `[]` with an empty separator and `[""]` otherwise.
-    pub func split(separator: String) -> List<String> [consume self] {
+    pub func split(separator: &String) -> List<String> [consume self] {
         return self.graphemes() if separator.empty?
         let data = self.bytes
         let pattern = separator.bytes
@@ -499,14 +499,14 @@ impl String {
 }
 
 /// A Foster text builder that encodes code points and appends UTF-8 without prefix concatenation.
-pub type StringBuilder = {
+pub type StringBuilder {
     value: ByteBuffer
 
     // Required public operations; implementations live in impl blocks.
     /// Appends validated text to this builder.
-    pub func append(text: String) -> () [reshape self.value.value.items]
+    pub func append(text: &String) -> () [reshape self.value.value.items]
     /// Encodes one Unicode scalar into UTF-8; encoding policy stays in Foster.
-    pub func push(character: CodePoint) -> () [reshape self.value.value.items]
+    pub func push(character: &CodePoint) -> () [reshape self.value.value.items]
     /// Consumes the builder and constructs one validated immutable String.
     pub func finish() -> String [consume self]
 }
@@ -520,12 +520,12 @@ impl StringBuilder {
     }
 
     /// Appends validated text to this builder.
-    pub func append(text: String) -> () [reshape self.value.value.items] {
+    pub func append(text: &String) -> () [reshape self.value.value.items] {
         self.value.extend(text.bytes)
     }
 
     /// Encodes one Unicode scalar into UTF-8; encoding policy stays in Foster.
-    pub func push(character: CodePoint) -> () [reshape self.value.value.items] {
+    pub func push(character: &CodePoint) -> () [reshape self.value.value.items] {
         let scalar = character.as_int()
         branch {
             scalar < 128 -> self.value.push(Byte.unchecked(scalar))
@@ -564,14 +564,14 @@ func decode_bytes(data: Bytes) -> String {
 }
 
 /// A cursor over one stable UTF-8 byte snapshot, never over copied suffix strings.
-pub type StringCursor = & Cursor<CodePoint> & {
+pub type StringCursor implements Cursor<CodePoint> {
     data: Bytes
     offset: Int
 
     /// Copies text between scalar-aligned byte offsets without moving the cursor.
-    pub func copy_text_span(start: Int, end: Int) -> Option<String> [read self]
+    pub func copy_text_span(start: &Int, end: &Int) -> Option<String> [read self]
     /// Copies scalars from a valid byte range into an item list.
-    pub func copy_span(start: Int, end: Int) -> Option<List<CodePoint>> [read self]
+    pub func copy_span(start: &Int, end: &Int) -> Option<List<CodePoint>> [read self]
     /// Copies the text from the current position to the end.
     pub func copy_remaining() -> String [read self]
     /// Reports whether the reader has reached the end.
@@ -580,13 +580,13 @@ pub type StringCursor = & Cursor<CodePoint> & {
 
 /// A forward iterator over extended grapheme clusters in a stable UTF-8 snapshot.
 /// Each item is a String containing one cluster; byte offsets remain internal.
-pub type GraphemeCursor = & Iterator<String> & {
+pub type GraphemeCursor implements Iterator<String> {
     source: StringCursor
 }
 
 impl GraphemeCursor {
     /// Creates an independent grapheme iterator using Unicode 17.0.0 boundaries.
-    pub static func from(text: String) -> GraphemeCursor {
+    pub static func from(text: &String) -> GraphemeCursor {
         GraphemeCursor {
             source: StringCursor.from(text)
         }
@@ -603,7 +603,7 @@ impl GraphemeCursor {
 }
 
 /// Creates a byte cursor over validated text.
-func cursor(text: String) -> StringCursor {
+func cursor(text: &String) -> StringCursor {
     StringCursor {
         data: text.bytes, offset: 0
     }
@@ -612,7 +612,7 @@ func cursor(text: String) -> StringCursor {
 impl StringCursor {
     /// Creates an independent reader at UTF-8 byte offset zero.
     /// Preserves `text`; subsequent reads advance only the new cursor.
-    pub static func from(text: String) -> StringCursor {
+    pub static func from(text: &String) -> StringCursor {
         cursor(text)
     }
     /// Returns the current UTF-8 byte offset.
@@ -628,13 +628,13 @@ impl StringCursor {
     /// Moves to a scalar-aligned UTF-8 byte offset in `[0, byte_length]`.
     /// Returns false for an invalid boundary or out-of-range offset without moving.
     /// Offsets do not encode source identity; use checkpoints from this snapshot.
-    pub func restore(position: Int) -> Bool {
+    pub func restore(position: &Int) -> Bool {
         return false if !self.boundary?(position)
         self.offset = position
         true
     }
     /// Copies scalars between two valid byte checkpoints into an item list.
-    pub func copy_span(start: Int, end: Int) -> Option<List<CodePoint>> {
+    pub func copy_span(start: &Int, end: &Int) -> Option<List<CodePoint>> {
         branch self.copy_text_span(start, end) {
             Option.None -> Option.None
             Option.Some(text) -> Option.Some(text.code_points())
@@ -642,7 +642,7 @@ impl StringCursor {
     }
     /// Copies text between scalar-aligned byte offsets `[start, end)` without moving.
     /// Returns `None` for reversed bounds, out-of-range offsets, or split UTF-8 scalars.
-    pub func copy_text_span(start: Int, end: Int) -> Option<String> {
+    pub func copy_text_span(start: &Int, end: &Int) -> Option<String> {
         return Option.None if end < start || !self.boundary?(start) || !self.boundary?(end)
         Option.Some(decode_bytes(self.data.slice(start, end)))
     }
@@ -655,7 +655,7 @@ impl StringCursor {
         self.offset == self.data.length
     }
     /// Checks that an offset does not split a UTF-8 encoding.
-    func boundary?(position: Int) -> Bool {
+    func boundary?(position: &Int) -> Bool {
         return false if position < 0 || position > self.data.length
         return true if position == self.data.length
         let first = self.data[position].int
@@ -696,7 +696,7 @@ impl StringCursor {
     }
 }
 /// Returns the encoded width of a valid UTF-8 leading byte.
-func scalar_width(first: Int) -> Int {
+func scalar_width(first: &Int) -> Int {
     branch {
         first < 128 -> 1
         first < 224 -> 2
@@ -706,7 +706,7 @@ func scalar_width(first: Int) -> Int {
 }
 
 /// Compares a candidate byte range with a complete validated UTF-8 pattern.
-func matches_at(data: Bytes, pattern: Bytes, start: Int) -> Bool {
+func matches_at(data: &Bytes, pattern: &Bytes, start: &Int) -> Bool {
     return false if pattern.length > data.length - start
     let index = 0
     while index < pattern.length {
@@ -717,7 +717,7 @@ func matches_at(data: Bytes, pattern: Bytes, start: Int) -> Bool {
 }
 
 /// Changes ASCII letters in one byte scan; multibyte UTF-8 scalars are copied unchanged.
-func ascii_case(text: String, lower: Bool) -> String {
+func ascii_case(text: &String, lower: &Bool) -> String {
     let data = text.bytes
     let output = ByteBuffer.empty()
     let index = 0
@@ -735,7 +735,7 @@ func ascii_case(text: String, lower: Bool) -> String {
 }
 
 /// Returns whether a cluster consists of one ASCII decimal digit.
-func ascii_digit?(value: String) -> Bool {
+func ascii_digit?(value: &String) -> Bool {
     value.scalar_length() == 1 && value.scalar_head() >= '0' && value.scalar_head() <= '9'
 }
 
@@ -776,9 +776,9 @@ test "string algorithms preserve Unicode text" {
     assert("aλ🙂".ends_with?("λ🙂"))
     assert("aλ🙂".contains?("λ"))
     assert("123abc".take_while(ascii_digit?) == "123")
-    assert("abc".take_while((_: String) -> false) == "")
-    assert("λδ1".take_while((value: String) -> value.scalar_head() > 127) == "λδ")
-    assert("".take_while((_: String) -> true) == "")
+    assert("abc".take_while((_: &String) -> false) == "")
+    assert("λδ1".take_while((value: &String) -> value.scalar_head() > 127) == "λδ")
+    assert("".take_while((_: &String) -> true) == "")
     assert("aλ🙂z".slice(1, 3) == "λ🙂")
     assert("aλ".slice(-9, 1) == "a")
     assert("aλ".slice(9, 99) == "")

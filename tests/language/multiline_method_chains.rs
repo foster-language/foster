@@ -11,7 +11,7 @@ fn multiline_method_chains_preserve_declarations_and_report_unknown_members() {
 
 #[test]
 fn multiline_iterator_pipeline_runs_with_imports() {
-    let source = "import std.iter\nimport std.iter.*\nimport static std.iter.*\nimport std.iter.map\nimport std.iter.map.*\nimport static std.iter.map.*\nfunc main() -> Int {\n    let values = [20, 21]\n        // Continue the same expression across a comment and a blank line.\n\n        .iterator()\n        .map((value: Int) -> { value + 1 })\n        .collect()\n    values[1]\n}\n";
+    let source = "import std.iter\nimport std.iter.*\nimport static std.iter.*\nimport std.iter.map\nimport std.iter.map.*\nimport static std.iter.map.*\nfunc main() -> Int {\n    let values = [20, 21]\n        // Continue the same expression across a comment and a blank line.\n\n        .iterator()\n        .map((value: &Int) -> { value + 1 })\n        .collect()\n    values[1]\n}\n";
     assert_eq!(foster::run(source).unwrap(), foster::vm::Value::Integer(22));
 }
 

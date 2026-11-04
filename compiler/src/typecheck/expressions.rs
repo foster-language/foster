@@ -442,6 +442,16 @@ impl Checker<'_> {
         let expected = self.resolved(expected);
         let expression = self.hir.expressions[expression_id].clone();
 
+        if let hir::Expr::Record { record, fields } = &expression
+            && let Ty::Record(expected_record, arguments) = &expected
+            && record == expected_record
+            && !self.hir.records[*record].interface
+        {
+            let result = self.infer_record_as(function, *record, fields, arguments.clone())?;
+            self.expressions.insert(expression_id, result.clone());
+            return Ok(result);
+        }
+
         if let hir::Expr::List(items) = expression.clone()
             && let Some(element) = self.list_element(&expected)
         {
@@ -627,7 +637,10 @@ impl Checker<'_> {
                 member
             }
             hir::Expr::Index { object, index } => {
-                let object = self.infer_expression(function, object)?;
+                let mut object = self.infer_expression(function, object)?;
+                while let Ty::Reference(_, value) = self.resolved(object.clone()) {
+                    object = *value;
+                }
                 self.check_expression(function, index, Ty::Int)?;
                 if self.is_bytes_type(&object) || self.is_byte_buffer_type(&object) {
                     Ty::Byte

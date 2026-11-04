@@ -1,13 +1,12 @@
-pub type Value = {
-    pub value: Int
-    func answer() -> Int [read self.value]
+pub interface Value implements Fields {
+    func answer() -> Int [read self]
 }
 impl Value {
     pub func answer() -> Int {
         0
     }
 }
-pub type Item = {
+pub type Item implements Value {
     pub extra: String, pub value: Int
 }
 impl Item {
@@ -18,40 +17,41 @@ impl Item {
         println(self.extra)
     }
 }
-type Reader = {}
-type Fields = {
-    pub value: Int
+type Reader {}
+pub interface Fields {
+    func get() -> Int [read self]
+    func set(value: &Int) -> () [mut self]
 }
 impl Reader {
-    func inspect(item: Value) -> Int {
+    func inspect(item: &Value) -> Int {
         inspect(item)
     }
 }
-func inspect(item: Value) -> Int {
-    assert(item.answer() == item.value)
-    item.value
+func inspect(item: &Value) -> Int {
+    assert(item.answer() == item.get())
+    item.get()
 }
-func forward<T & Value>(item: T) -> Int {
+func forward<T & Value>(item: &T) -> Int {
     inspect(item)
 }
 func finish(item: Value) -> Int [consume item] {
     item.answer()
 }
 func finish_fields(item: Fields) -> Int [consume item] {
-    item.value
+    item.get()
 }
-func set_value(item: Fields, value: Int) -> () {
-    item.value = value
+func set_value(item: &Fields, value: &Int) -> () {
+    item.set(value)
 }
 func main() -> Int {
     let item = Item {
         extra: "original", value: 40
     }
-    let selected = ref item.value
+    let selected = & item.value
     assert(inspect(item) == 40)
     assert(forward(item) == 40)
     assert(Reader {}.inspect(item) == 40)
-    assert(((value: Value) -> inspect(value))(item) == 40)
+    assert(((value: &Value) -> inspect(value))(item) == 40)
     set_value(item, 41)
     assert(selected == 41)
     assert(finish(Item {
@@ -62,4 +62,13 @@ func main() -> Int {
     }) == 42)
     assert(item.extra == "original")
     42
+}
+
+impl Item {
+    pub func get() -> Int {
+        self.value
+    }
+    pub func set(value: &Int) -> () {
+        self.value = value
+    }
 }

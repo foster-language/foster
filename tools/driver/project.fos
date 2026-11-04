@@ -28,7 +28,7 @@ import std.toml
 import std.toml.TomlEntry
 import std.toml.TomlValue
 
-type Dependency = {
+type Dependency {
     name: String, root: String
 }
 impl Dependency {
@@ -38,20 +38,20 @@ impl Dependency {
         }
     }
 }
-type ProjectData = {
+type ProjectData {
     name: String, root: String, manifest: String, source: String, entry: String, dependencies: List<Dependency>
 }
 impl ProjectData {
     func copy() -> Self {
         ProjectData {
-            name: self.name.copy(), root: self.root.copy(), manifest: self.manifest.copy(), source: self.source.copy(), entry: self.entry.copy(), dependencies: self.dependencies.map((value: Dependency) -> value.copy())
+            name: self.name.copy(), root: self.root.copy(), manifest: self.manifest.copy(), source: self.source.copy(), entry: self.entry.copy(), dependencies: self.dependencies.map((value: &Dependency) -> value.copy())
         }
     }
 }
-type Resolved = {
+type Resolved {
     name: String, project: Option<ProjectData>, artifact: String
 }
-type Resolution = {
+type Resolution {
     visiting: List<Dependency>, aliases: List<Dependency>, output: List<Resolved>
 }
 
@@ -59,49 +59,49 @@ func empty_dependencies() -> List<Dependency> {
     []
 }
 
-func lookup(entries: List<TomlEntry>, key: String) -> Option<TomlValue> {
+func lookup(entries: &List<TomlEntry>, key: &String) -> Option<TomlValue> {
     for entry in entries {
         return Option.Some(entry.value.copy()) if entry.key == key
     }
     Option.None
 }
 
-func table(value: TomlValue, message: String) -> Result<List<TomlEntry>, String> [consume value] {
+func table(value: TomlValue, message: &String) -> Result<List<TomlEntry>, String> [consume value] {
     branch value {
         TomlValue.Table(entries) -> Result.Ok(move entries) _ -> Result.Error(message)
     }
 }
 
-func string_value(value: TomlValue, message: String) -> Result<String, String> [consume value] {
+func string_value(value: TomlValue, message: &String) -> Result<String, String> [consume value] {
     branch value {
         TomlValue.String(text) -> Result.Ok(move text) _ -> Result.Error(message)
     }
 }
 
-func reject_unknown(entries: List<TomlEntry>, allowed: List<String>, location: String) -> Result<(), String> {
+func reject_unknown(entries: &List<TomlEntry>, allowed: &List<String>, location: &String) -> Result<(), String> {
     for entry in entries {
         if !allowed.contains?(entry.key) {
-            let expected = allowed.map((key: String) -> "`" + key + "`").join(" or ")
+            let expected = allowed.map((key: &String) -> "`" + key + "`").join(" or ")
             return Result.Error("unknown key `" + entry.key + "` in " + location + "; expected " + expected)
         }
     }
     Result.Ok(())
 }
 
-func relative(path: String, windows: Bool) -> Bool {
+func relative(path: &String, windows: &Bool) -> Bool {
     return false if path.starts_with?("/")
     return false if windows && (path.starts_with?("\\") || (path.scalar_length() >= 2 && path.scalar_slice(1, 2) == ":"))
     true
 }
 
-func components(path: String, windows: Bool) -> List<String> {
+func components(path: &String, windows: &Bool) -> List<String> {
     let text = branch {
         windows -> path.copy().split("\\").join("/") _ -> path.copy()
     }
     (move text).split("/")
 }
 
-func validate_name(name: String, manifest: String) -> Result<(), String> {
+func validate_name(name: &String, manifest: &String) -> Result<(), String> {
     let characters = name.code_points()
     let valid = !characters.empty? && name != "core" && name != "std"
     let index = 0
@@ -117,7 +117,7 @@ func validate_name(name: String, manifest: String) -> Result<(), String> {
 }
 
 // Keep dependency traversal deterministic regardless of manifest or directory order.
-func ordered(left: String, right: String) -> Bool {
+func ordered(left: &String, right: &String) -> Bool {
     let a = left.code_points()
     let b = right.code_points()
     let index = 0
@@ -128,7 +128,7 @@ func ordered(left: String, right: String) -> Bool {
     a.length <= b.length
 }
 
-func sort_dependencies(values: List<Dependency>) -> () {
+func sort_dependencies(values: &List<Dependency>) -> () {
     let index = 1
     while index < values.length {
         let position = index
@@ -144,7 +144,7 @@ func sort_dependencies(values: List<Dependency>) -> () {
     ()
 }
 
-func discover_libraries(value: TomlValue, root: String, manifest: String, dependencies: List<Dependency>, windows: Bool) -> Result<List<Dependency>, String> [consume value] {
+func discover_libraries(value: TomlValue, root: &String, manifest: &String, dependencies: &List<Dependency>, windows: &Bool) -> Result<List<Dependency>, String> [consume value] {
     let location = "`[discovery]` in `" + manifest + "`"
     let entries = try table(move value, location + " must be a TOML table")
     try reject_unknown(entries, ["libraries"], location)
@@ -159,7 +159,7 @@ func discover_libraries(value: TomlValue, root: String, manifest: String, depend
             return Result.Error(message)
         }
     }
-    let explicit = dependencies.map((value: Dependency) -> value.name.copy())
+    let explicit = dependencies.map((value: &Dependency) -> value.name.copy())
     let visited = []
     let discovered = empty_dependencies()
     for folder_value in folders {
@@ -180,7 +180,7 @@ func discover_libraries(value: TomlValue, root: String, manifest: String, depend
                 return Result.Error("cannot read library discovery folder `" + directory + "` from `" + manifest + "`: " + error.message)
             }
         }
-        let ordered = files.map((path: String) -> Dependency {
+        let ordered = files.map((path: &String) -> Dependency {
             name: path.copy(), root: path.copy()
         })
         sort_dependencies(ordered)
@@ -209,7 +209,7 @@ func discover_libraries(value: TomlValue, root: String, manifest: String, depend
     Result.Ok(move discovered)
 }
 
-func git_command(arguments: List<String>) -> Result<(), String> {
+func git_command(arguments: &List<String>) -> Result<(), String> {
     let child = branch process::spawn("git", arguments) {
         Result.Ok(child) -> move child
         Result.Error(error) -> {
@@ -229,7 +229,7 @@ func git_command(arguments: List<String>) -> Result<(), String> {
 }
 
 // Tags retain their exact spelling; completed checkouts are reused offline.
-func git_source(uri: String, rev: String, tag: Bool) -> Result<String, String> {
+func git_source(uri: &String, rev: &String, tag: &Bool) -> Result<String, String> {
     return Result.Error("dependency `uri` must use https://, ssh://, or file://") if !(uri.starts_with?("https://") || uri.starts_with?("ssh://") || uri.starts_with?("file://"))
     let selection = branch {
         tag -> {
@@ -278,7 +278,7 @@ func git_source(uri: String, rev: String, tag: Bool) -> Result<String, String> {
     }
 }
 
-func load(manifest: String, windows: Bool) -> Result<ProjectData, String> {
+func load(manifest: &String, windows: &Bool) -> Result<ProjectData, String> {
     let source = branch fs::read_text(manifest) {
         Result.Ok(text) -> text
         Result.Error(error) -> {
@@ -416,14 +416,14 @@ func load(manifest: String, windows: Bool) -> Result<ProjectData, String> {
     })
 }
 
-func canonical_manifest(project: ProjectData) -> Result<String, String> {
+func canonical_manifest(project: &ProjectData) -> Result<String, String> {
     branch paths::canonicalize(project.manifest) {
         Result.Ok(path) -> Result.Ok(path)
         Result.Error(error) -> Result.Error("cannot resolve project manifest `" + project.manifest + "`: " + error.message)
     }
 }
 
-func visit(project: ProjectData, state: Resolution, windows: Bool) -> Result<(), String> {
+func visit(project: &ProjectData, state: &Resolution, windows: &Bool) -> Result<(), String> {
     for dependency in project.dependencies {
         let extension = branch paths::extension(dependency.root) {
             Option.Some(value) -> value Option.None -> ""
@@ -497,7 +497,7 @@ func one(project: ProjectData) -> List<Resolved> [consume project] {
     }]
 }
 
-func main(arguments: Arguments) -> Result<List<Resolved>, String> {
+func main(arguments: &Arguments) -> Result<List<Resolved>, String> {
     let values = arguments.values
     let windows = values[1] == "windows"
     branch values[0] {

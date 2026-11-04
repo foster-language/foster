@@ -1,7 +1,7 @@
 import core.list.List
 import core.drop.Drop
 
-type Item = & Drop & {
+type Item implements Drop {
     id: Int
 }
 impl Item {
@@ -10,7 +10,7 @@ impl Item {
     }
 }
 
-type Counter = {
+type Counter {
     value: Int
 }
 impl Counter {
@@ -19,13 +19,13 @@ impl Counter {
     }
 }
 
-func clear_borrowed(values: List<Int>) -> () [reshape values.items] {
+func clear_borrowed(values: &List<Int>) -> () [reshape values.items] {
     values.clear()
 }
 
 func main() -> Int {
     let values = [1, 2, 3]
-    clear_borrowed(ref values)
+    clear_borrowed(& values)
     assert(values.length == 0, "borrowed clear did not empty the caller")
     values.clear()
     values.push(42)

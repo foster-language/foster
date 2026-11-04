@@ -21,13 +21,8 @@ pub(crate) enum StructuralViews {
 }
 
 pub(crate) enum RecordErasure {
-    StatelessWithoutCapabilities,
+    InterfacesWithoutCapabilities,
     NestedDynamicContracts,
-}
-
-pub(crate) enum RemoteReceivers {
-    PreserveEmptyNominal,
-    ConvertNormally,
 }
 
 pub(crate) enum ListArguments {
@@ -41,7 +36,6 @@ pub(crate) trait Policy {
     type Error;
     const VIEWS: StructuralViews;
     const RECORDS: RecordErasure;
-    const REMOTE_RECEIVERS: RemoteReceivers;
     const LIST_ARGUMENTS: ListArguments;
     fn nesting_limit() -> Result<V, Self::Error>;
 }
@@ -51,8 +45,7 @@ pub(crate) struct Bytecode;
 impl Policy for Bytecode {
     type Error = Infallible;
     const VIEWS: StructuralViews = StructuralViews::Erase;
-    const RECORDS: RecordErasure = RecordErasure::StatelessWithoutCapabilities;
-    const REMOTE_RECEIVERS: RemoteReceivers = RemoteReceivers::PreserveEmptyNominal;
+    const RECORDS: RecordErasure = RecordErasure::InterfacesWithoutCapabilities;
     const LIST_ARGUMENTS: ListArguments = ListArguments::FirstOrUnknown;
 
     fn nesting_limit() -> Result<V, Self::Error> {
@@ -69,7 +62,6 @@ impl Policy for Native {
     type Error = NestingLimit;
     const VIEWS: StructuralViews = StructuralViews::RetainMembers;
     const RECORDS: RecordErasure = RecordErasure::NestedDynamicContracts;
-    const REMOTE_RECEIVERS: RemoteReceivers = RemoteReceivers::ConvertNormally;
     const LIST_ARGUMENTS: ListArguments = ListArguments::ExactlyOne;
 
     fn nesting_limit() -> Result<V, Self::Error> {
@@ -116,30 +108,29 @@ pub(crate) fn convert<P: Policy>(
         Type::Byte => V::Byte,
         Type::RawBytes => V::Bytes,
         Type::RawByteBuffer => V::ByteBuffer,
-        Type::Reference { value, .. } => V::Reference(Box::new(nested(*value)?)),
+        Type::Reference { value, .. } => {
+            // A borrowed interface points into the original concrete storage,
+            // rather than into a newly allocated erased-value box.
+            let pointee = if matches!(P::RECORDS, RecordErasure::NestedDynamicContracts)
+                && let Type::Record {
+                    record,
+                    arguments: values,
+                } = &information.types[*value]
+                && hir.records[*record].interface
+            {
+                V::Record {
+                    record: *record,
+                    arguments: arguments(values)?,
+                }
+            } else {
+                nested(*value)?
+            };
+            V::Reference(Box::new(pointee))
+        }
         Type::RawList(value) => V::List(Box::new(nested(*value)?)),
         // Behavioral views have no single promised runtime representation.
         Type::Sequence(_) | Type::Module(_) => V::Erased,
-        Type::Remote(value) => {
-            let receiver = match (&information.types[*value], P::REMOTE_RECEIVERS) {
-                (
-                    Type::Record {
-                        record,
-                        arguments: values,
-                    },
-                    RemoteReceivers::PreserveEmptyNominal,
-                ) if hir.records[*record].fields.is_empty() => {
-                    // Preserve the receiver schema without adding a traversal level:
-                    // this matches the bytecode remote-dispatch metadata contract.
-                    V::Record {
-                        record: *record,
-                        arguments: arguments(values)?,
-                    }
-                }
-                _ => nested(*value)?,
-            };
-            V::Remote(Box::new(receiver))
-        }
+        Type::Remote(value) => V::Remote(Box::new(nested(*value)?)),
         Type::Future(value) => V::Future(Box::new(nested(*value)?)),
         Type::Function(function) => V::Function {
             parameters: function
@@ -172,8 +163,8 @@ pub(crate) fn convert<P: Policy>(
                 V::Bytes
             } else {
                 let erase = match P::RECORDS {
-                    RecordErasure::StatelessWithoutCapabilities => {
-                        hir.records[*record].fields.is_empty()
+                    RecordErasure::InterfacesWithoutCapabilities => {
+                        hir.records[*record].interface
                             && ![COPY_SLOT, DEINIT_SLOT].iter().any(|slot| {
                                 information
                                     .dispatch
@@ -221,27 +212,10 @@ pub(crate) fn convert<P: Policy>(
 /// Native structural-dispatch classification, also used for top-level representation choice.
 pub fn record_uses_dynamic_dispatch(
     hir: &PackageHir,
-    information: &TypeInformation,
+    _information: &TypeInformation,
     record: RecordId,
 ) -> bool {
-    let declaration = &hir.records[record];
-    // Private storage always keeps its concrete descriptor.
-    if declaration.fields.iter().any(|field| !field.public) {
-        return false;
-    }
-    let has_contract_surface =
-        !declaration.methods.is_empty() || !declaration.compositions.is_empty();
-    // Inherited defaults add dispatch entries without creating implementation storage.
-    let has_implementation = information.dispatch.iter().any(|((nominal, _), function)| {
-        *nominal == NominalTypeId::Record(record) && !hir.composition_owners.contains_key(function)
-    });
-    let provides_defaults = hir.composition_dispatch.iter().any(|function| {
-        let method = &hir.functions[*function];
-        !hir.composition_owners.contains_key(function)
-            && method.module == declaration.module
-            && method.owner.as_deref() == Some(declaration.name.as_str())
-    });
-    (has_contract_surface && !has_implementation) || provides_defaults
+    hir.records[record].interface
 }
 
 #[cfg(test)]

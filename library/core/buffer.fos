@@ -12,27 +12,27 @@ import core.list.List
 import core.option.Option
 
 /// Private compiler-backed allocation of initialized contiguous scalar storage.
-type BufferHost = {}
+type BufferHost {}
 impl BufferHost {
     /// Allocates initialized signed 64-bit elements.
-    static func integers(length: Int, initial: Int) -> List<Int> = intrinsic("buffer.integers")
+    static func integers(length: &Int, initial: &Int) -> List<Int> = intrinsic("buffer.integers")
     /// Allocates initialized IEEE binary64 elements.
-    static func floats(length: Int, initial: Float) -> List<Float> = intrinsic("buffer.floats")
+    static func floats(length: &Int, initial: &Float) -> List<Float> = intrinsic("buffer.floats")
     /// Allocates initialized unsigned byte elements.
-    static func bytes(length: Int, initial: Byte) -> List<Byte> = intrinsic("buffer.bytes")
+    static func bytes(length: &Int, initial: &Byte) -> List<Byte> = intrinsic("buffer.bytes")
 }
 
 /// A uniquely owned, fixed-length typed allocation.
 /// Construct with integers, floats, or bytes. Scope exit releases storage.
 /// Borrowed elements and views retain the owner's lifetime; no raw address escapes.
-pub type Buffer<T> = {
+pub type Buffer<T> {
     storage: List<T>
 
     /// Returns the number of initialized elements.
     pub func length() -> Int [read self]
     /// Copies the scalar at index. Fails unless 0 <= index < length().
     /// Lowers directly to checked indexing without generic Copy dispatch.
-    pub func read(index: Int) -> T [read self]
+    pub func read(index: &Int) -> T [read self]
 }
 
 impl Buffer<T> {
@@ -43,23 +43,23 @@ impl Buffer<T> {
 
     /// Copies the scalar at index. Fails unless 0 <= index < length().
     /// Lowers directly to checked indexing without generic Copy dispatch.
-    pub func read(index: Int) -> T [read self] = intrinsic("buffer.read")
+    pub func read(index: &Int) -> T [read self] = intrinsic("buffer.read")
 
     /// Replaces the element at index without allocating or changing length.
     /// Fails unless 0 <= index < length(). Preserves live element and view aliases.
-    pub func write(index: Int, value: T) -> () [mut self] = intrinsic("buffer.write")
+    pub func write(index: &Int, value: &T) -> () [mut self] = intrinsic("buffer.write")
 
     /// Borrows one initialized element; invalid indexes return None.
-    pub func borrow(index: Int) -> Option<ref[self] T> {
+    pub func borrow(index: &Int) -> Option<&[self] T> {
         self.storage.borrow(index)
     }
 
     /// Borrows the half-open range [start, end), without copying its elements.
     /// Asserts unless 0 <= start <= end <= length().
-    pub func view(start: Int, end: Int) -> BufferView<ref[self] Buffer<T>> {
+    pub func view(start: &Int, end: &Int) -> BufferView<&[self] Buffer<T>> {
         assert(start >= 0 && end >= start && end <= self.storage.length, "Buffer view out of bounds")
         BufferView {
-            source: ref self, start, count: end - start
+            source: & self, start, count: end - start
         }
     }
 }
@@ -67,30 +67,30 @@ impl Buffer<T> {
 /// A bounded, zero-copy view whose Storage reference retains the buffer lifetime.
 /// Indexes are relative to the view. Writes update the owner in place.
 /// Methods also accept views whose stored reference names an incoming owner group.
-pub type BufferView<Storage> = {
+pub type BufferView<Storage> {
     source: Storage
     start: Int
     count: Int
 }
 
-impl<T> BufferView<ref[self] Buffer<T>> {
+impl<T> BufferView<&[self] Buffer<T>> {
     /// Returns the number of elements visible through this view.
     pub func length() -> Int {
         self.count
     }
     /// Copies one element. Asserts unless 0 <= index < length().
-    pub func read(index: Int) -> T {
+    pub func read(index: &Int) -> T {
         assert(index >= 0 && index < self.count, "Buffer view index out of bounds")
         self.source.read(self.start + index)
     }
     /// Replaces one element in the owner without resizing its allocation.
     /// Asserts unless 0 <= index < length().
-    pub func write(index: Int, value: T) -> () {
+    pub func write(index: &Int, value: T) -> () {
         assert(index >= 0 && index < self.count, "Buffer view index out of bounds")
         self.source.write(self.start + index, move value)
     }
     /// Borrows an element relative to the view; invalid indexes return None.
-    pub func borrow(index: Int) -> Option<ref[self] T> {
+    pub func borrow(index: &Int) -> Option<&[self] T> {
         branch {
             index < 0 || index >= self.count -> Option.None
             _ -> self.source.borrow(self.start + index)
@@ -99,7 +99,7 @@ impl<T> BufferView<ref[self] Buffer<T>> {
 }
 
 /// Allocates length initialized signed 64-bit elements. Asserts for negative lengths.
-pub func integers(length: Int, initial: Int) -> Buffer<Int> {
+pub func integers(length: &Int, initial: &Int) -> Buffer<Int> {
     assert(length >= 0, "Buffer length cannot be negative")
     Buffer {
         storage: BufferHost.integers(length, initial)
@@ -107,7 +107,7 @@ pub func integers(length: Int, initial: Int) -> Buffer<Int> {
 }
 
 /// Allocates length initialized binary64 elements. Asserts for negative lengths.
-pub func floats(length: Int, initial: Float) -> Buffer<Float> {
+pub func floats(length: &Int, initial: &Float) -> Buffer<Float> {
     assert(length >= 0, "Buffer length cannot be negative")
     Buffer {
         storage: BufferHost.floats(length, initial)
@@ -115,7 +115,7 @@ pub func floats(length: Int, initial: Float) -> Buffer<Float> {
 }
 
 /// Allocates length initialized unsigned bytes. Asserts for negative lengths.
-pub func bytes(length: Int, initial: Byte) -> Buffer<Byte> {
+pub func bytes(length: &Int, initial: &Byte) -> Buffer<Byte> {
     assert(length >= 0, "Buffer length cannot be negative")
     Buffer {
         storage: BufferHost.bytes(length, initial)

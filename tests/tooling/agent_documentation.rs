@@ -24,3 +24,41 @@ fn agent_guide_examples_execute() {
         }
     }
 }
+
+#[test]
+fn repository_examples_use_the_current_language() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut examples = walkdir::WalkDir::new(root.join("examples"))
+        .into_iter()
+        .map(Result::unwrap)
+        .filter(|entry| entry.file_type().is_file())
+        .map(|entry| entry.into_path())
+        .filter(|path| path.extension().is_some_and(|extension| extension == "fos"))
+        .filter(|path| {
+            std::fs::read_to_string(path)
+                .unwrap()
+                .contains("func main(")
+        })
+        .collect::<Vec<_>>();
+    examples.sort();
+    assert!(!examples.is_empty());
+    for example in examples {
+        let target = if example.file_name().is_some_and(|name| name == "main.fos") {
+            example.parent().unwrap()
+        } else {
+            example.as_path()
+        };
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_foster"))
+            .arg("check")
+            .arg(target)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}:\n{}\n{}",
+            example.display(),
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr),
+        );
+    }
+}

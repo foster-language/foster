@@ -25,7 +25,7 @@ import core.functions.Predicate
 import std.iter.Iterator
 import std.iter.BorrowIterator
 
-type Bag = & Collection<Int> & {
+type Bag implements Collection<Int> {
     values: List<Int>
 }
 impl Bag {
@@ -35,19 +35,19 @@ impl Bag {
     func length() -> Int {
         self.values.length
     }
-    func iterator() -> BorrowIterator<ref[self] Int> {
+    func iterator() -> BorrowIterator<&[self] Int> {
         self.values.iterator()
     }
 }
 impl Bag {
-    func fold<U>(initial: U, combine: func(consume U, Int) -> U) -> U [consume initial, read self] {
+    func fold<U>(initial: U, combine: &func(U, &Int) -> U) -> U [consume initial, read self] {
         self.values.fold(move initial, combine)
     }
     func into_iterator() -> Iterator<Int> [consume self] {
         (move self.values).into_iterator()
     }
 }
-func collection_empty(values: Sized) -> Bool {
+func collection_empty(values: &Sized) -> Bool {
     values.empty?()
 }
 
@@ -69,8 +69,8 @@ func update_set(values: Set<Int>) -> Set<Int> [reshape values, consume values] {
     values.remove(7)
     move values
 }
-func check_set(values: Set<Int>) -> Bool {
-    values.length() == 1 && values.contains?(42) && not values.empty?() && values.fold(0, (total: Int, value: Int) -> total + value) == 42
+func check_set(values: &Set<Int>) -> Bool {
+    values.length() == 1 && values.contains?(42) && not values.empty?() && values.fold(0, (total: &Int, value: &Int) -> total + value) == 42
 }
 func map_keys(values: Map<String, Int>) -> List<String> [consume values] {
     (move values).keys()
@@ -105,16 +105,16 @@ func main() -> Int {
 }
 
 impl Bag {
-    func first() -> Option<ref[self] Int> {
+    func first() -> Option<&[self] Int> {
         self.values.first()
     }
-    func last() -> Option<ref[self] Int> {
+    func last() -> Option<&[self] Int> {
         self.values.last()
     }
-    func find(predicate: Predicate<Int>) -> Option<ref[self] Int> {
+    func find(predicate: &Predicate<Int>) -> Option<&[self] Int> {
         self.values.find(predicate)
     }
-    func map<U>(transform: func(Int) -> U) -> List<U> {
+    func map<U>(transform: &func(&Int) -> U) -> List<U> {
         self.values.map(transform)
     }
 }

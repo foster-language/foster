@@ -1,9 +1,9 @@
 import core.string
 
-type Apply = {
+pub interface Apply {
     pub func apply(value: String) -> Int [consume value]
 }
-pub type Worker = {
+pub type Worker implements Apply {
     id: Int
 }
 impl Worker {
@@ -13,7 +13,7 @@ impl Worker {
     }
 }
 
-func invoke(action: Apply, value: String) -> Int [consume value] {
+func invoke(action: &Apply, value: String) -> Int [consume value] {
     action.apply(move value)
 }
 

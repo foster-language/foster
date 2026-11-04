@@ -253,10 +253,7 @@ mod tests {
     #[test]
     fn inlines_branches_and_early_returns_inside_caller_branches() {
         let program = run_both(
-            "func choose(flag: Bool) -> Int { return 20 if flag
-                 22 }
-             func dispatch(flag: Bool) -> Int { branch { flag -> choose(false) _ -> choose(true) } }
-             func main() -> Int { dispatch(true) + dispatch(false) }",
+            "func choose(flag: &Bool) -> Int { return 20 if flag\n                 22 }\n             func dispatch(flag: &Bool) -> Int { branch { flag -> choose(false) _ -> choose(true) } }\n             func main() -> Int { dispatch(true) + dispatch(false) }",
             42,
         );
         let dispatch = program
@@ -275,10 +272,7 @@ mod tests {
     #[test]
     fn successive_rounds_inline_wrapper_chains() {
         let program = run_both(
-            "func first(value: Int) -> Int { value + 1 }
-             func second(value: Int) -> Int { first(value) }
-             func third(value: Int) -> Int { second(value) }
-             func main() -> Int { third(41) }",
+            "func first(value: &Int) -> Int { value + 1 }\n             func second(value: &Int) -> Int { first(value) }\n             func third(value: &Int) -> Int { second(value) }\n             func main() -> Int { third(41) }",
             42,
         );
         assert!(
@@ -292,11 +286,7 @@ mod tests {
     #[test]
     fn leaves_recursive_cycles_as_calls() {
         let program = run_both(
-            "func left(value: Int) -> Int { return 0 if value == 0
-                 right(value - 1) }
-             func right(value: Int) -> Int { return 0 if value == 0
-                 left(value - 1) }
-             func main() -> Int { left(4) }",
+            "func left(value: &Int) -> Int { return 0 if value == 0\n                 right(value - 1) }\n             func right(value: &Int) -> Int { return 0 if value == 0\n                 left(value - 1) }\n             func main() -> Int { left(4) }",
             0,
         );
         for name in ["left", "right", "main"] {
@@ -313,9 +303,7 @@ mod tests {
     #[test]
     fn preserves_arithmetic_failure_in_an_inlined_branch() {
         let compilation = crate::compile(
-            "func choose(flag: Bool, value: Int) -> Int { return value + 1 if flag
-                 0 }
-             func main() -> Int { choose(true, 9223372036854775807) }",
+            "func choose(flag: &Bool, value: &Int) -> Int { return value + 1 if flag\n                 0 }\n             func main() -> Int { choose(true, 9223372036854775807) }",
         )
         .unwrap();
         for optimize in [false, true] {
@@ -335,7 +323,7 @@ mod tests {
     #[test]
     fn respects_actual_growth_and_register_limits() {
         let compilation = crate::compile(
-            "func leaf(value: Int) -> Int { value + 1 } func main() -> Int { leaf(41) }",
+            "func leaf(value: &Int) -> Int { value + 1 } func main() -> Int { leaf(41) }",
         )
         .unwrap();
         let program = vm::compile_library(&compilation).unwrap();

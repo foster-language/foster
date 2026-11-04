@@ -1,11 +1,11 @@
-type Counter = {
+type Counter {
     value: Int
 }
 
 impl Counter {
     func empty() {}
     static func done() {}
-    func set(value: Int) {
+    func set(value: &Int) {
         self.value = value
     }
 }
@@ -26,7 +26,7 @@ func loop_result() {
         break
     }
 }
-func guarded(stop: Bool) {
+func guarded(stop: &Bool) {
     let previous = 42
     return () if stop
 }

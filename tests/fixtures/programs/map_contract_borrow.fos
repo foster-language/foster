@@ -12,15 +12,15 @@ import std.collections.hashing
 
 import static std.collections.hashing.*
 
-type Item = {
+type Item {
     value: Int, text: String
 }
 
-func lookup(values: MapLookup<String, Item>, key: String) -> Option<ref[values] Item> {
+func lookup(values: &MapLookup<String, Item>, key: &String) -> Option<&[values] Item> {
     values.borrow(key)
 }
 
-func exercise(values: MapLookup<String, Item>) -> () {
+func exercise(values: &MapLookup<String, Item>) -> () {
     branch lookup(values, "missing") {
         Option.Some(_) -> panic("unexpected entry")
         Option.None -> ()

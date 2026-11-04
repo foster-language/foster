@@ -12,35 +12,35 @@ import std.io.IoError
 
 import std.resource.ResourceIdentifier
 
-type PathHost = {}
+type PathHost {}
 
 impl PathHost {
     /// Joins two host path components.
-    static func join(left: String, right: String) -> String = intrinsic("io.join")
+    static func join(left: &String, right: &String) -> String = intrinsic("io.join")
     /// Returns a host path's parent sentinel.
-    static func parent(path: String) -> String = intrinsic("io.parent")
+    static func parent(path: &String) -> String = intrinsic("io.parent")
     /// Returns a host path's file-name sentinel.
-    static func file_name(path: String) -> String = intrinsic("io.file_name")
+    static func file_name(path: &String) -> String = intrinsic("io.file_name")
     /// Returns a host path's extension sentinel.
-    static func extension(path: String) -> String = intrinsic("io.extension")
+    static func extension(path: &String) -> String = intrinsic("io.extension")
     /// Canonicalizes a host path.
-    static func canonicalize(path: String) -> Result<String, IoError> = intrinsic("io.canonicalize")
+    static func canonicalize(path: &String) -> Result<String, IoError> = intrinsic("io.canonicalize")
 }
 
 /// A typed host-filesystem path.
 ///
 /// `Path` preserves the host spelling supplied by the caller. Use `canonical` when an absolute,
 /// normalized path is required.
-pub type Path = & ResourceIdentifier & {
+pub type Path implements ResourceIdentifier {
     value: String
 
     // Required public operations; implementations live in impl blocks.
     /// Returns the host path text.
     pub func as_string() -> String [read self.value]
     /// Joins this path with another typed path.
-    pub func join(right: Path) -> Path [read right.value, read self.value]
+    pub func join(right: &Path) -> Path [read right.value, read self.value]
     /// Joins one textual path component onto this path.
-    pub func child(component: String) -> Path [read component, read self.value]
+    pub func child(component: &String) -> Path [read component, read self.value]
     /// Returns this path's parent, or `None` when no parent component exists.
     pub func parent() -> Option<Path> [read self.value]
     /// Returns this path's final component, or `None` when it is absent.
@@ -72,12 +72,12 @@ impl Path {
     }
 
     /// Joins this path with another typed path.
-    pub func join(right: Path) -> Path {
+    pub func join(right: &Path) -> Path {
         Path.from(PathHost.join(self.value, right.value))
     }
 
     /// Joins one textual path component onto this path.
-    pub func child(component: String) -> Path {
+    pub func child(component: &String) -> Path {
         Path.from(PathHost.join(self.value, component))
     }
 
@@ -105,12 +105,12 @@ impl Path {
 }
 
 /// Joins two platform path components.
-pub func join(left: String, right: String) -> String {
+pub func join(left: &String, right: &String) -> String {
     PathHost.join(left, right)
 }
 
 /// Joins a list of platform path components, returning an empty string for an empty list.
-pub func join_all(parts: List<String>) -> String {
+pub func join_all(parts: &List<String>) -> String {
     branch {
         parts.empty? -> ""
         _ -> join_remaining(parts.copy_rest(), parts.copy_head())
@@ -118,7 +118,7 @@ pub func join_all(parts: List<String>) -> String {
 }
 
 /// Joins remaining path components onto the accumulated path.
-func join_remaining(parts: List<String>, path: String) -> String {
+func join_remaining(parts: &List<String>, path: String) -> String {
     branch {
         parts.empty? -> path
         _ -> join_remaining(parts.copy_rest(), join(path, parts.copy_head()))
@@ -126,15 +126,15 @@ func join_remaining(parts: List<String>, path: String) -> String {
 }
 
 /// Returns the parent path, or `None` when no parent component exists.
-pub func parent(path: String) -> Option<String> {
+pub func parent(path: &String) -> Option<String> {
     optional_component(PathHost.parent(path))
 }
 /// Returns the final path component, or `None` when it is absent.
-pub func file_name(path: String) -> Option<String> {
+pub func file_name(path: &String) -> Option<String> {
     optional_component(PathHost.file_name(path))
 }
 /// Returns the final extension without its separator, or `None` when it is absent.
-pub func extension(path: String) -> Option<String> {
+pub func extension(path: &String) -> Option<String> {
     optional_component(PathHost.extension(path))
 }
 
@@ -161,7 +161,7 @@ func path_result(outcome: Result<String, IoError>) -> Result<Path, IoError> [con
 }
 
 /// Resolves `path` to an absolute canonical path.
-pub func canonicalize(path: String) -> Result<String, IoError> {
+pub func canonicalize(path: &String) -> Result<String, IoError> {
     PathHost.canonicalize(path)
 }
 

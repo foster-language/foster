@@ -220,7 +220,7 @@ let recorded_difference = started_at.until(finished_at)
 let elapsed = measurement_start.until(measurement_end)
 ```
 
-The generic structural contract `Clock<T>` allows application and test clocks to supply their own
+The generic interface `Clock<T>` allows application and test clocks to supply their own
 `now()` implementation. Code can depend on `Clock<Instant>` or `Clock<MonotonicInstant>` instead of
 constructing a host clock internally when deterministic time is required.
 

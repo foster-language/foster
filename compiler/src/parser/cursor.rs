@@ -77,7 +77,6 @@ impl Parser {
         match token.kind {
             TokenKind::Ident(name) => Ok(name),
             TokenKind::Move => Ok("move".into()),
-            TokenKind::Ref => Ok("ref".into()),
             TokenKind::Read => Ok("read".into()),
             TokenKind::Mut => Ok("mut".into()),
             TokenKind::Reshape => Ok("reshape".into()),
@@ -85,6 +84,7 @@ impl Parser {
             TokenKind::Suspend => Ok("suspend".into()),
             TokenKind::Pub => Ok("pub".into()),
             TokenKind::Type => Ok("type".into()),
+            TokenKind::Interface => Ok("interface".into()),
             TokenKind::Enum => Ok("enum".into()),
             _ => Err(FosterError::new(message, token.line, token.column)),
         }

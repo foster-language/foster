@@ -1,10 +1,10 @@
-pub type Value = {
-    pub value: Int
+pub interface Value {
+    func get() -> Int [read self]
 }
-pub type First = {
+pub type First implements Value {
     extra: String, pub value: Int
 }
-pub type Second = {
+pub type Second implements Value {
     pub value: Int, tail: String
 }
 impl First {
@@ -17,7 +17,7 @@ impl Second {
         println(self.tail)
     }
 }
-func chosen(first: Bool) -> Value {
+func chosen(first: &Bool) -> Value {
     branch {
         first -> First {
             extra: "drop first", value: 20
@@ -27,11 +27,23 @@ func chosen(first: Bool) -> Value {
         }
     }
 }
-func inspect(first: Bool) -> Int {
+func inspect(first: &Bool) -> Int {
     let item = chosen(first)
     println("selected")
-    item.value
+    item.get()
 }
+
+impl First {
+    pub func get() -> Int {
+        self.value
+    }
+}
+impl Second {
+    pub func get() -> Int {
+        self.value
+    }
+}
+
 func main() -> Int {
     let first = inspect(true)
     let second = inspect(false)

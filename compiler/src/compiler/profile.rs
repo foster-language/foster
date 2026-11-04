@@ -169,7 +169,7 @@ mod tests {
 
         let (compilation, report) = collect(|| {
             crate::compile(
-                "func main() -> Int { let factor = 7\nlet scale = (value: Int) -> value * factor\nscale(6) }",
+                "func main() -> Int { let factor = 7\nlet scale = (value: &Int) -> value * factor\nscale(6) }",
             )
         });
         let compilation = compilation.unwrap();

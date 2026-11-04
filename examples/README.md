@@ -9,8 +9,9 @@ Development-only Rust profiling examples live under
 application comparisons are indexed in [benchmarks](../benchmarks/README.md).
 
 Use precise effect bounds, grouping repeated sibling paths as `[mut state(left, right)]`.
-Ordinary `let` bindings are mutable; use `ref` to update caller-owned storage and `move`
-to pass an existing owned value to a consuming parameter. Call declared methods with `()`;
+Ordinary `let` bindings are mutable. A parameter `&T` borrows caller-owned storage
+automatically; `T` receives ownership. Use `move` to transfer an existing owned value.
+Read-only scalar inputs normally pass by value. Call declared methods with `()`;
 stored fields and computed properties use member access.
 
 ## End-to-end examples
@@ -25,6 +26,12 @@ cargo run --bin foster -- run examples/live_inventory_pipeline.fos
 
 `iteration.fos` demonstrates structural `Iterable<T>` conformance, a mutable `Iterator<T>` cursor,
 and `Option<T>` exhaustion through dynamically dispatched contract methods.
+
+`interface_algorithms.fos` shares a PCM processing algorithm through `PcmSink<E>`,
+with borrowed sample storage, scalar value parameters, error propagation, and private
+implementation state. Declaration-side composition makes the default algorithm available
+as a concrete method; structural matching alone permits calls through interface parameters.
+It returns `42`.
 
 `value_contracts.fos` demonstrates composed equality, total-ordering, and hashing contracts.
 

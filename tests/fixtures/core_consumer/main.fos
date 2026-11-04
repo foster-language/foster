@@ -2,7 +2,7 @@ import core.list.List
 import core.option.Option
 import core.result.Result
 
-func double(value: Int) -> Int {
+func double(value: &Int) -> Int {
     value * 2
 }
 

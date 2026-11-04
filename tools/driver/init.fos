@@ -25,7 +25,7 @@ func checked_io(outcome: Result<(), IoError>) -> Result<(), String> [consume out
     }
 }
 
-func main(arguments: Arguments) -> Result<String, String> {
+func main(arguments: &Arguments) -> Result<String, String> {
     let requested = arguments.values[0].copy()
     return Result.Error("project path `" + requested + "` exists and is not a directory") if fs::exists?(requested) && !fs::directory?(requested)
     try checked_io(fs::create_directory_all(requested))

@@ -1,12 +1,16 @@
 import core.string
 
-type Holder<T> = {
+interface Field<T> {
+    func borrow_value() -> &[self] T [read self]
+}
+
+type Holder<T> implements Field<T> {
     value: T
 }
-type Extra<T> = {
+type Extra<T> implements Field<T> {
     padding: Int, value: T
 }
-type Reader = {}
+type Reader {}
 
 impl Extra<T> {
     func deinit() -> () {
@@ -14,23 +18,23 @@ impl Extra<T> {
     }
 }
 
-func borrow_field<T>(holder: Holder<T>) -> ref[holder] T {
-    ref holder.value
+func borrow_field<T>(holder: &Field<T>) -> &[holder] T {
+    holder.borrow_value()
 }
-func borrow_other<T>(other: Holder<T>) -> ref[other] T {
-    ref other.value
+func borrow_other<T>(other: &Field<T>) -> &[other] T {
+    other.borrow_value()
 }
-func forwarded<T>(item: Holder<T>) -> ref[item] T {
+func forwarded<T>(item: &Field<T>) -> &[item] T {
     borrow_field(item)
 }
-func nested<T>(item: Holder<Holder<T>>) -> ref[item] T {
+func nested<T>(item: &Holder<Holder<T>>) -> &[item] T {
     borrow_field(item.value)
 }
-func replace(value: Int) -> () {
+func replace(value: &Int) -> () {
     value = 42
 }
 impl Reader {
-    func borrowed<T>(item: Holder<T>) -> ref[item] T {
+    func borrowed<T>(item: &Field<T>) -> &[item] T {
         borrow_field(item)
     }
 }
@@ -64,4 +68,15 @@ func main() -> Int {
     replace(selected)
     assert(numbers.padding == 9 && numbers.value == 42)
     selected.copy()
+}
+
+impl Holder<T> {
+    func borrow_value() -> &[self] T {
+        & self.value
+    }
+}
+impl Extra<T> {
+    func borrow_value() -> &[self] T {
+        & self.value
+    }
 }

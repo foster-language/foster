@@ -17,29 +17,29 @@ import std.ffi.CResource
 import std.process
 import std.process.Arguments
 
-func create(bridge: CBridge, value: Int) -> Result<CResource, CError> {
+func create(bridge: &CBridge, value: &Int) -> Result<CResource, CError> {
     let parameters = CArguments.empty()
     parameters.integer(value)
     bridge.create(1, parameters)
 }
 
-func live(bridge: CBridge) -> Result<Int, CError> {
+func live(bridge: &CBridge) -> Result<Int, CError> {
     let value = try bridge.call(4, CArguments.empty())
     value.integer()
 }
 
-func early(bridge: CBridge) -> Result<(), CError> {
+func early(bridge: &CBridge) -> Result<(), CError> {
     let resource = try create(bridge, 10)
     return Result.Ok(())
 }
 
-func failing(bridge: CBridge) -> Result<(), CError> {
+func failing(bridge: &CBridge) -> Result<(), CError> {
     let resource = try create(bridge, 10)
     let invalid = try create(bridge, -1)
     Result.Ok(())
 }
 
-func main(arguments: Arguments) -> Result<Int, CError> {
+func main(arguments: &Arguments) -> Result<Int, CError> {
     let bridge = CBridge.at(arguments.values[0].copy(), arguments.values[1].copy())
     let parameters = CArguments.empty()
     parameters.integer(20)

@@ -8,34 +8,34 @@ import core.result.Result
 
 import core.remote_error.RemoteError
 
-type Inventory = {
+type Inventory {
     apples: Int
     bolts: Int
     version: Int
 }
 
-type Policy = {
+type Policy {
     minimum_apples: Int
     minimum_bolts: Int
 }
 
-type Auditor = {
+type Auditor {
     weight: Int
 }
 
-type Assessment = {
+type Assessment {
     version: Int
     missing: Int
     weighted: Int
 }
 
-type Report = {
+type Report {
     alerts: Int
     healthy: Int
     score: Int
 }
 
-func shortage(current: Int, minimum: Int) -> Int {
+func shortage(current: &Int, minimum: &Int) -> Int {
     branch {
         current < minimum -> minimum - current
         _ -> 0
@@ -43,7 +43,7 @@ func shortage(current: Int, minimum: Int) -> Int {
 }
 
 impl Auditor {
-    func evaluate(inventory: Inventory, policy: Policy) -> Assessment {
+    func evaluate(inventory: &Inventory, policy: &Policy) -> Assessment {
         let missing = shortage(inventory.apples, policy.minimum_apples) + shortage(inventory.bolts, policy.minimum_bolts)
         Assessment {
             version: inventory.version
@@ -54,7 +54,7 @@ impl Auditor {
 }
 
 impl Inventory {
-    func restock(apples: Int, bolts: Int) -> Int [mut self(apples, bolts, version)] {
+    func restock(apples: &Int, bolts: &Int) -> Int [mut self(apples, bolts, version)] {
         self.apples = self.apples + apples
         self.bolts = self.bolts + bolts
         self.version = self.version + 1
@@ -67,7 +67,7 @@ impl Inventory {
 }
 
 impl Report {
-    func submit(assessment: Assessment) -> Int {
+    func submit(assessment: &Assessment) -> Int {
         self.alerts = self.alerts + branch {
             assessment.missing == 0 -> 0
             _ -> 1
@@ -95,7 +95,7 @@ func main() -> Result<Int, RemoteError> {
 
     // `dashboard` holds a persistent read loan to the live inventory. The owner
     // may still mutate it; readers and the owner are coordinated by the VM.
-    let dashboard = remote ref inventory
+    let dashboard = remote & inventory
 
     let auditor_a = remote Auditor {
         weight: 2

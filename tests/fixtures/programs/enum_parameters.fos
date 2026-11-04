@@ -4,26 +4,26 @@ enum Bit = On | Off
 enum Flags = Both(Bool, Bit)
 enum Input = Good(Int) | Bad(String, Int)
 enum Output = Good(Int) | Bad(String, Int) | Empty
-type Item = {
+type Item {
     value: Int
 }
 enum Stored = Items(Item, Item)
 enum Triple = Values(Int, Int, Int)
-type Counter = {
+type Counter {
     value: Int
 }
 
-func next(counter: Counter) -> Int [mut counter] {
+func next(counter: &Counter) -> Int [mut counter] {
     counter.value = counter.value + 1
 }
 
-func size(event: Event) -> Int {
+func size(event: &Event) -> Int {
     branch event {
         Event.Created(_, bytes) -> bytes
         Event.Finished -> 0
     }
 }
-func classify(value: Flags) -> Int {
+func classify(value: &Flags) -> Int {
     branch value {
         Flags.Both(true, Bit.On) -> 1
         Flags.Both(true, Bit.Off) -> 2
@@ -34,12 +34,12 @@ func propagate(value: Input) -> Output [consume value] {
     let number = try<Good> move value
     Output.Good(number)
 }
-func second(value: Stored) -> ref[value] Item {
+func second(value: &Stored) -> &[value] Item {
     branch value {
-        Stored.Items(_, item) -> ref item
+        Stored.Items(_, item) -> & item
     }
 }
-func inspect(value: Stored) -> Int {
+func inspect(value: &Stored) -> Int {
     branch value {
         Stored.Items({
             value: first
@@ -83,6 +83,6 @@ func main() -> Int {
     })
     let item = second(stored)
     item.value = 22
-    assert(inspect(ref stored) == 42)
+    assert(inspect(& stored) == 42)
     42
 }

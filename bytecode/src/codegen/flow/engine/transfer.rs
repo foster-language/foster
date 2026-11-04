@@ -309,6 +309,16 @@ pub(super) fn transfer(
             fields,
             type_arguments,
         } => {
+            if program
+                .metadata
+                .records
+                .get(record)
+                .is_some_and(|record| record.interface)
+            {
+                return Err(FosterError::runtime(
+                    "bytecode cannot construct an interface",
+                ));
+            }
             for (_, register) in fields {
                 read_type(function, index, &state, *register)?;
             }

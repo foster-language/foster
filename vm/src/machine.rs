@@ -1279,14 +1279,6 @@ impl Machine {
                         }
                         continue;
                     }
-                    if let Value::Record { fields, .. } = &value
-                        && arguments.is_empty()
-                        && let Some(field) = fields.get(name)
-                        && value.string_bytes().is_none()
-                    {
-                        write(frame, *destination, field.clone())?;
-                        continue;
-                    }
                     let function = match &value {
                         Value::Record {
                             record: Some(record),
@@ -2223,7 +2215,7 @@ mod register_storage_tests {
 import core.drop.Drop
 import core.result.Result
 import std.fs
-type Held = & Drop & {}
+type Held implements Drop {}
 impl Held { func deinit() -> () { fs::write_text("released", "yes")
 () } }
 func main() -> Int {

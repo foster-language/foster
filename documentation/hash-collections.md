@@ -36,7 +36,7 @@ func main() -> Int {
 }
 ```
 
-Pass a stable `func(K) -> Int` to `empty`, or to `HashSet.from(values, hasher)`. Equal keys
+Pass a stable `func(&K) -> Int` to `empty`, or to `HashSet.from(values, hasher)`. Equal keys
 under Foster's `==` must produce equal hashes. Any signed hash is accepted, including the
 minimum Int. Custom record keys can use a closure that hashes their equality-relevant fields.
 Hasher behavior and key equality must remain stable while keys are stored. The supplied
@@ -47,7 +47,7 @@ HashMap additionally provides `contains_key?`, `put`, `remove`, `borrow`, `keys`
 HashSet provides `contains?`, `insert`, `remove`, and `values`. Insertion mutates the
 collection and consumes supplied elements. Removal returns the original stored element
 (or map value), leaving the remaining collection usable. Map `borrow` returns
-`Option<ref[self] V>`; None means the key is absent. Values need not support Copy.
+`Option<&[self] V>`; None means the key is absent. Values need not support Copy.
 
 Ordinary iterator() borrows stored elements. Its cursor and results cannot outlive or
 survive reshaping the source. into_iterator() consumes the collection and transfers its

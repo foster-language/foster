@@ -9,7 +9,7 @@ import std.cursor.BytesCursor
 import core.option
 import core.option.Option
 
-func rewind<T>(reader: Cursor<T>) -> Int {
+func rewind<T>(reader: &Cursor<T>) -> Int {
     let start = reader.checkpoint()
     reader.peek()
     assert(reader.checkpoint() == start)
@@ -17,7 +17,7 @@ func rewind<T>(reader: Cursor<T>) -> Int {
     assert(reader.restore(start))
     reader.checkpoint()
 }
-func drain<T>(reader: Cursor<T>) -> Int {
+func drain<T>(reader: &Cursor<T>) -> Int {
     reader.count()
 }
 

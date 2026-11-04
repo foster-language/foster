@@ -1,6 +1,20 @@
 use super::*;
 
 impl Checker<'_> {
+    pub(super) fn parameter_annotation_type(
+        &mut self,
+        module: hir::ModuleId,
+        name: &str,
+        annotation: &crate::ast::TypeExpr,
+        generics: &HashMap<String, Ty>,
+    ) -> Result<Ty, FosterError> {
+        let annotation = match annotation {
+            crate::ast::TypeExpr::Reference { group, value } if group == name => value.as_ref(),
+            annotation => annotation,
+        };
+        self.annotation_type(module, annotation, generics)
+    }
+
     pub(super) fn annotation_type(
         &mut self,
         module: hir::ModuleId,
@@ -22,10 +36,10 @@ impl Checker<'_> {
                     .collect::<Result<Vec<_>, _>>()?;
                 if members
                     .iter()
-                    .any(|member| !matches!(member, Ty::Record(_, _) | Ty::Sequence(_)))
+                    .any(|member| !matches!(member, Ty::Record(id, _) if self.hir.records[*id].interface) && !matches!(member, Ty::Sequence(_)))
                 {
                     return Err(FosterError::runtime(
-                        "intersection members must be structural contract types",
+                        "intersection members must be interfaces",
                     ));
                 }
                 Ok(Ty::Intersection(members))

@@ -1721,10 +1721,10 @@ fn validate_returned_loan(
         .with_label(hir.locals[origin].span.clone(), "borrowed local is declared here")
         .with_help("return an owned value, or borrow from a reference parameter whose group appears in the result type"));
     };
-    if function
-        .effects
-        .iter()
-        .any(|effect| effect.kind == crate::ast::EffectKind::Consume && effect.target.root == *name)
+    if function.parameters[parameter].mode == crate::ast::ParameterMode::Consume
+        || function.effects.iter().any(|effect| {
+            effect.kind == crate::ast::EffectKind::Consume && effect.target.root == *name
+        })
     {
         return Err(FosterError::runtime(format!(
             "returned reference borrows consumed parameter `{name}`"

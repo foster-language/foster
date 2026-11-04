@@ -314,7 +314,7 @@ ModeAlias header_mode(ModeAlias value) { return value; }
     );
     let mut generated = fs::read_to_string(output.with_extension("fos")).unwrap();
     assert!(
-        generated.contains("header_add(a: Int, b: Int)"),
+        generated.contains("header_add(a: &Int, b: &Int)"),
         "{generated}"
     );
     assert!(generated.contains("Returns zero without changing state."));

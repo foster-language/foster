@@ -20,7 +20,7 @@ pub const CATALOG: &[(&str, &str)] = &[
     (SELF_BORROW, "borrower is stored into its own origin"),
     (
         BORROWED_PARAMETER_CONSUMED,
-        "borrow-by-default parameter is consumed",
+        "borrowed parameter is consumed",
     ),
     (UNSAFE_SUSPENSION, "loan storage cannot survive suspension"),
 ];

@@ -1,12 +1,12 @@
 import core.string
 
-pub type View = {
-    pub text: String
+pub interface View {
+    func text() -> &[self] String [read self]
 }
-pub type Item = {
+pub type Item implements View {
     pub extra: String, pub text: String
 }
-type Holder = {
+type Holder {
     item: View
 }
 
@@ -23,18 +23,18 @@ func make() -> View {
     }
 }
 
-func plain() -> View {
-    View {
+func plain() -> Plain {
+    Plain {
         text: "plain"
     }
 }
 
 func inspect(item: View) -> () [consume item] {
-    let saved = item.text.copy()
+    let saved = item.text().copy()
     assert(saved == "original")
 }
 
-func extract(item: View) -> String [consume item] {
+func extract(item: Plain) -> String [consume item] {
     move item.text
 }
 
@@ -46,4 +46,13 @@ func main() -> Int {
     let text = extract(plain())
     assert(text == "plain")
     42
+}
+
+type Plain {
+    text: String
+}
+impl Item {
+    pub func text() -> &[self] String {
+        & self.text
+    }
 }

@@ -15,7 +15,7 @@ fn inference_adapter_rejects_missing_and_extra_modes() {
 #[test]
 fn generic_method_partial_application_preserves_consuming_parameter() {
     let source = r#"
-type Receiver = {}
+type Receiver {}
 impl Receiver {
     func choose<T>(label: String, value: T) -> T [consume label, consume value] { value }
 }
@@ -49,13 +49,16 @@ func main() -> Int {
 
 #[test]
 fn nested_callable_parameters_retain_type_and_ownership_in_order() {
-    let compilation = crate::compile(r#"
-func sink(label: String, number: Int) -> Int [consume label] { number }
-func apply(action: func(consume String, Int) -> Int, label: String, number: Int) -> Int [consume label] {
+    let compilation = crate::compile(
+        r#"
+func sink(label: String, number: &Int) -> Int [consume label] { number }
+func apply(action: &func(String, &Int) -> Int, label: String, number: &Int) -> Int [consume label] {
     action(move label, number)
 }
 func main() -> Int { apply(sink, "label", 42) }
-"#).unwrap();
+"#,
+    )
+    .unwrap();
     let module = compilation.hir.module_named("main").unwrap();
     let apply = compilation.hir.function_named(module, "apply").unwrap();
     let signature = compilation.types.function_type(apply).unwrap();
@@ -76,7 +79,7 @@ func main() -> Int { apply(sink, "label", 42) }
     );
     assert_eq!(
         compilation.types.display(signature.parameters[0].ty),
-        "func(consume String, Int) -> Int"
+        "func(String, &Int) -> Int"
     );
     assert_eq!(
         crate::vm::run(&compilation).unwrap(),
@@ -86,7 +89,7 @@ func main() -> Int { apply(sink, "label", 42) }
 
 #[test]
 fn hir_annotations_and_spans_follow_their_parameter_locals() {
-    let source = "func select(first: Int, second: Bool, third: String) -> Int { first }\nfunc main() -> Int { let partial = select(_, true, \"value\")\n partial(42) }";
+    let source = "func select(first: &Int, second: &Bool, third: &String) -> Int { first }\nfunc main() -> Int { let partial = select(_, true, \"value\")\n partial(42) }";
     let compilation = crate::compile(source).unwrap();
     let module = compilation.hir.module_named("main").unwrap();
     let select = compilation.hir.function_named(module, "select").unwrap();
@@ -103,7 +106,11 @@ fn hir_annotations_and_spans_follow_their_parameter_locals() {
             parameter.ty,
             Some(ast::TypeExpr::Named(annotation.into(), vec![]))
         );
-        assert_eq!(&source[parameter.type_span.clone().unwrap()], annotation);
+        assert_eq!(
+            &source[parameter.type_span.clone().unwrap()],
+            format!("&{annotation}")
+        );
+        assert_eq!(parameter.mode, ast::ParameterMode::Borrow);
     }
     let (partial, declaration) = compilation
         .hir

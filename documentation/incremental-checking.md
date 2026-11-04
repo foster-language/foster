@@ -68,7 +68,7 @@ an exact source-text key. Moving an unchanged failure remaps its labels; editing
 its contents rechecks it. Failed constraints are never replayed into inference.
 
 Reuse is deliberately limited to concrete, isolated body results. Unresolved
-inference, closures/captures, deferred member constraints, and structural method
+inference, closures/captures, deferred member constraints, and interface method
 adaptation use ordinary checking. Recovery stubs are not successful body entries.
 Ownership lowering and provenance fixed points are still rebuilt, and ownership
 validation still runs across the package. This is incremental type checking,

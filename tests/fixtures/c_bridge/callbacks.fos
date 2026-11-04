@@ -1,8 +1,8 @@
-pub type Counter = {
+pub type Counter implements VisitorHandler, EventHandler {
     count: Int, seen: List<Int>
 }
 impl Counter {
-    pub func visit(value: Int) -> Int [mut self.count, reshape self.seen] {
+    pub func visit(value: &Int) -> Int [mut self.count, reshape self.seen] {
         let active = branch live() {
             Result.Ok(value) -> value Result.Error(error) -> panic(error.message)
         }
@@ -17,22 +17,22 @@ impl Counter {
             Result.Ok(_) -> () Result.Error(error) -> panic(error.message)
         }
     }
-    pub func event(value: Int) -> () [mut self.count, reshape self.seen] {
+    pub func event(value: &Int) -> () [mut self.count, reshape self.seen] {
         self.seen.push(value)
         assert(self.seen[0] == 20, "queued managed state")
         self.count = self.count + value
         assert(self.count <= 42, "queued events must retain mutations")
     }
 }
-pub type Broken = {}
+pub type Broken implements VisitorHandler {}
 impl Broken {
-    pub func visit(value: Int) -> Int {
+    pub func visit(value: &Int) -> Int {
         panic("callback failure")
     }
 }
-pub type TooLarge = {}
+pub type TooLarge implements VisitorHandler {}
 impl TooLarge {
-    pub func visit(value: Int) -> Int {
+    pub func visit(value: &Int) -> Int {
         2147483648
     }
 }
@@ -45,7 +45,7 @@ func main() -> Result<Int, CError> {
     assert(try visit_packet(Packet {
         arguments: 0
     }, handler) == 12, "record before callback")
-    let borrowed = [ref handler] (payload: Bytes) -> {
+    let borrowed = [& handler] (payload: &Bytes) -> {
         handler.count = 99
         CArguments.empty().reply()
     }

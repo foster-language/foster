@@ -4,28 +4,28 @@ import core.list.List
 import core.option
 import core.option.Option
 
-type Person = {
+type Person {
     value: Int
 }
-func borrow(person: Person) -> ref[person] Person {
-    ref person
+func borrow(person: &Person) -> &[person] Person {
+    & person
 }
-func relay(other: Person) -> ref[other] Person {
+func relay(other: &Person) -> &[other] Person {
     borrow(other)
 }
-func selected(person: Person) -> ref[person] Person {
-    ref person
+func selected(person: &Person) -> &[person] Person {
+    & person
 }
-func selected(number: Int) -> ref[number] Int {
-    ref number
+func selected(number: &Int) -> &[number] Int {
+    & number
 }
-func element(list_people: List<Person>) -> Option<ref[list_people] Person> {
+func element(list_people: &List<Person>) -> Option<&[list_people] Person> {
     list_people.borrow(0)
 }
-type Reader = {}
+type Reader {}
 impl Reader {
-    func from_argument(person: Person) -> ref[person] Person {
-        ref person
+    func from_argument(person: &Person) -> &[person] Person {
+        & person
     }
 }
 func main() -> Int {

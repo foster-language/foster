@@ -2,16 +2,16 @@ import core.ordering.Ordering
 import core.ordering.Ordered
 import core.ordering.Hashing
 
-type Version = & Ordered<Version> & Hashing & {
+type Version implements Ordered<Version>, Hashing {
     number: Int
 }
 
 impl Version {
-    func equal?(other: Version) -> Bool {
+    func equal?(other: &Version) -> Bool {
         self.number == other.number
     }
 
-    func compare(other: Version) -> Ordering {
+    func compare(other: &Version) -> Ordering {
         branch {
             self.number < other.number -> Ordering.Less
             self.number > other.number -> Ordering.Greater
@@ -24,7 +24,7 @@ impl Version {
     }
 }
 
-func compare_score(left: Ordered<Version>, right: Version) -> Int {
+func compare_score(left: &Ordered<Version>, right: &Version) -> Int {
     branch left.compare(right) {
         Ordering.Less -> -1
         Ordering.Equal -> 0

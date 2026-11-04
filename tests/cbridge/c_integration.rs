@@ -68,9 +68,9 @@ fn generated_arguments_reserve_fixed_packets_without_changing_schema() {
 fn c_resources_are_private_and_cannot_cross_remote_boundaries() {
     for source in [
         "import std.ffi\nimport std.ffi.*\nimport static std.ffi.*\nfunc main() -> CResource { CResource { token: 1 } }",
-        "import std.ffi\nimport std.ffi.*\nimport static std.ffi.*\nfunc transfer(value: CResource) { remote value }\nfunc main() {}",
-        "import std.ffi\nimport std.ffi.*\nimport static std.ffi.*\ntype Box<T> = { value: T }\nfunc transfer(value: Box<CResource>) { remote value }\nfunc main() {}",
-        "import std.ffi\nimport std.ffi.*\nimport static std.ffi.*\nimport core.result.*\ntype Box = { value: Result<CResource, Int> }\nfunc transfer(value: Box) { remote value }\nfunc main() {}",
+        "import std.ffi\nimport std.ffi.*\nimport static std.ffi.*\nfunc transfer(value: &CResource) { remote value }\nfunc main() {}",
+        "import std.ffi\nimport std.ffi.*\nimport static std.ffi.*\ntype Box<T> { value: T }\nfunc transfer(value: &Box<CResource>) { remote value }\nfunc main() {}",
+        "import std.ffi\nimport std.ffi.*\nimport static std.ffi.*\nimport core.result.*\ntype Box { value: Result<CResource, Int> }\nfunc transfer(value: &Box) { remote value }\nfunc main() {}",
     ] {
         let error = foster::compile(source)
             .expect_err("unsafe C ownership must be rejected")
@@ -186,11 +186,11 @@ fn generated_c_bridge_runs_on_vm_and_native_with_exact_cleanup() {
     let failure_source = include_str!("../fixtures/c_bridge/main.fos")
         .replace("func main(arguments:", "func successful_main(arguments:")
         + r#"
-type Audit = { bridge: CBridge }
+type Audit { bridge: CBridge }
 impl Audit {
     func deinit() -> () { println(live(self.bridge).unwrap_or(-1)) }
 }
-func main(arguments: Arguments) -> Result<(), CError> {
+func main(arguments: &Arguments) -> Result<(), CError> {
     let bridge = CBridge.at(arguments.values[0].copy(), arguments.values[1].copy())
     let audit = Audit { bridge: CBridge.at(arguments.values[0].copy(), arguments.values[1].copy()) }
     let resource = try create(bridge, 10)
@@ -216,12 +216,12 @@ func main(arguments: Arguments) -> Result<(), CError> {
     let generic_source = include_str!("../fixtures/c_bridge/main.fos")
         .replace("func main(arguments:", "func successful_main(arguments:")
         + r#"
-type Container<T> = { value: T }
+type Container<T> { value: T }
 func transfer<T>(value: Container<T>) -> () [consume value] {
     let worker = remote value
     ()
 }
-func main(arguments: Arguments) -> Result<(), CError> {
+func main(arguments: &Arguments) -> Result<(), CError> {
     let bridge = CBridge.at(arguments.values[0].copy(), arguments.values[1].copy())
     let owner = try create(bridge, 10)
     transfer(Container { value: move owner })

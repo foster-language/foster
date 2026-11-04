@@ -4,20 +4,20 @@ use foster::vm::Value;
 fn composition_rejects_conflicting_modes_for_the_same_parameter_types() {
     for (declaration, value) in [
         (
-            "type Combined = & Borrowing & Consuming & {}",
+            "interface Combined implements Borrowing, Consuming {}",
             "Combined {}",
         ),
         (
-            "enum Combined = Empty & Borrowing & Consuming",
+            "enum Combined = Empty implements Borrowing, Consuming",
             "Combined.Empty",
         ),
     ] {
         let source = format!(
             r#"
-type Borrowing = {{ pub func accept(value: String) -> Int }}
-type Consuming = {{ pub func accept(value: String) -> Int [consume value] }}
+interface Borrowing {{ pub func accept(value: &String) -> Int }}
+interface Consuming {{ pub func accept(value: String) -> Int [consume value] }}
 {declaration}
-impl Combined {{ func accept(value: String) -> Int {{ 42 }} }}
+impl Combined {{ func accept(value: &String) -> Int {{ 42 }} }}
 func main() -> Int {{ {value}.accept("test") }}
 "#
         );
@@ -34,15 +34,9 @@ func main() -> Int {{ {value}.accept("test") }}
 #[test]
 fn impl_only_methods_do_not_become_requirements() {
     let source = r#"
-type Original = {
-    pub value: Int
-    pub func required() -> Int
-}
-impl Original {
-    func required() -> Int { self.value }
-    func extra() -> Int { 100 }
-}
-type Combined = & Original & {}
+interface Original { pub func required() -> Int }
+impl Original { func extra() -> Int { 100 } }
+type Combined implements Original { value: Int }
 impl Combined {
     func required() -> Int { self.value }
 }
@@ -61,14 +55,14 @@ func main() -> Int { Combined { value: 42 }.required() }
 #[test]
 fn required_methods_have_independent_type_parameters() {
     let source = r#"
-type Identity = {
+interface Identity {
     pub func apply<T>(value: T) -> T [consume value]
 }
-type Implementation = & Identity & {}
+type Implementation implements Identity {}
 impl Implementation {
     func apply<U>(value: U) -> U [consume value] { value }
 }
-func through(identity: Identity) -> Int {
+func through(identity: &Identity) -> Int {
     assert(identity.apply(true))
     identity.apply(42)
 }
@@ -90,12 +84,12 @@ func main() -> Int { through(Implementation {}) }
 fn list_composition_carries_explicit_requirements() {
     let error = foster::compile(
         r#"
-type Combined = & List<Int> & { pub marker: Int }
+type Combined implements List<Int> { pub marker: Int }
 func main() -> Int { Combined { marker: 42 }.marker }
 "#,
     )
     .unwrap_err();
-    assert!(error.message.contains("missing required method"), "{error}");
+    assert!(error.message.contains("require interfaces"), "{error}");
 }
 
 #[test]
@@ -174,8 +168,9 @@ import core.result.*
 import static core.result.*
 import core.option.Option
 import core.list
-type ListView = & List<Int> & {}
-func inspect(values: ListView) -> Int { branch values.first() { Option.Some(value) -> value
+import std.collections.Collection
+type ListView = Collection<Int>
+func inspect(values: &ListView) -> Int { branch values.first() { Option.Some(value) -> value
 Option.None -> 0 } }
 func main() -> Int { inspect([42]) }
 "#
@@ -245,11 +240,11 @@ fn contract_audit_distinguishes_constrained_impl_methods() {
     let compilation = foster::compile(
         r#"
 import core.copy.Copy
-pub type Box<T> = { pub value: T }
+pub type Box<T> { pub value: T }
 impl Box<T> {
     pub func ordinary() -> Int { 42 }
     pub func generic<U>(value: U) -> U [consume value] { move value }
-    pub func borrow() -> ref[self] Self { ref self }
+    pub func borrow() -> &[self] Self { & self }
 }
 impl Box<T & Copy> {
     pub func copied() -> T { self.value.copy() }

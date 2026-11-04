@@ -9,7 +9,7 @@ import core.result.Result
 
 import core.remote_error.RemoteError
 
-type Analysis = {
+type Analysis {
     files: Int
     lines: Int
     todos: Int
@@ -17,11 +17,11 @@ type Analysis = {
     imports: Int
 }
 
-type SourceWorker = {
+type SourceWorker {
     source: String
 }
 
-func contains(source: String, word: String) -> Bool {
+func contains(source: &String, word: &String) -> Bool {
     branch {
         word.empty? -> true
         source.empty? -> false
@@ -30,7 +30,7 @@ func contains(source: String, word: String) -> Bool {
     }
 }
 
-func prefix(source: String, word: String) -> Bool {
+func prefix(source: &String, word: &String) -> Bool {
     branch {
         word.empty? -> true
         source.empty? -> false
@@ -39,7 +39,7 @@ func prefix(source: String, word: String) -> Bool {
     }
 }
 
-func contains_prefix_or_rest(source: String, word: String) -> Bool {
+func contains_prefix_or_rest(source: &String, word: &String) -> Bool {
     branch {
         prefix(source, word) -> true
         _ -> contains(source.scalar_rest(), word)
@@ -50,7 +50,7 @@ impl SourceWorker {
     func analyze() -> Analysis {
         Analysis {
             files: 1
-            lines: sequence::count(self.source.code_points(), (character: CodePoint) -> character == '\n') + 1
+            lines: sequence::count(self.source.code_points(), (character: &CodePoint) -> character == '\n') + 1
             todos: branch {
                 contains(self.source, "TODO") -> 1 _ -> 0
             }
@@ -64,7 +64,7 @@ impl SourceWorker {
     }
 }
 
-func combine(left: Analysis, right: Analysis) -> Analysis {
+func combine(left: &Analysis, right: &Analysis) -> Analysis {
     Analysis {
         files: left.files + right.files
         lines: left.lines + right.lines

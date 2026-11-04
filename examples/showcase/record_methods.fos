@@ -1,6 +1,6 @@
 //! Record construction, instance methods, and field mutation.
 
-type Square = {
+type Square {
     length: Int
     width: Int
     total_area: Int
@@ -11,7 +11,7 @@ impl Square {
         self.length * self.width
     }
 
-    func set_width(width: Int) -> () {
+    func set_width(width: &Int) -> () {
         self.width = width
         self.total_area = self.length * width
         println()

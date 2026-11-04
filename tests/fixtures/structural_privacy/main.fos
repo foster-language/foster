@@ -2,11 +2,11 @@ import secret
 import secret.*
 import static secret.*
 
-type Imitation = {
+type Imitation {
     pub value: String
 }
 
-func accept(value: Secret) -> () {
+func accept(value: &Secret) -> () {
     println()
 }
 

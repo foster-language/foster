@@ -10,7 +10,7 @@ import core.result.Result
 import std.resource.ResourceIdentifier
 
 /// Describes an invalid URI passed to `Uri.parse`.
-pub type UriError = {
+pub type UriError {
     pub value: String
     pub message: String
 }
@@ -20,7 +20,7 @@ pub type UriError = {
 /// `Uri` implements `ResourceIdentifier` but deliberately provides no resource or I/O capability.
 /// Protocol providers convert it into their typed locations—such as `TcpEndpoint`—before creating
 /// an appropriate resource implementation.
-pub type Uri = & ResourceIdentifier & {
+pub type Uri implements ResourceIdentifier {
     value: String
     scheme_value: String
     path_value: String
@@ -48,7 +48,7 @@ impl Uri {
     }
 
     /// Builds a URI from an already separated scheme and resource path.
-    pub static func from_parts(scheme: String, path: String) -> Result<Uri, UriError> {
+    pub static func from_parts(scheme: &String, path: &String) -> Result<Uri, UriError> {
         Uri.parse(scheme + ":" + path)
     }
 
@@ -80,7 +80,7 @@ func begin_scheme(value: String) -> Result<Uri, UriError> [consume value] {
 }
 
 /// Scans the URI scheme until its separator.
-func parse_scheme(value: String, remaining: String, index: Int) -> Result<Uri, UriError> {
+func parse_scheme(value: String, remaining: &String, index: &Int) -> Result<Uri, UriError> {
     branch {
         remaining.empty? -> invalid_uri(move value, "URI must contain a scheme separator")
         remaining.scalar_head() == ':' -> parsed_uri(move value, index)
@@ -90,7 +90,7 @@ func parse_scheme(value: String, remaining: String, index: Int) -> Result<Uri, U
 }
 
 /// Separates validated URI text into its scheme and resource path.
-func parsed_uri(value: String, index: Int) -> Result<Uri, UriError> [consume value] {
+func parsed_uri(value: String, index: &Int) -> Result<Uri, UriError> [consume value] {
     let scheme_value = value.scalar_slice(0, index)
     let path_value = value.scalar_slice(index + 1, value.scalar_length())
     Result.Ok(Uri {
@@ -99,12 +99,12 @@ func parsed_uri(value: String, index: Int) -> Result<Uri, UriError> [consume val
 }
 
 /// Returns whether a code point may begin a URI scheme.
-func scheme_start?(character: CodePoint) -> Bool {
+func scheme_start?(character: &CodePoint) -> Bool {
     (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z')
 }
 
 /// Returns whether a code point may follow the first URI scheme character.
-func scheme_character?(character: CodePoint) -> Bool {
+func scheme_character?(character: &CodePoint) -> Bool {
     scheme_start?(character) || (character >= '0' && character <= '9') || character == '+' || character == '-' || character == '.'
 }
 

@@ -6,9 +6,9 @@ fn reference_payload_assignment_updates_the_original_scalar() {
 import core.option
 import core.option.*
 import static core.option.*
-type Box = { pub value: Int }
+type Box { pub value: Int }
 impl Box {
-    func borrow() -> Option<ref[self] Int> { Option.Some(ref self.value) }
+    func borrow() -> Option<&[self] Int> { Option.Some(& self.value) }
 }
 func main() -> Int {
     let owner = Box { value: 1 }
@@ -39,8 +39,8 @@ import static core.option.*
 import core.list
 import core.list.*
 import static core.list.*
-type Item = {{ pub value: Int }}
-func inspect(values: List<Item>) -> () [read values] {{
+type Item {{ pub value: Int }}
+func inspect(values: &List<Item>) -> () [read values] {{
     let borrowed = values.borrow(0)
     branch {subject} {{
         Option.Some(item) -> {{ item.value = 42 }}
@@ -65,7 +65,7 @@ fn collection_borrows_cannot_survive_removal_or_escape_the_owner() {
     move updated_collection
 }",
         ":collection_update {
-    let updated_collection = HashMap.empty((key: Int) -> 0)
+    let updated_collection = HashMap.empty((key: &Int) -> 0)
     updated_collection.put(0, Item { value: 42 })
     move updated_collection
 }",
@@ -89,7 +89,7 @@ import static std.collections.map.*
 import std.collections.hash_map
 import std.collections.hash_map.*
 import static std.collections.hash_map.*
-type Item = {{ pub value: Int }}
+type Item {{ pub value: Int }}
 func main() {{
     let values = {constructor}
     {body}
@@ -122,13 +122,13 @@ import static core.option.*
 import core.list
 import core.list.*
 import static core.list.*
-func selected(values: List<Int>) -> Option<ref[values] Int> {
+func selected(values: &List<Int>) -> Option<&[values] Int> {
     values.borrow(0)
 }
 
 func main() -> Int {
     let values = [42]
-    branch selected(ref values) {
+    branch selected(& values) {
         Option.Some(value) -> value
         Option.None -> 0
     }
@@ -140,9 +140,9 @@ func main() -> Int {
 #[test]
 fn consuming_receiver_cannot_return_a_reference_into_itself() {
     let source = r#"
-type Box = { value: Int }
+type Box { value: Int }
 impl Box {
-    func invalid() -> ref[self] Int [consume self] { ref self.value }
+    func invalid() -> &[self] Int [consume self] { & self.value }
 }
 func main() { Box { value: 42 }.invalid() }
 "#;
@@ -169,11 +169,11 @@ fn copying_collection_methods_require_copy_even_for_empty_inputs() {
         "copy_last()",
         "copy_slice(0, 0)",
         "copy_iterator()",
-        "copy_filter((item: Item) -> true)",
+        "copy_filter((item: &Item) -> true)",
     ] {
         for values in ["[]", "[Item { value: 1 }]"] {
             let source = format!(
-                "import core.list.List\ntype Item = {{ value: Int }}\nfunc use(values: List<Item>) {{ values.{operation} }}\nfunc main() {{ use({values}) }}"
+                "import core.list.List\ntype Item {{ value: Int }}\nfunc use(values: &List<Item>) {{ values.{operation} }}\nfunc main() {{ use({values}) }}"
             );
             assert!(
                 compile(&source).is_err(),
@@ -190,13 +190,13 @@ fn every_collection_copy_iterator_requires_copy_on_empty_storage() {
         (
             "hash_map",
             "HashMap<Int, Item>",
-            "HashMap.empty((key: Int) -> key)",
+            "HashMap.empty((key: &Int) -> key)",
         ),
         ("set", "ListSet<Item>", "ListSet.empty()"),
         (
             "hash_set",
             "HashSet<Item>",
-            "HashSet.empty((item: Item) -> item.value)",
+            "HashSet.empty((item: &Item) -> item.value)",
         ),
         ("stack", "ListStack<Item>", "ListStack.empty()"),
         ("queue", "ListQueue<Item>", "ListQueue.empty()"),
@@ -204,7 +204,7 @@ fn every_collection_copy_iterator_requires_copy_on_empty_storage() {
     ] {
         let name = ty.split('<').next().unwrap();
         let source = format!(
-            "import std.collections.{module}.{name}\ntype Item = {{ value: Int }}\nfunc inspect(values: {ty}) {{ values.copy_iterator() }}\nfunc main() {{ inspect({factory}) }}"
+            "import std.collections.{module}.{name}\ntype Item {{ value: Int }}\nfunc inspect(values: &{ty}) {{ values.copy_iterator() }}\nfunc main() {{ inspect({factory}) }}"
         );
         compile(&source.replace("copy_iterator()", "length()")).unwrap();
         assert!(
@@ -222,7 +222,7 @@ fn borrowed_collection_iteration_cannot_escape_or_survive_reshape() {
         "let cursor = values.iterator()\nlet item = cursor.next()\nvalues.clear()\nitem",
     ] {
         let source = format!(
-            "type Item = {{ value: Int }}\nfunc main() {{ let values = [Item {{ value: 1 }}]\n{body} }}"
+            "type Item {{ value: Int }}\nfunc main() {{ let values = [Item {{ value: 1 }}]\n{body} }}"
         );
         assert!(
             compile(&source).is_err(),
@@ -236,7 +236,7 @@ fn consuming_required_parameters_do_not_leak_names_into_caller_effects() {
     let source = r#"
 import core.string.String
 import core.list.List
-func inspect(value: String, values: List<String>) -> () [read value, reshape values.items] {
+func inspect(value: &String, values: &List<String>) -> () [read value, reshape values.items] {
     values.push(value.copy())
 }
 func main() -> Int {
@@ -255,8 +255,8 @@ fn yielded_references_keep_collection_provenance_after_cursor_destruction() {
     let source = r#"
 import core.list.List
 import core.option.Option
-type Item = { value: Int }
-func first(values: List<Item>) -> Option<ref[values] Item> {
+type Item { value: Int }
+func first(values: &List<Item>) -> Option<&[values] Item> {
     let cursor = values.iterator()
     cursor.next()
 }
@@ -280,12 +280,12 @@ fn borrowing_iterator_contract_cannot_return_its_own_local_storage_as_an_input_l
     let source = r#"
 import core.option.Option
 import std.iter.BorrowIterator
-type Item = { value: Int }
-type Fake = { local: Item }
+type Item { value: Int }
+type Fake { local: Item }
 impl Fake {
-    func next() -> Option<ref[self] Item> [mut self] { Option.Some(ref self.local) }
+    func next() -> Option<&[self] Item> [mut self] { Option.Some(& self.local) }
 }
-func invalid(owner: Item) -> BorrowIterator<ref[owner] Item> {
+func invalid(owner: &Item) -> BorrowIterator<&[owner] Item> {
     Fake { local: Item { value: 1 } }
 }
 func main() { invalid(Item { value: 42 }) }
@@ -294,11 +294,11 @@ func main() { invalid(Item { value: 42 }) }
 }
 
 #[test]
-fn iterator_algorithms_work_for_structural_sources_without_composition() {
+fn iterator_algorithms_work_for_explicit_implementations() {
     let source = r#"
 import std.iter.Iterator
 import core.option.Option
-type Counter = { index: Int }
+type Counter implements Iterator<Int> { index: Int }
 impl Counter {
     func next() -> Option<Int> {
         return Option.None if self.index >= 3
@@ -320,8 +320,8 @@ func main() -> Int {
 fn iteration_does_not_hide_mutation_from_read_only_collection_contracts() {
     let source = r#"
 import core.list.List
-type Item = { value: Int }
-func inspect(values: List<Item>) -> () [read values] {
+type Item { value: Int }
+func inspect(values: &List<Item>) -> () [read values] {
     for item in values { item.value = 42 }
 }
 func main() { inspect([Item { value: 1 }]) }
@@ -340,10 +340,10 @@ fn moved_collection_elements_preserve_their_contained_loans() {
         let source = format!(
             r#"
 import core.option.Option
-type Item = {{ value: Int }}
+type Item {{ value: Int }}
 func main() -> Int {{
     let owner = Item {{ value: 42 }}
-    let values = [(ref owner)]
+    let values = [(& owner)]
     let removed = {operation}
     branch removed {{ Option.Some(item) -> item.value Option.None -> 0 }}
 }}
@@ -373,7 +373,7 @@ fn lists_do_not_expose_implicit_copy_accessors_or_sequence_adaptation() {
     for source in [
         "func main() { [1].head }",
         "func main() { [1].rest() }",
-        "func inspect(values: Sequence<Int>) -> Int { values.length() }\nfunc main() { inspect([1]) }",
+        "func inspect(values: &Sequence<Int>) -> Int { values.length() }\nfunc main() { inspect([1]) }",
     ] {
         assert!(
             compile(source).is_err(),
@@ -385,20 +385,20 @@ fn lists_do_not_expose_implicit_copy_accessors_or_sequence_adaptation() {
 #[test]
 fn consumed_wrappers_transfer_existing_loans_but_cannot_lend_owned_fields() {
     let source = r#"
-type Item = { value: Int }
-type View<Storage> = { item: Storage, local: Item }
-impl<> View<ref[self] Item> {
-    func transfer() -> ref[self] Item [consume self] { move self.item }
+type Item { value: Int }
+type View<Storage> { item: Storage, local: Item }
+impl<> View<&[self] Item> {
+    func transfer() -> &[self] Item [consume self] { move self.item }
 }
 func main() -> Int {
     let owner = Item { value: 42 }
-    let view = View { item: ref owner, local: Item { value: 0 } }
+    let view = View { item: & owner, local: Item { value: 0 } }
     let item = (move view).transfer()
     item.value
 }
 "#;
     assert_eq!(foster::run(source).unwrap().to_string(), "42");
-    let invalid = source.replace("move self.item", "ref self.local");
+    let invalid = source.replace("move self.item", "& self.local");
     let error = compile(&invalid).unwrap_err();
     assert_eq!(error.code.as_deref(), Some("E0402"), "{error:?}");
 }
@@ -410,11 +410,11 @@ import std.iter.map
 import std.iter.filter
 import std.iter.skip
 import std.iter.take
-type Item = { value: Int }
+type Item { value: Int }
 func main() -> Int {
     let values = [Item { value: 1 }, Item { value: 20 }, Item { value: 22 }]
-    let cursor = values.iterator().filter((item: Item) -> item.value > 1)
-    let numbers = (move cursor).map((item: Item) -> item.value).skip(0).take(2).collect()
+    let cursor = values.iterator().filter((item: &Item) -> item.value > 1)
+    let numbers = (move cursor).map((item: &Item) -> item.value).skip(0).take(2).collect()
     assert(values.length == 3 && values[0].value == 1)
     numbers[0] + numbers[1]
 }
@@ -436,8 +436,8 @@ func main() -> Int {
 fn borrowed_callable_iteration_transfers_noncopyable_results() {
     let source = r#"
 import core.list.List
-type Item = { value: Int }
-func gather<T>(callbacks: List<func() -> T>) -> List<T> {
+type Item { value: Int }
+func gather<T>(callbacks: &List<func() -> T>) -> List<T> {
     let result = []
     for callback in callbacks { result.push(callback()) }
     result
@@ -453,13 +453,13 @@ func main() -> Int {
 #[test]
 fn consumed_insertions_preserve_loans_through_aliases() {
     for insertion in [
-        "values.push(ref owner)",
-        "let alias = ref values\nalias.push(ref owner)",
+        "values.push(& owner)",
+        "let alias = & values\nalias.push(& owner)",
     ] {
         let source = format!(
             r#"
 import core.option.Option
-type Item = {{ value: Int }}
+type Item {{ value: Int }}
 func main() -> Int {{
     let owner = Item {{ value: 42 }}
     let values = []
@@ -481,10 +481,10 @@ fn borrowed_iterator_results_cannot_forge_an_external_group_using_owned_fields()
     let source = r#"
 import core.option.Option
 import std.iter.BorrowIterator
-pub type Item = { value: Int }
-pub type Fake<Storage> = { source: Storage, local: Item }
-impl<> Fake<ref[self] Item> {
-    pub func next() -> Option<ref[self] Item> { Option.Some(ref self.local) }
+pub type Item { value: Int }
+pub type Fake<Storage> { source: Storage, local: Item }
+impl<> Fake<&[self] Item> {
+    pub func next() -> Option<&[self] Item> { Option.Some(& self.local) }
 }
 func main() {}
 "#;
@@ -497,7 +497,7 @@ func main() {}
 #[test]
 fn copied_scalar_fields_do_not_borrow_a_mutable_receiver() {
     let source = r#"
-type Item = { value: Int }
+type Item { value: Int }
 impl Item {
     func snapshot() -> Item [mut self] {
         self.value = self.value + 1
@@ -517,13 +517,13 @@ func main() -> Int {
 #[test]
 fn consuming_callbacks_preserve_references_carried_by_moved_elements() {
     let source = r#"
-type Item = { value: Int }
-func apply<T>(value: T, transform: func(consume T) -> T) -> T [consume value] {
+type Item { value: Int }
+func apply<T>(value: T, transform: &func(T) -> T) -> T [consume value] {
     transform(move value)
 }
 func main() -> Int {
     let owner = Item { value: 42 }
-    let values = apply([(ref owner)], (items) -> move items)
+    let values = apply([(& owner)], (items) -> move items)
     values[0].value
 }
 "#;
@@ -542,15 +542,15 @@ func main() -> Int {
 fn container_mutation_keeps_alias_pointee_invalidation() {
     let source = r#"
 import core.list
-type Target = { values: List<Int> }
-type Holder<Storage> = { target: Storage }
-impl<> Holder<ref[self] Target> {
+type Target { values: List<Int> }
+type Holder<Storage> { target: Storage }
+impl<> Holder<&[self] Target> {
     func reset() -> () [reshape self] { self.target.values.clear() }
 }
 func main() -> Int {
     let owner = Target { values: [42] }
-    let borrowed = ref owner.values[0]
-    let holder = Holder { target: ref owner }
+    let borrowed = & owner.values[0]
+    let holder = Holder { target: & owner }
     holder.reset()
     borrowed
 }

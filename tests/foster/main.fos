@@ -8,7 +8,7 @@ test "integer arithmetic and comparisons compose" {
 
 test "logical operators short circuit" {
     let calls = 0
-    let observe = [ref calls] () -> {
+    let observe = [& calls] () -> {
         calls = calls + 1
         true
     }

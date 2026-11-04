@@ -118,25 +118,25 @@ import static std.net.tcp.*
 import std.path as paths
 import std.path.*
 import static std.path.*
-type Memory = & FileProvider<Bytes> & NetworkProvider<Int, Int> & {}
+type Memory implements FileProvider<Bytes>, NetworkProvider<Int, Int> {}
 impl Memory {
     func file(location: paths::Path) -> Result<Bytes, IoError> [read self, consume location] {
         Result.Ok(location.as_string().bytes)
     }
-    func connect(address: String, port: Int) -> Result<Int, NetworkError> [read self, consume address] {
+    func connect(address: String, port: &Int) -> Result<Int, NetworkError> [read self, consume address] {
         Result.Ok(port)
     }
-    func listen(address: String, port: Int) -> Result<Int, NetworkError> [read self, consume address] {
+    func listen(address: String, port: &Int) -> Result<Int, NetworkError> [read self, consume address] {
         Result.Ok(port + 1)
     }
 }
-func length(provider: FileProvider<Bytes>) -> Int {
+func length(provider: &FileProvider<Bytes>) -> Int {
     branch provider.file(paths::Path.from("memory")) {
         Result.Ok(contents) -> contents.length
         Result.Error(_) -> -1
     }
 }
-func port(provider: NetworkProvider<Int, Int>) -> Int {
+func port(provider: &NetworkProvider<Int, Int>) -> Int {
     provider.connect("memory", 35).unwrap_or(0) + provider.listen("memory", 0).unwrap_or(0)
 }
 func main() -> Int {

@@ -191,7 +191,7 @@ use crate::test_support::{CompileOptions, compile, compile_with_options, run};
 #[test]
 fn round_trips_and_executes_generic_contract_result_types() {
     let compilation = foster_compiler::compile(
-        r#"func first<T>(values: Sequence<T>) -> T { values.head() }
+        r#"func first<T>(values: &Sequence<T>) -> T { values.head() }
 func main() -> Int { first("*".bytes).int }"#,
     )
     .unwrap();
@@ -206,7 +206,7 @@ func main() -> Int { first("*".bytes).int }"#,
 #[test]
 fn rejects_contract_result_metadata_that_disagrees_with_its_use() {
     let compilation = foster_compiler::compile(
-        r#"func first(values: Sequence<Byte>) -> Byte { values.head() }
+        r#"func first(values: &Sequence<Byte>) -> Byte { values.head() }
 func main() -> Int { first("*".bytes).int }"#,
     )
     .unwrap();
@@ -242,9 +242,7 @@ func main() -> Int { first("*".bytes).int }"#,
 
 #[test]
 fn round_trips_and_executes_compiled_program() {
-    let source = "enum Choice = Left(Int) | Right(Int)\n\
-            func unwrap(value: Choice) -> Int { branch value { Choice.Left(number) -> number _ -> 0 } }\n\
-            func main() -> Int {\n assert(true, \"round-trip assertion\")\n let values = [20, 22]\n unwrap(Choice.Left(values[0] + values[1]))\n }";
+    let source = "enum Choice = Left(Int) | Right(Int)\nfunc unwrap(value: &Choice) -> Int { branch value { Choice.Left(number) -> number _ -> 0 } }\nfunc main() -> Int {\n assert(true, \"round-trip assertion\")\n let values = [20, 22]\n unwrap(Choice.Left(values[0] + values[1]))\n }";
     let compilation = foster_compiler::compile(source).unwrap();
     let program = compile_with_options(&compilation, CompileOptions { optimize: false }).unwrap();
     let bytes = encode_program(&program).unwrap();
@@ -257,9 +255,9 @@ fn round_trips_and_executes_compiled_program() {
 #[test]
 fn round_trips_a_reference_to_an_expression_temporary() {
     let source = r#"
-func observe(item: Int) -> Int { item }
+func observe(item: &Int) -> Int { item }
 func make() -> Int { 42 }
-func main() -> Int { observe(ref (make())) }
+func main() -> Int { observe(& (make())) }
 "#;
     let compilation = foster_compiler::compile(source).unwrap();
     let program = compile(&compilation).unwrap();
@@ -277,7 +275,7 @@ func main() -> Int { observe(ref (make())) }
 #[test]
 fn round_trips_generic_aggregate_layout_metadata() {
     let source = r#"
-type Box<T> = { value: T }
+type Box<T> { value: T }
 enum Maybe<T> = None | Some(T, Int)
 
 func make<T>(value: T) -> Box<T> { Box { value } }
@@ -350,8 +348,8 @@ func main() -> Int { make(42).value }
 #[test]
 fn round_trips_generic_closure_specializations() {
     let source = r#"
-func apply_capture<T>(value: T, number: Int) -> Int [consume value] {
-    let action = [move value] (input: Int) -> {
+func apply_capture<T>(value: T, number: &Int) -> Int [consume value] {
+    let action = [move value] (input: &Int) -> {
         value
         input
     }
@@ -359,7 +357,7 @@ func apply_capture<T>(value: T, number: Int) -> Int [consume value] {
 }
 
 func make_capture<T>(value: T) [consume value] {
-    [move value] (input: Int) -> {
+    [move value] (input: &Int) -> {
         value
         input
     }
@@ -462,7 +460,7 @@ fn remote_outcomes_round_trip_with_nominal_metadata() {
         r#"
 import core.result.Result
 import core.remote_error.RemoteError
-type Worker = {}
+type Worker {}
 impl Worker {
     func fail() -> Int {
         assert(false, "remote")
@@ -520,7 +518,7 @@ fn round_trip_preserves_core_identities_with_same_named_user_records() {
 #[test]
 fn decoder_rejects_a_forged_specialized_method_return_type() {
     let compilation = foster_compiler::compile(
-        "type Echo<T> = { value: T }\nimpl Echo<T> {\n    func get() -> T { self.value }\n}\nfunc main() -> Bool { Echo { value: true }.get() }",
+        "type Echo<T> { value: T }\nimpl Echo<T> {\n    func get() -> T { self.value }\n}\nfunc main() -> Bool { Echo { value: true }.get() }",
     ).unwrap();
     let program = compile_with_options(&compilation, CompileOptions { optimize: false }).unwrap();
     let mut bytes = encode_program(&program).unwrap();

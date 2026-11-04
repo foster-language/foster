@@ -14,7 +14,7 @@ import std.net.tcp.Connection
 import std.net.tcp.Listener
 import static std.net.tcp.*
 
-func readable(socket: ReadReady<NetworkError>, timeout: Int) -> Bool {
+func readable(socket: &ReadReady<NetworkError>, timeout: &Int) -> Bool {
     socket.wait_readable(timeout).unwrap_or(false)
 }
 
@@ -31,16 +31,16 @@ func exercise(socket: Connection) -> Int [consume socket] {
     21
 }
 
-func connect(provider: Connector<Connection>, port: Int) -> Int {
+func connect(provider: &Connector<Connection>, port: &Int) -> Int {
     branch provider.connect("127.0.0.1", port) {
         Result.Ok(socket) -> exercise(move socket)
         Result.Error(_) -> -1
     }
 }
 
-type Worker = {}
+type Worker {}
 impl Worker {
-    func check(port: Int) -> Int {
+    func check(port: &Int) -> Int {
         connect(RuntimeHost.new(), port)
     }
 }

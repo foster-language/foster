@@ -320,6 +320,35 @@ impl FunctionCompiler<'_> {
         else {
             return self.expression(expression);
         };
+        if let Some(ty) = self
+            .types
+            .expression_type(expression)
+            .or_else(|| {
+                if place.projections.is_empty() {
+                    self.types.local_type(place.root)
+                } else {
+                    None
+                }
+            })
+            .filter(|ty| self.types.is_copy(*ty))
+        {
+            // A scalar move transfers the local value, never the borrowed
+            // storage backing it. Ownership MIR still invalidates moved places.
+            let source = self.expression_unwrapped(expression)?;
+            let destination = self.allocate();
+            self.emit(
+                Instruction::CallContractMethod {
+                    destination,
+                    receiver: source,
+                    slot: crate::types::COPY_SLOT,
+                    name: "copy".into(),
+                    arguments: Vec::new(),
+                    result_type: verification_type(self.hir, self.types, ty, 0),
+                },
+                span,
+            );
+            return Ok(destination);
+        }
         let by_reference = !place.projections.is_empty();
         let source = if by_reference {
             self.reference_expression(expression, span.clone())?

@@ -37,7 +37,7 @@ import std.path as paths
 import static std.path.*
 import std.env
 
-pub type Node = {
+pub type Node {
     pub parent: Int, pub key: String, pub kind: String, pub text: String
 }
 
@@ -49,7 +49,7 @@ impl Node {
     }
 }
 
-pub type Contract = {
+pub type Contract {
     pub nodes: List<Node>,
     links: List<List<Int>>
 }
@@ -58,7 +58,7 @@ func empty_indices() -> List<Int> {
     []
 }
 
-func unpack(text: String) -> String {
+func unpack(text: &String) -> String {
     let data = branch Bytes.from_hex(text) {
         Result.Ok(value) -> move value
         Result.Error(_) -> panic("invalid host hex")
@@ -69,7 +69,7 @@ func unpack(text: String) -> String {
     }
 }
 
-func decimal(text: String) -> Int {
+func decimal(text: &String) -> Int {
     return -1 if text == "-1"
     let number = 0
     for character in text {
@@ -80,7 +80,7 @@ func decimal(text: String) -> Int {
     number
 }
 
-func contract(input: String) -> Contract {
+func contract(input: &String) -> Contract {
     let nodes = []
     for row in input.copy().split("\n") {
         continue if row.empty?
@@ -115,7 +115,7 @@ func indexed(nodes: List<Node>) -> Contract [consume nodes] {
 }
 
 impl Contract {
-    pub func json(node: Int) -> String {
+    pub func json(node: &Int) -> String {
         assert(node >= 0, "missing JSON value")
         let kind = self.nodes[node].kind.copy()
         return json_quoted(self.nodes[node].text) if kind == "string"
@@ -131,25 +131,25 @@ impl Contract {
             kind == "object" -> "{" + values.join(",") + "}" _ -> "[" + values.join(",") + "]"
         }
     }
-    pub func member(object: Int, key: String) -> Int {
+    pub func member(object: &Int, key: &String) -> Int {
         return -1 if object < 0
         for index in self.links[object] {
             return index if self.nodes[index].key == key
         }
         -1
     }
-    pub func children(parent: Int) -> List<Int> {
+    pub func children(parent: &Int) -> List<Int> {
         return [] if parent < 0
         self.links[parent].copy_slice(0, self.links[parent].length)
     }
-    pub func array(object: Int, key: String, required: Bool) -> List<Int> {
+    pub func array(object: &Int, key: &String, required: &Bool) -> List<Int> {
         let node = self.member(object, key)
         assert(node >= 0 || !required, "missing field " + key)
         return [] if node < 0
         assert(self.nodes[node].kind == "array", "expected array for " + key)
         self.children(node)
     }
-    pub func string(object: Int, key: String, required: Bool) -> String {
+    pub func string(object: &Int, key: &String, required: &Bool) -> String {
         let node = self.member(object, key)
         assert(node >= 0 || !required, "missing field " + key)
         return "" if node < 0
@@ -158,20 +158,20 @@ impl Contract {
         assert(required || !self.nodes[node].text.empty?, "optional identifier must not be empty")
         self.nodes[node].text.copy()
     }
-    pub func boolean(object: Int, key: String) -> Bool {
+    pub func boolean(object: &Int, key: &String) -> Bool {
         let node = self.member(object, key)
         return false if node < 0
         assert(self.nodes[node].kind == "bool", "expected boolean for " + key)
         self.nodes[node].text == "true"
     }
-    func fields(object: Int, allowed: String) {
+    func fields(object: &Int, allowed: &String) {
         assert(object >= 0 && self.nodes[object].kind == "object", "expected manifest object")
         let names = allowed.copy().split(" ")
         for node in self.children(object) {
             assert(names.contains?(self.nodes[node].key), "unknown manifest field " + self.nodes[node].key)
         }
     }
-    func ty(node: Int) -> String {
+    func ty(node: &Int) -> String {
         assert(node >= 0, "missing value type")
         branch self.nodes[node].kind {
             "string" -> {
@@ -241,7 +241,7 @@ impl Contract {
     func enums() -> List<Int> {
         self.array(0, "enums", false)
     }
-    func enum_type(ty: String) -> String {
+    func enum_type(ty: &String) -> String {
         for node in self.enums() {
             return self.string(node, "c_type", true) if "$" + self.string(node, "name", true) == ty
         }
@@ -253,7 +253,7 @@ impl Contract {
     func callbacks() -> List<Int> {
         self.array(0, "callbacks", false)
     }
-    func callback(ty: String) -> Int {
+    func callback(ty: &String) -> Int {
         for node in self.callbacks() {
             return node if "^" + self.string(node, "name", true) == ty
         }
@@ -262,7 +262,7 @@ impl Contract {
     func operations() -> List<Int> {
         self.array(0, "operations", true)
     }
-    func bound(node: Int, key: String, maximum: Int) -> Int {
+    func bound(node: &Int, key: &String, maximum: &Int) -> Int {
         let value = self.member(node, key)
         assert(value >= 0 && self.nodes[value].kind == "number", "missing numeric " + key)
         let parsed = branch JsonNumber.parse(self.nodes[value].text) {
@@ -276,7 +276,7 @@ impl Contract {
     }
     // Reserve exact wire space for fixed scalar/record packets. Dynamic contracts
     // retain the same checked growable builder and wire representation.
-    func argument_builder(node: Int) -> String {
+    func argument_builder(node: &Int) -> String {
         let count = 0
         for parameter in self.array(node, "parameters", false) {
             let ty = self.ty(parameter)
@@ -296,7 +296,7 @@ impl Contract {
         "CArguments.with_capacity(" + (count * 8).as_string() + ")"
     }
     // Only primitive values cross this path; C owns conversion and ABI lowering.
-    func scalar_stub(node: Int) -> Bool {
+    func scalar_stub(node: &Int) -> Bool {
         return false if self.extended(node) || !self.string(node, "receiver", false).empty? || !self.string(node, "creates", false).empty?
         let result = self.ty(self.member(node, "result"))
         return false if result == "bytes" || result == "c_string" || result.starts_with?("@") || result.starts_with?("[")
@@ -308,7 +308,7 @@ impl Contract {
         }
         true
     }
-    func extended(node: Int) -> Bool {
+    func extended(node: &Int) -> Bool {
         return true if self.ty(self.member(node, "result")) == "c_string" || self.boolean(node, "borrowed_result") || !self.string(node, "length_type", false).empty?
         for parameter in self.array(node, "parameters", false) {
             let ty = self.ty(parameter)
@@ -316,7 +316,7 @@ impl Contract {
         }
         false
     }
-    func outputs(node: Int) -> List<String> {
+    func outputs(node: &Int) -> List<String> {
         let values = []
         let result_type = self.ty(self.member(node, "result"))
         if result_type != "void" {
@@ -333,7 +333,7 @@ impl Contract {
         }
         move values
     }
-    func output_names(node: Int) -> List<String> {
+    func output_names(node: &Int) -> List<String> {
         let names = []
         if self.ty(self.member(node, "result")) != "void" {
             names.push("result")
@@ -348,40 +348,40 @@ impl Contract {
         }
         move names
     }
-    func writable_buffer(node: Int) -> Bool {
+    func writable_buffer(node: &Int) -> Bool {
         self.boolean(node, "mutable") || self.boolean(node, "output")
     }
-    func raw_buffer(node: Int) -> Bool {
+    func raw_buffer(node: &Int) -> Bool {
         ["u8", "char", "void"].contains?(self.ty(self.member(node, "buffer")))
     }
-    func borrowed_input(node: Int) -> Int {
+    func borrowed_input(node: &Int) -> Int {
         for parameter in self.array(node, "parameters", false) {
             return parameter if self.ty(parameter).starts_with?("~") && self.boolean(parameter, "borrowed")
         }
         -1
     }
-    func buffer_kind(parameter: Int) -> Int {
+    func buffer_kind(parameter: &Int) -> Int {
         branch self.ty(self.member(parameter, "buffer")) {
             "f64" -> 2 "u8" -> 3 _ -> 1
         }
     }
-    func value_type(ty: String) -> String {
+    func value_type(ty: &String) -> String {
         return "List<" + foster_type(self.ty(self.member(decimal(ty.slice(1, ty.length)), "buffer"))) + ">" if ty.starts_with?("~")
         foster_type(ty)
     }
-    func record(ty: String) -> Int {
+    func record(ty: &String) -> Int {
         for node in self.records() {
             return node if "@" + self.string(node, "name", true) == ty
         }
         panic("unknown C record " + ty)
     }
-    func resource(name: String) -> Int {
+    func resource(name: &String) -> Int {
         for node in self.resources() {
             return node if self.string(node, "name", true) == name
         }
         panic("unknown C resource " + name)
     }
-    func kind(name: String) -> Int {
+    func kind(name: &String) -> Int {
         let index = 1
         for node in self.resources() {
             return index if self.string(node, "name", true) == name
@@ -389,7 +389,7 @@ impl Contract {
         }
         panic("unknown C resource " + name)
     }
-    func slots(ty: String, stack: List<String>) -> Int {
+    func slots(ty: &String, stack: &List<String>) -> Int {
         branch {
             ty.starts_with?("[") -> {
                 assert(stack.length < 32, "excessively nested C array")
@@ -423,7 +423,7 @@ impl Contract {
             }
         }
     }
-    func c_type(ty: String) -> String {
+    func c_type(ty: &String) -> String {
         return self.string(self.record(ty), "c_type", true) if ty.starts_with?("@")
         return self.enum_type(ty) if ty.starts_with?("$")
         branch ty {
@@ -680,7 +680,7 @@ impl Contract {
     }
 }
 
-func doc_lines(text: String, indent: String) -> String {
+func doc_lines(text: &String, indent: &String) -> String {
     let lines = []
     for line in text.copy().split("\n") {
         lines.push(indent + "/// " + line.copy().split("\r").join(""))
@@ -689,18 +689,18 @@ func doc_lines(text: String, indent: String) -> String {
 }
 
 impl Contract {
-    func docs(node: Int, indent: String) -> String {
+    func docs(node: &Int, indent: &String) -> String {
         let field = self.member(node, "documentation")
         return "" if field < 0
         assert(self.nodes[field].kind == "string", "documentation must be text")
         doc_lines(self.nodes[field].text, indent)
     }
-    func constant_type(node: Int) -> String {
+    func constant_type(node: &Int) -> String {
         let ty = self.member(node, "type")
         return "string" if ty >= 0 && self.nodes[ty].kind == "string" && self.nodes[ty].text == "string"
         self.ty(ty)
     }
-    func constant_value(ty: String, node: Int) -> String {
+    func constant_value(ty: &String, node: &Int) -> String {
         assert(node >= 0, "missing constant value")
         branch {
             ty.starts_with?("[") -> {
@@ -762,7 +762,7 @@ impl Contract {
     }
 }
 
-func identifier(value: String) -> Bool {
+func identifier(value: &String) -> Bool {
     return false if value.empty?
     let index = 0
     for byte in value.bytes {
@@ -773,12 +773,12 @@ func identifier(value: String) -> Bool {
     true
 }
 
-func check_name(name: String, names: List<String>) {
+func check_name(name: &String, names: &List<String>) {
     assert(identifier(name), "invalid C identifier " + name)
     assert(!names.contains?(name), "duplicate C name " + name)
 }
 
-func foster_type(ty: String) -> String {
+func foster_type(ty: &String) -> String {
     return "List<" + foster_type(array_element(ty)) + ">" if ty.starts_with?("[")
     return foster_type_name(ty.slice(1, ty.length)) if ty.starts_with?("@") || ty.starts_with?("$")
     branch ty {
@@ -792,42 +792,42 @@ func foster_type(ty: String) -> String {
     }
 }
 
-func array_length(ty: String) -> Int {
+func array_length(ty: &String) -> Int {
     decimal(ty.copy().split("]")[0].slice(1, ty.copy().split("]")[0].length))
 }
 
-func array_element(ty: String) -> String {
+func array_element(ty: &String) -> String {
     let prefix = ty.copy().split("]")[0]
     ty.slice(prefix.length + 1, ty.length)
 }
 
-func foster_copy(ty: String, place: String, depth: Int) -> String {
+func foster_copy(ty: &String, place: &String, depth: &Int) -> String {
     return place + ".copy()" if ty.starts_with?("@")
     if ty.starts_with?("[") {
         let element = array_element(ty)
         let name = "element" + depth.as_string()
-        return place + ".map((" + name + ": " + foster_type(element) + ") -> " + foster_copy(element, name, depth + 1) + ")"
+        return place + ".map((" + name + ": &" + foster_type(element) + ") -> " + foster_copy(element, name, depth + 1) + ")"
     }
     place.copy()
 }
 
-func foster_type_name(name: String) -> String {
+func foster_type_name(name: &String) -> String {
     foster_name(name.slice(0, 1).ascii_upper() + name.slice(1, name.length))
 }
 
-func foster_function_name(name: String) -> String {
+func foster_function_name(name: &String) -> String {
     foster_name(name.slice(0, 1).ascii_lower() + name.slice(1, name.length))
 }
 
-func foster_name(name: String) -> String {
-    let reserved = "func function impl test const let pub type enum import static as return assert loop while for in break continue if branch else remote await try panic not true false move ref group read mut reshape consume suspend intrinsic self Self copy".split(" ")
+func foster_name(name: &String) -> String {
+    let reserved = "func function impl implements test const let pub type interface enum import static as return assert loop while for in break continue if branch else remote await try panic not true false move group read mut reshape consume suspend intrinsic self Self copy".split(" ")
     branch {
         name.ends_with?("_") || reserved.contains?(name) -> name + "_"
         _ -> name.copy()
     }
 }
 
-func quoted(text: String) -> String {
+func quoted(text: &String) -> String {
     // Foster literals have different escapes from JSON. Iterate scalars so a
     // combining mark cannot hide an adjacent quote or backslash in a grapheme.
     let output = StringBuilder.empty()
@@ -846,7 +846,7 @@ func quoted(text: String) -> String {
     (move output).finish()
 }
 
-func json_quoted(text: String) -> String {
+func json_quoted(text: &String) -> String {
     branch json::stringify(JsonValue.String(text.copy())) {
         Result.Ok(output) -> move output
         Result.Error(error) -> panic(error.message)
@@ -863,7 +863,7 @@ test "indexed JSON re-emits escaped object keys and string values" {
     assert(restored.nodes[1].text == tree.nodes[1].text)
 }
 
-func hex32(number: Int) -> String {
+func hex32(number: &Int) -> String {
     let output = ""
     let value = number
     for index in 0.range(8) {
@@ -875,7 +875,7 @@ func hex32(number: Int) -> String {
 }
 // FNV-1a using bounded 32-bit limbs, independent of signed overflow behavior.
 
-func identity(input: String) -> String {
+func identity(input: &String) -> String {
     let high = 3421674724
     let low = 2216829733
     for byte in input.bytes {
@@ -889,7 +889,7 @@ func identity(input: String) -> String {
 }
 
 impl Contract {
-    func c_destroy(resource: Int, place: String) -> String {
+    func c_destroy(resource: &Int, place: &String) -> String {
         let ty = self.string(resource, "c_type", true)
         let by_value = self.boolean(resource, "by_value")
         let argument = branch {
@@ -901,7 +901,7 @@ impl Contract {
             by_value -> " free(" + place + ");" _ -> ""
         }
     }
-    func c_create(name: String, call: String) -> String {
+    func c_create(name: &String, call: &String) -> String {
         let resource = self.resource(name)
         let ty = self.string(resource, "c_type", true)
         let by_value = self.boolean(resource, "by_value")
@@ -919,7 +919,7 @@ impl Contract {
         }
         code + "*created=(void*)owned; return 0;\n"
     }
-    func c_extended(node: Int, operation: Int) -> String {
+    func c_extended(node: &Int, operation: &Int) -> String {
         let prefix = "case " + operation.as_string() + ": {\n"
         let types = []
         let arguments = []
@@ -1153,7 +1153,7 @@ impl Contract {
         code = code + "*length=used;\ncleanup:\n" + result_cleanup + cleanup + "return status;\n}\n"
         code.copy().split("goto cleanup;").join("goto cleanup_" + operation.as_string() + ";").split("cleanup:\n").join("cleanup_" + operation.as_string() + ":\n")
     }
-    func c_read(ty: String, place: String) -> String {
+    func c_read(ty: &String, place: &String) -> String {
         branch {
             ty.starts_with?("[") -> {
                 let output = ""
@@ -1173,7 +1173,7 @@ impl Contract {
         }
     }
     // Both call paths share all C narrowing and bit-preservation checks.
-    func c_scalar_read(ty: String, place: String, load_code: String) -> String {
+    func c_scalar_read(ty: &String, place: &String, load_code: &String) -> String {
         let output = "{ " + load_code + "\n"
         branch {
             ty.starts_with?("$") -> {
@@ -1215,7 +1215,7 @@ impl Contract {
         }
         output + "}\n"
     }
-    func c_write(ty: String, place: String, index: Int) -> String {
+    func c_write(ty: &String, place: &String, index: &Int) -> String {
         branch {
             ty.starts_with?("[") -> {
                 let output = ""
@@ -1246,7 +1246,7 @@ impl Contract {
             }
         }
     }
-    func c_operation(node: Int, index: Int, scalar: Bool) -> String {
+    func c_operation(node: &Int, index: &Int, scalar: &Bool) -> String {
         return self.c_extended(node, index) if self.extended(node)
         let output = "case " + index.as_string() + ": {\n"
         let types = []
@@ -1345,7 +1345,7 @@ impl Contract {
         }
         output + "}\n"
     }
-    func c_callback(node: Int) -> String {
+    func c_callback(node: &Int) -> String {
         let name = self.string(node, "name", true)
         let callback_result = self.ty(self.member(node, "result"))
         let types = []
@@ -1386,7 +1386,7 @@ impl Contract {
         }
         move output
     }
-    func c_source(schema: String) -> String {
+    func c_source(schema: &String) -> String {
         let output = PREAMBLE.copy()
         output = output + "#include <stdatomic.h>\ntypedef int32_t (*foster_borrow_fn)(uint64_t,uint32_t,const uint8_t**,uint64_t*);\nstatic _Atomic(foster_borrow_fn) foster_borrow;\nEXPORT int32_t foster_c_buffers_init(uint64_t version,foster_borrow_fn fn) { if(version!=1) return 1; atomic_store(&foster_borrow,fn); return 0; }\n"
         for node in self.array(0, "headers", true) {
@@ -1513,7 +1513,7 @@ impl Contract {
 /// Validates JSON and returns schema, C, and Foster text in order.
 /// The module path names the bridge for the runtime loader; it is excluded
 /// from contract identity, so relocating the DLL never changes the schema.
-pub func generate_bridge(input: String, module_path: String) -> List<String> {
+pub func generate_bridge(input: &String, module_path: &String) -> List<String> {
     let tree = json_rows(input)
     let manifest = contract(tree)
     manifest.validate()
@@ -1540,7 +1540,7 @@ test "indexed JSON preserves array order and matches canonical manifest lookup" 
 }
 
 impl Contract {
-    func foster_callback(node: Int) -> String {
+    func foster_callback(node: &Int) -> String {
         let name = foster_type_name(self.string(node, "name", true))
         let method = foster_function_name(self.string(node, "method", true))
         let parameters = []
@@ -1550,18 +1550,18 @@ impl Contract {
         let index = 0
         for parameter in self.array(node, "parameters", false) {
             let ty = self.ty(parameter)
-            parameters.push("p" + index.as_string() + ": " + foster_type(ty))
+            parameters.push("p" + index.as_string() + ": &" + foster_type(ty))
             arguments.push(self.foster_result(ty, width, statements))
             width = width + self.slots(ty, [])
             index = index + 1
         }
         let callback_result = self.ty(self.member(node, "result"))
-        let output = "/// Handler for copied C callback values.\npub type " + name + "Handler = {\n    /// Handles one event on the registering Foster thread.\n    pub func " + method + "(" + parameters.join(", ") + ") -> " + foster_type(callback_result) + " [reshape self]\n}\nfunc callback_" + name + "<H & " + name + "Handler>(handler: H, payload: Bytes) -> Result<Bytes, CError> [reshape handler, read payload] {\n    let value = try CValue.callback_packet(payload)\n    try value.check_slots(" + width.as_string() + ")\n" + statements.join("")
+        let output = "/// Handler for copied C callback values.\npub interface " + name + "Handler {\n    /// Handles one event on the registering Foster thread.\n    pub func " + method + "(" + parameters.join(", ") + ") -> " + foster_type(callback_result) + " [reshape self]\n}\nfunc callback_" + name + "<H & " + name + "Handler>(handler: &H, payload: &Bytes) -> Result<Bytes, CError> [reshape handler, read payload] {\n    let value = try CValue.callback_packet(payload)\n    try value.check_slots(" + width.as_string() + ")\n" + statements.join("")
         output = output + "    let returned = handler." + method + "(" + arguments.join(", ") + ")\n    let arguments = CArguments.empty()\n"
         if callback_result != "void" output = output + self.foster_argument(callback_result, "returned")
         output + "    Result.Ok(arguments.reply())\n}\n\n"
     }
-    func foster_extended(node: Int, id: Int) -> String {
+    func foster_extended(node: &Int, id: &Int) -> String {
         let name = self.string(node, "name", true)
         let outputs = self.outputs(node)
         let output_names = self.output_names(node)
@@ -1575,7 +1575,7 @@ impl Contract {
         }
         let output = ""
         if outputs.length > 1 {
-            output = output + "/// Copied return value and output parameters of `" + name + "`.\npub type " + result_type + " = {\n"
+            output = output + "/// Copied return value and output parameters of `" + name + "`.\npub type " + result_type + " {\n"
             let index = 0
             for ty in outputs {
                 output = output + "    pub " + output_names[index] + ": " + self.value_type(ty) + "\n"
@@ -1585,7 +1585,7 @@ impl Contract {
         }
         let parameters = []
         if !receiver.empty? {
-            parameters.push("resource: Native" + receiver)
+            parameters.push("resource: &Native" + receiver)
         }
         let arguments = "    let arguments = " + self.argument_builder(node) + "\n"
         let before = ""
@@ -1622,7 +1622,9 @@ impl Contract {
             let place = places[index].copy()
             branch {
                 ty.starts_with?("%") -> {
-                    parameters.push(place + ": Native" + ty.slice(1, ty.length))
+                    parameters.push(place + ": " + branch {
+                        self.boolean(parameter, "consume") -> "" _ -> "&"
+                    } + "Native" + ty.slice(1, ty.length))
                     arguments = arguments + "    try " + place + ".value.argument(arguments)\n"
                     resource_checks = resource_checks + "    try " + place + ".value.check_callbacks()\n"
                     resource_effects.push(branch {
@@ -1634,7 +1636,9 @@ impl Contract {
                     let callback = self.callback(ty)
                     let callback_name = foster_type_name(self.string(callback, "name", true))
                     let retained = self.boolean(parameter, "retained")
-                    parameters.push(place + ": H")
+                    parameters.push(place + ": " + branch {
+                        retained -> "" _ -> "&"
+                    } + "H")
                     generic = "<H & " + callback_name + "Handler>"
                     effects = " [" + branch {
                         retained -> "consume " _ -> "reshape "
@@ -1650,8 +1654,8 @@ impl Contract {
                     before = arguments.copy().split("let arguments =").join("let before =").split("    arguments.").join("    before.").split(".argument(arguments)").join(".argument(before)")
                     arguments = "    let arguments = CArguments.empty()\n"
                     adapter = "    let adapter = [" + branch {
-                        retained -> "move " _ -> "ref "
-                    } + place + "] (payload: Bytes) -> {\n        branch callback_" + callback_name + "(" + place + ", payload) {\n            Result.Ok(reply) -> move reply\n            Result.Error(error) -> error.callback_reply()\n        }\n    }\n"
+                        retained -> "move " _ -> "& "
+                    } + place + "] (payload: &Bytes) -> {\n        branch callback_" + callback_name + "(" + place + ", payload) {\n            Result.Ok(reply) -> move reply\n            Result.Error(error) -> error.callback_reply()\n        }\n    }\n"
                     callback_call = "bridge()." + branch {
                         retained -> "subscribe" _ -> "call_with"
                     } + "(" + id.as_string() + ", before, arguments, move adapter, " + quoted(identity(self.json(callback))) + branch {
@@ -1666,7 +1670,7 @@ impl Contract {
                     let output_only = self.boolean(parameter, "output")
                     let raw = self.raw_buffer(parameter)
                     let borrowed = self.boolean(parameter, "borrowed")
-                    parameters.push(place + ": " + branch {
+                    parameters.push(place + ": &" + branch {
                         borrowed -> "Buffer<" + branch {
                             self.buffer_kind(parameter) == 3 -> "Byte" _ -> foster_type(self.ty(self.member(parameter, "buffer")))
                         } + ">"
@@ -1691,7 +1695,7 @@ impl Contract {
                 }
                 _ -> {
                     let base = ty.strip_prefix("!")
-                    parameters.push(place + ": " + foster_type(base))
+                    parameters.push(place + ": &" + foster_type(base))
                     arguments = arguments + self.foster_argument(base, place)
                 }
             }
@@ -1765,7 +1769,7 @@ impl Contract {
             outputs.empty? -> "()" outputs.length == 1 -> values[0].copy() _ -> result_type + " { " + values.join(", ") + " }"
         } + ")\n}\n\n"
     }
-    func foster_argument(ty: String, place: String) -> String {
+    func foster_argument(ty: &String, place: &String) -> String {
         branch {
             ty.starts_with?("[") -> {
                 let output = "    return Result.Error(CError { message: " + quoted("C array length mismatch: " + place) + ", status: 0 }) if " + place + ".length != " + array_length(ty).as_string() + "\n"
@@ -1794,7 +1798,7 @@ impl Contract {
             }
         }
     }
-    func foster_result(ty: String, index: Int, statements: List<String>) -> String {
+    func foster_result(ty: &String, index: &Int, statements: &List<String>) -> String {
         branch {
             ty.starts_with?("[") -> {
                 let values = []
@@ -1830,7 +1834,7 @@ impl Contract {
             }
         }
     }
-    func foster_source(path: String, schema: String) -> String {
+    func foster_source(path: &String, schema: &String) -> String {
         let type_names = ["Int", "Float", "Bool", "Byte", "String", "Bytes", "List", "Buffer", "Result", "CError", "CValue", "CArguments", "CBridge", "CResource"]
         for declarations in [self.enums(), self.records()] {
             for node in declarations {
@@ -1855,7 +1859,7 @@ impl Contract {
             assert(!function_names.contains?(name), "duplicate generated Foster value " + name)
             function_names.push(move name)
         }
-        let output = "//! Generated C bindings. Rebuild with the native bridge.\nimport std.ffi.*\nimport core.buffer.Buffer\nimport core.bytes.Bytes\nimport core.string.String\nimport core.result.Result\nimport core.list.List\n\nfunc bridge() -> CBridge { CBridge.at(" + quoted(path) + ", " + quoted(schema) + ") }\n\n"
+        let output = "//! Generated C bindings. Rebuild with the native bridge.\nimport core.copy.Copy\nimport std.ffi.*\nimport core.buffer.Buffer\nimport core.bytes.Bytes\nimport core.string.String\nimport core.result.Result\nimport core.list.List\n\nfunc bridge() -> CBridge { CBridge.at(" + quoted(path) + ", " + quoted(schema) + ") }\n\n"
         let shared_imports = ""
         for node in self.records() {
             let shared_module = self.string(node, "foster_module", false)
@@ -1883,11 +1887,11 @@ impl Contract {
                     output = output + doc_lines(self.string(field, "name", true) + ": " + self.nodes[doc].text, "")
                 }
             }
-            output = output + "/// Copied fields of C `" + self.string(node, "c_type", true) + "`; no native padding or pointers.\npub type " + name + " = {\n"
+            output = output + "/// Copied fields of C `" + self.string(node, "c_type", true) + "`; no native padding or pointers.\npub type " + name + " {\n"
             for field in self.array(node, "fields", true) {
                 output = output + "    pub " + foster_name(self.string(field, "name", true)) + ": " + foster_type(self.ty(self.member(field, "type"))) + "\n"
             }
-            output = output + "}\nimpl " + name + " {\n    /// Copies every value field.\n    pub func copy() -> Self {\n        " + name + " {\n"
+            output = output + "}\nimpl " + name + " implements Copy {\n    /// Copies every value field.\n    pub func copy() -> Self {\n        " + name + " {\n"
             for field in self.array(node, "fields", true) {
                 let field_name = foster_name(self.string(field, "name", true))
                 output = output + "            " + field_name + ": " + foster_copy(self.ty(self.member(field, "type")), "self." + field_name, 0) + "\n"
@@ -1907,7 +1911,7 @@ impl Contract {
         }
         for node in self.resources() {
             let name = self.string(node, "name", true)
-            output = output + ["/// Owns a native ", name.copy(), " allocation.\npub type Native", name.copy(), " = { value: CResource }\nimpl Native", name.copy(), " {\n    /// Attempts close, retaining ownership when the C close contract requires it.\n    pub func close() -> Result<(), CError> { self.value.close() }\n    /// Delivers queued callback notifications on this thread.\n    pub func poll_callbacks() -> Result<(), CError> { self.value.poll_callbacks() }\n    /// Retrieves a callback failure without delivering queued events.\n    pub func check_callbacks() -> Result<(), CError> { self.value.check_callbacks() }\n}\n\n"].join("")
+            output = output + ["/// Owns a native ", name.copy(), " allocation.\npub type Native", name.copy(), " { value: CResource }\nimpl Native", name.copy(), " {\n    /// Attempts close, retaining ownership when the C close contract requires it.\n    pub func close() -> Result<(), CError> { self.value.close() }\n    /// Delivers queued callback notifications on this thread.\n    pub func poll_callbacks() -> Result<(), CError> { self.value.poll_callbacks() }\n    /// Retrieves a callback failure without delivering queued events.\n    pub func check_callbacks() -> Result<(), CError> { self.value.check_callbacks() }\n}\n\n"].join("")
         }
         let id = 0
         for node in self.operations() {
@@ -1921,7 +1925,7 @@ impl Contract {
             let creates = self.string(node, "creates", false)
             let result_type = self.ty(self.member(node, "result"))
             if !receiver.empty? {
-                parameters.push("resource: Native" + receiver)
+                parameters.push("resource: &Native" + receiver)
             }
             let index = 0
             let argument_source = ""
@@ -1944,7 +1948,7 @@ impl Contract {
                     place = place + "_"
                 }
                 used_names.push(place.copy())
-                parameters.push(place + ": " + foster_type(ty))
+                parameters.push(place + ": &" + foster_type(ty))
                 argument_source = argument_source + self.foster_argument(ty, place)
                 let slot = "slot" + (100000 + index).as_string()
                 scalar_fields.push(slot + ": " + foster_type(ty))
@@ -1958,7 +1962,7 @@ impl Contract {
             let scalar = self.scalar_stub(node)
             let scalar_name = "FosterScalarArguments_" + schema + "_" + id.as_string()
             if scalar && !scalar_fields.empty? {
-                output = output + "type " + scalar_name + " = { " + scalar_fields.join(", ") + " }\n"
+                output = output + "type " + scalar_name + " { " + scalar_fields.join(", ") + " }\n"
             }
             output = output + self.docs(node, "") + ["/// Calls the C symbol `", self.string(node, "symbol", true), "`.\npub func ", foster_function_name(self.string(node, "name", true)), "(", parameters.join(", "), ") -> Result<", result_name.copy(), ", CError> {\n    let arguments = ", branch {
                 scalar && scalar_fields.empty? -> "()"
@@ -2004,7 +2008,7 @@ const PREAMBLE = "/* Generated Foster C bridge. Do not edit. */\n#include <stdin
 
 // Lexicographic UTF-8 ordering keeps schema identity independent of object order.
 
-func key_before(left: String, right: String) -> Bool {
+func key_before(left: &String, right: &String) -> Bool {
     let a = left.bytes
     let b = right.bytes
     let index = 0
@@ -2015,11 +2019,11 @@ func key_before(left: String, right: String) -> Bool {
     a.length < b.length
 }
 
-func json_member(member: JsonMember, parent: Int, rows: List<String>) {
+func json_member(member: &JsonMember, parent: &Int, rows: &List<String>) {
     json_flatten(member.value, parent, member.key, rows)
 }
 
-func json_flatten(value: JsonValue, parent: Int, key: String, rows: List<String>) {
+func json_flatten(value: &JsonValue, parent: &Int, key: &String, rows: &List<String>) {
     let id = rows.length
     let kind = ""
     let text = ""
@@ -2091,7 +2095,7 @@ func json_flatten(value: JsonValue, parent: Int, key: String, rows: List<String>
     }
 }
 
-func json_rows(input: String) -> String {
+func json_rows(input: &String) -> String {
     let tree = branch json::parse_with(input, JsonParseOptions {
         max_depth: 256
     }) {
@@ -2104,7 +2108,7 @@ func json_rows(input: String) -> String {
 }
 
 /// Decodes a JSON document into indexed nodes without copying nested subtrees on lookup.
-pub func decode_json(input: String) -> Contract {
+pub func decode_json(input: &String) -> Contract {
     let tree = branch json::parse_with(input, JsonParseOptions {
         max_depth: 256
     }) {
@@ -2116,13 +2120,13 @@ pub func decode_json(input: String) -> Contract {
     indexed(move nodes)
 }
 
-func member_node(member: JsonMember, parent: Int, nodes: List<Node>) {
+func member_node(member: &JsonMember, parent: &Int, nodes: &List<Node>) {
     json_nodes(member.value, parent, member.key, nodes)
 }
 // AST discovery needs indexed lookups, not canonical schema bytes. Avoid the
 // hex/TSV serialization, reparsing, and key sorting used for manifest identity.
 
-func json_nodes(value: JsonValue, parent: Int, key: String, nodes: List<Node>) {
+func json_nodes(value: &JsonValue, parent: &Int, key: &String, nodes: &List<Node>) {
     let id = nodes.length
     let kind = ""
     let text = ""
@@ -2177,19 +2181,19 @@ func json_nodes(value: JsonValue, parent: Int, key: String, nodes: List<Node>) {
     }
 }
 
-pub func read_file(file: String) -> String {
+pub func read_file(file: &String) -> String {
     branch fs::read_text(file) {
         Result.Ok(text) -> move text Result.Error(error) -> panic(error.message)
     }
 }
 
-pub func write_file(file: String, text: String) {
+pub func write_file(file: &String, text: &String) {
     branch fs::write_text(file, text) {
         Result.Ok(_) -> () Result.Error(error) -> panic(error.message)
     }
 }
 
-pub func canonical(file: String) -> String {
+pub func canonical(file: &String) -> String {
     let value = branch paths::canonicalize(file) {
         Result.Ok(text) -> text.copy().split("\\").join("/") Result.Error(error) -> panic(error.message)
     }
@@ -2199,19 +2203,19 @@ pub func canonical(file: String) -> String {
     value.strip_prefix("//?/")
 }
 
-pub func absolute(file: String) -> String {
+pub func absolute(file: &String) -> String {
     let directory = branch env::current_directory() {
         Result.Ok(text) -> move text Result.Error(error) -> panic(error.message)
     }
     paths::join(directory, file).split("\\").join("/")
 }
 
-pub func artifact(output: String, extension: String) -> String {
+pub func artifact(output: &String, extension: &String) -> String {
     assert(output.ends_with?(".dll"), "output must name a .dll file")
     output.slice(0, output.length - 4) + extension
 }
 
-pub func make_parent(output: String) {
+pub func make_parent(output: &String) {
     let parent = paths::parent(output).unwrap_or(".")
     branch fs::create_directory_all(parent) {
         Result.Ok(_) -> () Result.Error(error) -> panic(error.message)
@@ -2219,7 +2223,7 @@ pub func make_parent(output: String) {
 }
 
 /// Starts a direct process with separate arguments; forwards failures and captures bounded UTF-8 output.
-pub func execute(executable: String, arguments: List<String>, directory: String) -> String {
+pub func execute(executable: &String, arguments: &List<String>, directory: &String) -> String {
     let child = branch process::spawn_with(executable, arguments, SpawnOptions {
         directory: directory.copy(), output_limit: 67108864
     }) {
@@ -2239,7 +2243,7 @@ pub func execute(executable: String, arguments: List<String>, directory: String)
 }
 
 /// Builds a reviewed manifest directly; paths inside it resolve relative to its directory.
-pub func build(manifest_path: String, destination: String, compiler: String, module_path: String) -> String {
+pub func build(manifest_path: &String, destination: &String, compiler: &String, module_path: &String) -> String {
     let file = canonical(manifest_path)
     let root = paths::parent(file).unwrap_or(".")
     let output = absolute(destination)

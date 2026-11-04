@@ -1,6 +1,6 @@
 # Foster Ownership and Borrowing
 
-Language version 25, ownership-model version 10.
+Language version 30, ownership-model version 12.
 
 This document describes Foster's ownership model, its source-level behavior, and how the compiler
 implements it today. It is intentionally separate from
@@ -61,7 +61,7 @@ text.bytes         // computed Bytes value, not a place
 ```
 
 Ownership operations apply to the root and, where supported, its projection. This distinction is
-important: reading `people[index]` reads a value, while `ref people[index]` creates a loan into the
+important: reading `people[index]` reads a value, while `& people[index]` creates a loan into the
 storage owned by `people`.
 
 ## Named lexical scopes
@@ -94,7 +94,7 @@ the same binding and borrower propagation rules as enum payload patterns; a test
 itself does not transfer ownership of its subject.
 
 Matching through a reference preserves the subject's storage origin in payload and
-field bindings. Taking `ref payload` or `ref payload.field` reborrows that storage,
+field bindings. Taking `& payload` or `& payload.field` reborrows that storage,
 including through nested enum and record patterns; it does not borrow a temporary
 copy in the matching function. Reference-valued payloads retain their existing origin.
 Returned references remain subject to the original owner's lifetime and invalidation rules.
@@ -127,7 +127,7 @@ import core.drop
 import core.drop.Drop
 
 
-type Item = & Copy & Drop & { id: Int }
+type Item implements Copy, Drop { id: Int }
 impl Item {
     func copy() -> Self { Item { id: self.id } }
     func deinit() -> () { println(self.id) }
@@ -162,27 +162,31 @@ Cleanup continues after errors and preserves an existing failure over a later de
 Sibling field/element destruction order is unspecified. Embedders use `vm::release_value` to
 release returned values and report any destructor failure; the CLI does this automatically.
 
-Function calls are different from closure capture: arguments are borrowed by default. A function
-that takes ownership names each ownership-taking parameter with a `consume` contract, and callers
-write `move` when transferring an existing place:
+A parameter `item: T` receives ownership. A parameter `item: &T` borrows the argument;
+ordinary calls create that borrow automatically. Callers write `move` when transferring
+an existing ownership-bearing place. Owned temporaries and copy values pass directly:
 
 ```foster
-func inspect(message: String) -> Int {
+import core.string.String
+
+func inspect(message: &String) -> Int {
     message.length
 }
 
-func send(message: String) -> () [consume message] {
-    deliver(move message)
+func send(message: String) -> () {
+    println(message)
 }
 
-let message = "hello"
-inspect(message)     // borrowed; message remains usable
-send(move message)   // transferred; message is now uninitialized
+func main() -> () {
+    let message = "hello"
+    assert(inspect(message) == 5) // borrowed; message remains usable
+    send(move message)           // transferred; message is now uninitialized
+}
 ```
 
 Copy arguments (`()`, `Bool`, `Int`, `Float`, `CodePoint`, `Byte`, and `Symbol`) need no `move`, even
 when the parameter has a `consume` contract. Fresh temporaries also transfer directly because there
-is no source place to invalidate. Explicit `ref[group] T` remains available when a borrow must be
+is no source place to invalidate. Explicit `&[group] T` remains available when a borrow must be
 named, stored, returned, captured, or related to group effects; it is not required for an ordinary
 call.
 
@@ -192,25 +196,32 @@ without manufacturing explicit reference types at every call boundary. Read-only
 parameters may be represented by an independent read view because their contract cannot expose a
 mutation; consuming parameters receive the transferred value instead.
 
-Structural record adaptation follows the same ownership rules. Passing a wider record where a
-narrower public shape is expected borrows the original value without allocating a wrapper.
-Consuming through that narrower contract moves the original value and invalidates the source; the
-extra runtime fields do not create a second owner.
+Structural interface matching follows the same ownership rules. A borrowed interface
+parameter reaches the original item's storage and exposes its compatible public methods.
+An owned interface parameter receives the original item and its cleanup obligation.
+Concrete type annotations require the same nominal identity and generic arguments;
+matching fields on another record do not satisfy that requirement.
 
-Callable types preserve this behavior positionally. Parameters borrow unless prefixed with
-`consume`:
+Callable types state ownership by parameter position: `func(&T) -> U` borrows its
+input and `func(T) -> U` receives ownership. For example:
 
 ```foster
-func(String) -> ()
-func(consume String) -> ()
+func(&String) -> () // borrows the string
+func(String) -> ()  // receives ownership of the string
 ```
 
-When `func send(message: String) [consume message]` becomes a function value, the compiler converts
-the name-based declaration into a positional `Consume` mode for parameter zero. That mode survives
-closure assignment, partial application, generic instantiation, and compiler-inferred callable
-erasure. Indirect
-calls therefore require the same `move` as direct calls. Parameter modes describe what happens to
-the argument itself; group effects continue to describe access through references.
+A declaration such as `func send(message: String) -> ()` gives parameter zero a
+positional `Consume` mode when used as a function value. Its type annotation determines
+that mode even if the body only reads the string. A borrowing declaration uses
+`message: &String` and has positional `Borrow` mode. These modes survive closure
+assignment, partial application, generic instantiation, and callable erasure. Indirect
+calls therefore require the same `move` as direct calls. Group effects separately
+describe access through borrowed storage; a consume effect cannot turn an explicitly
+borrowed parameter into an ownership-taking parameter.
+
+Use built-in scalar Copy types such as `Int`, `Float`, and `Bool` by value when an
+operation only needs their values. Use `&T` when the contract needs access to the
+caller's storage, including mutation or a borrowed result tied to that storage.
 
 Placeholder partial application captures its callee and every supplied operand at creation in
 source order. An owned supplied place is transferred then, a copy value is copied then, and a
@@ -222,10 +233,13 @@ Closure captures make the choice visible:
 ```foster
 [copy count] () -> count
 [move message] () -> message
-[ref person] (name: String) -> person.name = name
+[& person] (name: String) -> {
+        person.name = move name
+        ()
+    }
 ```
 
-`copy` requires a copy type. `move` transfers the captured value into the closure. `ref` stores a
+`copy` requires a copy type. `move` transfers the captured value into the closure. `&` stores a
 borrowed connection to the original place rather than a snapshot of its value. Reading through a
 stored reference observes the current value in that place while the loan remains valid. Replacing,
 consuming, or structurally invalidating an overlapping origin ends the loan; the reference does not
@@ -238,41 +252,40 @@ rename the parameter to keep its argument group distinct from the captured group
 
 ## References and groups
 
-Parameters borrow by default and name their incoming storage groups:
+Borrowing parameters use `&T` and name their incoming storage groups:
 
 ```foster
-func rename(person: Person, name: String)
-    -> ()
-{
-    person.name = name
-    ()
+import core.string.String
+
+type Person { name: String }
+
+func rename(person: &Person, name: String) -> () [reshape person.name] {
+    person.name = move name
 }
 ```
 
 `person` is a parameter whose name identifies its incoming storage group.
-Write `person: Person`; repeating its own group on the outer parameter type is
-rejected. Explicit groups express relationships in results, nested types, or
-another parameter, such as `view: ref[person] Person`.
+Write `person: &Person`; `&[person] Person` spells the same incoming group explicitly. Explicit groups express relationships in results, nested types, or
+another parameter, such as `view: &[person] Person`.
 The type annotation supplies the argument's contract, not a replacement
-storage layout. A parameter such as `item: Replace` validates the
+storage layout. A parameter such as `item: &Replace` validates the
 argument against `Replace` and preserves its original place. The body uses the
 contract's guaranteed operations; specialization keeps the argument's layout
 without copying it or borrowing a converted temporary.
-Stored field types must match because the view permits writes as well as reads.
-For example, a field declared as `Large` cannot be exposed as a stored `Small`
-field merely because `Large` satisfies `Small`: replacing it through that view
-could violate the original field's contract. Methods can expose narrower read
-results, and generic parameters can preserve the original field type.
+An interface exposes functions rather than stored fields. Concrete storage retains its
+declared field types and nominal identity. A method can return an interface borrow to a
+stored child without changing that child's layout or origin. Generic parameters preserve
+concrete type relationships when callers need the same type in multiple positions.
 The same rule applies to return contracts. An owned result transfers the original
 item, nested storage, and cleanup obligation. A borrowed result keeps its original
 storage; the result annotation restricts accessible operations and its group restricts
 provenance. That group need not contain only values with
 the input's shape: a reference to a child can use its parent's incoming group.
-Empty and field-only contracts can hide reference fields or borrowing closures;
+An interface can hide stored reference fields or borrowing closures;
 forwarding an owned item through such a view retains those storage relationships,
 including references used by its destructor. Narrowing the visible contract never
 permits a reference to local storage to escape its frame.
-The inferred `reshape person.name` effect says the body may replace that field. A mutable reference
+The declared `reshape person.name` effect says the body may replace that field. A mutable reference
 parameter remains connected to the caller's place, so `rename(person, "new name")` updates the
 caller's `person.name`; it does not detach a callee-local copy. Group names are part of the function contract:
 using a name that is not a parameter is an error in a signature. There is no separate
@@ -289,7 +302,7 @@ or effect in the declared result type. A reference into a
 frame-local value cannot be returned.
 
 Borrowed results expose their input dependency in the result contract:
-`func borrow(person: Person) -> ref[person] Person { ref person }`.
+`func borrow(person: &Person) -> &[person] Person { & person }`.
 A consumed parameter cannot
 supply escaping references because its storage belongs to the callee.
 
@@ -302,15 +315,14 @@ rule as every other parameter. Module and static functions cannot name that grou
 An ordinary implicit receiver borrows by default and can replace the caller's whole
 binding with `self = value`. Replacement and escaping borrows retain caller storage;
 replacement requires `reshape self` (inferred when effects are omitted) and
-invalidates overlapping borrows. Through a structural borrow, declare replacement
-as a required method so it uses the actual item's implementation. A field-only
-contract's own `impl` cannot replace an unknown wider item, including through a
-returned alias. `Self` remains the implemented
-value type, and `self` retains its storage group.
+invalidates overlapping borrows. Through an interface borrow, declare replacement
+as a required method so it uses the actual item's implementation. A concrete replacement
+must have the receiver's nominal type; matching fields do not permit replacing it with
+another record. `Self` remains the implemented value type, and `self` retains its storage group.
 Compiler-created closure functions derive group effects from their reference captures.
-Method results may expose `ref[self] T`, including inside `Option`, to borrow from
+Method results may expose `&[self] T`, including inside `Option`, to borrow from
 the argument passed as `self`. Such results remain tied to that argument's lifetime; reshaping or consuming
-the argument invalidates them. A structural contract retains that dependency even when
+the argument invalidates them. An interface retains that dependency even when
 the implementation's storage fields are hidden.
 
 ### Group ownership at a glance
@@ -327,7 +339,7 @@ places it may access. It is a compile-time relationship, not another runtime own
 flowchart LR
     owner["Owning place<br/><code>people</code>"]
     member["Projected place<br/><code>people[0]</code>"]
-    reference["Borrowed reference<br/><code>ref[people] Person</code>"]
+    reference["Borrowed reference<br/><code>&[people] Person</code>"]
     effect["Permitted access<br/><code>mut people.items.name</code>"]
 
     owner -->|contains| member
@@ -351,7 +363,8 @@ read < mut < reshape
 - `mut group` permits in-place scalar writes without replacing borrowed storage.
 - `reshape group` may replace ownership-bearing storage or change collection structure.
 - `consume group-or-parameter` is independent of that ordering and permits ownership to be
-  extracted. Naming a parameter is the ordinary ownership-taking function contract.
+  extracted. Parameter type `T` declares ownership transfer; `&T` declares borrowing.
+  Consuming receivers use `consume self`; child extraction retains its group effects.
 - `suspend` is a separate function property, not an ownership effect.
 
 Descendant extraction under `mut owner` does not authorize replacing ownership-bearing
@@ -391,7 +404,7 @@ Replacing an element and changing the shape of its owner are different operation
 reshape of their root:
 
 ```foster
-let first = ref people[0]
+let first = & people[0]
 people.push(other)
 first.name // error: the projected reference was invalidated
 ```
@@ -402,14 +415,14 @@ loan's last use; it does not require the loan to remain active until the end of 
 ```mermaid
 sequenceDiagram
     participant Owner as people (owner)
-    participant Loan as first = ref people[0]
+    participant Loan as first = &people[0]
 
     Owner->>Loan: issue projected loan
     Loan->>Owner: first.name (valid use)
     Note over Loan: last required use
     Owner->>Owner: people.push(other) (reshape)
     Note over Loan: old projected loan is invalid
-    Owner->>Loan: reacquire ref people[0]
+    Owner->>Loan: reacquire &people[0]
     Loan->>Owner: first.name (valid again)
 ```
 
@@ -459,7 +472,7 @@ slice keeps that view alive for the loop. Borrowing does not create an independe
 snapshot of the elements.
 
 Use `List.copy_slice(start, end)` for an independent owned list. This method is
-available only through `impl List<T & Copy>`; an element type without the structural
+available only through `impl List<T & Copy>`; an element type without the declared
 `Copy` capability is rejected at compile time, even for an empty range. Both methods
 assert unless `0 <= start <= end <= length`.
 
@@ -471,7 +484,7 @@ function frame:
 ```foster
 func invalid() {
     let value = Person { name: "Ada" }
-    [ref value] () -> value.name // cannot escape
+    [& value] () -> value.name // cannot escape
 }
 ```
 
@@ -479,17 +492,20 @@ A borrowed capture may escape when it originates from a reference parameter and 
 exposes the same group:
 
 ```foster
-func make_renamer(person: Person)
+func make_renamer(person: &Person)
     -> func(String) -> () [reshape person.name]
 {
-    [ref person] (name: String) -> person.name = name
+    [& person] (name: String) -> {
+        person.name = move name
+        ()
+    }
 }
 ```
 
 The returned callable's effect contract communicates that invoking it replaces `person.name`.
 
 Borrowed values cannot be stored back into the place from which they borrow. For example, assigning
-a `[ref object]` closure into a field of `object` is rejected. This prevents an object from owning a
+a `[& object]` closure into a field of `object` is rejected. This prevents an object from owning a
 borrower of itself and makes the runtime borrow graph non-owning and acyclic.
 
 ## Remote ownership boundary
@@ -507,7 +523,7 @@ and return futures. Ordinary explicit reference values cannot be transferred as 
 values: that would connect two independently executing ownership domains without a loan protocol.
 Foster instead has two controlled read-loan forms described below.
 
-`remote ref value` is the explicit exception for the remote receiver itself. It creates a
+`remote & value` is the explicit exception for the remote receiver itself. It creates a
 persistent read-only capability backed by the owner's live storage; it does not send a reference as
 a mailbox argument. The owner remains free to mutate the record. Remote reads take shared access,
 and owner method calls take exclusive access and commit atomically, so readers observe either the
@@ -569,7 +585,7 @@ model must preserve these rules:
    cancellation, and resumption.
 6. Loan validity and access permission remain distinct. A reference may still be live even when a
    read, mutation, reshape, move, or consume operation is not permitted at that point.
-7. Provenance survives storage, projection, structural adaptation, callable erasure, partial
+7. Provenance survives storage, projection, interface abstraction, callable erasure, partial
    application, enums, and collection insertion; none of these operations may silently turn a
    borrower into an owner-independent value.
 8. Temporary values have specified destruction points, including temporaries borrowed for calls,
@@ -586,7 +602,7 @@ model must preserve these rules:
     rules.
 13. Destructors cannot observe already-invalid fields, resurrect references into destroyed storage,
     or violate the language's declared destruction order.
-14. Structural conformance, generic substitution, and callable variance preserve lifetime
+14. Structural interface conformance, generic substitution, and callable variance preserve lifetime
     dependence rather than widening a borrowed value into a longer-lived contract.
 15. Unsafe, host, or foreign boundaries declare whether they retain, move, invalidate, or use a
     reference asynchronously; static lifetime guarantees cannot silently assume otherwise.
@@ -676,7 +692,7 @@ Effect over-declaration is safe and therefore uses the compiler's warning channe
 - Path and callable reasoning is bounded. Unsupported predicates, opaque factory
   targets, and excess alternatives conservatively combine possible origins; see
   [analysis precision](analysis-precision.md).
-- Implicit copying remains a builtin classification. The structural `Copy`
+- Implicit copying remains a builtin classification. The `Copy` interface
   capability supports explicit copies without changing assignment or captures.
 - Cross-task exclusivity and general retained foreign references require further
   contracts. Supported remote behavior is defined in [remote semantics](remote-semantics.md);

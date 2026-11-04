@@ -12,11 +12,11 @@ fn rejected(source: &str) -> FosterError {
 const CHAIN: &str = r#"
 import core.list
 
-func rebuild(items: List<Int>) -> () { items.clear() }
-func refresh(fleet: List<Int>) -> () { rebuild(fleet) }
+func rebuild(items: &List<Int>) -> () { items.clear() }
+func refresh(fleet: &List<Int>) -> () { rebuild(fleet) }
 func main() -> Int {
     let values = [10, 20]
-    let selected = ref values[0]
+    let selected = & values[0]
     refresh(values)
     selected
 }
@@ -68,8 +68,8 @@ fn terminal_rendering_preserves_the_whole_explanation() {
 #[test]
 fn explicit_bounds_explain_the_contract_without_guessing_from_the_body() {
     let source = CHAIN.replace(
-        "func refresh(fleet: List<Int>) -> () { rebuild(fleet) }",
-        "func refresh(fleet: List<Int>) -> () [reshape fleet.items] {}",
+        "func refresh(fleet: &List<Int>) -> () { rebuild(fleet) }",
+        "func refresh(fleet: &List<Int>) -> () [reshape fleet.items] {}",
     );
     let error = rejected(&source);
     let notes = error.notes.join("\n");
@@ -87,17 +87,17 @@ fn follows_only_the_affected_field_and_handles_a_borrowed_alias() {
     let source = r#"
 import core.list
 
-type Fleet = { left: List<Int>, right: List<Int> }
-func other(items: List<Int>) -> () { items.push(99) }
-func rebuild(items: List<Int>) -> () { items.clear() }
-func refresh(fleet: Fleet) -> () {
+type Fleet { left: List<Int>, right: List<Int> }
+func other(items: &List<Int>) -> () { items.push(99) }
+func rebuild(items: &List<Int>) -> () { items.clear() }
+func refresh(fleet: &Fleet) -> () {
     other(fleet.right)
-    let alias = ref fleet.left
+    let alias = & fleet.left
     rebuild(alias)
 }
 func main() -> Int {
     let fleet = Fleet { left: [10], right: [20] }
-    let selected = ref fleet.left[0]
+    let selected = & fleet.left[0]
     refresh(fleet)
     selected
 }
@@ -112,8 +112,8 @@ func main() -> Int {
 #[test]
 fn recursive_effects_find_a_non_recursive_cause() {
     let source = CHAIN.replace(
-        "func rebuild(items: List<Int>) -> () { items.clear() }",
-        "func rebuild(items: List<Int>) -> () { refresh(items)\nitems.clear() }",
+        "func rebuild(items: &List<Int>) -> () { items.clear() }",
+        "func rebuild(items: &List<Int>) -> () { refresh(items)\nitems.clear() }",
     );
     let error = rejected(&source);
     let notes = error.notes.join("\n");
@@ -128,12 +128,12 @@ fn long_explanations_keep_a_useful_prefix_and_report_truncation() {
     let mut source = String::from("import core.list\n");
     for index in 0..12 {
         source.push_str(&format!(
-            "func step{index}(items: List<Int>) -> () {{ step{}(items) }}\n",
+            "func step{index}(items: &List<Int>) -> () {{ step{}(items) }}\n",
             index + 1
         ));
     }
-    source.push_str("func step12(items: List<Int>) -> () { items.clear() }\n");
-    source.push_str("func main() -> Int {\nlet values = [10]\nlet selected = ref values[0]\nstep0(values)\nselected\n}");
+    source.push_str("func step12(items: &List<Int>) -> () { items.clear() }\n");
+    source.push_str("func main() -> Int {\nlet values = [10]\nlet selected = & values[0]\nstep0(values)\nselected\n}");
     let error = rejected(&source);
     let notes = error.notes.join("\n");
     assert!(notes.contains("main::step0"), "{error:#?}");
@@ -146,13 +146,13 @@ fn long_explanations_keep_a_useful_prefix_and_report_truncation() {
 #[test]
 fn explains_implicit_receiver_replacement() {
     let source = r#"
-type Item = { values: List<Int> }
+type Item { values: List<Int> }
 impl Item {
     func reset() -> () { self = Item { values: [42] } }
 }
 func main() -> Int {
     let item = Item { values: [10] }
-    let selected = ref item.values[0]
+    let selected = & item.values[0]
     item.reset()
     selected
 }
@@ -169,13 +169,13 @@ func main() -> Int {
 #[test]
 fn indirect_methods_explain_the_required_contract() {
     let source = r#"
-type Reset = { func reset() -> () [reshape self] }
-type Item = { values: List<Int> }
+interface Reset { func reset() -> () [reshape self] }
+type Item implements Reset { values: List<Int> }
 impl Item { func reset() -> () { self = Item { values: [42] } } }
-func refresh(item: Reset) -> () { item.reset() }
+func refresh(item: &Reset) -> () { item.reset() }
 func main() -> Int {
     let item = Item { values: [10] }
-    let selected = ref item.values[0]
+    let selected = & item.values[0]
     refresh(item)
     selected
 }
@@ -198,8 +198,8 @@ fn consuming_a_captured_owner_explains_the_move_and_how_to_keep_it_alive() {
     let source = r#"
 func main() -> Int {
     let values = [10]
-    let selected = ref values[0]
-    let callback = [ref selected] () -> selected
+    let selected = & values[0]
+    let callback = [& selected] () -> selected
     let taken = move values
     callback() + taken.length
 }
@@ -231,8 +231,8 @@ fn replacing_a_captured_origin_explains_why_the_old_reference_cannot_retarget() 
     let source = r#"
 func main() -> Int {
     let values = [10]
-    let selected = ref values[0]
-    let callback = [ref selected] () -> selected
+    let selected = & values[0]
+    let callback = [& selected] () -> selected
     values = [20]
     callback()
 }
@@ -256,10 +256,10 @@ fn cross_module_causes_do_not_label_foreign_byte_offsets() {
     let source = CHAIN
         .replace("rebuild(fleet)", "helper::rebuild(fleet)")
         .replace(
-            "func rebuild(items: List<Int>) -> () { items.clear() }",
+            "func rebuild(items: &List<Int>) -> () { items.clear() }",
             "import helper",
         );
-    let helper = "// An implementation in a different source module.\nimport core.list\npub func rebuild(items: List<Int>) -> () { items.clear() }";
+    let helper = "// An implementation in a different source module.\nimport core.list\npub func rebuild(items: &List<Int>) -> () { items.clear() }";
     let mut package =
         crate::package::Package::from_program_with_core("helper", crate::parse(helper).unwrap())
             .unwrap();
@@ -290,11 +290,11 @@ fn follows_every_parameter_exposing_the_same_storage_group() {
     let source = r#"
 import core.list
 
-func rebuild(owner: List<Int>, view: ref[owner] List<Int>) -> () { view.clear() }
-func refresh(fleet: List<Int>) -> () { rebuild(fleet, ref fleet) }
+func rebuild(owner: &List<Int>, view: &[owner] List<Int>) -> () { view.clear() }
+func refresh(fleet: &List<Int>) -> () { rebuild(fleet, & fleet) }
 func main() -> Int {
     let values = [10, 20]
-    let selected = ref values[0]
+    let selected = & values[0]
     refresh(values)
     selected
 }

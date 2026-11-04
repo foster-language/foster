@@ -1,17 +1,19 @@
 //! Generic record construction, mutation, and field access.
 
-pub type Parsed<T> = {
+pub type Parsed<T> {
     pub value: T
     pub remaining: String
 }
 
-pub type JsonError = {
+pub type JsonError {
     pub message: String
     pub offset: Int
 }
 
-func parsed_int(value: Int, remaining: String) -> Parsed<Int> {
-    Parsed { value remaining }
+func parsed_int(value: &Int, remaining: String) -> Parsed<Int> {
+    Parsed {
+        value remaining
+    }
 }
 
 func main() -> Int {

@@ -1,17 +1,17 @@
-type Replace = {
-    func replace(value: Int) -> () [reshape self]
+interface Replace {
+    func replace(value: &Int) -> () [reshape self]
 }
-type Item = & Replace & {
+type Item implements Replace {
     value: Int
 }
 impl Item {
-    func replace(value: Int) -> () [reshape self] {
+    func replace(value: &Int) -> () [reshape self] {
         self = Item {
             value
         }
     }
-    func captured(value: Int) -> () {
-        let change = [ref self, copy value] () -> {
+    func captured(value: &Int) -> () {
+        let change = [& self, copy value] () -> {
             self = Item {
                 value
             }
@@ -19,15 +19,15 @@ impl Item {
         }
         change()
     }
-    func forwarded(value: Int) -> () {
+    func forwarded(value: &Int) -> () {
         self.inferred(value)
     }
-    func inferred(value: Bool) -> () {
+    func inferred(value: &Bool) -> () {
         if value {
             self.value = 10
         }
     }
-    func inferred(value: Int) -> () {
+    func inferred(value: &Int) -> () {
         if value > 0 {
             self = Item {
                 value
@@ -35,10 +35,10 @@ impl Item {
         }
     }
 }
-type Holder = {
+type Holder {
     item: Item
 }
-func update<T & Replace>(item: T) -> () {
+func update<T & Replace>(item: &T) -> () {
     item.replace(42)
 }
 func main() -> Int {

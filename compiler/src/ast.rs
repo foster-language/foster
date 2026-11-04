@@ -21,6 +21,7 @@ pub struct Implementation {
     pub target: Option<TypeExpr>,
     pub parameters: Vec<String>,
     pub constraints: Vec<TypeConstraint>,
+    pub interfaces: Vec<TypeExpr>,
 }
 
 /// Structural requirements on a generic parameter; its identity remains unchanged.
@@ -94,6 +95,7 @@ pub struct RecordDecl {
     pub name: String,
     pub public: bool,
     pub intrinsic: bool,
+    pub interface: bool,
     pub parameters: Vec<String>,
     pub compositions: Vec<TypeExpr>,
     pub fields: Vec<RecordField>,

@@ -185,23 +185,11 @@ impl Checker<'_> {
     pub(super) fn reference_parameter_contract(
         &self,
         ty: &Ty,
-        core: &crate::types::CoreRecords,
+        _core: &crate::types::CoreRecords,
     ) -> bool {
         match ty {
             Ty::Intersection(_) => true,
-            Ty::Record(record, _) => {
-                // Visibility limits access, not the incoming item's layout. Only
-                // intrinsic storage and compiler-backed builtins have a fixed ABI.
-                !self.hir.records[*record].intrinsic
-                    && ![
-                        core.string,
-                        core.symbol,
-                        core.bytes,
-                        core.byte_buffer,
-                        core.list,
-                    ]
-                    .contains(&Some(*record))
-            }
+            Ty::Record(record, _) => self.hir.records[*record].interface,
             _ => false,
         }
     }
@@ -272,14 +260,19 @@ mod tests {
         check(source);
         check(&source.replace(
             "inspect(source, window)",
-            "let borrowed = ref source\ninspect(borrowed, window)",
+            "let borrowed = & source\ninspect(borrowed, window)",
         ));
-        check(&source.replace(
-            "func relay(source: Buffer<Int>",
-            "type Marker = {}\nfunc relay<T & Buffer<Int> & Marker>(source: T",
-        ));
+        assert!(
+            crate::compile(&source.replace(
+                "func relay(source: &Buffer<Int>",
+                "interface Marker {}\nfunc relay<T & Buffer<Int> & Marker>(source: &T",
+            ))
+            .unwrap_err()
+            .message
+            .contains("must be interfaces")
+        );
         check(&format!(
-            "{source}\nfunc inspect(owner: Bool, view: Bool) -> Int {{ 0 }}"
+            "{source}\nfunc inspect(owner: &Bool, view: &Bool) -> Int {{ 0 }}"
         ));
     }
 
@@ -288,10 +281,10 @@ mod tests {
         let source = r#"
 import core.buffer
 import core.buffer.Buffer
-func length<T & Buffer<Int>>(item: T) -> Int { item.length() }
+func length(item: &Buffer<Int>) -> Int { item.length() }
 func main() -> Int {
     let owner = buffer::integers(42, 0)
-    length(ref owner)
+    length(& owner)
 }
 "#;
         check(source);
@@ -304,12 +297,12 @@ func main() -> Int {
         let different_record = source
             .replace(
                 "func main()",
-                "type Fake = { pub storage: List<Int> }\nfunc main()",
+                "type Fake { pub storage: List<Int> }\nfunc main()",
             )
             .replace("buffer::integers(42, 0)", "Fake { storage: [42] }");
         let error = crate::compile(&different_record).unwrap_err();
         assert!(
-            error.message.contains("storage") && error.message.contains("private"),
+            error.message.contains("requires its own identity"),
             "{error:#?}"
         );
         let private_access = source.replace("item.length()", "item.storage.length");
@@ -331,11 +324,11 @@ func main() -> Int {
         assert_eq!(error.code.as_deref(), Some("E0401"), "{error:#?}");
         let declarations = source.split("func main()").next().unwrap();
         let source = format!(
-            "{declarations}\nfunc wrong(owner: Buffer<Int>, other: Buffer<Int>, view: BufferView<ref[other] Buffer<Int>>) -> Int {{ inspect(owner, view) }}\nfunc main() -> Int {{ 42 }}"
+            "{declarations}\nfunc wrong(owner: &Buffer<Int>, other: &Buffer<Int>, view: &BufferView<&[other] Buffer<Int>>) -> Int {{ inspect(owner, view) }}\nfunc main() -> Int {{ 42 }}"
         );
         let error = crate::compile(&source).unwrap_err();
         assert!(
-            error.message.contains("ref[owner]") && error.message.contains("ref[other]"),
+            error.message.contains("&[owner]") && error.message.contains("&[other]"),
             "{error:#?}"
         );
     }
@@ -353,7 +346,7 @@ func main() -> Int {
     #[test]
     fn generic_result_inference_preserves_contract_and_loan_checks() {
         let source = include_str!("../../../tests/fixtures/programs/generic_contract_results.fos");
-        let hidden = source.replacen("ref holder.value", "ref holder.padding", 1);
+        let hidden = source.replacen("& self.value", "& self.padding", 1);
         let error = crate::compile(&hidden).unwrap_err();
         assert!(error.message.contains("padding"), "{error}");
         let invalidated = source.replace(
@@ -364,14 +357,17 @@ func main() -> Int {
         assert_eq!(error.code.as_deref(), Some("E0401"), "{error}");
         let error = crate::compile(
             r#"
-type Pair<T> = { left: T, right: T }
-type Different = { left: Int, right: String }
-func first<T>(item: Pair<T>) -> ref[item] T { ref item.left }
+type Pair<T> { left: T, right: T }
+type Different { left: Int, right: String }
+func first<T>(item: &Pair<T>) -> &[item] T { & item.left }
 func main() -> Int { first(Different { left: 42, right: "wrong" }).copy() }
 "#,
         )
         .unwrap_err();
-        assert!(error.message.contains("writable field `right`"), "{error}");
+        assert!(
+            error.message.contains("requires its own identity"),
+            "{error}"
+        );
         assert!(!error.message.contains("$reference:"), "{error}");
     }
 
@@ -391,15 +387,15 @@ func main() -> Int { first(Different { left: 42, right: "wrong" }).copy() }
             "../../../tests/fixtures/programs/parameter_groups.fos"
         ));
         let source = r#"
-type Item = { value: Int }
-type Reader = { pub func borrow(item: Item) -> ref[item] Item }
-type Implementation = & Reader & {}
+type Item { value: Int }
+interface Reader { pub func borrow(item: &Item) -> &[item] Item }
+type Implementation implements Reader {}
 impl Implementation {
-    func borrow(other: Item) -> ref[other] Item { ref other }
+    func borrow(other: &Item) -> &[other] Item { & other }
 }
 impl Item {
-    func choose(item: Item) -> ref[item] Item { ref item }
-    func forward(other: Item) -> ref[self] Item { other.choose(self) }
+    func choose(item: &Item) -> &[item] Item { & item }
+    func forward(other: &Item) -> &[self] Item { other.choose(self) }
 }
 func main() -> Int {
     let reader = Implementation {}
@@ -418,38 +414,20 @@ func main() -> Int {
         for (annotation, replacement) in [
             ("Value", "item = Value { value: 42 }"),
             ("Alias", "item = Value { value: 42 }"),
-            ("Composed", "item = Composed { value: 42 }"),
+            ("Composed", "item = Value { value: 42 }"),
             (
                 "Value",
-                "let action = [ref item] () -> { item = Value { value: 42 } }\naction()",
+                "let action = [& item] () -> { item = Value { value: 42 } }\naction()",
             ),
         ] {
             let source = format!(
-                "type Value = {{ value: Int }}\n\
-                 type Alias = Value\n\
-                 type Composed = & Value & {{ value: Int }}\n\
-                 type Item = {{ extra: String, value: Int }}\n\
-                 func replace(item: {annotation}) -> () {{ {replacement} }}\n\
-                 func main() -> Int {{ let item = Item {{ extra: \"preserve\", value: 1 }}\n\
-                 replace(item)\nitem.extra.length }}"
+                "type Value {{ value: Int }}\ntype Alias = Value\ntype Composed = Value\ntype Item {{ extra: String, value: Int }}\nfunc replace(item: &{annotation}) -> () {{ {replacement} }}\nfunc main() -> Int {{ let item = Item {{ extra: \"preserve\", value: 1 }}\nreplace(item)\nitem.extra.length }}"
             );
             let error = crate::compile(&source).unwrap_err();
-            assert!(error.message.contains("type mismatch"), "{error:#?}");
             assert!(
-                error
-                    .notes
-                    .iter()
-                    .any(|note| note.contains("original item")),
+                error.message.contains("requires its own identity"),
                 "{error:#?}"
             );
-            assert!(
-                error
-                    .help
-                    .as_deref()
-                    .is_some_and(|help| help.contains("replacement operation")),
-                "{error:#?}"
-            );
-            assert!(!error.message.contains("$reference:"), "{error:#?}");
         }
     }
 
@@ -460,48 +438,25 @@ func main() -> Int {
                 ("", "item.reset()"),
                 ("func forward() -> () { self.reset() }", "item.forward()"),
                 (
-                    "func reset(value: Int) -> () { self = Value { value } }",
+                    "func reset(value: &Int) -> () { self = Value { value } }",
                     "item.reset(42)",
                 ),
+                ("", "let action = [& item] () -> { item.reset() }\naction()"),
                 (
-                    "",
-                    "let action = [ref item] () -> { item.reset() }\naction()",
-                ),
-                (
-                    "func reset_captured() -> () { let action = [ref self] () -> { self = Value { value: 42 } }\naction() }",
+                    "func reset_captured() -> () { let action = [& self] () -> { self = Value { value: 42 } }\naction() }",
                     "item.reset_captured()",
                 ),
             ] {
                 for receiver in ["item", "alias"] {
                     let source = format!(
-                        "type Value = {{ pub value: Int }}\n\
-                         impl Value {{ func reset() -> () {effects} {{ self = Value {{ value: 42 }} }}\n{methods} }}\n\
-                         type Item = {{ pub extra: String, pub value: Int }}\n\
-                         func reset_item(item: Value) -> () {{ let alias = ref item\n{} }}\n\
-                         func main() -> Int {{ let item = Item {{ extra: \"preserve\", value: 1 }}\nreset_item(item)\nitem.extra.length }}",
+                        "type Value {{ pub value: Int }}\nimpl Value {{ func reset() -> () {effects} {{ self = Value {{ value: 42 }} }}\n{methods} }}\ntype Item {{ pub extra: String, pub value: Int }}\nfunc reset_item(item: &Value) -> () {{ let alias = & item\n{} }}\nfunc main() -> Int {{ let item = Item {{ extra: \"preserve\", value: 1 }}\nreset_item(item)\nitem.extra.length }}",
                         call.replace("item", receiver),
                     );
                     let error = crate::compile(&source).unwrap_err();
                     assert!(
-                        error.message.contains("replace") && error.message.contains("receiver")
-                            || error.message.contains("reference contract"),
+                        error.message.contains("requires its own identity"),
                         "{error:#?}"
                     );
-                    assert!(
-                        error
-                            .notes
-                            .iter()
-                            .any(|note| note.contains("original item")),
-                        "{error:#?}"
-                    );
-                    assert!(
-                        error
-                            .help
-                            .as_deref()
-                            .is_some_and(|help| help.contains("Declare the replacement method")),
-                        "{error:#?}"
-                    );
-                    assert!(!error.message.contains("$reference:"), "{error:#?}");
                 }
             }
         }
@@ -523,29 +478,24 @@ func main() -> Int {
     #[test]
     fn borrowed_contract_results_cannot_expose_narrowing_receiver_methods() {
         let definitions = r#"
-pub type Value = { pub value: Int }
+pub type Value { pub value: Int }
 impl Value {
     pub func reset() -> () { self = Value { value: 42 } }
-    pub func borrow() -> ref[self] Value { ref self }
+    pub func borrow() -> &[self] Value { & self }
 }
-pub type Item = { pub extra: String, pub value: Int }
+pub type Item { pub extra: String, pub value: Int }
 "#;
         for declaration in [
-            "func borrowed(item: Value) -> ref[item] Value { ref item }",
-            "func borrowed(item: Value) -> ref[item] Value { item.borrow() }",
-            "func borrowed(item: Value) -> ref[item] Value { let alias = ref item\nref alias }",
+            "func borrowed(item: &Value) -> &[item] Value { & item }",
+            "func borrowed(item: &Value) -> &[item] Value { item.borrow() }",
+            "func borrowed(item: &Value) -> &[item] Value { let alias = & item\n& alias }",
         ] {
             let source = format!(
                 "{definitions}\n{declaration}\nfunc main() -> Int {{ let item = Item {{ extra: \"preserve\", value: 1 }}\nborrowed(item).reset()\nitem.extra.length }}"
             );
             let error = crate::compile(&source).unwrap_err();
-            assert!(error.message.contains("reference contract"), "{error:#?}");
-            assert!(error.message.contains("original item"), "{error:#?}");
             assert!(
-                error
-                    .help
-                    .as_deref()
-                    .is_some_and(|help| help.contains("Declare the replacement method")),
+                error.message.contains("requires its own identity"),
                 "{error:#?}"
             );
         }
@@ -555,21 +505,16 @@ pub type Item = { pub extra: String, pub value: Int }
     fn overloaded_contract_replacement_uses_the_original_implementation() {
         check(
             r#"
-type Value = {
-    pub value: Int
+interface Value {
     pub func reset() -> () [reshape self]
-    pub func reset(value: Int) -> () [reshape self]
+    pub func reset(value: &Int) -> () [reshape self]
 }
-impl Value {
-    func reset() -> () [reshape self] { self = Value { value: 0 } }
-    func reset(value: Int) -> () [reshape self] { self = Value { value } }
-}
-type Item = & Value & { pub extra: Int }
+type Item implements Value { pub extra: Int, pub value: Int }
 impl Item {
     func reset() -> () [reshape self] { self = Item { extra: 9, value: 1 } }
-    func reset(value: Int) -> () [reshape self] { self = Item { extra: 9, value } }
+    func reset(value: &Int) -> () [reshape self] { self = Item { extra: 9, value } }
 }
-func update(item: Value) -> () {
+func update(item: &Value) -> () {
     item.reset()
     item.reset(42)
 }
@@ -587,10 +532,10 @@ func main() -> Int {
     fn contract_receiver_field_mutation_remains_valid() {
         check(
             r#"
-type Value = { pub value: Int }
-impl Value { func bump() -> () { self.value = self.value + 1 } }
-type Item = { pub extra: String, pub value: Int }
-func update(item: Value) -> () { item.bump() }
+interface Value { func bump() -> () [mut self] }
+impl Item { func bump() -> () { self.value = self.value + 1 } }
+type Item implements Value { pub extra: String, pub value: Int }
+func update(item: &Value) -> () { item.bump() }
 func main() -> Int {
     let item = Item { extra: "preserve", value: 41 }
     update(item)
@@ -605,7 +550,7 @@ func main() -> Int {
     fn private_contract_parameters_do_not_expose_extra_fields() {
         let source =
             include_str!("../../../tests/fixtures/programs/private_contract_parameters.fos")
-                .replace("item.value = 40", "item.extra");
+                .replace("item.set(40)", "item.extra");
         let error = crate::compile(&source).unwrap_err();
         assert!(error.message.contains("extra"), "{error:#?}");
         assert!(!error.message.contains("$reference:"), "{error:#?}");
@@ -621,7 +566,7 @@ func main() -> Int {
     #[test]
     fn explicit_effect_bounds_cannot_hide_implicit_parameter_mutation() {
         let source =
-            "func replace(other: Int, value: Int) -> Int [read other] { value = other\nvalue }";
+            "func replace(other: &Int, value: &Int) -> Int [read other] { value = other\nvalue }";
         let error = crate::compile(source).unwrap_err();
         assert!(error.message.contains("mut value"), "{error}");
         crate::compile(&source.replace("[read other]", "[mut value]")).unwrap();
@@ -638,9 +583,9 @@ func main() -> Int {
     fn reference_contract_parameters_reject_replacing_an_unknown_shape() {
         let error = crate::compile(
             r#"
-type Value = { pub value: Int }
-type Extended = { pub value: Int, pub extra: Int }
-func replace(item: Value) -> () {
+type Value { pub value: Int }
+type Extended { pub value: Int, pub extra: Int }
+func replace(item: &Value) -> () {
     item = Value { value: 42 }
     ()
 }
@@ -664,26 +609,31 @@ func main() -> Int {
 
     #[test]
     fn reference_contract_parameters_support_aliases_and_intersections() {
-        for (declaration, annotation) in [
-            ("type Alias = Replace", "Alias"),
-            ("type More = & Replace & {}", "More"),
-            ("type Marker = { pub value: Int }", "Replace & Marker"),
+        for (declaration, annotation, conformance) in [
+            ("type Alias = Replace", "Alias", "Replace"),
+            ("interface More implements Replace {}", "More", "More"),
+            (
+                "interface Marker {}",
+                "Replace & Marker",
+                "Replace, Marker",
+            ),
         ] {
-            let source =
-                format!("{SOURCE}\n{declaration}").replace(": Replace", &format!(": {annotation}"));
-            check(&source);
+            let source = format!("{SOURCE}")
+                .replace(": &Replace", &format!(": &{annotation}"))
+                .replace("implements Replace {", &format!("implements {conformance} {{"));
+            check(&format!("{source}\n{declaration}"));
         }
     }
 
     #[test]
     fn reference_contract_parameters_support_required_methods() {
-        let source = SOURCE.replace("type Replace =", "pub type Replace =").replace("func main() -> Int", r#"
-pub type Updater = { pub func apply(item: Replace) -> () [reshape item] }
-pub type Implementation = & Updater & {}
+        let source = SOURCE.replace("interface Replace {", "pub interface Replace {").replace("func main() -> Int", r#"
+pub interface Updater { pub func apply(item: &Replace) -> () [reshape item] }
+pub type Implementation implements Updater {}
 impl Implementation {
-    pub func apply(item: Replace) -> () [reshape item] { update(item) }
+    pub func apply(item: &Replace) -> () [reshape item] { update(item) }
 }
-func invoke(updater: Updater, item: Replace) -> () [reshape item] {
+func invoke(updater: &Updater, item: &Replace) -> () [reshape item] {
     updater.apply(item)
 }
 func main() -> Int"#).replace("pair(holder.first, holder.second)", "let updater = Implementation {}\ninvoke(updater, holder.first)\ninvoke(updater, holder.second)");
@@ -691,97 +641,76 @@ func main() -> Int"#).replace("pair(holder.first, holder.second)", "let updater 
     }
 
     #[test]
-    fn structural_fields_preserve_original_write_obligations() {
+    fn concrete_storage_annotations_preserve_type_identity() {
         let definitions = r#"
-type Small = { pub value: Int }
-type Large = { pub value: Int, pub extra: Int }
-type View = { pub child: Small }
-type Owner = { pub child: Large }
+type Small { pub value: Int }
+type Large { pub value: Int, pub extra: Int }
+type View { pub child: Small }
+type Owner { pub child: Large }
 type Alias = View
-type Marker = { pub child: Small }
-type GenericView<T> = { pub child: T }
+type Marker { pub child: Small }
+type GenericView<T> { pub child: T }
 "#;
         for (parameter, body) in [
             ("View", "owner.child = Small { value: 42 }"),
             ("Alias", "owner.child = Small { value: 42 }"),
-            ("View & Marker", "owner.child = Small { value: 42 }"),
             ("GenericView<Small>", "owner.child = Small { value: 42 }"),
             (
                 "View",
-                "let alias = ref owner\nalias.child = Small { value: 42 }",
+                "let alias = & owner\nalias.child = Small { value: 42 }",
             ),
         ] {
             let source = format!(
-                "{definitions}\nfunc replace(owner: {parameter}) -> () {{ {body} }}\nfunc forward(owner: Owner) -> () {{ replace(owner) }}\nfunc main() -> Int {{ 42 }}"
+                "{definitions}\nfunc replace(owner: &{parameter}) -> () {{ {body} }}\nfunc forward(owner: &Owner) -> () {{ replace(owner) }}\nfunc main() -> Int {{ 42 }}"
             );
             let error = crate::compile(&source).unwrap_err();
             assert!(
-                error.message.contains("writable field `child`"),
-                "{error:#?}"
-            );
-            assert!(
-                error.message.contains("Small") && error.message.contains("Large"),
-                "{error:#?}"
-            );
-            assert!(
-                error
-                    .notes
-                    .iter()
-                    .any(|note| note.contains("both reads and writes")),
-                "{error:#?}"
-            );
-            assert!(
-                error
-                    .help
-                    .as_deref()
-                    .is_some_and(|help| help.contains("method")),
+                error.message.contains("requires its own identity"),
                 "{error:#?}"
             );
             assert!(!error.message.contains("$reference:"), "{error:#?}");
         }
-        for result in ["View", "ref[owner] View"] {
+        for result in ["View", "&[owner] View"] {
             let source = if result == "View" {
                 format!(
                     "{definitions}\nfunc invalid() -> View {{ Owner {{ child: Large {{ value: 1, extra: 7 }} }} }}\nfunc main() -> Int {{ 42 }}"
                 )
             } else {
                 format!(
-                    "{definitions}\nfunc invalid(owner: Owner) -> {result} {{ ref owner }}\nfunc main() -> Int {{ 42 }}"
+                    "{definitions}\nfunc invalid(owner: &Owner) -> {result} {{ & owner }}\nfunc main() -> Int {{ 42 }}"
                 )
             };
             let error = crate::compile(&source).unwrap_err();
             assert!(
-                error.message.contains("writable field `child`"),
+                error.message.contains("requires its own identity"),
                 "{error:#?}"
             );
         }
         let private_fields = format!(
-            "{}\nfunc replace(owner: View) -> () {{ owner.child = Small {{ value: 42 }} }}\nfunc forward(owner: Owner) -> () {{ replace(owner) }}\nfunc main() -> Int {{ 42 }}",
+            "{}\nfunc replace(owner: &View) -> () {{ owner.child = Small {{ value: 42 }} }}\nfunc forward(owner: &Owner) -> () {{ replace(owner) }}\nfunc main() -> Int {{ 42 }}",
             definitions.replace("pub ", ""),
         );
         let error = crate::compile(&private_fields).unwrap_err();
         assert!(
-            error.message.contains("writable field `child`"),
+            error.message.contains("requires its own identity"),
             "{error:#?}"
         );
     }
 
     #[test]
-    fn structural_callable_fields_preserve_effect_obligations_in_both_directions() {
-        let error = crate::compile(
-            r#"
-type View = { pub action: func() -> Int [suspend] }
-type Owner = { pub action: func() -> Int }
-func accept(view: View) -> () { () }
-func invalid(owner: Owner) -> () { accept(owner) }
-func main() -> Int { 42 }
-"#,
-        )
-        .unwrap_err();
-        assert!(
-            error.message.contains("writable field `action`"),
-            "{error:#?}"
-        );
+    fn stored_callable_type_arguments_preserve_permissions_in_both_directions() {
+        for (expected, actual) in [
+            ("func() -> Int [suspend]", "func() -> Int"),
+            ("func() -> Int", "func() -> Int [suspend]"),
+        ] {
+            let source = format!(
+                "type Slot<T> {{ pub action: T }}\nfunc accept(view: &Slot<{expected}>) -> () {{ () }}\nfunc invalid(owner: &Slot<{actual}>) -> () {{ accept(owner) }}\nfunc main() -> Int {{ 42 }}"
+            );
+            assert!(
+                crate::compile(&source).is_err(),
+                "mutable stored callable types must be invariant"
+            );
+        }
     }
 
     #[test]

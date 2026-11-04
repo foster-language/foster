@@ -36,14 +36,14 @@ import core.result
 import core.result.*
 import static core.result.*
 
-func operation(fail: Bool) -> Result<Int, Int> {
+func operation(fail: &Bool) -> Result<Int, Int> {
     branch fail {
         true -> Result.Error(7)
         _ -> Result.Ok(21)
     }
 }
 
-func propagate(fail: Bool) -> Result<Bool, Int> {
+func propagate(fail: &Bool) -> Result<Bool, Int> {
     let value = try operation(fail)
     Result.Ok(value == 21)
 }
@@ -128,7 +128,7 @@ func main() -> () { () }
 #[test]
 fn assertions_stop_the_current_invocation_with_an_optional_message() {
     let passing = r#"
-func checked(value: Int) -> Int {
+func checked(value: &Int) -> Int {
     assert(value > 0)
     value + 1
 }
@@ -361,7 +361,7 @@ import std.process
 import std.process.*
 import static std.process.*
 
-func main(arguments: Arguments) -> String {
+func main(arguments: &Arguments) -> String {
     return arguments.executable if arguments.values.empty?
     return "two" if arguments.values.length == 2
     arguments.values[0]
@@ -385,9 +385,9 @@ func main(arguments: Arguments) -> String {
 #[test]
 fn command_main_rejects_non_arguments_parameters() {
     for source in [
-        "func main(value: Int) { value }",
-        "func main(left: String, right: String) { left + right }",
-        "type Arguments = { values: List<String> }\nfunc main(value: Arguments) { value.values }",
+        "func main(value: &Int) { value }",
+        "func main(left: &String, right: &String) { left + right }",
+        "type Arguments { values: List<String> }\nfunc main(value: &Arguments) { value.values }",
     ] {
         let error = foster::compile(source).unwrap_err();
         assert!(
@@ -462,7 +462,7 @@ fn test_declarations_require_descriptions_and_unit_results() {
 fn guard_return_and_implicit_result() {
     let source = r#"
 import core.list
-func copy_first(characters: List<String>) -> String {
+func copy_first(characters: &List<String>) -> String {
     return "" if characters.empty?
     characters.copy_head()
 }
@@ -547,7 +547,7 @@ func main() -> Symbol { symbol() }
             .as_bytes(),
         Some(b"data".as_slice())
     );
-    let error = foster::compile("func main(value: RawBytes) { value }").unwrap_err();
+    let error = foster::compile("func main(value: &RawBytes) { value }").unwrap_err();
     assert!(
         error.message.contains("unknown type `RawBytes`"),
         "{}",
@@ -591,7 +591,7 @@ func main() -> List<Int> { list() }
         &[Value::Integer(1), Value::Integer(2), Value::Integer(3)]
     );
     for raw in ["RawList<Int>", "RawByteBuffer"] {
-        let error = foster::compile(&format!("func main(value: {raw}) {{ value }}")).unwrap_err();
+        let error = foster::compile(&format!("func main(value: &{raw}) {{ value }}")).unwrap_err();
         assert!(
             error.message.contains(&format!("unknown type `{raw}`"))
                 || error.message.contains("unknown type `RawList`"),
@@ -629,7 +629,7 @@ fn parses_stable_intrinsic_keys_and_opaque_intrinsic_types() {
 #[test]
 fn postfix_guards_conditionally_transfer_control() {
     let source = r#"
-func choose(early: Bool) -> Int {
+func choose(early: &Bool) -> Int {
     return 10 if early
     20
 }
@@ -646,7 +646,7 @@ fn enum_declarations_construct_and_match_tagged_cases() {
     let source = r#"
 enum Value = Int(Int) | String(String) | List(List<Value>)
 
-func wrap(value: Int) -> Value { Value.Int(value) }
+func wrap(value: &Int) -> Value { Value.Int(value) }
 
 func main() -> Int {
     branch wrap(42) {
@@ -662,12 +662,12 @@ func main() -> Int {
 #[test]
 fn enum_cases_are_labels_with_explicit_payload_types() {
     let source = r#"
-type Bar = { value: Int }
+type Bar { value: Int }
 
 enum Foo = Bar
     | FooBar(String)
 
-func describe(value: Foo) -> Int {
+func describe(value: &Foo) -> Int {
     branch value {
         Foo.Bar -> 0
         Foo.FooBar(text) -> text.length
@@ -702,7 +702,7 @@ fn single_member_type_declarations_accept_their_member_type() {
     let source = r#"
 type foo = String
 
-func length(value: foo) -> Int {
+func length(value: &foo) -> Int {
     value.length
 }
 
@@ -716,7 +716,7 @@ fn generic_single_member_type_declarations_are_transparent_aliases() {
     let source = r#"
 type items<T> = List<T>
 
-func length(values: items<String>) -> Int { values.length }
+func length(values: &items<String>) -> Int { values.length }
 
 func main() -> Int { length(["Foster", "language"]) }
 "#;
@@ -740,15 +740,15 @@ import core.functions
 import core.functions.*
 import static core.functions.*
 
-type Payload = { value: Int }
+type Payload { value: Int }
 
-func matches<T>(value: T, predicate: Predicate<T>) -> Bool { predicate(value) }
+func matches<T>(value: &T, predicate: &Predicate<T>) -> Bool { predicate(value) }
 
-func accept<T>(value: T, consumer: Consumer<T>) -> () [consume value] {
+func accept<T>(value: T, consumer: &Consumer<T>) -> () [consume value] {
     consumer(move value)
 }
 
-func provide<T>(supplier: Supplier<T>) -> T { supplier() }
+func provide<T>(supplier: &Supplier<T>) -> T { supplier() }
 
 func discard(value: Payload) -> () [consume value] {}
 
@@ -756,7 +756,7 @@ func main() -> Int {
     let payload = Payload { value: 42 }
     accept(move payload, discard)
     branch {
-        matches(42, (value: Int) -> value > 40) -> provide(() -> 42)
+        matches(42, (value: &Int) -> value > 40) -> provide(() -> 42)
         _ -> 0
     }
 }
@@ -772,10 +772,10 @@ fn type_definitions_reject_alternatives_and_recommend_enums() {
         "type Value = | String | Int",
         "type Value = String or Int",
         "type Value = String || Int",
-        "type Value = { pub value: Int } | String",
-        "type Value = { pub value: Int }\n| String",
-        "type Value = & Named | Located",
-        "type Value = & Named & {}\n| Located",
+        "type Value { pub value: Int } | String",
+        "type Value { pub value: Int }\n| String",
+        "type Value implements Named | Located",
+        "type Value implements Named {}\n| Located",
     ] {
         let error = foster::compile(declaration).unwrap_err();
         assert!(
@@ -792,7 +792,7 @@ fn type_definitions_reject_alternatives_and_recommend_enums() {
 fn enums_express_alternatives_with_explicit_construction() {
     let source = r#"
 enum Scalar = Text(String) | Number(Int)
-func size(value: Scalar) -> Int {
+func size(value: &Scalar) -> Int {
     branch value {
         Scalar.Text(text) -> text.length
         Scalar.Number(number) -> number
@@ -828,7 +828,7 @@ fn enum_declarations_reject_a_leading_pipe() {
 #[test]
 fn enum_cases_carry_record_values_without_expanding_their_fields() {
     let source = r#"
-type Boxed = { value: Int }
+type Boxed { value: Int }
 
 enum Value = Boxed(Boxed)
     | String(String)
@@ -870,14 +870,14 @@ fn expected_enum_types_flow_into_branches_and_lists() {
 enum Value = Int(Int)
     | String(String)
 
-func choose(number: Bool) -> Value {
+func choose(number: &Bool) -> Value {
     branch {
         number -> Value.Int(7)
         _ -> Value.String("Foster")
     }
 }
 
-func first(values: List<Value>) -> Int {
+func first(values: &List<Value>) -> Int {
     branch values[0] {
         Int(value) -> value
         String(value) -> value.length
@@ -909,7 +909,7 @@ type Value = Table(List<Value>)
 #[test]
 fn postfix_guard_falls_through_to_a_parameter_result() {
     let source = r#"
-func either(left: Bool, right: Bool) -> Bool {
+func either(left: &Bool, right: &Bool) -> Bool {
     return true if left
     right
 }
@@ -988,7 +988,7 @@ fn if_statements_require_a_body_and_do_not_produce_values() {
 #[test]
 fn symbols_and_arithmetic() {
     let source = r#"
-func choose(value: Int) {
+func choose(value: &Int) {
     branch {
         value > 10 -> :large
         _ -> :small
@@ -1091,7 +1091,7 @@ fn public_overloads_are_visible_when_a_private_overload_is_declared_first() {
 #[test]
 fn constructs_reads_and_mutates_nominal_records() {
     let source = r#"
-pub type Person = {
+pub type Person {
     pub name: String
     pub age: Int
     internal_id: Int
@@ -1114,7 +1114,7 @@ func main() -> Int {
 #[test]
 fn infers_generic_record_arguments() {
     let source = r#"
-type Parsed<T> = {
+type Parsed<T> {
     value: T
     remaining: String
 }
@@ -1136,7 +1136,7 @@ func main() -> Int {
 #[test]
 fn calls_functions_associated_with_record_types() {
     let source = r#"
-type Box<T> = { value: T }
+type Box<T> { value: T }
 
 impl Box {
     static func create<T>(value: T) -> Box<T> {
@@ -1164,8 +1164,8 @@ func main() -> Int {
     assert!(unknown.message.contains("unknown type `Missing`"));
 
     let methods = r#"
-type Left = { value: Int }
-type Right = { value: Int }
+type Left { value: Int }
+type Right { value: Int }
 impl Left {
     func read() -> Int { self.value }
 }
@@ -1185,37 +1185,36 @@ func main() -> Int { Left { value: 20 }.read() + Right { value: 20 }.read() }
     assert_eq!(foster::run(methods).unwrap(), Value::Integer(41));
 
     let bare = foster::compile(
-        "type Box = { value: Int }\nfunc read(self: Box) { self.value }\nfunc main() { 0 }",
+        "type Box { value: Int }\nfunc read(self: &Box) { self.value }\nfunc main() { 0 }",
     )
     .unwrap_err();
     assert!(bare.message.contains("`self` is implicit"));
 
     let misplaced =
-        foster::compile("func read(value: Int, self: Int) {}\nfunc main() { 0 }").unwrap_err();
+        foster::compile("func read(value: &Int, self: &Int) {}\nfunc main() { 0 }").unwrap_err();
     assert!(misplaced.message.contains("`self` is implicit"));
 
-    let mismatch = foster::compile(
-        "type Box = {}\nimpl Box { static func read() { self } }\nfunc main() { 0 }",
-    )
-    .unwrap_err();
+    let mismatch =
+        foster::compile("type Box {}\nimpl Box { static func read() { self } }\nfunc main() { 0 }")
+            .unwrap_err();
     assert!(mismatch.message.contains("self"));
 }
 
 #[test]
 fn owner_qualified_methods_do_not_reserve_builtin_member_names() {
     let source = r#"
-type Bucket = { base: Int }
-type Text = { base: Int }
-type Matcher = { base: Int }
+type Bucket { base: Int }
+type Text { base: Int }
+type Matcher { base: Int }
 
 impl Bucket {
-    func push(value: Int) -> Int { self.base + value }
+    func push(value: &Int) -> Int { self.base + value }
 }
 impl Text {
-    func append(value: Int) -> Int { self.base * value }
+    func append(value: &Int) -> Int { self.base * value }
 }
 impl Matcher {
-    func in?(value: Int) -> Int { self.base - value }
+    func in?(value: &Int) -> Int { self.base - value }
 }
 
 func main() -> Int {
@@ -1231,7 +1230,7 @@ func main() -> Int {
 #[test]
 fn zero_argument_methods_require_call_parentheses() {
     let source = r#"
-type Counter = { value: Int }
+type Counter { value: Int }
 
 impl Counter {
     func read() -> Int { self.value }
@@ -1296,7 +1295,7 @@ fn associated_functions_construct_private_record_representations() {
 fn rejects_incomplete_and_duplicate_record_initialization() {
     let missing = foster::compile(
         r#"
-type Pair = { left: Int, right: Int }
+type Pair { left: Int, right: Int }
 func main() { Pair { left: 1 } }
 "#,
     )
@@ -1305,7 +1304,7 @@ func main() { Pair { left: 1 } }
 
     let duplicate = foster::compile(
         r#"
-type Pair = { left: Int, right: Int }
+type Pair { left: Int, right: Int }
 func main() { Pair { left: 1, left: 2, right: 3 } }
 "#,
     )
@@ -1327,7 +1326,7 @@ fn enforces_record_and_field_visibility_across_modules() {
 #[test]
 fn rejects_private_types_in_public_signatures() {
     let source = r#"
-type Secret = { value: Int }
+type Secret { value: Int }
 pub func expose() -> Secret { Secret { value: 1 } }
 "#;
     let error = foster::compile(source).unwrap_err();
@@ -1341,11 +1340,11 @@ pub func expose() -> Secret { Secret { value: 1 } }
 #[test]
 fn mutable_ref_capture_can_update_record_fields() {
     let source = r#"
-type Counter = { value: Int }
+type Counter { value: Int }
 
 func main() -> Int {
     let counter = Counter { value: 0 }
-    let increment = [ref counter] () -> {
+    let increment = [& counter] () -> {
         counter.value = counter.value + 1
     }
     increment()
@@ -1359,7 +1358,7 @@ func main() -> Int {
 #[test]
 fn rejects_storing_a_borrower_into_its_own_origin() {
     let source = r#"
-type Counter = {
+type Counter {
     value: Int,
     callback: func() -> Int
 }
@@ -1369,7 +1368,7 @@ func main() -> Int {
         value: 1,
         callback: () -> 0
     }
-    let callback = [ref counter] () -> counter.value
+    let callback = [& counter] () -> counter.value
     counter.callback = callback
     counter.value
 }
@@ -1386,11 +1385,11 @@ func main() -> Int {
 #[test]
 fn permits_storing_a_value_derived_from_a_borrower() {
     let source = r#"
-type Counter = { value: Int }
+type Counter { value: Int }
 
 func main() -> Int {
     let counter = Counter { value: 1 }
-    let observe = [ref counter] () -> counter.value
+    let observe = [& counter] () -> counter.value
     counter.value = observe()
     counter.value
 }
@@ -1405,7 +1404,7 @@ fn constructs_and_exhaustively_matches_closed_variants() {
 enum Result<T> = Ok(T)
     | Error(String)
 
-func unwrap(result: Result<Int>) -> Int {
+func unwrap(result: &Result<Int>) -> Int {
     branch result {
         Result.Ok(value) -> value
         Result.Error(message) -> 0
@@ -1423,7 +1422,7 @@ fn matches_payloadless_variants_and_wildcards() {
 enum Option<T> = Some(T)
     | None
 
-func present(value: Option<Int>) -> Bool {
+func present(value: &Option<Int>) -> Bool {
     branch value {
         Option.Some(_) -> true
         Option.None -> false
@@ -1475,7 +1474,7 @@ func main() -> Int {
 fn rejects_private_variants_in_public_apis() {
     let signature = foster::compile(
         r#"
-type Hidden = { value: Int }
+type Hidden { value: Int }
 type Secret = Hidden
 pub func expose() -> Secret { Hidden(1) }
 "#,
@@ -1489,7 +1488,7 @@ pub func expose() -> Secret { Hidden(1) }
 
     let payload = foster::compile(
         r#"
-type Secret = { value: Int }
+type Secret { value: Int }
 pub type Message = Secret
 func main() { 0 }
 "#,
@@ -1519,7 +1518,7 @@ func main() -> String {
 
     let error = foster::compile(
         r#"
-func invalid<T>(value: T) -> T { value + 1 }
+func invalid<T>(value: &T) -> T { value + 1 }
 func main() { invalid(1) }
 "#,
     )
@@ -1530,7 +1529,7 @@ func main() { invalid(1) }
 #[test]
 fn generic_syntax_uses_angles_while_indexing_uses_brackets() {
     let source = r#"
-func first<T>(values: List<T>) -> T {
+func first<T>(values: &List<T>) -> T {
     values[0]
 }
 
@@ -1542,7 +1541,7 @@ func main() -> Int {
 
     let legacy = foster::compile(
         r#"
-func identity[T](value: T) -> T { value }
+func identity[T](value: &T) -> T { value }
 func main() -> Int { identity(42) }
 "#,
     );
@@ -1567,7 +1566,7 @@ func main() { 0 }
             .contains("declares type parameter `T` more than once")
     );
 
-    assert!(foster::parse("func invalid<T>[T: group Int](value: T) -> T { value }").is_err());
+    assert!(foster::parse("func invalid<T>[T: group Int](value: &T) -> T { value }").is_err());
 }
 
 #[test]
@@ -1605,10 +1604,10 @@ fn requires_qualification_for_ambiguous_imported_names() {
 }
 
 #[test]
-fn borrows_arguments_by_default_and_requires_explicit_moves_for_consuming_calls() {
+fn ampersand_parameters_borrow_and_owned_parameters_require_explicit_moves() {
     foster::compile(
         r#"
-func take(value: String) -> () { println() }
+func take(value: &String) -> () { println() }
 func main() -> String {
     let value = "owned"
     take(value)
@@ -1723,7 +1722,7 @@ func sink(message: String) -> () [consume message] {
     println(message)
 }
 
-func invoke(action: func(consume String) -> (), message: String) -> () [consume message] {
+func invoke(action: &func(String) -> (), message: String) -> () [consume message] {
     action(move message)
 }
 
@@ -1746,7 +1745,7 @@ func main() -> () {
         vec![foster::ast::ParameterMode::Consume]
     );
 
-    let incompatible = source.replace("func(consume String) -> ()", "func(String) -> ()");
+    let incompatible = source.replace("func(String) -> ()", "func(&String) -> ()");
     let error = foster::compile(&incompatible).unwrap_err();
     assert!(error.message.contains("callable contract is incompatible"));
 }
@@ -1769,7 +1768,7 @@ import core.string as strings
 import core.string.*
 import static core.string.*
 
-type TextSlice = & Sequence<String> & {
+type TextSlice implements Sequence<String> {
     text: String
 }
 
@@ -1780,7 +1779,7 @@ impl TextSlice {
     func rest() -> String { self.text.slice(1, self.text.length) }
 }
 
-func first(values: Sequence<String>) -> String {
+func first(values: &Sequence<String>) -> String {
     values.head()
 }
 
@@ -1794,14 +1793,14 @@ func main() -> String {
 }
 
 #[test]
-fn callable_contract_members_dispatch_through_structural_types() {
+fn callable_interface_members_dispatch_to_concrete_types() {
     let source = r#"
-type Identified = {
+interface Identified {
     pub func id() -> Int [read self]
-    pub func offset(amount: Int) -> Int [read self]
+    pub func offset(amount: &Int) -> Int [read self]
 }
 
-type User = & Identified & {
+type User implements Identified {
     value: Int
 }
 
@@ -1810,12 +1809,12 @@ impl User {
         self.value
     }
 
-    func offset(amount: Int) -> Int {
+    func offset(amount: &Int) -> Int {
         self.value + amount
     }
 }
 
-func increment_id(value: Identified) -> Int {
+func increment_id(value: &Identified) -> Int {
     value.id() + value.offset(2)
 }
 
@@ -1826,24 +1825,24 @@ func main() -> Int {
     assert_eq!(foster::run(source).unwrap(), Value::Integer(42));
 
     let missing = source
-        .replace("type User = & Identified &", "type User =")
+        .replace("type User implements Identified", "type User")
         .replace(
-            "impl User {\n    func id() -> Int {\n        self.value\n    }\n\n    func offset(amount: Int) -> Int {\n        self.value + amount\n    }\n}\n",
+            "impl User {\n    func id() -> Int {\n        self.value\n    }\n\n    func offset(amount: &Int) -> Int {\n        self.value + amount\n    }\n}\n",
             "",
         );
     let error = foster::compile(&missing).unwrap_err();
-    assert!(error.message.contains("missing accessible method `id`"));
+    assert!(error.message.contains("missing accessible method"));
 }
 
 #[test]
-fn type_definitions_use_equals_and_aligned_composition() {
+fn type_definitions_omit_equals_and_keep_aligned_composition() {
     let source = r#"
-type Named = {
-    pub name: String
-}
+interface Named { func name() -> &[self] String [read self] }
 
-type Person =
-    & Named
+type Person
+    implements Named
+    { name: String }
+impl Person { func name() -> &[self] String { & self.name } }
 
 func main() -> Int {
     Person { name: "Foster" }.name.length
@@ -1851,8 +1850,8 @@ func main() -> Int {
 "#;
     assert_eq!(foster::run(source).unwrap(), Value::Integer(6));
 
-    let legacy = foster::compile("type Legacy {}\nfunc main() { 0 }").unwrap_err();
-    assert!(legacy.message.contains("expected `=` after type name"));
+    let legacy = foster::compile("type Legacy = {}\nfunc main() { 0 }").unwrap_err();
+    assert!(legacy.message.contains("reserved for type aliases"));
 }
 
 #[test]
@@ -1865,7 +1864,7 @@ import core.option
 import core.option.*
 import static core.option.*
 
-type Counter = & Iterator<Int> & {
+type Counter implements Iterator<Int> {
     current: Int
     end: Int
 }
@@ -1881,7 +1880,7 @@ impl Counter {
     }
 }
 
-type Range = & Iterable<Int> & {
+type Range implements Iterable<Int> {
     start: Int
     end: Int
 }
@@ -1892,7 +1891,7 @@ impl Range {
     }
 }
 
-func value_or(candidate: Option<Int>, fallback: Int) -> Int {
+func value_or(candidate: &Option<Int>, fallback: &Int) -> Int {
     branch candidate {
         Option.Some(value) -> value
         Option.None -> fallback
@@ -1928,7 +1927,7 @@ import core.option
 import core.option.*
 import static core.option.*
 
-func value_or(candidate: Option<Int>, fallback: Int) -> Int {
+func value_or(candidate: &Option<Int>, fallback: &Int) -> Int {
     branch candidate {
         Option.Some(value) -> value
         Option.None -> fallback
@@ -1968,10 +1967,10 @@ func add(total: Int, value: Int) -> Int [consume total, consume value] {
     total + value
 }
 
-func two?(value: Int) -> Bool { value == 2 }
-func positive?(value: Int) -> Bool { value > 0 }
+func two?(value: &Int) -> Bool { value == 2 }
+func positive?(value: &Int) -> Bool { value > 0 }
 
-func option_or(value: Option<Int>, fallback: Int) -> Int {
+func option_or(value: &Option<Int>, fallback: &Int) -> Int {
     branch value {
         Option.Some(item) -> item
         Option.None -> fallback
@@ -1986,7 +1985,7 @@ func main() -> Int {
     let remaining = option_or(queried.next(), 0)
     let all = branch { [1, 2, 3].into_iterator().all?(positive?) -> 100 _ -> 0 }
     let count = [1, 2, 3, 4].into_iterator().count()
-    [1, 2].into_iterator().for_each((value: Int) -> {})
+    [1, 2].into_iterator().for_each((value: &Int) -> {})
     total + found + any + all + count + remaining
 }
 "#;
@@ -2014,7 +2013,7 @@ import std.iter.take.*
 import static std.iter.take.*
 
 func double(value: Int) -> Int [consume value] { value * 2 }
-func greater_than_four?(value: Int) -> Bool { value > 4 }
+func greater_than_four?(value: &Int) -> Bool { value > 4 }
 
 func main() -> Int {
     let result = [1, 2, 3, 4, 5].into_iterator().map(double).filter(greater_than_four?).skip(1).take(2).collect()
@@ -2042,11 +2041,11 @@ import core.option
 import core.option.*
 import static core.option.*
 
-func size(values: Sized) -> Int {
+func size(values: &Sized) -> Int {
     values.length()
 }
 
-func value_or(candidate: Option<Int>, fallback: Int) -> Int {
+func value_or(candidate: &Option<Int>, fallback: &Int) -> Int {
     branch candidate {
         Option.Some(value) -> value
         Option.None -> fallback
@@ -2073,7 +2072,7 @@ import core.option
 import core.option.*
 import static core.option.*
 
-func first_value(candidate: Option<Entry<String, Int>>) -> Int {
+func first_value(candidate: &Option<Entry<String, Int>>) -> Int {
     branch candidate {
         Option.Some(entry) -> entry.value
         Option.None -> -1
@@ -2104,7 +2103,7 @@ import std.collections.set
 import std.collections.set.*
 import static std.collections.set.*
 
-func size(values: Sized) -> Int {
+func size(values: &Sized) -> Int {
     values.length()
 }
 
@@ -2121,7 +2120,7 @@ func main() -> Int {
 #[test]
 fn mutable_effect_allows_extracting_children_but_not_consuming_the_owner() {
     let source = r#"
-type Resource = { value: String }
+type Resource { value: String }
 
 impl Resource {
     func invalid() -> Resource [mut self] {
@@ -2143,16 +2142,16 @@ import core.ordering
 import core.ordering.*
 import static core.ordering.*
 
-type Key = & Ordered<Key> & Hashing & {
+type Key implements Ordered<Key>, Hashing {
     value: Int
 }
 
 impl Key {
-    func equal?(other: Key) -> Bool {
+    func equal?(other: &Key) -> Bool {
         self.value == other.value
     }
 
-    func compare(other: Key) -> Ordering {
+    func compare(other: &Key) -> Ordering {
         branch {
             self.value < other.value -> Ordering.Less
             self.value > other.value -> Ordering.Greater
@@ -2165,14 +2164,14 @@ impl Key {
     }
 }
 
-func equality_score(left: Equality<Key>, right: Key) -> Int {
+func equality_score(left: &Equality<Key>, right: &Key) -> Int {
     branch {
         left.equal?(right) -> 1
         _ -> 0
     }
 }
 
-func ordering_score(left: Ordered<Key>, right: Key) -> Int {
+func ordering_score(left: &Ordered<Key>, right: &Key) -> Int {
     branch left.compare(right) {
         Ordering.Less -> 10
         Ordering.Equal -> 20
@@ -2180,7 +2179,7 @@ func ordering_score(left: Ordered<Key>, right: Key) -> Int {
     }
 }
 
-func hash_score(value: Hashing) -> Int {
+func hash_score(value: &Hashing) -> Int {
     value.hash()
 }
 
@@ -2200,7 +2199,7 @@ func main() -> Int {
     }
 
     let missing_equality = source.replace(
-        "    func equal?(other: Key) -> Bool {\n        self.value == other.value\n    }\n\n",
+        "    func equal?(other: &Key) -> Bool {\n        self.value == other.value\n    }\n\n",
         "",
     );
     let error = foster::compile(&missing_equality).unwrap_err();
@@ -2212,16 +2211,21 @@ func main() -> Int {
 }
 
 #[test]
-fn matching_contracts_conform_without_an_explicit_composition_clause() {
+fn explicit_sequence_implementation_exposes_functions() {
     let source = r#"
-type TextSlice = {
+import core.string
+type TextSlice implements Sequence<String> {
     pub empty?: Bool
     pub length: Int
     pub head: String
     pub rest: String
 }
 
-func first(values: Sequence<String>) -> String {
+impl TextSlice { func empty?() -> Bool { self.empty? }
+func length() -> Int { self.length }
+func head() -> String { self.head.copy() }
+func rest() -> String { self.rest.copy() } }
+func first(values: &Sequence<String>) -> String {
     values.head()
 }
 
@@ -2239,23 +2243,22 @@ import core.string as strings
 import core.string.*
 import static core.string.*
 
-type Named = {
-    pub name: String
-}
+interface Named { func name() -> &[self] String [read self] }
 
-type TextSlice = & Named & Sequence<String> & {
-    text: String
+type TextSlice implements Named, Sequence<String> {
+    name: String, text: String
 }
 
 impl TextSlice {
+    func name() -> &[self] String { & self.name }
     func empty?() -> Bool { self.text.empty? }
     func length() -> Int { self.text.length }
     func head() -> String { self.text.head }
     func rest() -> String { self.text.slice(1, self.text.length) }
 }
 
-func describe(value: Named & Sequence<String>) -> String {
-    value.name + value.head()
+func describe(value: &Named & Sequence<String>) -> String {
+    value.name().copy() + value.head()
 }
 
 func main() -> String {
@@ -2271,16 +2274,12 @@ func main() -> String {
 #[test]
 fn bare_intersection_parameters_unify_independent_of_member_order() {
     let source = r#"
-type A = {
-    pub first: Int
-}
+interface A { func first() -> Int [read self] }
 
-type B = {
-    pub second: Int
-}
+interface B { func second() -> Int [read self] }
 
-func takes_ab(value: A & B) -> Int { value.first }
-func takes_ba(value: B & A) -> Int { takes_ab(value) }
+func takes_ab(value: &A & B) -> Int { value.first() }
+func takes_ba(value: &B & A) -> Int { takes_ab(value) }
 func returns_ab(value: A & B) -> B & A { value }
 
 func main() -> Int { 0 }
@@ -2292,26 +2291,26 @@ func main() -> Int { 0 }
 #[test]
 fn composed_contracts_require_callable_members_when_instantiated() {
     let contracts = r#"
-type Reads = {
+interface Reads {
     pub func read() -> Int
 }
 
-type Writes = {
-    pub func write(value: Int) -> Int
+interface Writes {
+    pub func write(value: &Int) -> Int
 }
 
-type WithEmptyRecord = & Reads & Writes & {}
-type WithoutRecordBody = & Reads & Writes
+interface WithEmptyRecord implements Reads, Writes {}
+interface WithoutRecordBody implements Reads, Writes
 
-type Device = { value: Int }
+type Device implements WithEmptyRecord, WithoutRecordBody { value: Int }
 
 impl Device {
     func read() -> Int { self.value }
-    func write(value: Int) -> Int { self.value + value }
+    func write(value: &Int) -> Int { self.value + value }
 }
 
-func through_empty(value: WithEmptyRecord) -> Int { value.read() + value.write(1) }
-func through_omitted(value: WithoutRecordBody) -> Int { value.read() + value.write(2) }
+func through_empty(value: &WithEmptyRecord) -> Int { value.read() + value.write(1) }
+func through_omitted(value: &WithoutRecordBody) -> Int { value.read() + value.write(2) }
 
 func main() -> Int {
     let device = Device { value: 10 }
@@ -2322,7 +2321,7 @@ func main() -> Int {
 
     let error = foster::compile(
         r#"
-type Broken = & Sequence<CodePoint>
+type Broken implements Sequence<CodePoint>
 
 func main() { Broken {} }
 "#,
@@ -2340,15 +2339,11 @@ func main() { Broken {} }
 fn declared_composition_rejects_incompatible_contract_members() {
     let error = foster::compile(
         r#"
-type TextNamed = {
-    pub name: String
-}
+interface TextNamed { func name() -> String }
 
-type NumericNamed = {
-    pub name: Int
-}
+interface NumericNamed { func name() -> Int }
 
-type Broken = & TextNamed & NumericNamed & {}
+interface Broken implements TextNamed, NumericNamed {}
 
 func main() { 0 }
 "#,
@@ -2357,7 +2352,7 @@ func main() { 0 }
     assert!(
         error
             .message
-            .contains("composes incompatible definitions of field `name`")
+            .contains("composes incompatible definitions of method `name`")
     );
 }
 
@@ -2366,7 +2361,7 @@ fn variants_support_shared_contract_bodies_and_instance_methods() {
     let source = r#"
 enum Choice = Number(Int)
     | Empty
-    & {
+    {
         pub func score() -> Int
     }
 impl Choice {
@@ -2394,18 +2389,18 @@ func main() -> Int { Choice.Number(42).score() }
 #[test]
 fn variants_compose_method_only_contracts() {
     let source = r#"
-type Scored = {
+interface Scored {
     pub func score() -> Int
 }
 
 enum Choice = Number(Int)
     | Empty
-    & Scored
+    implements Scored
 
 impl Choice {
     func score() -> Int { 42 }
 }
-func score_of(value: Scored) -> Int { value.score() }
+func score_of(value: &Scored) -> Int { value.score() }
 func main() -> Int { score_of(Choice.Empty) }
 "#;
     assert_eq!(foster::run(source).unwrap(), Value::Integer(42));
@@ -2420,7 +2415,7 @@ fn enum_shared_bodies_reject_stored_fields() {
     let error = foster::compile(
         r#"
 enum Choice = Empty
-    & { value: Int }
+    { value: Int }
 func main() { 0 }
 "#,
     )
@@ -2452,7 +2447,7 @@ func main() -> String {
 fn stored_and_computed_members_have_distinct_place_semantics() {
     let value = foster::run(
         r#"
-type Storage = { bytes: String }
+type Storage { bytes: String }
 func main() -> String {
     let storage = Storage { bytes: "before" }
     storage.bytes = "after"
@@ -2492,10 +2487,10 @@ func main() -> Int {
 
     let borrowed_temporary = foster::run(
         r#"
-func length(value: Bytes) -> Int { value.length }
+func length(value: &Bytes) -> Int { value.length }
 func main() -> Int {
     let text = "λ"
-    length(ref text.bytes)
+    length(& text.bytes)
 }
 "#,
     )
@@ -2513,7 +2508,7 @@ import std.iter
 import std.iter.*
 import static std.iter.*
 
-type Storage = { bytes: String }
+type Storage { bytes: String }
 func main() -> Int {
     let storage = Storage { bytes: "stored" }
     let stored = storage.bytes
@@ -2524,7 +2519,7 @@ func main() -> Int {
     let rest = text.rest
     let item = ["item"].copy_head()
     let number = 1
-    let references = [(ref number)]
+    let references = [(& number)]
     let borrowed = references[0]
     let iterator = [1].into_iterator()
     0
@@ -2613,7 +2608,7 @@ fn joins_move_state_across_branch_arms() {
     let error = foster::compile(
         r#"
 func take(value: String) -> () [consume value] { println() }
-func choose(flag: Bool) -> String {
+func choose(flag: &Bool) -> String {
     let value = "owned"
     branch {
         flag -> take(move value)
@@ -2636,7 +2631,7 @@ func main() -> () { println() }
 fn permits_disjoint_field_use_after_a_partial_move() {
     foster::compile(
         r#"
-type Pair = {
+type Pair {
     left: String
     right: String
 }
@@ -2660,14 +2655,14 @@ fn supports_line_block_and_documentation_comments() {
 /**
  * The second paragraph is retained as Markdown.
  */
-pub type Named = {
+pub type Named {
     pub value: Int
 }
 
 /// Returns the value.
 ///
 /// This text is available to language tooling.
-pub func value(named: Named) -> Int {
+pub func value(named: &Named) -> Int {
     /* Comments can appear between tokens and /* can be nested. */ */
     named.value // ordinary comments are discarded
 }
@@ -2721,28 +2716,26 @@ fn uses_empty_parentheses_as_the_only_unit_type_and_value_syntax() {
 }
 
 #[test]
-fn structurally_adapts_records_with_additional_public_fields() {
+fn interfaces_preserve_additional_concrete_fields() {
     let source = r#"
-type Named = {
-    pub name: String
-}
+interface Named { func name() -> &[self] String [read self] }
 
-type Located = {
-    pub location: String
-}
+interface Located { func location() -> &[self] String [read self] }
 
-type User = {
+type User implements Named, Located {
     pub name: String
     pub location: String
     pub email: String
 }
 
-func label_size(value: Named & Located) -> Int {
-    value.name.length + value.location.length
+impl User { func name() -> &[self] String { & self.name }
+func location() -> &[self] String { & self.location } }
+func label_size(value: &Named & Located) -> Int {
+    value.name().length + value.location().length
 }
 
-func name_size(value: Named) -> Int {
-    value.name.length
+func name_size(value: &Named) -> Int {
+    value.name().length
 }
 
 func main() -> Int {
@@ -2769,43 +2762,40 @@ func main() -> Int {
 }
 
 #[test]
-fn structural_adaptation_reports_missing_and_incompatible_fields() {
+fn concrete_annotations_reject_matching_or_incompatible_fields() {
     let missing = foster::compile(
         r#"
-type Named = { pub name: String }
-type Product = { pub title: String }
-func name(value: Named) -> String { value.name }
+type Named { pub name: String }
+type Product { pub title: String }
+func name(value: &Named) -> String { value.name }
 func main() -> String { name(Product { title: "Book" }) }
 "#,
     )
     .unwrap_err();
-    assert!(missing.message.contains("missing accessible field `name`"));
+    assert!(missing.message.contains("requires its own identity"));
 
     let incompatible = foster::compile(
         r#"
-type Named = { pub name: String }
-type NumericName = { pub name: Int }
-func name(value: Named) -> String { value.name }
+type Named { pub name: String }
+type NumericName { pub name: Int }
+func name(value: &Named) -> String { value.name }
 func main() -> String { name(NumericName { name: 42 }) }
 "#,
     )
     .unwrap_err();
-    assert!(
-        incompatible
-            .message
-            .contains("expected `String`, found `Int`")
-    );
+    assert!(incompatible.message.contains("requires its own identity"));
 }
 
 #[test]
-fn consuming_a_structural_view_moves_the_original_value() {
+fn consuming_an_interface_moves_the_original_value() {
     let source = r#"
-type Named = { pub name: String }
-type User = {
+interface Named { func take_name() -> String [consume self] }
+type User implements Named {
     pub name: String
     pub email: String
 }
-func take(value: Named) -> String [consume value] { value.name }
+impl User { func take_name() -> String [consume self] { self.name } }
+func take(value: Named) -> String [consume value] { value.take_name() }
 func main() -> String {
     let user = User { name: "Jason", email: "jason@example.com" }
     take(move user)
@@ -2819,39 +2809,41 @@ func main() -> String {
 }
 
 #[test]
-fn private_record_fields_prevent_cross_module_structural_adaptation() {
+fn concrete_identity_prevents_cross_module_field_adaptation() {
     let error = foster::check_package("tests/fixtures/structural_privacy").unwrap_err();
-    assert!(error.message.contains("field `value` is private"));
+    assert!(error.message.contains("requires its own identity"));
 }
 
 #[test]
-fn structural_return_conversion_moves_and_narrows_the_value() {
+fn interface_results_transfer_the_original_owner() {
     let source = r#"
-type Named = { pub name: String }
-type User = {
+interface Named { func name() -> &[self] String [read self] }
+type User implements Named {
     pub name: String
     pub email: String
 }
+impl User { func name() -> &[self] String { & self.name } }
 func as_named(user: User) -> Named [consume user] { user }
 func main() -> Int {
     let user = User { name: "Jason", email: "jason@example.com" }
     let named = as_named(move user)
-    named.name.length
+    named.name().length
 }
 "#;
     assert_eq!(foster::run(source).unwrap(), Value::Integer(5));
 }
 
 #[test]
-fn structurally_adapts_records_containing_the_required_value() {
+fn interface_methods_borrow_exact_nested_storage() {
     let source = r#"
-type Bar = { pub value: Int }
-type Foo = { pub bar: Bar }
-type Container = {
+type Bar { pub value: Int }
+interface Foo { func bar() -> &[self] Bar [read self] }
+type Container implements Foo {
     pub bar: Bar
     pub label: String
 }
-func extract(value: Foo) -> Int { value.bar.value }
+impl Container { func bar() -> &[self] Bar { & self.bar } }
+func extract(value: &Foo) -> Int { value.bar().value }
 func main() -> Int {
     extract(Container { bar: Bar { value: 42 }, label: "answer" })
 }
@@ -2867,8 +2859,8 @@ import std.sequence.*
 import static std.sequence.*
 
 func main() -> Int {
-    let letters = sequence::count("banana".graphemes(), (value: String) -> value == "a")
-    let evens = sequence::count([1, 2, 3, 4], (value: Int) -> value / 2 * 2 == value)
+    let letters = sequence::count("banana".graphemes(), (value: &String) -> value == "a")
+    let evens = sequence::count([1, 2, 3, 4], (value: &Int) -> value / 2 * 2 == value)
     letters * 10 + evens
 }
 "#;
@@ -2941,11 +2933,11 @@ import core.byte
 import core.byte.*
 import static core.byte.*
 
-func accept(value: Int) -> Int { value }
+func accept(value: &Int) -> Int { value }
 
 func code_point_value() -> Int { 'A' }
 
-func choose(use_code_point: Bool) -> Int {
+func choose(use_code_point: &Bool) -> Int {
     branch {
         use_code_point -> 'B'
         _ -> Byte.unchecked(3)
@@ -2981,7 +2973,7 @@ fn integer_widening_does_not_apply_in_reverse() {
 import core.byte
 import core.byte.*
 import static core.byte.*
-func receive(value: Byte) -> Byte { value }
+func receive(value: &Byte) -> Byte { value }
 func main() -> Byte { receive(65) }
 "#,
     )
@@ -3002,7 +2994,7 @@ func main() -> CodePoint { identity('A') }
 
     let container = foster::compile(
         r#"
-func first(values: List<Int>) -> Int { values[0] }
+func first(values: &List<Int>) -> Int { values[0] }
 func main() -> Int {
     let characters = ['A']
     first(characters)
@@ -3041,14 +3033,14 @@ import core.result
 import core.result.*
 import static core.result.*
 
-func byte_or(value: Result<Byte, ByteError>, fallback: Byte) -> Byte {
+func byte_or(value: &Result<Byte, ByteError>, fallback: &Byte) -> Byte {
     branch value {
         Result.Ok(item) -> item
         Result.Error(_) -> fallback
     }
 }
 
-func text_or(value: Result<String, Utf8Error>) -> String {
+func text_or(value: &Result<String, Utf8Error>) -> String {
     branch value {
         Result.Ok(text) -> text
         Result.Error(_) -> "invalid"
@@ -3136,7 +3128,7 @@ import core.result
 import core.result.*
 import static core.result.*
 
-func decode(value: Result<Bytes, HexError>) -> String {
+func decode(value: &Result<Bytes, HexError>) -> String {
     branch value {
         Result.Error(error) -> error.message
         Result.Ok(data) -> {
@@ -3173,18 +3165,18 @@ import core.result
 import core.result.*
 import static core.result.*
 
-func size(values: Sized) -> Int {
+func size(values: &Sized) -> Int {
     values.length()
 }
 
-func first(value: Option<Byte>) -> Int {
+func first(value: &Option<Byte>) -> Int {
     branch value {
         Option.Some(item) -> item.int
         Option.None -> -1
     }
 }
 
-func unpack(value: Result<Bytes, HexError>) -> Int {
+func unpack(value: &Result<Bytes, HexError>) -> Int {
     branch value {
         Result.Error(_) -> -1
         Result.Ok(data) -> size(data) * 100 + first(data.iterator().next())
@@ -3241,7 +3233,7 @@ import static core.byte.*
 func main() -> Int {
     let buffer = ByteBuffer.empty()
     buffer.push(Byte.unchecked(1))
-    let item = ref buffer[0]
+    let item = & buffer[0]
     buffer.extend("more".bytes)
     item.int
 }
@@ -3264,7 +3256,7 @@ import std.uri
 import std.uri.*
 import static std.uri.*
 
-func require_readable(value: Readable<UriError>) { () }
+func require_readable(value: &Readable<UriError>) { () }
 
 func inspect(outcome: Result<Uri, UriError>) [consume outcome] {
     branch move outcome {
@@ -3293,9 +3285,9 @@ import core.code_point
 import core.code_point.*
 import static core.code_point.*
 
-func render(value: Int) -> String { "int" }
-func render(value: CodePoint) -> String { "code point" }
-func render(left: Int, right: Int) -> String { "pair" }
+func render(value: &Int) -> String { "int" }
+func render(value: &CodePoint) -> String { "code point" }
+func render(left: &Int, right: &Int) -> String { "pair" }
 
 func main() -> String {
     render(42) + ":" + render('x') + ":" + render(20, 22)
@@ -3319,8 +3311,8 @@ func main() -> String {
 #[test]
 fn overloads_reject_duplicate_parameters_and_ambiguous_conversions() {
     let duplicate = r#"
-func parse(value: String) -> Int { 0 }
-func parse(value: String) -> Float { 0.0 }
+func parse(value: &String) -> Int { 0 }
+func parse(value: &String) -> Float { 0.0 }
 func main() -> Int { parse("42") }
 "#;
     let error = foster::compile(duplicate).unwrap_err();
@@ -3331,8 +3323,8 @@ func main() -> Int { parse("42") }
     );
 
     let ambiguous = r#"
-func choose(left: Int, right: CodePoint) -> Int { 1 }
-func choose(left: CodePoint, right: Int) -> Int { 2 }
+func choose(left: &Int, right: &CodePoint) -> Int { 1 }
+func choose(left: &CodePoint, right: &Int) -> Int { 2 }
 func main() -> Int { choose('a', 'b') }
 "#;
     let error = foster::compile(ambiguous).unwrap_err();
@@ -3342,12 +3334,12 @@ func main() -> Int { choose('a', 'b') }
 #[test]
 fn instance_methods_overload_by_arity_and_parameter_type() {
     let source = r#"
-type Formatter = {}
+type Formatter {}
 
 impl Formatter {
-    func render(value: Int) -> String { "int" }
-    func render(value: CodePoint) -> String { "code point" }
-    func render(left: Int, right: Int) -> String { "pair" }
+    func render(value: &Int) -> String { "int" }
+    func render(value: &CodePoint) -> String { "code point" }
+    func render(left: &Int, right: &Int) -> String { "pair" }
 }
 
 func main() -> String {
@@ -3363,24 +3355,24 @@ func main() -> String {
 #[test]
 fn composed_contracts_merge_and_dispatch_overloaded_requirements() {
     let source = r#"
-type IntegerRenderer = {
-    pub func render(value: Int) -> String [read self]
+interface IntegerRenderer {
+    pub func render(value: &Int) -> String [read self]
 }
 
-type CodePointRenderer = {
-    pub func render(value: CodePoint) -> String [read self]
+interface CodePointRenderer {
+    pub func render(value: &CodePoint) -> String [read self]
 }
 
-type Renderer = & IntegerRenderer & CodePointRenderer & {}
+interface Renderer implements IntegerRenderer, CodePointRenderer {}
 
-type Formatter = & Renderer & {}
+type Formatter implements IntegerRenderer, CodePointRenderer, Renderer {}
 
 impl Formatter {
-    func render(value: Int) -> String { "int" }
-    func render(value: CodePoint) -> String { "code point" }
+    func render(value: &Int) -> String { "int" }
+    func render(value: &CodePoint) -> String { "code point" }
 }
 
-func render(value: Renderer) -> String {
+func render(value: &Renderer) -> String {
     value.render(42) + ":" + value.render('x')
 }
 
@@ -3393,19 +3385,19 @@ func main() -> String { render(Formatter {}) }
 #[test]
 fn generic_contract_methods_use_structural_dispatch_keys() {
     let source = r#"
-type Renderer<T> = {
-    pub func render(value: T) -> String [read self]
+interface Renderer<T> {
+    pub func render(value: &T) -> String [read self]
 }
 
-type Formatter<T> = & Renderer<T> & {}
+type Formatter<T> implements Renderer<T> {}
 
 impl<T> Formatter<T> {
-    func render(value: T) -> String {
+    func render(value: &T) -> String {
         "generic"
     }
 }
 
-func render(value: Renderer<Int>) -> String {
+func render(value: &Renderer<Int>) -> String {
     value.render(42)
 }
 
@@ -3415,4 +3407,160 @@ func main() -> String {
 "#;
 
     assert_string(foster::run(source).unwrap(), "generic");
+}
+
+#[test]
+fn owned_parameter_types_transfer_without_consume_annotations() {
+    let source = r#"
+type Item { value: Int }
+func take(item: Item) -> Item { move item }
+func main() -> Int {
+    let item = Item { value: 42 }
+    let result = take(move item)
+    result.value
+}
+"#;
+    assert_eq!(foster::run(source).unwrap(), Value::Integer(42));
+    let error = foster::compile(&source.replace("take(move item)", "take(item)")).unwrap_err();
+    assert!(error.message.contains("move"), "{error}");
+}
+
+#[test]
+fn ampersand_parameters_preserve_storage_and_borrowed_results() {
+    let source = r#"
+type Item { value: Int }
+func update(item: &Item) -> &[item] Item [mut item] {
+    item.value = 42
+    &item
+}
+func main() -> Int {
+    let item = Item { value: 1 }
+    let view = update(item)
+    assert(view.value == 42)
+    item.value
+}
+"#;
+    assert_eq!(foster::run(source).unwrap(), Value::Integer(42));
+    assert!(foster::compile(&source.replace("item: &Item", "item: &[item] Item")).is_ok());
+}
+
+#[test]
+fn callable_parameter_types_distinguish_ownership_and_borrowing() {
+    let source = r#"
+type Item { value: Int }
+type Take = func(Item) -> Item
+type Inspect = func(&Item) -> Int
+func take(item: Item) -> Item { move item }
+func inspect(item: &Item) -> Int { item.value }
+func read_with(action: &Inspect, item: &Item) -> Int { action(item) }
+func transfer_with(action: &Take, item: Item) -> Item { action(move item) }
+func main() -> Int {
+    let item = Item { value: 42 }
+    assert(read_with(inspect, item) == 42)
+    transfer_with(take, move item).value
+}
+"#;
+    assert_eq!(foster::run(source).unwrap(), Value::Integer(42));
+}
+
+#[test]
+fn reference_keywords_and_callable_consume_prefixes_are_rejected() {
+    for source in [
+        "func inspect(item: ref[item] Int) -> Int { item }",
+        "func main() { let item = 1\nlet alias = ref item }",
+        "type Handler = func(consume Int) -> Int",
+        "func main() { let item = 1\nlet action = [ref item] () -> item }",
+    ] {
+        assert!(foster::parse(source).is_err(), "{source}");
+    }
+    let error =
+        foster::compile("func invalid(item: &Int) -> () [consume item] {}\nfunc main() {} ")
+            .unwrap_err();
+    assert!(error.message.contains("borrowed parameter"), "{error}");
+}
+
+#[test]
+fn owned_parameter_storage_cannot_escape_as_a_borrow() {
+    let source = "type Item { value: Int }\nfunc leak(item: Item) -> &[item] Item { &item }\nfunc main() -> Int { leak(Item { value: 42 }).value }";
+    let error = foster::compile(source).unwrap_err();
+    assert!(
+        error.message.contains("consumed parameter") || error.message.contains("local"),
+        "{error}"
+    );
+}
+
+#[test]
+fn owned_copy_inputs_leave_unmoved_scalar_bindings_usable() {
+    let source = "func identity(value: Int) -> Int { value }\nfunc main() -> Int { let value = 21\nidentity(value) + value }";
+    assert_eq!(foster::run(source).unwrap(), Value::Integer(42));
+}
+
+#[test]
+fn borrowed_parameters_cannot_implicitly_transfer_owned_results() {
+    for body in ["item", "move item"] {
+        let source = format!(
+            "type Item {{ value: Int }}\nfunc steal(item: &Item) -> Item {{ {body} }}\nfunc main() -> Int {{ let item = Item {{ value: 42 }}\nsteal(item).value }}"
+        );
+        assert!(foster::compile(&source).is_err(), "{source}");
+    }
+}
+
+#[test]
+fn concrete_owned_parameters_cannot_take_ownership_through_a_borrow() {
+    for expression in ["&item", "move alias"] {
+        let source = format!(
+            "type Item {{ value: Int }}\nfunc take(item: Item) -> Item {{ move item }}\nfunc main() -> Int {{ let item = Item {{ value: 42 }}\nlet alias = &item\ntake({expression}).value }}"
+        );
+        let error = foster::compile(&source).unwrap_err();
+        assert!(error.message.contains("borrow"), "{error}");
+    }
+}
+
+#[test]
+fn owned_generic_parameters_can_transfer_reference_values() {
+    let source = r#"
+type Item { value: Int }
+func forward<T>(value: T) -> T { move value }
+func main() -> Int {
+    let item = Item { value: 21 }
+    let alias = &item
+    let forwarded = forward(move alias)
+    item.value = 42
+    forwarded.value
+}
+"#;
+    assert_eq!(foster::run(source).unwrap(), Value::Integer(42));
+}
+
+#[test]
+fn copying_a_borrowed_scalar_does_not_publish_consumption() {
+    let source = "pub func copied(value: &Int) -> Int { move value }\nfunc main() -> Int { let value = 21\ncopied(value) + value }";
+    let mut package =
+        foster::package::Package::from_program_with_core("main", foster::parse(source).unwrap())
+            .unwrap();
+    package
+        .symbol_modules
+        .insert("main".into(), ("scalar_borrow".into(), "main".into()));
+    let compilation = foster::compiler::check(package).unwrap();
+    assert_eq!(foster::vm::run(&compilation).unwrap(), Value::Integer(42));
+    let module = compilation.hir.module_named("main").unwrap();
+    let function = compilation.hir.function_named(module, "copied").unwrap();
+    assert_eq!(
+        compilation
+            .types
+            .function_type(function)
+            .unwrap()
+            .parameters[0]
+            .mode,
+        foster::ast::ParameterMode::Borrow
+    );
+    assert!(
+        !compilation.hir.functions[function]
+            .effects
+            .iter()
+            .any(|effect| effect.kind == foster::ast::EffectKind::Consume
+                && effect.target.root == "value")
+    );
+    let library = foster::library::build(&compilation).unwrap();
+    foster::library::decode(&foster::library::encode(&library).unwrap()).unwrap();
 }

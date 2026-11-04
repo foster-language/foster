@@ -5,7 +5,7 @@ import core.functions.Predicate
 import core.functions.Consumer
 import core.functions.Supplier
 
-func fibonacci(value: Int) -> Int {
+func fibonacci(value: &Int) -> Int {
     return value if value < 2
     fibonacci(value - 1) + fibonacci(value - 2)
 }
@@ -14,35 +14,35 @@ func identity<T>(value: T) -> T [consume value] {
     value
 }
 
-func combine(a: Int, b: Int, c: Int) -> Int {
+func combine(a: &Int, b: &Int, c: &Int) -> Int {
     a * 100 + b * 10 + c
 }
 
-func make_multiplier(factor: Int) {
-    (value: Int) -> factor * value
+func make_multiplier(factor: &Int) {
+    (value: &Int) -> factor * value
 }
 
 func consume_text(value: String) -> Int [consume value] {
     value.length
 }
 
-func invoke(action: func(consume String) -> Int, value: String) -> Int [consume value] {
+func invoke(action: &func(String) -> Int, value: String) -> Int [consume value] {
     action(move value)
 }
 
-type FunctionTestPayload = {
+type FunctionTestPayload {
     value: Int
 }
 
-func matches<T>(value: T, predicate: Predicate<T>) -> Bool {
+func matches<T>(value: &T, predicate: &Predicate<T>) -> Bool {
     predicate(value)
 }
 
-func accept<T>(value: T, consumer: Consumer<T>) -> () [consume value] {
+func accept<T>(value: T, consumer: &Consumer<T>) -> () [consume value] {
     consumer(move value)
 }
 
-func provide<T>(supplier: Supplier<T>) -> T {
+func provide<T>(supplier: &Supplier<T>) -> T {
     supplier()
 }
 
@@ -71,7 +71,7 @@ test "placeholder partial application preserves argument order" {
 
 test "mutable captures update their original places" {
     let count = 0
-    let increment = [ref count] () -> {
+    let increment = [& count] () -> {
         count = count + 1
     }
     increment()
@@ -89,6 +89,6 @@ test "callable aliases preserve borrowing consuming and supplying modes" {
         value: 42
     }
     accept(move payload, discard)
-    assert(matches(42, (value: Int) -> value > 40))
+    assert(matches(42, (value: &Int) -> value > 40))
     assert(provide(() -> 42) == 42)
 }

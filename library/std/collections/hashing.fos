@@ -9,18 +9,18 @@ import core.bytes.Bytes
 import core.string.String
 
 /// Returns an integer's value as its hash, preserving all signed values.
-pub func integer(value: Int) -> Int {
+pub func integer(value: &Int) -> Int {
     value
 }
 
 /// Hashes UTF-8 text by its bytes. Equal strings always have equal hashes.
-pub func text(value: String) -> Int {
+pub func text(value: &String) -> Int {
     bytes(value.bytes)
 }
 
 /// Computes an order-sensitive polynomial hash bounded to 31 bits.
 /// This deterministic hash is not cryptographic or randomized against hostile inputs.
-pub func bytes(value: Bytes) -> Int {
+pub func bytes(value: &Bytes) -> Int {
     let state = 17
     for octet in value {
         let next = state * 31 + octet

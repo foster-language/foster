@@ -37,7 +37,7 @@ func main() -> Int {
     assert("👍🏽".length == 1)
     assert("각".length == 1)
     assert("क्ष".length == 1)
-    assert("é!".take_while((cluster: String) -> cluster != "!") == "é")
+    assert("é!".take_while((cluster: &String) -> cluster != "!") == "é")
     assert("é!".split("") == ["é", "!"])
     assert("é".scalar_head() == 'e')
     assert("é".scalar_rest() == "́")
@@ -50,7 +50,7 @@ func main() -> Int {
     assert(items == text.graphemes())
     assert(sequence_head("é!") == "é")
     assert(sequence_length("é!") == 2)
-    let borrowed = ref text
+    let borrowed = & text
     assert(borrowed.length == 5)
     assert(borrowed.head == "A")
     assert(borrowed.rest == "é🇺🇸👩‍💻Z")
@@ -58,9 +58,9 @@ func main() -> Int {
     42
 }
 
-func sequence_head(text: Sequence<String>) -> String {
+func sequence_head(text: &Sequence<String>) -> String {
     text.head()
 }
-func sequence_length(text: Sequence<String>) -> Int {
+func sequence_length(text: &Sequence<String>) -> Int {
     text.length()
 }

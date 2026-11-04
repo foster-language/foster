@@ -6,13 +6,13 @@
 import core.string
 
 /// A value that can produce another value of its concrete type without consuming itself.
-pub type Copy = {
+pub interface Copy {
     /// Creates an independent value of the concrete receiver type without consuming the source.
     pub func copy() -> Self [read self]
 }
 
 /// Creates an independent copy; the input must satisfy Copy at compile time.
-pub func copy<T & Copy>(value: T) -> T [read value] {
+pub func copy<T & Copy>(value: &T) -> T [read value] {
     value.copy()
 }
 

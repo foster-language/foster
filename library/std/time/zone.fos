@@ -19,7 +19,7 @@ import std.time.civil.TimeOfDay
 import std.time.civil.DateTime
 
 /// Describes an invalid offset, unknown zone, or rejected local-time resolution.
-pub type ZoneError = {
+pub type ZoneError {
     pub zone: String
     pub message: String
 }
@@ -31,7 +31,7 @@ pub enum Disambiguation = Compatible
     | Reject
 
 /// A fixed displacement east of UTC, measured in seconds.
-pub type Offset = & Ordered<Offset> & {
+pub type Offset implements Ordered<Offset> {
     seconds_value: Int
 
     // Required public operations; implementations live in impl blocks.
@@ -41,7 +41,7 @@ pub type Offset = & Ordered<Offset> & {
 
 impl Offset {
     /// Validates and constructs an offset less than 24 hours from UTC.
-    pub static func from_seconds(seconds: Int) -> Result<Offset, ZoneError> {
+    pub static func from_seconds(seconds: &Int) -> Result<Offset, ZoneError> {
         branch {
             seconds <= -86400 || seconds >= 86400 -> Result.Error(ZoneError {
                 zone: "", message: "offset must be less than 24 hours from UTC"
@@ -65,20 +65,20 @@ impl Offset {
     }
 
     /// Compares two offsets.
-    pub func compare(other: Offset) -> Ordering {
+    pub func compare(other: &Offset) -> Ordering {
         branch {
             self.seconds_value < other.seconds_value -> Ordering.Less self.seconds_value > other.seconds_value -> Ordering.Greater _ -> Ordering.Equal
         }
     }
 
     /// Returns whether two offsets are equal.
-    pub func equal?(other: Offset) -> Bool {
+    pub func equal?(other: &Offset) -> Bool {
         self.seconds_value == other.seconds_value
     }
 }
 
 /// The two possible instants for an overlapping local time.
-pub type AmbiguousLocalTime = {
+pub type AmbiguousLocalTime {
     earlier_value: Instant
     later_value: Instant
 
@@ -108,7 +108,7 @@ impl AmbiguousLocalTime {
 }
 
 /// The neighboring instants around a skipped local time.
-pub type SkippedLocalTime = {
+pub type SkippedLocalTime {
     before_value: Instant
     after_value: Instant
 
@@ -144,25 +144,25 @@ pub enum LocalResolution = Unique(Instant)
 
 /// A named rule set mapping exact instants to offsets and civil values back to
 /// zero, one, or two exact instants.
-pub type TimeZone = {
+pub interface TimeZone {
     /// Returns the stable zone identifier.
     pub func id() -> String
     /// Returns the offset active at an exact instant.
-    pub func offset_at(instant: Instant) -> Offset
+    pub func offset_at(instant: &Instant) -> Offset
     /// Resolves a civil date-time without silently discarding gaps or overlaps.
-    pub func resolve(local: DateTime) -> LocalResolution
+    pub func resolve(local: &DateTime) -> LocalResolution
 }
 
 /// A contract for providers of named time-zone rule sets.
 /// Regional data is supplied separately: the optional tzdata.flib package implements
 /// this contract with a pinned IANA release. Fixed offsets need no database dependency.
-pub type TimeZoneDatabase = {
+pub interface TimeZoneDatabase {
     /// Looks up a time zone by stable identifier.
-    pub func find(identifier: String) -> Result<TimeZone, ZoneError>
+    pub func find(identifier: &String) -> Result<TimeZone, ZoneError>
 }
 
 /// A time zone whose offset never changes.
-pub type FixedOffsetZone = & TimeZone & {
+pub type FixedOffsetZone implements TimeZone {
     identifier_value: String
     offset_value: Offset
 }
@@ -188,18 +188,18 @@ impl FixedOffsetZone {
     }
 
     /// Returns the zone's constant offset.
-    pub func offset_at(instant: Instant) -> Offset {
+    pub func offset_at(instant: &Instant) -> Offset {
         offset_from_valid_seconds(self.offset_value.seconds())
     }
 
     /// Resolves every valid civil value uniquely under the constant offset.
-    pub func resolve(local: DateTime) -> LocalResolution {
+    pub func resolve(local: &DateTime) -> LocalResolution {
         LocalResolution.Unique(instant_from_local(local, self.offset_value))
     }
 }
 
 /// An exact instant paired with a fixed offset but no regional transition rules.
-pub type OffsetDateTime = & Ordered<OffsetDateTime> & {
+pub type OffsetDateTime implements Ordered<OffsetDateTime> {
     instant_value: Instant
     offset_value: Offset
 
@@ -211,7 +211,7 @@ pub type OffsetDateTime = & Ordered<OffsetDateTime> & {
     /// Returns the corresponding civil date-time.
     pub func local() -> DateTime [read self(instant_value, offset_value)]
     /// Advances the exact instant while preserving the offset.
-    pub func add(duration: Duration) -> OffsetDateTime [consume self.offset_value, read duration, read self(instant_value.epoch_seconds_value, instant_value.nanosecond_value)]
+    pub func add(duration: &Duration) -> OffsetDateTime [consume self.offset_value, read duration, read self(instant_value.epoch_seconds_value, instant_value.nanosecond_value)]
 }
 
 impl OffsetDateTime {
@@ -223,7 +223,7 @@ impl OffsetDateTime {
     }
 
     /// Interprets a civil date-time under a fixed offset.
-    pub static func from_local(local: DateTime, offset: Offset) -> OffsetDateTime {
+    pub static func from_local(local: &DateTime, offset: Offset) -> OffsetDateTime {
         OffsetDateTime {
             instant_value: instant_from_local(local, offset), offset_value: offset
         }
@@ -243,25 +243,25 @@ impl OffsetDateTime {
     }
 
     /// Advances the exact instant while preserving the offset.
-    pub func add(duration: Duration) -> OffsetDateTime [consume self.offset_value, read duration, read self(instant_value.epoch_seconds_value, instant_value.nanosecond_value)] {
+    pub func add(duration: &Duration) -> OffsetDateTime [consume self.offset_value, read duration, read self(instant_value.epoch_seconds_value, instant_value.nanosecond_value)] {
         OffsetDateTime {
             instant_value: self.instant_value.add(duration), offset_value: self.offset_value
         }
     }
 
     /// Compares offset date-times by exact instant.
-    pub func compare(other: OffsetDateTime) -> Ordering {
+    pub func compare(other: &OffsetDateTime) -> Ordering {
         self.instant_value.compare(other.instant_value)
     }
 
     /// Returns whether two offset date-times identify the same exact instant.
-    pub func equal?(other: OffsetDateTime) -> Bool {
+    pub func equal?(other: &OffsetDateTime) -> Bool {
         self.instant_value.equal?(other.instant_value)
     }
 }
 
 /// An exact instant interpreted through a named time-zone rule set.
-pub type ZonedDateTime = & Ordered<ZonedDateTime> & {
+pub type ZonedDateTime implements Ordered<ZonedDateTime> {
     instant_value: Instant
     zone_value: TimeZone
 
@@ -279,9 +279,9 @@ pub type ZonedDateTime = & Ordered<ZonedDateTime> & {
     /// Returns a fixed-offset view at the offset active for this instant.
     pub func as_offset() -> OffsetDateTime [consume self.instant_value]
     /// Adds an exact elapsed duration on the time line.
-    pub func add_duration(duration: Duration) -> ZonedDateTime [consume self.zone_value, read duration, read self(instant_value.epoch_seconds_value, instant_value.nanosecond_value)]
+    pub func add_duration(duration: &Duration) -> ZonedDateTime [consume self.zone_value, read duration, read self(instant_value.epoch_seconds_value, instant_value.nanosecond_value)]
     /// Adds a calendar-aware span in local time, then resolves the result explicitly.
-    pub func add_span(span: Span, overflow: Overflow, disambiguation: Disambiguation) -> Result<ZonedDateTime, ZoneError> [consume self.zone_value, read disambiguation, read overflow, read self.instant_value, read span]
+    pub func add_span(span: &Span, overflow: &Overflow, disambiguation: &Disambiguation) -> Result<ZonedDateTime, ZoneError> [consume self.zone_value, read disambiguation, read overflow, read self.instant_value, read span]
 }
 
 impl ZonedDateTime {
@@ -293,7 +293,7 @@ impl ZonedDateTime {
     }
 
     /// Resolves a civil date-time using an explicit gap/overlap policy.
-    pub static func from_local(local: DateTime, zone: TimeZone, disambiguation: Disambiguation) -> Result<ZonedDateTime, ZoneError> {
+    pub static func from_local(local: &DateTime, zone: TimeZone, disambiguation: &Disambiguation) -> Result<ZonedDateTime, ZoneError> {
         select_resolution(zone.resolve(local), move zone, disambiguation)
     }
 
@@ -331,14 +331,14 @@ impl ZonedDateTime {
     }
 
     /// Adds an exact elapsed duration on the time line.
-    pub func add_duration(duration: Duration) -> ZonedDateTime [consume self.zone_value, read duration, read self(instant_value.epoch_seconds_value, instant_value.nanosecond_value)] {
+    pub func add_duration(duration: &Duration) -> ZonedDateTime [consume self.zone_value, read duration, read self(instant_value.epoch_seconds_value, instant_value.nanosecond_value)] {
         ZonedDateTime {
             instant_value: self.instant_value.add(duration), zone_value: self.zone_value
         }
     }
 
     /// Adds a calendar-aware span in local time, then resolves the result explicitly.
-    pub func add_span(span: Span, overflow: Overflow, disambiguation: Disambiguation) -> Result<ZonedDateTime, ZoneError> [consume self.zone_value, read disambiguation, read overflow, read self.instant_value, read span] {
+    pub func add_span(span: &Span, overflow: &Overflow, disambiguation: &Disambiguation) -> Result<ZonedDateTime, ZoneError> [consume self.zone_value, read disambiguation, read overflow, read self.instant_value, read span] {
         branch self.local().add(span, overflow) {
             Result.Error(error) -> Result.Error(ZoneError {
                 zone: self.zone_value.id(), message: error.message
@@ -348,18 +348,18 @@ impl ZonedDateTime {
     }
 
     /// Compares zoned values by exact instant.
-    pub func compare(other: ZonedDateTime) -> Ordering {
+    pub func compare(other: &ZonedDateTime) -> Ordering {
         self.instant_value.compare(other.instant_value)
     }
 
     /// Returns whether two zoned values identify the same exact instant.
-    pub func equal?(other: ZonedDateTime) -> Bool {
+    pub func equal?(other: &ZonedDateTime) -> Bool {
         self.instant_value.equal?(other.instant_value)
     }
 }
 
 /// Selects one instant from an explicit local-time resolution.
-func select_resolution(resolution: LocalResolution, zone: TimeZone, disambiguation: Disambiguation) -> Result<ZonedDateTime, ZoneError> {
+func select_resolution(resolution: &LocalResolution, zone: TimeZone, disambiguation: &Disambiguation) -> Result<ZonedDateTime, ZoneError> {
     branch resolution {
         LocalResolution.Unique(instant) -> Result.Ok(ZonedDateTime {
             instant_value: instant, zone_value: zone
@@ -396,12 +396,12 @@ func select_resolution(resolution: LocalResolution, zone: TimeZone, disambiguati
 }
 
 /// Converts a civil date-time under a fixed offset into an exact instant.
-func instant_from_local(local: DateTime, offset: Offset) -> Instant {
+func instant_from_local(local: &DateTime, offset: &Offset) -> Instant {
     instant_from_parts(local.epoch_seconds() - offset.seconds(), local.nanosecond())
 }
 
 /// Extracts an instant from already validated canonical parts.
-func instant_from_parts(seconds: Int, nanosecond: Int) -> Instant {
+func instant_from_parts(seconds: &Int, nanosecond: &Int) -> Instant {
     branch Instant.from_parts(seconds, nanosecond) {
         Result.Ok(instant) -> instant
         Result.Error(_) -> Instant.epoch()
@@ -409,12 +409,12 @@ func instant_from_parts(seconds: Int, nanosecond: Int) -> Instant {
 }
 
 /// Reconstructs an instant whose fields have already passed validation.
-func clone_instant(value: Instant) -> Instant {
+func clone_instant(value: &Instant) -> Instant {
     instant_from_parts(value.epoch_seconds(), value.nanosecond())
 }
 
 /// Reconstructs an offset whose seconds have already passed public validation.
-func offset_from_valid_seconds(seconds: Int) -> Offset {
+func offset_from_valid_seconds(seconds: &Int) -> Offset {
     branch Offset.from_seconds(seconds) {
         Result.Ok(offset) -> offset
         Result.Error(_) -> Offset.utc()
@@ -422,7 +422,7 @@ func offset_from_valid_seconds(seconds: Int) -> Offset {
 }
 
 /// Converts an exact instant and offset into a civil date-time.
-func local_from_instant(instant: Instant, offset: Offset) -> DateTime {
+func local_from_instant(instant: &Instant, offset: &Offset) -> DateTime {
     DateTime.from_epoch_parts(instant.epoch_seconds() + offset.seconds(), instant.nanosecond())
 }
 

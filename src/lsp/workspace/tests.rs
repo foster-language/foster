@@ -22,7 +22,7 @@ fn reference_contract_signature_keeps_the_source_contract() {
     let function = compilation.hir.function_named(module, "update").unwrap();
     let signature = function_signature(&compilation.into(), function, false);
     assert!(
-        signature.contains("func update(item: Replace)"),
+        signature.contains("func update(item: &Replace)"),
         "{signature}"
     );
     assert!(!signature.contains("$reference:"), "{signature}");
@@ -31,21 +31,21 @@ fn reference_contract_signature_keeps_the_source_contract() {
 #[test]
 fn reference_relationship_signature_keeps_explicit_groups() {
     let compilation = crate::compile(
-        "func select(owner: Int, view: ref[owner] Int) -> ref[owner] Int { ref view }\nfunc main() -> Int { 42 }",
+        "func select(owner: &Int, view: &[owner] Int) -> &[owner] Int { & view }\nfunc main() -> Int { 42 }",
     ).unwrap();
     let module = compilation.hir.module_named("main").unwrap();
     let function = compilation.hir.function_named(module, "select").unwrap();
     let signature = function_signature(&compilation.into(), function, false);
     assert!(
-        signature.contains("owner: Int, view: ref[owner] Int"),
+        signature.contains("owner: &Int, view: &[owner] Int"),
         "{signature}"
     );
-    assert!(signature.contains("-> ref[owner] Int"), "{signature}");
+    assert!(signature.contains("-> &[owner] Int"), "{signature}");
 }
 
 #[test]
 fn reserved_self_type_cannot_be_a_rename_target() {
-    for source in ["type Item = {}\n", "enum Item = One | Two\n"] {
+    for source in ["type Item {}\n", "enum Item = One | Two\n"] {
         let (mut workspace, uri, _) = fixture_workspace();
         workspace.open(uri.clone(), source.into(), 1);
         let params = RenameParams {
@@ -71,7 +71,7 @@ fn reserved_self_type_cannot_be_a_rename_target() {
 #[test]
 fn self_type_hover_and_definition_follow_the_enclosing_owner() {
     let (mut workspace, uri, _) = fixture_workspace();
-    let source = "type Item = { pub func identity() -> Self [consume self] }\nimpl Item { func identity() -> Self [consume self] { move self } }\n";
+    let source = "interface Item { pub func identity() -> Self [consume self] }\nimpl Item { func identity() -> Self [consume self] { move self } }\n";
     workspace.open(uri.clone(), source.into(), 1);
     for (offset, _) in source.match_indices("Self") {
         let params = TextDocumentPositionParams::new(
@@ -81,10 +81,10 @@ fn self_type_hover_and_definition_follow_the_enclosing_owner() {
         let HoverContents::Markup(hover) = workspace.hover(&params).unwrap().contents else {
             panic!("expected type hover")
         };
-        assert!(hover.value.contains("type Item"), "{}", hover.value);
+        assert!(hover.value.contains("interface Item"), "{}", hover.value);
         let definition = workspace.definition(&params).unwrap();
         assert_eq!(definition.uri, uri);
-        assert_eq!(definition.range.start, Position::new(0, 5));
+        assert_eq!(definition.range.start, Position::new(0, 10));
     }
 }
 
@@ -129,7 +129,7 @@ fn multiline_method_error_keeps_the_enclosing_function_available() {
 
 #[test]
 fn constrained_method_signature_displays_requirements() {
-    let compilation = crate::compile("import core.copy.*\ntype Box<T> = { value: T }\nimpl Box<T & Copy> { func copied() -> T [read self] { self.value.copy() } }\nfunc main() -> Int { Box { value: 42 }.copied() }").unwrap();
+    let compilation = crate::compile("import core.copy.*\ntype Box<T> { value: T }\nimpl Box<T & Copy> { func copied() -> T [read self] { self.value.copy() } }\nfunc main() -> Int { Box { value: 42 }.copied() }").unwrap();
     let module = compilation.hir.module_named("main").unwrap();
     let method = compilation
         .hir
@@ -142,7 +142,7 @@ fn constrained_method_signature_displays_requirements() {
 #[test]
 fn type_branch_hover_and_copy_navigation() {
     let (mut workspace, uri, _) = fixture_workspace();
-    let source = "import core.copy.*\nfunc classify<T>(value: T) -> Int {\n    branch value {\n        is Int -> value + 1\n        is Copy -> { value.copy()\n0 }\n        _ -> 0\n    }\n}\nfunc main() -> Int { classify(41) }\n";
+    let source = "import core.copy.*\nfunc classify<T>(value: &T) -> Int {\n    branch value {\n        is Int -> value + 1\n        is Copy -> { value.copy()\n0 }\n        _ -> 0\n    }\n}\nfunc main() -> Int { classify(41) }\n";
     workspace.open(uri.clone(), source.into(), 1);
     let params = |position| {
         TextDocumentPositionParams::new(
@@ -169,7 +169,7 @@ fn type_branch_hover_and_copy_navigation() {
 #[test]
 fn failed_comparison_keeps_parameter_method_navigation_and_operand_locations() {
     let (mut workspace, uri, _) = fixture_workspace();
-    let source = "import core.string.*\nimport core.option.*\n\nfunc compare(prefix: String) -> Bool {\n    let pattern = prefix.iterator()\n    Option.Some('a') != pattern.next()\n}\n";
+    let source = "import core.string.*\nimport core.option.*\n\nfunc compare(prefix: &String) -> Bool {\n    let pattern = prefix.iterator()\n    Option.Some('a') != pattern.next()\n}\n";
     workspace.open(uri.clone(), source.into(), 1);
     let compilation = workspace.compile_for(&uri).unwrap();
     let diagnostic = compilation
@@ -261,11 +261,7 @@ fn argument_diagnostics_name_the_callee_and_follow_edited_call_ranges() {
         published: HashSet::new(),
         compilations: Default::default(),
     };
-    let body = "func helper(left: Int, right: Int) -> Int { left + right }\n\
-                func integer_text?() -> Int { helper(1) }\n\
-                type Parser = {}\n\
-                impl Parser { func take(count: Int) -> Int { count } }\n\
-                func declare_array_table(parser: Parser) -> Int { parser.take(1, 2) }\n";
+    let body = "func helper(left: &Int, right: &Int) -> Int { left + right }\nfunc integer_text?() -> Int { helper(1) }\ntype Parser {}\nimpl Parser { func take(count: &Int) -> Int { count } }\nfunc declare_array_table(parser: &Parser) -> Int { parser.take(1, 2) }\n";
     let generation = std::sync::atomic::AtomicU64::new(0);
     let (sender, receiver) = crossbeam_channel::unbounded();
     for (version, prefix) in [(1, ""), (2, "// edited buffer: λ 😀\n\n")] {
@@ -348,7 +344,7 @@ fn inferred_effect_explanations_follow_edits_and_preserve_related_ranges() {
     let (sender, receiver) = crossbeam_channel::unbounded();
     for (version, operation, previous) in [(1, "clear()", "push"), (2, "push(30)", "clear")] {
         let source = format!(
-            "// edited buffer: λ 😀\nimport core.list\nfunc refresh(values: List<Int>) -> () {{ values.{operation} }}\nfunc main() -> Int {{\n    let values = [10, 20]\n    let selected = ref values[0]\n    refresh(values)\n    selected\n}}\n"
+            "// edited buffer: λ 😀\nimport core.list\nfunc refresh(values: &List<Int>) -> () {{ values.{operation} }}\nfunc main() -> Int {{\n    let values = [10, 20]\n    let selected = & values[0]\n    refresh(values)\n    selected\n}}\n"
         );
         workspace.change(uri.clone(), source.clone(), version);
         workspace
@@ -416,7 +412,7 @@ fn diagnostic_publication_includes_every_recovered_syntax_error() {
         .unwrap()
         .join("target/lsp-multiple-errors.fos");
     let uri = path_to_uri(&path).unwrap();
-    let source = "func first() -> Int { let value = }\ntype Broken = { value: }\nfunc healthy() -> Int { 42 }\n";
+    let source = "func first() -> Int { let value = }\ntype Broken { value: }\nfunc healthy() -> Int { 42 }\n";
     let mut workspace = Workspace {
         root: None,
         documents: HashMap::new(),
@@ -645,7 +641,7 @@ fn hover_reports_inferred_local_and_function_types() {
     assert!(
         function
             .value
-            .contains("func parse(input: consume String) -> String"),
+            .contains("func parse(input: String) -> String"),
         "{}",
         function.value
     );
@@ -656,7 +652,7 @@ fn document_symbols_do_not_need_semantic_analysis() {
     let (mut workspace, uri, _) = fixture_workspace();
     workspace.open(
         uri.clone(),
-        "type Item = {}\nimpl Item { func value() -> Int { 1 } }\nfunc broken() -> Int { false }"
+        "type Item {}\nimpl Item { func value() -> Int { 1 } }\nfunc broken() -> Int { false }"
             .into(),
         1,
     );
@@ -733,7 +729,7 @@ fn constants_have_symbols_hover_and_cross_module_definitions() {
 fn hover_and_completion_publish_declaration_documentation() {
     let (mut workspace, uri, _) = fixture_workspace();
     let source = r#"/// Computes the documented answer.
-func documented(value: Int) -> Int { value }
+func documented(value: &Int) -> Int { value }
 
 func main() -> Int {
     documented(42)
@@ -750,7 +746,7 @@ func main() -> Int {
     let HoverContents::Markup(hover) = hover.contents else {
         panic!("expected markdown hover")
     };
-    assert!(hover.value.contains("func documented(value: Int) -> Int"));
+    assert!(hover.value.contains("func documented(value: &Int) -> Int"));
     assert!(hover.value.contains("Computes the documented answer."));
     assert_eq!(hover.value.matches("```foster").count(), 1);
 
@@ -799,7 +795,7 @@ fn string_method_hover_publishes_library_documentation() {
     assert!(
         hover
             .value
-            .contains("func slice(start: Int, end: Int) -> String"),
+            .contains("func slice(start: &Int, end: &Int) -> String"),
         "{}",
         hover.value
     );
@@ -893,7 +889,7 @@ fn completion_uses_scope_and_import_visibility() {
 #[test]
 fn arguments_completion_adds_the_required_import_when_compilation_fails() {
     let (mut workspace, uri, _) = fixture_workspace();
-    let source = "func main(arguments: Argument) -> () {}\n";
+    let source = "func main(arguments: &Argument) -> () {}\n";
     workspace.open(uri.clone(), source.into(), 7);
 
     let response = workspace
@@ -980,7 +976,7 @@ fn definition_uses_the_exact_nested_pattern_binding_range() {
     let source = r#"enum Choice = Some(String)
     | None
 
-func select(value: Choice) -> String {
+func select(value: &Choice) -> String {
     branch value {
         Choice.Some(payload) -> payload
         Choice.None -> ""
@@ -1060,7 +1056,7 @@ fn enum_hover_renders_case_labels_and_payload_types() {
 fn inlay_hints_report_inferred_types_and_argument_names() {
     let (mut workspace, uri, _) = fixture_workspace();
     let source = r#"/// Adds two values.
-func add(left: Int, right: Int) -> Int { left + right }
+func add(left: &Int, right: &Int) -> Int { left + right }
 
 func main() -> Int {
     let value = add(1, 2)
@@ -1096,7 +1092,7 @@ func main() -> Int {
 #[test]
 fn partial_application_value_captures_do_not_leak_into_lsp_locals() {
     let (mut workspace, uri, _) = fixture_workspace();
-    let source = r#"func add(left: Int, right: Int) -> Int { left + right }
+    let source = r#"func add(left: &Int, right: &Int) -> Int { left + right }
 
 func main() -> Int {
     let prefix = 40
@@ -1146,7 +1142,7 @@ fn inlay_hints_survive_an_error_in_another_function_without_stale_positions() {
     temporary
 }
 
-func add(left: Int, right: Int) -> Int { left + right }
+func add(left: &Int, right: &Int) -> Int { left + right }
 func main() -> Int {
     let value = add(1, 2)
     value
@@ -1166,7 +1162,7 @@ func main() -> Int {
     temporary
 }
 
-func add(left: Int, right: Int) -> Int { left + right }
+func add(left: &Int, right: &Int) -> Int { left + right }
 func main() -> Int {
     let value = add(1, 2)
     value
@@ -1192,7 +1188,7 @@ fn semantic_features_reuse_unchanged_function_snapshots_after_an_error() {
     temporary
 }
 
-func add(left: Int, right: Int) -> Int { left + right }
+func add(left: &Int, right: &Int) -> Int { left + right }
 func main() -> Int {
     let total = add(1, 2)
     total
@@ -1207,7 +1203,7 @@ func main() -> Int {
     temporary
 }
 
-func add(left: Int, right: Int) -> Int { left + right }
+func add(left: &Int, right: &Int) -> Int { left + right }
 func main() -> Int {
     let total = add(1, 2)
     total
@@ -1243,7 +1239,7 @@ func main() -> Int {
     assert!(
         signature.signatures[0]
             .label
-            .contains("add(left: Int, right: Int)")
+            .contains("add(left: &Int, right: &Int)")
     );
 
     let CompletionResponse::Array(completions) = workspace
@@ -1315,7 +1311,7 @@ func main() -> Int {
 fn signature_help_selects_the_active_argument_and_shows_docs() {
     let (mut workspace, uri, _) = fixture_workspace();
     let source = r#"/// Adds two values.
-func add(left: Int, right: Int) -> Int { left + right }
+func add(left: &Int, right: &Int) -> Int { left + right }
 
 func main() -> Int {
     add(1, 2)
@@ -1337,7 +1333,7 @@ func main() -> Int {
     assert!(
         help.signatures[0]
             .label
-            .contains("add(left: Int, right: Int) -> Int")
+            .contains("add(left: &Int, right: &Int) -> Int")
     );
     assert!(matches!(
         &help.signatures[0].documentation,
@@ -1348,17 +1344,17 @@ func main() -> Int {
 #[test]
 fn callable_contract_members_provide_hover_signature_and_definition() {
     let (mut workspace, uri, _) = fixture_workspace();
-    let source = r#"type Identified = {
+    let source = r#"interface Identified {
     /// Adds an amount to this value.
-    pub func offset(amount: Int) -> Int [read self]
+    pub func offset(amount: &Int) -> Int [read self]
 }
 
-type User = & Identified & { value: Int }
+type User implements Identified { value: Int }
 impl User {
-    func offset(amount: Int) -> Int { self.value + amount }
+    func offset(amount: &Int) -> Int { self.value + amount }
 }
 
-func apply(value: Identified) -> Int {
+func apply(value: &Identified) -> Int {
     value.offset(2)
 }
 func main() -> Int { apply(User { value: 40 }) }
@@ -1374,7 +1370,7 @@ func main() -> Int { apply(User { value: 40 }) }
         panic!("expected markdown hover")
     };
     assert!(
-        contents.value.contains("func offset(amount: Int) -> Int"),
+        contents.value.contains("func offset(amount: &Int) -> Int"),
         "{}",
         contents.value
     );
@@ -1393,7 +1389,7 @@ func main() -> Int { apply(User { value: 40 }) }
             work_done_progress_params: Default::default(),
         })
         .unwrap();
-    assert!(help.signatures[0].label.contains("offset(amount: Int)"));
+    assert!(help.signatures[0].label.contains("offset(amount: &Int)"));
     assert!(matches!(
         &help.signatures[0].documentation,
         Some(Documentation::MarkupContent(contents)) if contents.value.contains("Adds an amount")
@@ -1403,7 +1399,7 @@ func main() -> Int { apply(User { value: 40 }) }
 #[test]
 fn impl_member_rename_from_its_declaration_preserves_other_owners() {
     let (mut workspace, uri, _) = fixture_workspace();
-    let source = "type Left = {}\ntype Right = {}\nimpl Left {\n    func read() -> Int { 20 }\n}\nimpl Right {\n    func read() -> Int { 22 }\n}\nfunc main() -> Int { Left {}.read() + Right {}.read() }\n";
+    let source = "type Left {}\ntype Right {}\nimpl Left {\n    func read() -> Int { 20 }\n}\nimpl Right {\n    func read() -> Int { 22 }\n}\nfunc main() -> Int { Left {}.read() + Right {}.read() }\n";
     workspace.open(uri.clone(), source.into(), 1);
     let edit = workspace
         .rename(&RenameParams {
@@ -1462,10 +1458,10 @@ fn definition_resolves_instance_methods_from_receiver_types() {
 #[test]
 fn definition_resolves_question_mark_instance_methods() {
     let (mut workspace, uri, _) = fixture_workspace();
-    let source = r#"type Parser = { remaining: String }
+    let source = r#"type Parser { remaining: String }
 
 impl Parser {
-    func peek?(expected: CodePoint) -> Bool { false }
+    func peek?(expected: &CodePoint) -> Bool { false }
     func newline?() -> Bool { false }
 
     func skip() -> Bool {
@@ -1600,7 +1596,7 @@ fn definition_opens_embedded_core_source_when_available() {
 #[test]
 fn code_point_type_definition_opens_its_core_module() {
     let (mut workspace, uri, _) = fixture_workspace();
-    let source = "func identity(value: CodePoint) -> CodePoint { value }\n";
+    let source = "func identity(value: &CodePoint) -> CodePoint { value }\n";
     workspace.open(uri.clone(), source.into(), 1);
 
     let location = workspace
@@ -1726,17 +1722,17 @@ fn source_builtins_provide_docs_navigation_and_parameter_hints() {
 fn record_signatures_show_declared_type_composition() {
     let compilation = crate::compile(
         r#"
-type Named = { pub name: String }
-type TextSlice = & Named & {}
+interface Named { func name() -> &[self] String [read self] }
+interface TextSlice implements Named {}
 func main() { 0 }
 "#,
     )
     .unwrap();
     let module = compilation.hir.module_named("main").unwrap();
     let record = compilation.hir.record_named(module, "TextSlice").unwrap();
-    let signature = record_signature(&compilation.hir.records[record]);
+    let signature = record_signature(&compilation.hir, &compilation.hir.records[record]);
     assert!(
-        signature.starts_with("type TextSlice = & Named"),
+        signature.starts_with("interface TextSlice implements Named"),
         "{signature}"
     );
 }
@@ -1793,7 +1789,7 @@ fn compilation_cache_preserves_unrelated_snapshots_on_change() {
 #[test]
 fn overload_calls_hover_navigate_and_show_the_selected_signature() {
     let (mut workspace, uri, _) = fixture_workspace();
-    let source = r#"func select(value: Int) -> Int { value }
+    let source = r#"func select(value: &Int) -> Int { value }
 func select(text: String) -> String { text }
 
 func main() -> String {
@@ -1810,9 +1806,7 @@ func main() -> String {
         panic!("expected markdown hover")
     };
     assert!(
-        hover
-            .value
-            .contains("select(text: consume String) -> String"),
+        hover.value.contains("select(text: String) -> String"),
         "{}",
         hover.value
     );
@@ -1832,35 +1826,35 @@ func main() -> String {
         .unwrap();
     assert_eq!(
         help.signatures[0].label,
-        "func select(text: consume String) -> String"
+        "func select(text: String) -> String"
     );
 }
 
 #[test]
 fn overloaded_contract_calls_use_the_selected_requirement_for_lsp_features() {
     let (mut workspace, uri, _) = fixture_workspace();
-    let source = r#"type IntegerRenderer = {
+    let source = r#"interface IntegerRenderer {
     /// Renders an integer.
-    pub func render(value: Int) -> String [read self]
+    pub func render(value: &Int) -> String [read self]
 }
 
-type CodePointRenderer = {
+interface CodePointRenderer {
     /// Renders a code point.
-    pub func render(value: CodePoint) -> String [read self]
+    pub func render(value: &CodePoint) -> String [read self]
 }
 
-type Renderer = & IntegerRenderer & CodePointRenderer & {
-    pub func render(value: Int) -> String [read self]
+interface Renderer implements IntegerRenderer, CodePointRenderer {
+    pub func render(value: &Int) -> String [read self]
 }
 
-type Formatter = & Renderer & {}
+type Formatter implements IntegerRenderer, CodePointRenderer, Renderer {}
 
 impl Formatter {
-    func render(value: Int) -> String { "integer" }
-    func render(value: CodePoint) -> String { "code point" }
+    func render(value: &Int) -> String { "integer" }
+    func render(value: &CodePoint) -> String { "code point" }
 }
 
-func inspect(value: Renderer) -> String {
+func inspect(value: &Renderer) -> String {
     value.render('x')
 }
 
@@ -1877,7 +1871,7 @@ func main() -> String { inspect(Formatter {}) }
         panic!("expected markdown hover")
     };
     assert!(
-        hover.value.contains("render(value: CodePoint)"),
+        hover.value.contains("render(value: &CodePoint)"),
         "{}",
         hover.value
     );
@@ -1899,7 +1893,7 @@ func main() -> String { inspect(Formatter {}) }
     assert!(
         help.signatures[0]
             .label
-            .contains("render(value: CodePoint)")
+            .contains("render(value: &CodePoint)")
     );
 }
 
@@ -2120,7 +2114,7 @@ fn selected_try_navigates_to_the_operand_enum() {
 #[test]
 fn record_destructuring_bindings_have_navigation_and_precise_hints() {
     let (mut workspace, uri, _) = fixture_workspace();
-    let source = "type Pair = { first: Int, second: Int }\nfunc main() -> Int {\n    let { first, second: answer } = Pair { first: 20, second: 22 }\n    first + answer\n}\n";
+    let source = "type Pair { first: Int, second: Int }\nfunc main() -> Int {\n    let { first, second: answer } = Pair { first: 20, second: 22 }\n    first + answer\n}\n";
     workspace.open(uri.clone(), source.into(), 1);
     assert!(workspace.compile_for(&uri).unwrap().diagnostics.is_empty());
     for name in ["first", "answer"] {
@@ -2167,8 +2161,8 @@ fn record_destructuring_bindings_have_navigation_and_precise_hints() {
 #[test]
 fn renaming_record_shorthand_keeps_the_field_name() {
     for source in [
-        "type P = { value: Int }\nfunc main() -> Int { let { value } = P { value: 42 }\nP { value }.value }",
-        "type P = { value: Int }\nfunc main() -> Int { let record = P { value: 42 }\nbranch record { { value } -> value } }",
+        "type P { value: Int }\nfunc main() -> Int { let { value } = P { value: 42 }\nP { value }.value }",
+        "type P { value: Int }\nfunc main() -> Int { let record = P { value: 42 }\nbranch record { { value } -> value } }",
     ] {
         crate::compile(source).unwrap();
         let (mut workspace, uri, _) = fixture_workspace();

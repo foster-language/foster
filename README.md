@@ -1,6 +1,6 @@
 # Foster
 
-Foster is an experimental statically typed language with structural contracts,
+Foster is an experimental statically typed language with interfaces,
 single ownership, group-based references, inferred effects, and remote objects.
 The compiler and runtimes are written in Rust; the standard library is written
 in Foster.

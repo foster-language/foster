@@ -1,10 +1,10 @@
 import core.option.Option
 import core.list.List
 
-pub type Answer = {
+pub interface Answer {
     pub func answer() -> Int [read self]
 }
-pub type Envelope<T> = {
+pub type Envelope<T> {
     pub value: T
 }
 impl Envelope<T> {
@@ -12,7 +12,7 @@ impl Envelope<T> {
         println("drop envelope")
     }
 }
-pub type Pair<T, B> = {
+pub type Pair<T, B> {
     pub value: T, pub borrowed: B
 }
 impl Pair<T, B> {
@@ -20,16 +20,16 @@ impl Pair<T, B> {
         println("drop pair")
     }
 }
-pub type Provider = & Answer & {
-    pub func maybe(flag: Bool) -> Option<Self>
+pub interface Provider implements Answer {
+    pub func maybe(flag: &Bool) -> Option<Self>
     pub func build() -> Envelope<Self>
-    pub func pair(number: Int) -> Pair<Self, ref[number] Int>
+    pub func pair(number: &Int) -> Pair<Self, &[number] Int>
 }
-pub type FirstProvider = & Provider & {
+pub type FirstProvider implements Answer, Provider {
     pub number: Int
 }
 impl FirstProvider {
-    pub func maybe(flag: Bool) -> Option<FirstProvider> {
+    pub func maybe(flag: &Bool) -> Option<FirstProvider> {
         branch {
             flag -> Option.Some(FirstProvider {
                 number: self.number
@@ -46,19 +46,19 @@ impl FirstProvider {
             }
         }
     }
-    pub func pair(number: Int) -> Pair<FirstProvider, ref[number] Int> {
+    pub func pair(number: &Int) -> Pair<FirstProvider, &[number] Int> {
         Pair {
             value: FirstProvider {
                 number: self.number
-            }, borrowed: ref number
+            }, borrowed: & number
         }
     }
 }
-pub type SecondProvider = & Provider & {
+pub type SecondProvider implements Answer, Provider {
     pub extra: String, pub number: Int
 }
 impl SecondProvider {
-    pub func maybe(flag: Bool) -> Option<SecondProvider> {
+    pub func maybe(flag: &Bool) -> Option<SecondProvider> {
         branch {
             flag -> Option.Some(SecondProvider {
                 extra: "option", number: self.number
@@ -75,27 +75,30 @@ impl SecondProvider {
             }
         }
     }
-    pub func pair(number: Int) -> Pair<SecondProvider, ref[number] Int> {
+    pub func pair(number: &Int) -> Pair<SecondProvider, &[number] Int> {
         Pair {
             value: SecondProvider {
                 extra: "borrowed", number: self.number
-            }, borrowed: ref number
+            }, borrowed: & number
         }
     }
 }
-func build(provider: Provider) -> Envelope<Provider> {
+func build<P & Provider>(provider: &P) -> Envelope<P> {
     provider.build()
 }
-func pair(provider: Provider, number: Int) -> Pair<Provider, ref[number] Int> {
+func pair<P & Provider>(provider: &P, number: &Int) -> Pair<P, &[number] Int> {
     provider.pair(number)
 }
-func forwarded(provider: Provider, number: Int) -> Pair<Provider, ref[number] Int> {
+func forwarded<P & Provider>(provider: &P, number: &Int) -> Pair<P, &[number] Int> {
     pair(provider, number)
 }
-pub type Narrow = {
-    pub number: Int, pub values: List<Int>
+pub interface Narrow {
+    func number() -> Int [read self]
+    func number_ref() -> &[self] Int [read self]
+    func increment() -> () [mut self]
+    func values() -> &[self] List<Int> [read self]
 }
-pub type Wide = {
+pub type Wide implements Narrow {
     pub extra: String, pub number: Int, pub values: List<Int>
 }
 impl Wide {
@@ -108,31 +111,27 @@ func narrowed() -> Narrow {
         extra: "original storage", number: 40, values: [42]
     }
 }
-func increase(value: Narrow) -> () {
-    value.number = value.number + 1
+func increase(value: &Narrow) -> () {
+    value.increment()
     ()
 }
-func inspect(value: Narrow, index: Int) -> Int {
-    value.values[index]
+func inspect(value: &Narrow, index: &Int) -> Int {
+    value.values()[index]
 }
-func maybe(provider: Provider, flag: Bool) -> Option<Provider> {
+func maybe<P & Provider>(provider: &P, flag: &Bool) -> Option<P> {
     provider.maybe(flag)
 }
 func check_view() -> () {
     let original = narrowed()
     assert(inspect(original, 0) == 42)
-    assert(original.number == 40)
-    original.number = original.number + 1
+    assert(original.number() == 40)
+    original.increment()
     increase(original)
-    assert(original.number == 42)
-    let borrowed = ref original
-    let {
-        number: observed
-    } = borrowed
+    assert(original.number() == 42)
+    let borrowed = & original
+    let observed = borrowed.number_ref()
     assert(observed.copy() == 42)
-    let {
-        number
-    } = original
+    let number = original.number()
     assert(number == 42)
     println("viewed")
 }
@@ -167,4 +166,19 @@ func main() -> Int {
     assert(result.borrowed.copy() == 42)
     assert(result.value.answer() == 42)
     42
+}
+
+impl Wide {
+    pub func number() -> Int {
+        self.number
+    }
+    pub func number_ref() -> &[self] Int {
+        & self.number
+    }
+    pub func increment() -> () {
+        self.number = self.number + 1
+    }
+    pub func values() -> &[self] List<Int> {
+        & self.values
+    }
 }

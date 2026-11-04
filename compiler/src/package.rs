@@ -831,6 +831,9 @@ impl Package {
             program
                 .records
                 .retain(|record| types.contains(&record.name.as_str()));
+            for implementation in &mut program.implementations {
+                implementation.interfaces.clear();
+            }
             // The import-free bootstrap exposes only its selected implementations and
             // storage accessors. Full module imports retain the source contract verbatim.
             for record in &mut program.records {
@@ -840,7 +843,11 @@ impl Package {
                         .functions
                         .iter()
                         .any(|function| function.name == format!("{}.{}", record.name, method.name))
-                        || matches!(method.name.as_str(), "empty?" | "length" | "head" | "rest")
+                        || (matches!(bootstrap.name, "core.string" | "core.bytes" | "core.list")
+                            && matches!(
+                                method.name.as_str(),
+                                "empty?" | "length" | "head" | "rest"
+                            ))
                         || (bootstrap.name == "core.string" && method.name == "bytes")
                 });
             }

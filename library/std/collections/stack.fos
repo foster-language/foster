@@ -8,7 +8,7 @@ import core.functions.Predicate
 import core.copy.Copy
 
 /// A last-in, first-out collection. Updates preserve its binding and invalidate element loans.
-pub type Stack<T> = & Collection<T> & {
+pub interface Stack<T> implements Collection<T> {
     /// Moves value into the collection. Invalidates element loans.
     pub func push(value: T) -> () [reshape self, consume value]
     /// Removes and transfers an endpoint value; None means empty.
@@ -21,7 +21,7 @@ impl Stack {
     }
 }
 /// List-backed last-in, first-out storage. Endpoint removal takes O(n).
-pub type ListStack<T> = & Stack<T> & {
+pub type ListStack<T> implements Stack<T> {
     values: List<T>
 }
 impl ListStack<T> {
@@ -40,9 +40,9 @@ impl ListStack<T> {
         self.values.empty?
     }
     /// Borrows elements in removal order; results retain this collection's lifetime.
-    pub func iterator() -> BorrowIterator<ref[self] T> {
+    pub func iterator() -> BorrowIterator<&[self] T> {
         StackIterator {
-            source: ref self.values, index: self.values.length
+            source: & self.values, index: self.values.length
         }
     }
     /// Consumes storage and transfers elements in removal order.
@@ -65,12 +65,12 @@ impl ListStack<T & Copy> {
     }
 }
 
-type StackIterator<Storage> = {
+type StackIterator<Storage> {
     source: Storage, index: Int
 }
-impl<T> StackIterator<ref[self] List<T>> {
+impl<T> StackIterator<&[self] List<T>> implements BorrowIterator<&[self] T> {
     /// Borrows the next element from top to bottom.
-    func next() -> Option<ref[self] T> {
+    func next() -> Option<&[self] T> {
         return Option.None if self.index <= 0
         self.index = self.index - 1
         self.source.borrow(self.index)
@@ -89,7 +89,7 @@ test "stack updates preserve the collection binding" {
 
 impl ListStack<T> {
     /// Borrows elements from top to bottom while transferring the accumulator.
-    pub func fold<U>(initial: U, combine: func(consume U, T) -> U) -> U [read self.values, consume initial] {
+    pub func fold<U>(initial: U, combine: &func(U, &T) -> U) -> U [read self.values, consume initial] {
         let result = move initial
         let index = self.values.length
         while index > 0 {
@@ -102,15 +102,15 @@ impl ListStack<T> {
 
 impl ListStack<T> {
     /// Borrows the top element, or None when empty.
-    pub func first() -> Option<ref[self] T> {
+    pub func first() -> Option<&[self] T> {
         self.values.last()
     }
     /// Borrows the bottom element, or None when empty.
-    pub func last() -> Option<ref[self] T> {
+    pub func last() -> Option<&[self] T> {
         self.values.first()
     }
     /// Borrows the first match from top to bottom.
-    pub func find(predicate: Predicate<T>) -> Option<ref[self] T> {
+    pub func find(predicate: &Predicate<T>) -> Option<&[self] T> {
         let index = self.values.length
         while index > 0 {
             index = index - 1
@@ -119,7 +119,7 @@ impl ListStack<T> {
         Option.None
     }
     /// Borrows elements from top to bottom and constructs fresh output values.
-    pub func map<U>(transform: func(T) -> U) -> List<U> {
+    pub func map<U>(transform: &func(&T) -> U) -> List<U> {
         let result = []
         let index = self.values.length
         while index > 0 {

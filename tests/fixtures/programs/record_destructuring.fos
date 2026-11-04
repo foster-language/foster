@@ -1,15 +1,15 @@
-type Box<T> = {
+type Box<T> {
     value: T, ignored: Int
 }
-type Pair = {
+type Pair {
     first: Int, second: Int
 }
-type Counter = {
+type Counter {
     calls: Int
 }
 enum Outcome = Match(Box<Pair>) | Failed
 
-func make(counter: Counter) -> Box<Pair> [mut counter] {
+func make(counter: &Counter) -> Box<Pair> [mut counter] {
     counter.calls = counter.calls + 1
     Box {
         value: Pair {
@@ -26,10 +26,10 @@ func main() -> Int {
         value: {
             first, second: rest
         }
-    } = make(ref counter)
+    } = make(& counter)
     assert(counter.calls == 1)
     let reference = Box {
-        value: ref counter, ignored: 0
+        value: & counter, ignored: 0
     }
     let {
         value: {

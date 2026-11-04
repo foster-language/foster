@@ -11,6 +11,7 @@ mod effect_worklist;
 mod effects;
 mod expressions;
 pub mod incremental;
+mod interfaces;
 mod output;
 mod overloads;
 mod predicates;
@@ -85,6 +86,9 @@ fn check_bodies(
             .map_err(|e| vec![e])?;
             checker
                 .check_composed_implementations()
+                .map_err(|e| vec![e])?;
+            checker
+                .validate_interface_implementations()
                 .map_err(|e| vec![e])?;
             checker.record_effect_summaries();
             let diagnostics = std::mem::take(&mut checker.diagnostics);
@@ -422,6 +426,24 @@ impl<'a> Checker<'a> {
         }
         for (function, definition) in self.hir.functions.iter() {
             crate::compiler::cancellation::check()?;
+            if let Some((actual, _, _)) = self.derived_effects.get(&function) {
+                for (index, parameter) in definition.parameters.iter().enumerate() {
+                    let name = &self.hir.locals[parameter.local].name;
+                    let signature = &self.functions[&function];
+                    if definition.receiver != Some(parameter.local)
+                        && parameter.ty.is_some()
+                        && signature.parameters[index].mode == crate::ast::ParameterMode::Borrow
+                        && !self.is_copy_type(&signature.parameters[index].ty)
+                        && actual.iter().any(|effect| {
+                            effect.kind == crate::ast::EffectKind::Consume
+                                && effect.target == crate::ast::GroupPath::root(name.clone())
+                        })
+                    {
+                        return Err(self.error(function, format!("borrowed parameter `{name}` cannot transfer ownership; use an owned parameter type and pass existing values with `move`"))
+                            .with_code(crate::ownership::diagnostics::BORROWED_PARAMETER_CONSUMED));
+                    }
+                }
+            }
             if definition.intrinsic.is_some()
                 || self.hir.external_functions.contains_key(&function)
                 || !definition.effects_explicit
@@ -577,6 +599,17 @@ impl<'a> Checker<'a> {
             .map(|(id, record)| (id, record.clone()))
             .collect::<Vec<_>>();
         for (_, record) in records {
+            if record.interface
+                && (record.intrinsic
+                    || !record.fields.is_empty()
+                    || record.methods.iter().any(|method| !method.public))
+            {
+                return Err(FosterError::runtime(
+                    "interfaces declare public functions, not storage or private requirements",
+                )
+                .with_source_module(self.hir.modules[record.module].name.clone())
+                .with_primary_label(record.span.clone(), "invalid interface declaration"));
+            }
             let mut generics = HashMap::new();
             for parameter in &record.parameters {
                 let generic = self.fresh();
@@ -849,7 +882,7 @@ fn overload_type_key(
             let group = groups
                 .get(group.as_str())
                 .map_or_else(|| group.clone(), |index| format!("@{index}"));
-            format!("ref[{group}]{}", overload_type_key(value, generics, groups))
+            format!("&[{group}]{}", overload_type_key(value, generics, groups))
         }
         crate::ast::TypeExpr::Function {
             parameters,

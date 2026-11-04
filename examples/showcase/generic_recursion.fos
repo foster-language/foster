@@ -1,5 +1,7 @@
 //! Generic recursion over lists without element-specific logic.
 
+import core.list.List
+
 func reverse<T>(remaining: List<T>) -> List<T> [consume remaining] {
     (move remaining).reverse()
 }

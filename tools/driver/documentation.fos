@@ -27,7 +27,7 @@ import std.path as paths
 import static std.path.*
 import std.process.Arguments
 
-type Reader = {
+type Reader {
     values: List<String>, offset: Int
 }
 impl Reader {
@@ -60,7 +60,7 @@ impl Reader {
     }
 }
 
-type ModulePage = {
+type ModulePage {
     file_name: String, html: String
 }
 impl ModulePage {
@@ -70,7 +70,7 @@ impl ModulePage {
         }
     }
 }
-type Entry = {
+type Entry {
     name: String, file_name: String, count: Int
 }
 impl Entry {
@@ -80,11 +80,11 @@ impl Entry {
         }
     }
 }
-type Site = {
+type Site {
     index: String, modules: List<ModulePage>, module_count: Int, declaration_count: Int
 }
 
-func escape(text: String) -> String {
+func escape(text: &String) -> String {
     let output = StringBuilder.empty()
     for character in text.code_points() {
         branch character.as_int() {
@@ -99,24 +99,24 @@ func escape(text: String) -> String {
     (move output).finish()
 }
 
-func badge(public: Bool) -> String {
+func badge(public: &Bool) -> String {
     branch {
         public -> "<span class=\"badge visibility-public\">public</span>"
         _ -> "<span class=\"badge visibility-private\">private</span>"
     }
 }
 
-func plural(count: Int) -> String {
+func plural(count: &Int) -> String {
     branch {
         count == 1 -> "" _ -> "s"
     }
 }
 
-func page(title: String, heading: String, body: String, stylesheet: String, script: String) -> String {
+func page(title: &String, heading: &String, body: &String, stylesheet: &String, script: &String) -> String {
     """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%{escape(title)}%</title><link rel="stylesheet" href="%stylesheet%"></head><body><a class="skip-link" href="#main-content">Skip to content</a><header>%heading%</header><main id="main-content" tabindex="-1">%body%</main>%script%</body></html>"""
 }
 
-func members(reader: Reader) -> String {
+func members(reader: &Reader) -> String {
     let heading = reader.take()
     let count = reader.number()
     let body = ""
@@ -139,7 +139,7 @@ func members(reader: Reader) -> String {
     }
 }
 
-func type_card(reader: Reader) -> String {
+func type_card(reader: &Reader) -> String {
     let name = escape(reader.take())
     let public = reader.flag()
     let documentation = reader.optional()
@@ -179,10 +179,10 @@ func type_card(reader: Reader) -> String {
     body
 }
 
-type Declaration = {
+type Declaration {
     contents: String, html: String
 }
-func declaration(reader: Reader) -> Declaration {
+func declaration(reader: &Reader) -> Declaration {
     let anchor = escape(reader.take())
     let name = escape(reader.take())
     let kind = escape(reader.take())
@@ -223,10 +223,10 @@ func declaration(reader: Reader) -> Declaration {
     }
 }
 
-type RenderedModule = {
+type RenderedModule {
     page: ModulePage, entry: Entry
 }
-func module_page(reader: Reader, script: String) -> RenderedModule {
+func module_page(reader: &Reader, script: &String) -> RenderedModule {
     let name = reader.take()
     let docs = reader.optional()
     let body = ""
@@ -271,11 +271,11 @@ func module_page(reader: Reader, script: String) -> RenderedModule {
     }
 }
 
-func namespace(name: String) -> String {
+func namespace(name: &String) -> String {
     name.copy().split(".").copy_head()
 }
 
-func index_page(entries: List<Entry>, declarations: Int, script: String) -> String {
+func index_page(entries: &List<Entry>, declarations: &Int, script: &String) -> String {
     let jumps = ""
     let groups = ""
     let position = 0
@@ -309,7 +309,7 @@ func checked_io(outcome: Result<(), IoError>) -> Result<(), String> [consume out
     }
 }
 
-func write_site(site: Site, output: String, style: String) -> Result<(), String> {
+func write_site(site: &Site, output: &String, style: &String) -> Result<(), String> {
     let directory = paths::join(output, "modules")
     try checked_io(fs::create_directory_all(directory))
     try checked_io(fs::write_text(paths::join(output, "index.html"), site.index))
@@ -320,7 +320,7 @@ func write_site(site: Site, output: String, style: String) -> Result<(), String>
     Result.Ok(())
 }
 
-func main(arguments: Arguments) -> Result<Site, String> {
+func main(arguments: &Arguments) -> Result<Site, String> {
     let reader = Reader {
         values: arguments.values, offset: 0
     }

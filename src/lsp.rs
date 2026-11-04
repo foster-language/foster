@@ -730,7 +730,8 @@ mod scheduling_tests {
             Arc::new(Mutex::new(HashSet::new())),
         );
         let uri = test_uri();
-        let source = "func value(number: Int) -> Int { number }\nfunc main() -> Int { value(1) }\n";
+        let source =
+            "func value(number: &Int) -> Int { number }\nfunc main() -> Int { value(1) }\n";
         worker
             .send(WorkerMessage::Change(WorkspaceChange::Change {
                 uri: uri.clone(),
@@ -778,7 +779,7 @@ mod scheduling_tests {
             };
             response.response_result.unwrap()
         };
-        assert!(!query(1, HoverRequest::METHOD, 1, 0, 33).is_null());
+        assert!(!query(1, HoverRequest::METHOD, 1, 0, 34).is_null());
         assert!(!query(2, GotoDefinition::METHOD, 1, 1, 22).is_null());
         generation.store(2, Ordering::Release);
         worker
@@ -788,8 +789,8 @@ mod scheduling_tests {
                 version: 2,
             }))
             .unwrap();
-        assert!(!query(3, HoverRequest::METHOD, 2, 1, 33).is_null());
-        assert!(query(4, Rename::METHOD, 2, 1, 33).is_null());
+        assert!(!query(3, HoverRequest::METHOD, 2, 1, 34).is_null());
+        assert!(query(4, Rename::METHOD, 2, 1, 34).is_null());
         generation.store(3, Ordering::Release);
         worker
             .send(WorkerMessage::Change(WorkspaceChange::Change {
@@ -1113,7 +1114,7 @@ mod tests {
 
     #[test]
     fn call_argument_type_errors_point_to_the_argument() {
-        let source = "func takes(value: Float) -> Float { value }\nfunc main() -> Float {\n    takes(12)\n}\n";
+        let source = "func takes(value: &Float) -> Float { value }\nfunc main() -> Float {\n    takes(12)\n}\n";
         let diagnostics = diagnostics(source);
         assert_eq!(diagnostics.len(), 1);
         assert_eq!(diagnostics[0].severity, Some(DiagnosticSeverity::ERROR));
@@ -1123,7 +1124,7 @@ mod tests {
 
     #[test]
     fn consuming_call_errors_point_to_the_argument() {
-        let source = "type Box = { value: String }\nfunc take(value: Box) -> () [consume value] {}\nfunc main() {\n    let value = Box { value: \"kept\" }\n    take(value)\n}\n";
+        let source = "type Box { value: String }\nfunc take(value: Box) -> () [consume value] {}\nfunc main() {\n    let value = Box { value: \"kept\" }\n    take(value)\n}\n";
         let diagnostics = diagnostics(source);
         assert_eq!(diagnostics.len(), 1);
         assert!(
@@ -1137,12 +1138,12 @@ mod tests {
 
     #[test]
     fn unknown_parameter_types_point_to_the_annotation() {
-        let source = "func main(arguments: Argument) -> () {}\n";
+        let source = "func main(arguments: &Argument) -> () {}\n";
         let diagnostics = diagnostics(source);
         assert_eq!(diagnostics.len(), 1);
         assert_eq!(diagnostics[0].severity, Some(DiagnosticSeverity::ERROR));
         assert_eq!(diagnostics[0].range.start, Position::new(0, 21));
-        assert_eq!(diagnostics[0].range.end, Position::new(0, 29));
+        assert_eq!(diagnostics[0].range.end, Position::new(0, 30));
     }
 
     #[test]
@@ -1192,12 +1193,12 @@ mod tests {
     fn every_compile_error_has_a_source_location() {
         let sources = [
             "func main() { missing() }",
-            "func main(value: Missing) {}",
+            "func main(value: &Missing) {}",
             "func main() -> Float { 12 }",
-            "func main(value: Int) {}",
+            "func main(value: &Int) {}",
             "func broken<T, T>(value: T) { value }",
-            "type Pair = { left: Int, left: Int }",
-            "func main(value: ref[missing] Int) { value }",
+            "type Pair { left: Int, left: Int }",
+            "func main(value: &[missing] Int) { value }",
         ];
 
         for source in sources {
@@ -1218,7 +1219,7 @@ mod tests {
     #[test]
     fn publishes_compiler_warnings() {
         let diagnostics = diagnostics(
-            "type Box = { value: Int }\nimpl Box {\n    func inspect() -> Int [mut self] { self.value }\n}",
+            "type Box { value: Int }\nimpl Box {\n    func inspect() -> Int [mut self] { self.value }\n}",
         );
         assert_eq!(diagnostics.len(), 1);
         assert_eq!(diagnostics[0].severity, Some(DiagnosticSeverity::WARNING));

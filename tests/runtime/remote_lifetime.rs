@@ -5,7 +5,7 @@ import static core.result.*
 import core.remote_error
 import core.remote_error.*
 import static core.remote_error.*
-type Worker = {}
+type Worker {}
 impl Worker { func work() -> Int { 42 } }
 "#;
 
@@ -14,7 +14,7 @@ fn custom_future_cannot_hide_an_uncompleted_request_field() {
     let source = format!(
         "{PRELUDE}\n{}",
         r#"
-type Discard = & Future<Int> & { pending: Future<Result<Int, RemoteError>> }
+type Discard implements Future<Int> { pending: Future<Result<Int, RemoteError>> }
 impl Discard { func resolve() -> Int [consume self] { 0 } }
 func identity(value: Discard) -> Discard [consume value] { move value }
 func main() -> Int {
@@ -43,9 +43,9 @@ fn ready_future_helper_cannot_prove_remote_fifo_completion() {
     let source = format!(
         "{PRELUDE}\n{}",
         r#"
-type Ready = & Future<Int> & {}
+type Ready implements Future<Int> {}
 impl Ready { func resolve() -> Int [consume self] { 0 } }
-func ready(worker: Remote<Worker>) -> Future<Int> { Ready {} }
+func ready(worker: &Remote<Worker>) -> Future<Int> { Ready {} }
 func main() -> Int {
     let worker = remote Worker {}
     worker.work()
@@ -72,7 +72,7 @@ fn pending_requests_are_not_discharged_by_discard_moves_or_partial_awaits() {
         "let worker = remote Worker {}\nlet pending = worker.work()\nworker = remote Worker {}\nawait pending\n0",
     ] {
         let source = format!(
-            "{PRELUDE}\nfunc check(flag: Bool) -> Int {{ {body} }}\nfunc main() -> Int {{ check(true) }}"
+            "{PRELUDE}\nfunc check(flag: &Bool) -> Int {{ {body} }}\nfunc main() -> Int {{ check(true) }}"
         );
         let error = foster::compile(&source).expect_err("pending request was accepted");
         assert_eq!(error.code.as_deref(), Some("E0730"), "{body}: {error:?}");
@@ -101,7 +101,7 @@ fn completed_requests_and_owner_transfers_are_accepted() {
         "let worker = branch { _ -> remote Worker {} }\nawait worker.work()\n0",
     ] {
         let source = format!(
-            "{PRELUDE}\nfunc check(flag: Bool) -> Int {{ {body} }}\nfunc main() -> Int {{ check(true) }}"
+            "{PRELUDE}\nfunc check(flag: &Bool) -> Int {{ {body} }}\nfunc main() -> Int {{ check(true) }}"
         );
         foster::compile(&source).unwrap_or_else(|error| panic!("{body}: {error:?}"));
     }
@@ -120,7 +120,7 @@ fn transferring_only_an_owner_cannot_hide_outstanding_work() {
 fn pending_aggregate_transfers_are_rejected_and_record_factories_keep_owners() {
     for declaration in [
         "func make() -> Remote<Worker> { let worker = remote Worker {}\nworker.work()\nmove worker }",
-        "type Job = { owner: Remote<Worker>, pending: Future<Result<Int, RemoteError>> }\nfunc make() -> Job { let worker = remote Worker {}\nlet pending = worker.work()\nJob { owner: move worker, pending: move pending } }",
+        "type Job { owner: Remote<Worker>, pending: Future<Result<Int, RemoteError>> }\nfunc make() -> Job { let worker = remote Worker {}\nlet pending = worker.work()\nJob { owner: move worker, pending: move pending } }",
     ] {
         let source = format!("{PRELUDE}\n{declaration}\nfunc main() -> Int {{ 0 }}");
         let error =
@@ -132,7 +132,7 @@ fn pending_aggregate_transfers_are_rejected_and_record_factories_keep_owners() {
         ("await held.owner.work()", true),
     ] {
         let source = format!(
-            "{PRELUDE}\ntype Holder = {{ owner: Remote<Worker> }}\nfunc make() -> Holder {{ Holder {{ owner: remote Worker {{}} }} }}\nfunc main() -> Int {{ let held = make()\n{expression}\n0 }}"
+            "{PRELUDE}\ntype Holder {{ owner: Remote<Worker> }}\nfunc make() -> Holder {{ Holder {{ owner: remote Worker {{}} }} }}\nfunc main() -> Int {{ let held = make()\n{expression}\n0 }}"
         );
         let result = foster::compile(&source);
         assert_eq!(result.is_ok(), valid, "{result:?}");
@@ -143,7 +143,7 @@ fn pending_aggregate_transfers_are_rejected_and_record_factories_keep_owners() {
 fn direct_future_helpers_preserve_the_callers_obligation() {
     for (expression, valid) in [("issue(worker)", false), ("await issue(worker)", true)] {
         let source = format!(
-            "{PRELUDE}\nfunc issue(worker: Remote<Worker>) -> Future<Result<Int, RemoteError>> {{ worker.work() }}\nfunc main() -> Int {{ let worker = remote Worker {{}}\n{expression}\n0 }}"
+            "{PRELUDE}\nfunc issue(worker: &Remote<Worker>) -> Future<Result<Int, RemoteError>> {{ worker.work() }}\nfunc main() -> Int {{ let worker = remote Worker {{}}\n{expression}\n0 }}"
         );
         let result = foster::compile(&source);
         assert_eq!(result.is_ok(), valid, "{result:?}");
@@ -152,8 +152,7 @@ fn direct_future_helpers_preserve_the_callers_obligation() {
 
 #[test]
 fn futures_stored_in_records_retain_request_identity() {
-    let prefix =
-        format!("{PRELUDE}\ntype Pending = {{ value: Future<Result<Int, RemoteError>> }}\n");
+    let prefix = format!("{PRELUDE}\ntype Pending {{ value: Future<Result<Int, RemoteError>> }}\n");
     for (ending, valid) in [("await held.value\n0", true), ("0", false)] {
         let source = format!(
             "{prefix}\nfunc main() -> Int {{ let worker = remote Worker {{}}\nlet held = Pending {{ value: worker.work() }}\n{ending} }}"

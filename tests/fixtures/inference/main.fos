@@ -2,7 +2,7 @@ func identity(value) {
     value
 }
 
-func add_one(value: Int) {
+func add_one(value: &Int) {
     value + 1
 }
 

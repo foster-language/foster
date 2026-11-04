@@ -6,16 +6,16 @@ fn contract_storage_erases_only_the_selected_variant_payload() {
     let compilation = crate::compile(
         r#"
 enum Choice<T> = Item(T) | Count(Int)
-type Contract = {
+interface Contract {
     func answer() -> Int
     func pick() -> Choice<Self>
 }
-type Item = & Contract & { number: Int }
+type Item implements Contract { number: Int }
 impl Item {
     func answer() -> Int { self.number }
     func pick() -> Choice<Item> { Choice.Item(Item { number: self.number }) }
 }
-func choose(item: Contract) -> Choice<Contract> { item.pick() }
+func choose(item: &Contract) -> Choice<Contract> { item.pick() }
 func main() -> Int {
     branch choose(Item { number: 42 }) {
         Choice.Item(value) -> value.answer()

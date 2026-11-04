@@ -1,5 +1,5 @@
 enum Item = Number(Int) | Empty
-func inspect(item: Item) -> Int {
+func inspect(item: &Item) -> Int {
     branch item {
         Item.Number(value) -> value + 1
         Item.Empty -> 0

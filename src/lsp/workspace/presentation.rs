@@ -44,7 +44,7 @@ pub(super) fn symbol_hover(
         SymbolIdentity::Record(record) => {
             let definition = &compilation.hir.records[record];
             Some(documented_hover(
-                record_signature(definition),
+                record_signature(&compilation.hir, definition),
                 definition.documentation.as_deref(),
             ))
         }
@@ -107,7 +107,7 @@ pub(super) fn declaration_hover(
     }
     if let Some(record) = definitions.records.get(name) {
         return Some(documented_hover(
-            record_signature(&compilation.hir.records[*record]),
+            record_signature(&compilation.hir, &compilation.hir.records[*record]),
             compilation.hir.records[*record].documentation.as_deref(),
         ));
     }
@@ -224,7 +224,11 @@ pub(super) fn function_signature(
             format!(
                 "{}: {}{ty}",
                 compilation.hir.locals[local.local].name,
-                if consumed { "consume " } else { "" }
+                if consumed || ty.starts_with('&') {
+                    ""
+                } else {
+                    "&"
+                }
             )
         })
         .collect::<Vec<_>>()
@@ -271,19 +275,35 @@ pub(super) fn function_signature(
     }
 }
 
-pub(super) fn record_signature(record: &crate::hir::Record) -> String {
+pub(super) fn record_signature(
+    hir: &crate::hir::PackageHir,
+    record: &crate::hir::Record,
+) -> String {
+    let implementations = hir
+        .interface_impls
+        .iter()
+        .filter(|(module, implementation)| {
+            *module == record.module && implementation.owner == record.name
+        })
+        .map(|(_, implementation)| format!("\n{}", implementation_signature(implementation)))
+        .collect::<String>();
+    let kind = if record.interface {
+        "interface"
+    } else {
+        "type"
+    };
     let parameters = angle_parameters(&record.parameters);
     let compositions = if record.compositions.is_empty() {
         String::new()
     } else {
         format!(
-            " & {}",
+            " implements {}",
             record
                 .compositions
                 .iter()
                 .map(display_type_expr)
                 .collect::<Vec<_>>()
-                .join(" & ")
+                .join(", ")
         )
     };
     let mut members = record
@@ -307,19 +327,54 @@ pub(super) fn record_signature(record: &crate::hir::Record) -> String {
     let visibility = if record.public { "pub " } else { "" };
     if members.is_empty() && !record.compositions.is_empty() {
         return format!(
-            "{visibility}type {}{parameters} ={compositions}",
+            "{visibility}{kind} {}{parameters}{compositions}{implementations}",
             record.name
         );
     }
     let members = members.join("\n");
-    let body_separator = if record.compositions.is_empty() {
-        ""
-    } else {
-        " &"
-    };
     format!(
-        "{visibility}type {}{parameters} ={compositions}{body_separator} {{\n{members}\n}}",
+        "{visibility}{kind} {}{parameters}{compositions} {{\n{members}\n}}{implementations}",
         record.name
+    )
+}
+
+fn implementation_signature(implementation: &crate::ast::Implementation) -> String {
+    let parameters = implementation
+        .parameters
+        .iter()
+        .map(|name| {
+            let mut parameter = name.clone();
+            for constraint in implementation
+                .constraints
+                .iter()
+                .filter(|constraint| &constraint.parameter == name)
+            {
+                parameter.push_str(" & ");
+                parameter.push_str(&display_type_expr(&constraint.requirement));
+            }
+            parameter
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    let target = implementation.target.clone().unwrap_or_else(|| {
+        crate::ast::TypeExpr::Named(
+            implementation.owner.clone(),
+            implementation
+                .parameters
+                .iter()
+                .map(|name| crate::ast::TypeExpr::Named(name.clone(), vec![]))
+                .collect(),
+        )
+    });
+    let interfaces = implementation
+        .interfaces
+        .iter()
+        .map(display_type_expr)
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(
+        "impl<{parameters}> {} implements {interfaces}",
+        display_type_expr(&target)
     )
 }
 
@@ -329,7 +384,17 @@ fn method_requirement_signature(method: &crate::ast::MethodRequirement) -> Strin
         .iter()
         .skip(usize::from(method.receiver))
         .map(|parameter| match &parameter.ty {
-            Some(ty) => format!("{}: {}", parameter.name, display_type_expr(ty)),
+            Some(ty) => {
+                let display = match ty {
+                    crate::ast::TypeExpr::Reference { group, value }
+                        if group == &parameter.name =>
+                    {
+                        format!("&{}", display_type_expr(value))
+                    }
+                    _ => display_type_expr(ty),
+                };
+                format!("{}: {display}", parameter.name)
+            }
             None => parameter.name.clone(),
         })
         .collect::<Vec<_>>()
@@ -405,13 +470,13 @@ fn variant_signature(
     let compositions = variant
         .compositions
         .iter()
-        .map(|composition| format!("    & {}", display_type_expr(composition)))
+        .map(display_type_expr)
         .collect::<Vec<_>>();
     let body = if variant.methods.is_empty() {
         String::new()
     } else {
         format!(
-            "\n    & {{\n{}\n    }}",
+            "\n    {{\n{}\n    }}",
             variant
                 .methods
                 .iter()
@@ -423,7 +488,7 @@ fn variant_signature(
     let contracts = if compositions.is_empty() {
         String::new()
     } else {
-        format!("\n{}", compositions.join("\n"))
+        format!("\n    implements {}", compositions.join(", "))
     };
     let first_case_separator = if variant.kind == crate::ast::VariantKind::Enum {
         " "
@@ -467,7 +532,7 @@ pub(super) fn display_type_expr(ty: &crate::ast::TypeExpr) -> String {
             .collect::<Vec<_>>()
             .join(" & "),
         crate::ast::TypeExpr::Reference { group, value } => {
-            format!("ref[{group}] {}", display_type_expr(value))
+            format!("&[{group}] {}", display_type_expr(value))
         }
         crate::ast::TypeExpr::Function {
             parameters,
@@ -482,8 +547,10 @@ pub(super) fn display_type_expr(ty: &crate::ast::TypeExpr) -> String {
                 .map(|(parameter, mode)| {
                     format!(
                         "{}{}",
-                        if *mode == crate::ast::ParameterMode::Consume {
-                            "consume "
+                        if *mode == crate::ast::ParameterMode::Borrow
+                            && !matches!(parameter, crate::ast::TypeExpr::Reference { .. })
+                        {
+                            "&"
                         } else {
                             ""
                         },

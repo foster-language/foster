@@ -40,12 +40,12 @@ func require(outcome: Result<TimeZone, ZoneError>) -> TimeZone [consume outcome]
     }
 }
 
-func expect_offset(database: TimeZoneDatabase, name: String, ticks: Int, expected: Int) -> () {
+func expect_offset(database: &TimeZoneDatabase, name: &String, ticks: &Int, expected: &Int) -> () {
     let rules = require(database.find(name))
     assert(rules.offset_at(Instant.from_epoch_seconds(ticks)).seconds() == expected, name + " offset at " + ticks.as_string())
 }
 
-func overlap(database: TimeZoneDatabase, name: String, wall: Int, early: Int, late: Int) -> () {
+func overlap(database: &TimeZoneDatabase, name: &String, wall: &Int, early: &Int, late: &Int) -> () {
     let rules = require(database.find(name))
     branch rules.resolve(DateTime.from_epoch_parts(wall, 123456789)) {
         LocalResolution.Ambiguous(values) -> {
@@ -60,7 +60,7 @@ func overlap(database: TimeZoneDatabase, name: String, wall: Int, early: Int, la
     }
 }
 
-func gap(database: TimeZoneDatabase, name: String, wall: Int, edge: Int) -> () {
+func gap(database: &TimeZoneDatabase, name: &String, wall: &Int, edge: &Int) -> () {
     let rules = require(database.find(name))
     branch rules.resolve(DateTime.from_epoch_parts(wall, 1)) {
         LocalResolution.Skipped(values) -> {

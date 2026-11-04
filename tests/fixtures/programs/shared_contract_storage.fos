@@ -1,10 +1,12 @@
-type Cell = {
+type Cell {
     pub value: Int
 }
-type View = {
-    pub value: Int, pub cells: List<Cell>
+interface View {
+    func get() -> Int [read self]
+    func set(value: &Int) -> () [mut self]
+    func cell(index: &Int) -> &[self] Cell [read self]
 }
-type Item = {
+type Item implements View {
     pub prefix: String, pub value: Int, pub cells: List<Cell>
 }
 
@@ -22,19 +24,34 @@ func owned() -> View {
     }
 }
 
-func borrowed(item: View) -> ref[item] View {
-    ref item
+func borrowed(item: &View) -> &[item] View {
+    & item
 }
-func forwarded(item: View) -> ref[item] View {
+func forwarded(item: &View) -> &[item] View {
     borrowed(item)
 }
 
 func main() -> Int {
     let item = owned()
     let view = forwarded(item)
-    view.value = view.value + 2
-    let cell = ref view.cells[0]
+    view.set(view.get() + 2)
+    let cells = view.cell(0)
+    let cell = & cells
+    let selected = & cell.value
+    assert(selected == 1)
     cell.value = 7
-    assert(item.value == 42 && item.cells[0].value == 7)
-    item.value
+    assert(item.get() == 42 && item.cell(0).value == 7)
+    item.get()
+}
+
+impl Item {
+    func get() -> Int {
+        self.value
+    }
+    func set(value: &Int) -> () {
+        self.value = value
+    }
+    func cell(index: &Int) -> &[self] Cell {
+        & self.cells[index]
+    }
 }

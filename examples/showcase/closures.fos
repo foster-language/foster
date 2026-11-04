@@ -1,13 +1,13 @@
 //! Nested, captured, and returned closures with inferred callable types.
 
-func multiplier(factor: Int) {
-    func apply(value: Int) -> Int {
+func multiplier(factor: &Int) {
+    func apply(value: &Int) -> Int {
         factor * value
     }
 }
 
 func prefixer(prefix: String) {
-    (value: String) -> prefix + value
+    (value: &String) -> prefix + value
 }
 
 func main() -> Int {

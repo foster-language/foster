@@ -1,19 +1,16 @@
 // Shared by Criterion and compiler regressions so scaling inputs stay executable.
 pub fn candidates(count: usize) -> String {
     let mut source = String::from(
-        "pub type Answer = { pub func answer() -> Int [read self] }\n\
-         pub type Envelope<T> = { pub value: T }\n\
-         pub type Provider = & Answer & { pub func build() -> Envelope<Self> [read self] }\n\
-         func build(provider: Provider) -> Envelope<Provider> { provider.build() }\n",
+        "pub interface Answer { pub func answer() -> Int [read self] }\npub type Envelope<T> { pub value: T }\npub interface Provider implements Answer { pub func build() -> Envelope<Self> [read self] }\nfunc build(provider: &Provider) -> Envelope<Provider> { provider.build() }\n",
     );
     for index in 0..count {
         source.push_str(&format!(
-            "pub type Item{index} = & Provider & {{ pub number: Int }}\n\
+            "pub type Item{index} implements Provider {{ pub number: Int }}\n\
              impl Item{index} {{\n\
                pub func answer() -> Int {{ self.number }}\n\
                pub func build() -> Envelope<Item{index}> {{ Envelope {{ value: Item{index} {{ number: self.number }} }} }}\n\
              }}\n\
-             pub type Other{index} = {{ pub number: Int }}\n\
+             pub type Other{index} {{ pub number: Int }}\n\
              impl Other{index} {{ pub func unrelated{index}() -> Int {{ self.number }} }}\n"
         ));
     }
@@ -33,24 +30,22 @@ pub fn candidates(count: usize) -> String {
 pub fn views(depth: usize) -> String {
     let mut source = String::new();
     for level in 0..=depth {
-        source.push_str(&format!("type View{level} = {{ pub number: Int"));
-        for field in 0..level {
-            source.push_str(&format!(", pub extra{field}: Int"));
-        }
-        source.push_str(" }\n");
+        let parent = if level == 0 {
+            String::new()
+        } else {
+            format!("implements View{} ", level - 1)
+        };
+        source.push_str(&format!(
+            "interface View{level} {parent}{{ func number() -> Int [read self] }}\n"
+        ));
     }
+    source.push_str(&format!("type Item implements View{depth} {{ number: Int }}\nimpl Item {{ func number() -> Int {{ self.number }} }}\n"));
     for level in 0..depth {
         source.push_str(&format!(
             "func step{level}() -> View{level} {{ step{}() }}\n",
             level + 1
         ));
     }
-    source.push_str(&format!(
-        "func step{depth}() -> View{depth} {{ View{depth} {{ number: 42"
-    ));
-    for field in 0..depth {
-        source.push_str(&format!(", extra{field}: {field}"));
-    }
-    source.push_str(" } }\nfunc main() -> Int { step0().number }\n");
+    source.push_str(&format!("func step{depth}() -> View{depth} {{ Item {{ number: 42 }} }}\nfunc main() -> Int {{ step0().number() }}\n"));
     source
 }

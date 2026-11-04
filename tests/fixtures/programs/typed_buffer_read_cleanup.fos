@@ -2,7 +2,7 @@ import core.buffer
 import core.buffer.Buffer
 import core.drop.Drop
 
-type Owner = & Drop & {
+type Owner implements Drop {
     values: Buffer<Int>
 }
 impl Owner {
@@ -11,7 +11,7 @@ impl Owner {
     }
 }
 
-func read_buffer(values: Buffer<Int>) -> Int {
+func read_buffer(values: &Buffer<Int>) -> Int {
     values.read(2)
 }
 
@@ -19,5 +19,5 @@ func main() -> Int {
     let owner = Owner {
         values: buffer::integers(2, 42)
     }
-    read_buffer(ref owner.values)
+    read_buffer(& owner.values)
 }

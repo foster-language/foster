@@ -5,11 +5,12 @@
 //!
 //! Supports [Copy](core-copy.html#Copy): copying preserves the source and returns an independent scalar value.
 
+import core.copy.Copy
 import core.byte
 
 import core.bytes.Bytes
 
-impl Bool {
+impl Bool implements Copy {
     /// Reads `.bytes`: one byte, `0` for false or `1` for true, leaving `self` unchanged.
     pub func bytes() -> Bytes [read self] {
         Bytes.from([Byte.unchecked(branch {
@@ -30,7 +31,7 @@ impl Bool {
     }
 
     /// Returns true when exactly one value is true.
-    pub func xor(right: Bool) -> Bool {
+    pub func xor(right: &Bool) -> Bool {
         self != right
     }
 

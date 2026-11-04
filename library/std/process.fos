@@ -24,21 +24,21 @@ import core.byte
 /// `executable` is the path or command used to invoke the program. `values` contains every
 /// following argument in order and does not repeat the executable name.
 /// The invocation name is not necessarily an absolute canonical path.
-pub type Arguments = {
+pub type Arguments {
     pub executable: String
     pub values: List<String>
 }
 
 /// An operating-system or output-capture failure.
 /// `message` explains the host failure or capture limit; its wording is not a stable code.
-pub type ProcessError = {
+pub type ProcessError {
     pub message: String
 }
 
 /// A child's termination result. Signals may terminate it without an exit code.
 /// `success` records successful termination; `code` is Some(exit code) when available
 /// and None when termination has no numeric exit code.
-pub type ExitStatus = {
+pub type ExitStatus {
     pub success: Bool, pub code: Option<Int>
 }
 
@@ -48,14 +48,14 @@ pub enum ProcessStatus = Running | Exited(ExitStatus)
 /// Completed binary-safe output. A nonzero exit code is a normal completion.
 /// `status` describes termination; `stdout` and `stderr` are separately captured bytes.
 /// Await consumes the Process and returns this value, or an error if capture fails.
-pub type ProcessOutput = {
+pub type ProcessOutput {
     pub status: ExitStatus, pub stdout: Bytes, pub stderr: Bytes
 }
 
 /// Launch settings. An empty directory inherits the current directory.
 /// The output limit applies separately to stdout and stderr; excess is drained
 /// and reported as an error on await. Valid limits are 1 through 67108864 bytes.
-pub type SpawnOptions = {
+pub type SpawnOptions {
     pub directory: String, pub output_limit: Int
 }
 
@@ -71,7 +71,7 @@ impl SpawnOptions {
 /// An owned direct child and its completion future. Cannot be copied or fabricated.
 /// Standard input is closed; environment variables are inherited. Cleanup manages
 /// the direct child only. Descendants holding output pipes can delay await.
-pub type Process = & Future<Result<ProcessOutput, ProcessError>> & {
+pub type Process implements Future<Result<ProcessOutput, ProcessError>> {
     token: Int, identifier: Int
     /// Returns the OS process identifier. The handle retains its own distinct identity.
     pub func pid() -> Int [read self.identifier]
@@ -127,13 +127,13 @@ impl Process {
 
 /// Starts an executable with separate arguments, inherited directory/environment,
 /// closed stdin, and a 16 MiB limit per captured stream. Does not interpret a shell.
-pub func spawn(executable: String, arguments: List<String>) -> Result<Process, ProcessError> {
+pub func spawn(executable: &String, arguments: &List<String>) -> Result<Process, ProcessError> {
     spawn_with(executable, arguments, SpawnOptions.defaults())
 }
 
 /// Starts a direct child with explicit directory and capture settings.
 /// Arguments preserve empty strings, whitespace, quotes, and Unicode verbatim.
-pub func spawn_with(executable: String, arguments: List<String>, options: SpawnOptions) -> Result<Process, ProcessError> {
+pub func spawn_with(executable: &String, arguments: &List<String>, options: &SpawnOptions) -> Result<Process, ProcessError> {
     let encoded = ""
     for argument in arguments {
         encoded = encoded + argument.bytes.hex() + "\n"
@@ -148,16 +148,16 @@ pub func spawn_with(executable: String, arguments: List<String>, options: SpawnO
     Result.Ok(move child)
 }
 
-type ProcessHost = {}
+type ProcessHost {}
 impl ProcessHost {
     /// Reserves a unique identity without acquiring an operating-system resource.
     static func reserve() -> Int = intrinsic("process.reserve")
     /// Exchanges private process-control messages with the operating system.
-    static func exchange(operation: Int, token: Int, executable: String, arguments: String, directory: String, limit: Int) -> String = intrinsic("process.exchange")
+    static func exchange(operation: &Int, token: &Int, executable: &String, arguments: &String, directory: &String, limit: &Int) -> String = intrinsic("process.exchange")
     /// Releases and reaps a direct child; repeated release is harmless.
-    static func release(token: Int) -> () = intrinsic("process.release")
+    static func release(token: &Int) -> () = intrinsic("process.release")
     /// Waits briefly for completion, allowing cancellation between calls.
-    static func wait_step(token: Int) -> String [read token, suspend] = intrinsic("process.wait")
+    static func wait_step(token: &Int) -> String [read token, suspend] = intrinsic("process.wait")
 }
 
 /// Decodes a trusted runtime envelope, preserving operating-system error text.
@@ -169,7 +169,7 @@ func response(value: String) -> Result<List<String>, ProcessError> {
 }
 
 /// Decodes the fixed exit-status fields shared by poll and completion.
-func decode_status(fields: List<String>) -> ExitStatus {
+func decode_status(fields: &List<String>) -> ExitStatus {
     let code = branch {
         fields[2] == "" -> Option.None _ -> Option.Some(decimal(fields[2]))
     }
@@ -179,7 +179,7 @@ func decode_status(fields: List<String>) -> ExitStatus {
 }
 
 /// Parses a trusted signed decimal runtime field, including the minimum Int.
-func decimal(value: String) -> Int {
+func decimal(value: &String) -> Int {
     let number = 0
     let negative = false
     for octet in value.bytes {

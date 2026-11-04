@@ -17,7 +17,7 @@ handling secrets can stay within the security-oriented API.
 | A reusable validated probability model | `UniformInt`, `UniformFloat`, `Bernoulli`, or `WeightedIndex` |
 | Cryptographic entropy or a secret token | `random_bytes`, `token_hex`, or `token` |
 | Choice, shuffling, or sampling without replacement | `std.random.sequence` |
-| A custom, injectable source | Implement the `RandomSource` structural contract |
+| A custom, injectable source | Implement the `RandomSource` interface |
 
 All operations which can consume host entropy or a fallible source return
 `Result<..., RandomError>`. `RandomError` identifies the operation, offending integer value when
@@ -55,10 +55,10 @@ modulo bias and draw again.
 
 ## Sources and dependency injection
 
-`RandomSource` is a structural contract:
+`RandomSource` is a interface:
 
 ```foster
-pub type RandomSource = {
+pub interface RandomSource {
     pub func next() -> Result<Int, RandomError> [mut self]
     pub func maximum() -> Int
 }
@@ -82,7 +82,7 @@ import std.random.SplittableRandom
 import std.random.SystemRandom
 import static std.random.*
 
-func roll_die(source: RandomSource) -> Result<Int, RandomError> [mut source] {
+func roll_die(source: &RandomSource) -> Result<Int, RandomError> [mut source] {
     Result.Ok(1 + try random::below_with(source, 6))
 }
 ```
@@ -213,7 +213,7 @@ func session_token() -> Result<String, RandomError> {
 }
 ```
 
-`EntropySource` is the byte-oriented structural contract. `SecureRandom` implements both
+`EntropySource` is the byte-oriented interface. `SecureRandom` implements both
 `EntropySource` and `RandomSource` using operating-system entropy. `random_bytes(count)` returns
 exactly the requested byte count, `token_hex(byte_count)` returns two lowercase hexadecimal
 characters per byte, and `token(length)` returns exactly that many characters from a uniform

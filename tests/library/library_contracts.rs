@@ -12,7 +12,7 @@ fn integer_storage_is_private_and_bootstrapped() {
     for source in [
         "import core.int.*\nfunc main() -> Int { 42.value }",
         "import core.int.*\nfunc main() -> Int { Int { value: 42 } }",
-        "import core.int.*\nfunc expose(value: RawInt) -> RawInt { value }\nfunc main() -> Int { 0 }",
+        "import core.int.*\nfunc expose(value: &RawInt) -> RawInt { value }\nfunc main() -> Int { 0 }",
     ] {
         assert!(
             foster::compile(source).is_err(),
@@ -28,8 +28,8 @@ fn nested_receiver_results_reject_an_unrelated_implementation() {
 import core.option
 import core.option.*
 import static core.option.*
-type Wrapped = { pub func wrap() -> Option<Self> [consume self] }
-type Invalid = & Wrapped & { value: Int }
+interface Wrapped { pub func wrap() -> Option<Self> [consume self] }
+type Invalid implements Wrapped { value: Int }
 impl Invalid {
     func wrap() -> Option<Int> [consume self] { Option.Some(self.value) }
 }
@@ -230,15 +230,15 @@ import static std.random.*
 import std.random.secure
 import std.random.secure.*
 import static std.random.secure.*
-func text<E>(value: TextWriter<E>) -> () {}
-func binary<E>(value: ReadWrite<E>) -> () {}
-func entropy(value: EntropySource) -> () {}
-func inspect_file(value: File) -> () {
+func text<E>(value: &TextWriter<E>) -> () {}
+func binary<E>(value: &ReadWrite<E>) -> () {}
+func entropy(value: &EntropySource) -> () {}
+func inspect_file(value: &File) -> () {
     text(value)
     binary(value)
 }
-func inspect_connection(value: Connection) -> () { text(value) }
-func inspect_system(value: SystemRandom) -> () { entropy(value) }
+func inspect_connection(value: &Connection) -> () { text(value) }
+func inspect_system(value: &SystemRandom) -> () { entropy(value) }
 func main() -> Int { 0 }
 "#,
     )
@@ -289,7 +289,7 @@ import static core.option.*
 import std.collections.map
 import std.collections.map.*
 import static std.collections.map.*
-func lookup(values: Map<String, Int>) -> Option<ref[values] Int> {
+func lookup(values: &Map<String, Int>) -> Option<&[values] Int> {
     values.borrow("answer")
 }
 func main() -> Int {

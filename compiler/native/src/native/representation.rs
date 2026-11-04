@@ -191,16 +191,22 @@ pub(super) fn native_type(
                 .map(NativeType::Object)
                 .ok_or_else(|| native_error(format!("variant type in `{function}` has no layout")))
         }
-        Type::Reference { .. } => {
-            // A reference retains the shared pointee schema and original storage identity.
-            // Erasing its inner contract would disagree with the entry storage load.
-            let concrete = crate::codegen::backend::bytecode_type(
-                &compilation.hir,
-                &compilation.types,
-                ty,
-                substitutions,
-                0,
-            );
+        Type::Reference { value, .. } => {
+            // Borrowed interface views point into concrete storage. Other
+            // references retain their aggregate's shared storage schema.
+            let concrete = if matches!(compilation.types.types[value], Type::Record { record, .. }
+                if compilation.hir.records[record].interface)
+            {
+                specialized_executable_type(compilation, ty, substitutions, 0)?
+            } else {
+                crate::codegen::backend::bytecode_type(
+                    &compilation.hir,
+                    &compilation.types,
+                    ty,
+                    substitutions,
+                    0,
+                )
+            };
             layouts.instantiate_type(&concrete)?;
             concrete_native_type(compilation, layouts, &concrete, function)
         }

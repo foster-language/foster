@@ -1,4 +1,4 @@
-pub type Surface = {
+pub interface Surface {
     func answer() -> Int
 }
 impl Surface {
@@ -6,7 +6,7 @@ impl Surface {
         41
     }
 }
-pub type Item = {}
+pub type Item implements Surface {}
 impl Item {
     pub func answer() -> Int {
         self.answer_internal()

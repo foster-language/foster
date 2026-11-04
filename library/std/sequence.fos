@@ -5,11 +5,11 @@ import core.functions.Predicate
 import core.option.Option
 
 /// Borrows each element and constructs a fresh result, in iteration order.
-pub func map<T, U>(values: Collection<T>, transform: func(T) -> U) -> List<U> {
+pub func map<T, U>(values: &Collection<T>, transform: &func(&T) -> U) -> List<U> {
     values.map(transform)
 }
 /// Consumes a collection and transfers matching elements, destroying rejected ones.
-pub func filter<T>(values: Collection<T>, include: Predicate<T>) -> List<T> [consume values] {
+pub func filter<T>(values: Collection<T>, include: &Predicate<T>) -> List<T> [consume values] {
     let result = []
     for value in (move values).into_iterator() {
         if include(value) result.push(move value)
@@ -17,48 +17,48 @@ pub func filter<T>(values: Collection<T>, include: Predicate<T>) -> List<T> [con
     result
 }
 /// Borrows the first element; None means empty.
-pub func first<T>(values: Collection<T>) -> Option<ref[values] T> {
+pub func first<T>(values: &Collection<T>) -> Option<&[values] T> {
     values.first()
 }
 /// Borrows the final element; None means empty.
-pub func last<T>(values: Collection<T>) -> Option<ref[values] T> {
+pub func last<T>(values: &Collection<T>) -> Option<&[values] T> {
     values.last()
 }
 /// Borrows elements while transferring the accumulator between calls.
-pub func fold<T, U>(values: Collection<T>, initial: U, combine: func(consume U, T) -> U) -> U [consume initial] {
+pub func fold<T, U>(values: &Collection<T>, initial: U, combine: &func(U, &T) -> U) -> U [consume initial] {
     values.fold(move initial, combine)
 }
 /// Borrows the first matching element, or None.
-pub func find<T>(values: Collection<T>, predicate: Predicate<T>) -> Option<ref[values] T> {
+pub func find<T>(values: &Collection<T>, predicate: &Predicate<T>) -> Option<&[values] T> {
     values.find(predicate)
 }
 /// Returns whether any borrowed element matches; false for empty collections.
-pub func any?<T>(values: Collection<T>, predicate: Predicate<T>) -> Bool {
+pub func any?<T>(values: &Collection<T>, predicate: &Predicate<T>) -> Bool {
     for value in values {
         return true if predicate(value)
     }
     false
 }
 /// Returns whether all borrowed elements match; true for empty collections.
-pub func all?<T>(values: Collection<T>, predicate: Predicate<T>) -> Bool {
+pub func all?<T>(values: &Collection<T>, predicate: &Predicate<T>) -> Bool {
     for value in values {
         return false if !predicate(value)
     }
     true
 }
 /// Returns whether no borrowed element matches.
-pub func none?<T>(values: Collection<T>, predicate: Predicate<T>) -> Bool {
+pub func none?<T>(values: &Collection<T>, predicate: &Predicate<T>) -> Bool {
     !any?(values, predicate)
 }
 /// Tests equality without copying elements.
-pub func contains?<T>(values: Collection<T>, expected: T) -> Bool {
+pub func contains?<T>(values: &Collection<T>, expected: &T) -> Bool {
     for value in values {
         return true if value == expected
     }
     false
 }
 /// Counts matching elements without consuming the collection.
-pub func count<T>(values: Collection<T>, predicate: Predicate<T>) -> Int {
+pub func count<T>(values: &Collection<T>, predicate: &Predicate<T>) -> Int {
     let result = 0
     for value in values {
         if predicate(value) result = result + 1
@@ -67,7 +67,7 @@ pub func count<T>(values: Collection<T>, predicate: Predicate<T>) -> Int {
 }
 /// Consumes the collection, transferring at most count leading elements.
 /// A nonpositive count returns empty and destroys all source elements.
-pub func take<T>(values: Collection<T>, count: Int) -> List<T> [consume values] {
+pub func take<T>(values: Collection<T>, count: &Int) -> List<T> [consume values] {
     let result = []
     let cursor = (move values).into_iterator()
     while result.length < count {
@@ -82,7 +82,7 @@ pub func take<T>(values: Collection<T>, count: Int) -> List<T> [consume values] 
 }
 
 test "collection algorithms borrow and transfer elements" {
-    let values = map([1, 2, 3], (value: Int) -> value + 10)
+    let values = map([1, 2, 3], (value: &Int) -> value + 10)
     assert(values.length == 3)
-    assert(count(values, (value: Int) -> value > 11) == 2)
+    assert(count(values, (value: &Int) -> value > 11) == 2)
 }

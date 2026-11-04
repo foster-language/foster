@@ -192,7 +192,7 @@ mod tests {
     use super::*;
     #[test]
     fn debugging_uses_the_normal_unoptimized_pipeline() {
-        let compilation = crate::compile("func twice(value: Int) -> Int { value * 2 }\nfunc main() -> Int { let value = 21\ntwice(value) }").unwrap();
+        let compilation = crate::compile("func twice(value: &Int) -> Int { value * 2 }\nfunc main() -> Int { let value = 21\ntwice(value) }").unwrap();
         let debug = DebugProgram::compile(&compilation).unwrap();
         let normal =
             vm::compile_with_options(&compilation, vm::CompileOptions { optimize: false }).unwrap();

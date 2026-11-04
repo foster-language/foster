@@ -9,36 +9,36 @@ import std.collections.hash_map.HashMap
 import std.collections.hash_set.HashSet
 import std.collections.hashing
 
-type Item = {
+type Item {
     value: Int, text: String
 }
-type LookupOnly = {
+type LookupOnly implements MapLookup<String, Item> {
     item: Item
 }
 impl LookupOnly {
-    func borrow(key: String) -> Option<ref[self] Item> [read self, read key] {
+    func borrow(key: &String) -> Option<&[self] Item> [read self, read key] {
         branch {
-            key == "answer" -> Option.Some(ref self.item)
+            key == "answer" -> Option.Some(& self.item)
             _ -> Option.None
         }
     }
 }
-type KeysOnly = {}
+type KeysOnly implements KeyMembership<String> {}
 impl KeysOnly {
-    func contains_key?(key: String) -> Bool [read key] {
+    func contains_key?(key: &String) -> Bool [read key] {
         key == "answer"
     }
 }
-type MembersOnly = {}
+type MembersOnly implements Membership<Int> {}
 impl MembersOnly {
-    func contains?(value: Int) -> Bool [read value] {
+    func contains?(value: &Int) -> Bool [read value] {
         value == 42
     }
 }
-func lookup(provider: MapLookup<String, Item>, key: String) -> Option<ref[provider] Item> {
+func lookup(provider: &MapLookup<String, Item>, key: &String) -> Option<&[provider] Item> {
     provider.borrow(key)
 }
-func exercise(provider: MapLookup<String, Item>) -> () {
+func exercise(provider: &MapLookup<String, Item>) -> () {
     branch lookup(provider, "missing") {
         Option.None -> ()
         Option.Some(_) -> panic("unexpected entry")
@@ -50,16 +50,16 @@ func exercise(provider: MapLookup<String, Item>) -> () {
         Option.None -> panic("missing entry")
     }
 }
-func has_key(provider: KeyMembership<String>) -> Bool {
+func has_key(provider: &KeyMembership<String>) -> Bool {
     provider.contains_key?("answer") && not provider.contains_key?("missing")
 }
-func has_member(provider: Membership<Int>) -> Bool {
+func has_member(provider: &Membership<Int>) -> Bool {
     provider.contains?(42) && not provider.contains?(7)
 }
-func full_map(provider: Map<String, Item>) -> Int {
+func full_map(provider: &Map<String, Item>) -> Int {
     provider.length()
 }
-func full_set(provider: Set<Int>) -> Int {
+func full_set(provider: &Set<Int>) -> Int {
     provider.length()
 }
 func main() -> Int {

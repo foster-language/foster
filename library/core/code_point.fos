@@ -12,6 +12,7 @@
 //!
 //! Supports [Copy](core-copy.html#Copy): copying preserves the source and returns an independent scalar value.
 
+import core.copy.Copy
 import core.option.Option
 
 import core.int.Int
@@ -56,7 +57,7 @@ pub enum GeneralCategory = Unassigned
     | Surrogate
     | PrivateUse
 
-impl CodePoint {
+impl CodePoint implements Copy {
     /// Reads `.bytes`: the Unicode scalar as four little-endian bytes, not UTF-8.
     pub func bytes() -> Bytes [read self] {
         self.to_le_bytes()
@@ -215,7 +216,7 @@ impl CodePoint {
     /// Creates a code point from a valid Unicode scalar value.
     ///
     /// Returns `None` for negative values, surrogate code points, and values above `0x10FFFF`.
-    pub static func from(value: Int) -> Option<CodePoint> {
+    pub static func from(value: &Int) -> Option<CodePoint> {
         branch {
             value < 0 -> Option.None
             value > 1114111 -> Option.None

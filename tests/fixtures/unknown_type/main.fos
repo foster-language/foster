@@ -1,4 +1,4 @@
-func consume(value: Missing) -> Int {
+func consume(value: &Missing) -> Int {
     0
 }
 

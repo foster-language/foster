@@ -161,7 +161,7 @@ impl Checker<'_> {
                 }
             }
             Ty::Record(record, arguments)
-                if self.structural_pattern_type(&Ty::Record(record, arguments.clone())) =>
+                if !self.hir.records[record].interface && !self.hir.records[record].intrinsic =>
             {
                 // Only inspect fields actually tested. Omitted/private fields are
                 // unconstrained, and must not be exposed in missing witnesses.

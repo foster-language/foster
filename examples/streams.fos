@@ -10,20 +10,20 @@ import std.io as stream
 import std.io.Reader
 import std.io.Writer
 
-type StreamError = {
+type StreamError {
     message: String
 }
 
-type MemoryReader = & Reader<StreamError> & {
+type MemoryReader implements Reader<StreamError> {
     remaining: Bytes
 }
 
-type MemoryWriter = & Writer<StreamError> & {
+type MemoryWriter implements Writer<StreamError> {
     contents: Bytes
 }
 
 impl MemoryReader {
-    func read(maximum: Int) -> Result<Bytes, StreamError> [mut self.remaining] {
+    func read(maximum: &Int) -> Result<Bytes, StreamError> [reshape self.remaining] {
         let amount = branch {
             self.remaining.length < maximum -> self.remaining.length
             _ -> maximum
@@ -35,7 +35,7 @@ impl MemoryReader {
 }
 
 impl MemoryWriter {
-    func write(contents: Bytes) -> Result<Int, StreamError> [mut self.contents] {
+    func write(contents: &Bytes) -> Result<Int, StreamError> [reshape self.contents] {
         // Deliberately accept at most two bytes to exercise partial-write retrying.
         let amount = branch {
             contents.length < 2 -> contents.length

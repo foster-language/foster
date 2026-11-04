@@ -1,11 +1,11 @@
 //! Runtime witnesses for valid ownership, borrowing, and path-sensitive programs.
 
-type Pair = {
+type Pair {
     left: String
     right: String
 }
 
-type MutablePair = {
+type MutablePair {
     left: List<Int>
     right: List<Int>
 }
@@ -16,7 +16,7 @@ func take(value: String) -> () [consume value] {
 
 test "named scopes transfer results and retain outer borrows" {
     let owner = Pair { left: "hello", right: "world" }
-    let borrowed = :view { ref owner }
+    let borrowed = :view { & owner }
     let result = :build {
         let temporary = :nested { "ready" }
         move temporary
@@ -31,9 +31,9 @@ func remaining(pair: Pair) -> String [consume pair] {
     pair.right
 }
 
-func choose(flag: Bool) -> Int {
+func choose(flag: &Bool) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch flag {
         true -> values.push(20)
         _ -> ()
@@ -57,14 +57,14 @@ test "partial moves preserve disjoint fields" {
 
 test "constant list indices have disjoint ownership" {
     let values = [10, 20]
-    let first = ref values[0]
+    let first = & values[0]
     let second = move values[1]
     assert(first + second == 30)
 }
 
 test "disjoint record fields can mutate independently" {
     let pair = MutablePair { left: [10], right: [20] }
-    let selected = ref pair.left[0]
+    let selected = & pair.left[0]
     pair.right.push(30)
     assert(selected == 10, "disjoint mutation changed the borrowed field")
 }
@@ -76,7 +76,7 @@ test "stable boolean paths preserve mutually exclusive loans" {
 
 test "mutable list captures reshape the original list" {
     let values = [1]
-    let append = [ref values] (value: Int) -> values.push(value)
+    let append = [& values] (value: &Int) -> values.push(value)
     append(2)
     append(3)
     assert(values.length == 3)

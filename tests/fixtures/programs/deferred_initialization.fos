@@ -1,7 +1,7 @@
 import core.drop
 import core.drop.Drop
 
-type Resource = & Drop & {
+type Resource implements Drop {
     id: Int
 }
 impl Resource {
@@ -10,7 +10,7 @@ impl Resource {
     }
 }
 
-type Pair = & Drop & {
+type Pair implements Drop {
     first: Resource, second: Resource, number: Int
 }
 impl Pair {
@@ -19,7 +19,7 @@ impl Pair {
     }
 }
 
-func complete(flag: Bool) -> Pair {
+func complete(flag: &Bool) -> Pair {
     let pair = Pair {
         first: Resource {
             id: 1

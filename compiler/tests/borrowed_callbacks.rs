@@ -12,11 +12,11 @@ fn callbacks_stored_in_captured_containers_keep_their_effects() {
         r#"
 import core.list
 import std.iter.map
-func invalid(value: Int) -> List<Int> [read value] {
+func invalid(value: &Int) -> List<Int> [read value] {
     let actions = []
-    actions.push([ref value] () -> { value = value + 1
+    actions.push([& value] () -> { value = value + 1
         value })
-    [1].iterator().map([ref actions] (item: Int) -> actions[0]() + item).collect()
+    [1].iterator().map([& actions] (item: &Int) -> actions[0]() + item).collect()
 }
 "#,
     )
@@ -29,10 +29,10 @@ fn capture_capability_does_not_grant_argument_mutation() {
     let error = foster_compiler::compile(
         r#"
 import core.list
-func apply(action: func(List<Int>) -> Int [reshape captures], values: List<Int>) -> Int {
+func apply(action: &func(&List<Int>) -> Int [reshape captures], values: &List<Int>) -> Int {
     action(values)
 }
-func mutate(values: List<Int>) -> Int { values.push(2)
+func mutate(values: &List<Int>) -> Int { values.push(2)
     0 }
 func main() -> Int { apply(mutate, [1]) }
 "#,
@@ -49,8 +49,8 @@ import core.list
 import std.iter.map
 func main() -> Int {
     let values = [1]
-    let selected = ref values[0]
-    let pending = [1].iterator().map([ref selected] (value: Int) -> selected + value)
+    let selected = & values[0]
+    let pending = [1].iterator().map([& selected] (value: &Int) -> selected + value)
     values.push(2)
     pending.collect()[0]
 }
@@ -80,9 +80,9 @@ fn borrowed_map_string_results_run() {
 fn immediate_capture_callback_obeys_caller_permissions() {
     let error = foster_compiler::compile(
         r#"
-func apply(action: func() -> Int [mut captures]) -> Int { action() }
-func invalid(value: Int) -> Int [read value] {
-    apply([ref value] () -> { value = value + 1
+func apply(action: &func() -> Int [mut captures]) -> Int { action() }
+func invalid(value: &Int) -> Int [read value] {
+    apply([& value] () -> { value = value + 1
         value })
 }
 "#,
@@ -96,11 +96,11 @@ fn immediate_capture_callback_invalidates_borrowed_elements() {
     let error = foster_compiler::compile(
         r#"
 import core.list
-func apply(action: func() -> Int [reshape captures]) -> Int { action() }
+func apply(action: &func() -> Int [reshape captures]) -> Int { action() }
 func main() -> Int {
     let values = [1]
-    let element = ref values[0]
-    apply([ref values] () -> { values.push(2)
+    let element = & values[0]
+    apply([& values] () -> { values.push(2)
         0 })
     element
 }
@@ -123,9 +123,9 @@ fn borrowed_callbacks_preserve_effects_through_aliases_and_branches() {
             r#"
 import core.list
 import std.iter.map
-func invalid(visited: List<Int>, flag: Bool) -> List<Int> [read visited, read flag] {{
-    let alias = ref visited
-    let pending = [1].iterator().map([ref alias] (value: Int) -> {{
+func invalid(visited: &List<Int>, flag: &Bool) -> List<Int> [read visited, read flag] {{
+    let alias = & visited
+    let pending = [1].iterator().map([& alias] (value: &Int) -> {{
         alias.push(value)
         value
     }})
@@ -146,8 +146,8 @@ fn borrowed_map_construction_is_lazy() {
         r#"
 import core.list
 import std.iter.map
-func build(visited: List<Int>) -> () [read visited] {
-    let pending = [1].iterator().map([ref visited] (value: Int) -> {
+func build(visited: &List<Int>) -> () [read visited] {
+    let pending = [1].iterator().map([& visited] (value: &Int) -> {
         visited.push(value)
         value
     })
@@ -166,7 +166,7 @@ import core.list
 import std.iter.map
 func main() -> Int {
     let visited = []
-    let pending = [20, 22].iterator().map([ref visited] (value: Int) -> {
+    let pending = [20, 22].iterator().map([& visited] (value: &Int) -> {
         visited.push(value)
         value
     })
@@ -184,10 +184,10 @@ func main() -> Int {
 fn pure_callbacks_still_reject_mutation() {
     let error = foster_compiler::compile(
         r#"
-func apply(action: func() -> Int) -> Int { action() }
+func apply(action: &func() -> Int) -> Int { action() }
 func main() -> Int {
     let count = 0
-    apply([ref count] () -> { count = count + 1
+    apply([& count] () -> { count = count + 1
         count })
 }
 "#,
@@ -202,13 +202,13 @@ fn borrowed_map_returned_by_helper_preserves_effects() {
         r#"
 import core.list
 import std.iter.map
-func make(visited: List<Int>) {
-    [1].iterator().map([ref visited] (value: Int) -> {
+func make(visited: &List<Int>) {
+    [1].iterator().map([& visited] (value: &Int) -> {
         visited.push(value)
         value
     })
 }
-func invalid(visited: List<Int>) -> List<Int> [read visited] {
+func invalid(visited: &List<Int>) -> List<Int> [read visited] {
     make(visited).collect()
 }
 "#,
@@ -224,7 +224,7 @@ import core.list
 import std.iter.map
 func invalid() {
     let visited = []
-    [1].iterator().map([ref visited] (value: Int) -> {
+    [1].iterator().map([& visited] (value: &Int) -> {
         visited.push(value)
         value
     })
@@ -241,8 +241,8 @@ fn borrowed_map_cannot_hide_mutation_from_read_contract() {
         r#"
 import core.list
 import std.iter.map
-func invalid(visited: List<Int>) -> List<Int> [read visited] {
-    [1].iterator().map([ref visited] (value: Int) -> {
+func invalid(visited: &List<Int>) -> List<Int> [read visited] {
+    [1].iterator().map([& visited] (value: &Int) -> {
         visited.push(value)
         value
     }).collect()
@@ -261,8 +261,8 @@ import core.list
 import std.iter.map
 func main() -> Int {
     let visited = [0]
-    let selected = ref visited[0]
-    let values = [1].iterator().map([ref visited] (value: Int) -> {
+    let selected = & visited[0]
+    let values = [1].iterator().map([& visited] (value: &Int) -> {
         visited.push(value)
         value
     }).collect()

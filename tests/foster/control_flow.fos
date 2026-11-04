@@ -6,14 +6,14 @@ import core.result.Result
 enum Choice = First
     | Second
 
-func operation(fail: Bool) -> Result<Int, Int> {
+func operation(fail: &Bool) -> Result<Int, Int> {
     branch fail {
         true -> Result.Error(7)
         _ -> Result.Ok(21)
     }
 }
 
-func propagate(fail: Bool) -> Result<Bool, Int> {
+func propagate(fail: &Bool) -> Result<Bool, Int> {
     let value = try operation(fail)
     Result.Ok(value == 21)
 }
@@ -23,7 +23,7 @@ func must_not_run() -> Bool {
     true
 }
 
-func guarded(value: Int) -> Int {
+func guarded(value: &Int) -> Int {
     return 0 if value < 0
     value
 }

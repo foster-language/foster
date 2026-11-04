@@ -7,10 +7,10 @@ import core.result.Result
 import core.remote_error
 import core.remote_error.RemoteError
 
-pub type Named = {
+pub interface Named {
     pub func name() -> Int [read self]
 }
-pub type Ready = & Future<Int> & Named & {
+pub type Ready implements Future<Int>, Named {
     value: Int
 }
 impl Ready {
@@ -29,7 +29,7 @@ func named(value: Future<Int> & Named) -> Int [consume value, suspend] {
     assert(value.name() == 20)
     await value
 }
-type Box<T> = {
+type Box<T> {
     value: T
 }
 impl Box<T & Future<Int>> {
@@ -37,14 +37,14 @@ impl Box<T & Future<Int>> {
         await self.value
     }
 }
-type Worker = {}
+type Worker {}
 impl Worker {
     func answer() -> Int {
         2
     }
 }
 
-func request(worker: Remote<Worker>) -> Future<Result<Int, RemoteError>> {
+func request(worker: &Remote<Worker>) -> Future<Result<Int, RemoteError>> {
     worker.answer()
 }
 func main() -> Int {

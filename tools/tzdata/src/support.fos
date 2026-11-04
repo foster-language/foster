@@ -16,28 +16,28 @@ pub func text(data: Bytes) -> String [consume data] {
     }
 }
 
-pub func read_bytes(path: String) -> Bytes {
+pub func read_bytes(path: &String) -> Bytes {
     branch fs::read_bytes(path) {
         Result.Ok(value) -> value
         Result.Error(error) -> panic("cannot read " + path + ": " + error.message)
     }
 }
 
-pub func write_text(path: String, value: String) -> () {
+pub func write_text(path: &String, value: &String) -> () {
     branch fs::write_text(path, value) {
         Result.Ok(_) -> ()
         Result.Error(error) -> panic("cannot write " + path + ": " + error.message)
     }
 }
 
-pub func directory(path: String) -> () {
+pub func directory(path: &String) -> () {
     branch fs::create_directory_all(path) {
         Result.Ok(_) -> ()
         Result.Error(error) -> panic("cannot create " + path + ": " + error.message)
     }
 }
 
-pub func command(executable: String, arguments: List<String>) -> String {
+pub func command(executable: &String, arguments: &List<String>) -> String {
     let child = branch process::spawn(executable, arguments) {
         Result.Ok(value) -> value
         Result.Error(error) -> panic("cannot start " + executable + ": " + error.message)
@@ -51,7 +51,7 @@ pub func command(executable: String, arguments: List<String>) -> String {
     }
 }
 
-pub func decimal(value: String) -> Int {
+pub func decimal(value: &String) -> Int {
     let data = value.bytes
     assert(data.length > 0, "empty decimal")
     let position = 0
@@ -74,7 +74,7 @@ pub func decimal(value: String) -> Int {
     }
 }
 
-pub func padded(value: Int, width: Int, signed: Bool) -> String {
+pub func padded(value: &Int, width: &Int, signed: &Bool) -> String {
     let spelling = value.as_string()
     let prefix = branch {
         value < 0 -> "-" signed -> "+" _ -> ""
@@ -90,7 +90,7 @@ pub func padded(value: Int, width: Int, signed: Bool) -> String {
     prefix + zeros + digits
 }
 
-pub func publish(path: String, value: String, check: Bool) -> () {
+pub func publish(path: &String, value: &String, check: &Bool) -> () {
     branch {
         check -> {
             assert(text(read_bytes(path)) == value, "stale generated file: " + path)

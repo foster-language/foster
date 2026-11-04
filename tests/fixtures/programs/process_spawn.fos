@@ -22,7 +22,7 @@ func finish(value: Future<Result<ProcessOutput, ProcessError>>) -> Result<Proces
     await value
 }
 
-type Worker = {
+type Worker {
     executable: String
 }
 impl Worker {
@@ -42,7 +42,7 @@ impl Worker {
     }
 }
 
-func main(arguments: Arguments) -> Result<Int, ProcessError> {
+func main(arguments: &Arguments) -> Result<Int, ProcessError> {
     let executable = arguments.values[0].copy()
     let directory = arguments.values[1].copy()
     let child = try process::spawn_with(executable, ["arguments", "", "two words", "a\"b\\c", "λ\nvalue"], SpawnOptions {

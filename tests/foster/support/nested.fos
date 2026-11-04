@@ -2,7 +2,7 @@
 
 pub const OFFSET = 2
 
-pub func offset(value: Int) -> Int {
+pub func offset(value: &Int) -> Int {
     value + OFFSET
 }
 

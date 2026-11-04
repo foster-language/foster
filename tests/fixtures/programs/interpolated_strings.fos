@@ -6,7 +6,7 @@ import core.int.Int
 
 import core.bool
 
-type Label = {
+type Label {
     text: String, calls: Int
 }
 impl Label {

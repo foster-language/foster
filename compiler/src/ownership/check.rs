@@ -142,15 +142,15 @@ pub(super) fn check_function(
                         {
                             let name = &hir.locals[local].name;
                             return Err(FosterError::runtime(format!(
-                                "in `{}.{}`: borrowed parameter `{name}` is consumed; add `consume {name}` to the function contract",
+                                "in `{}.{}`: borrowed parameter `{name}` is consumed; declare an owned parameter type or a consuming receiver",
                                 hir.modules[hir.functions[function].module].name,
                                 hir.functions[function].name,
                             ))
                             .with_code(super::diagnostics::BORROWED_PARAMETER_CONSUMED)
                             .with_source_module(hir.modules[hir.functions[function].module].name.clone())
                             .with_primary_label(span.clone(), format!("ownership of borrowed parameter `{name}` is taken here"))
-                            .with_label(hir.locals[local].span.clone(), "this parameter borrows by default")
-                            .with_help(format!("add `consume {name}` to the function contract and pass existing values with `move`")));
+                            .with_label(hir.locals[local].span.clone(), "this parameter borrows its argument")
+                            .with_help("use an owned `T` parameter rather than `&T`, or declare `consume self` for a consuming receiver; pass existing owned values with `move`"));
                         }
                         if place.projections.is_empty() {
                             state.initialized.remove(&place.root);

@@ -45,8 +45,7 @@ mod tests {
     #[test]
     fn executes_typed_hir_through_shared_ssa_and_register_bytecode() {
         let compilation = crate::compile(
-            "func add(left: Int, right: Int) -> Int { left + right }\n\
-             func main() -> Int { add(20, 22) }",
+            "func add(left: &Int, right: &Int) -> Int { left + right }\nfunc main() -> Int { add(20, 22) }",
         )
         .unwrap();
         let program = compile(&compilation).unwrap();
@@ -67,17 +66,17 @@ mod tests {
     #[test]
     fn returned_references_preserve_their_live_origin() {
         let source = r#"
-func preserve(value: Int) -> ref[value] Int {
-    ref value
+func preserve(value: &Int) -> &[value] Int {
+    & value
 }
 
-func set(value: Int, replacement: Int) -> Int [mut value] {
+func set(value: &Int, replacement: &Int) -> Int [mut value] {
     value = replacement
 }
 
 func main() -> Int {
     let values = [10, 20]
-    let selected = preserve(ref values[0])
+    let selected = preserve(& values[0])
     set(selected, 42)
     values[0]
 }
@@ -106,13 +105,7 @@ func main() -> Int {
     #[test]
     fn verification_rejects_forged_reference_returns_before_structural_mutation() {
         let compilation = crate::compile(
-            "func select(values: List<Int>) -> Int { values[0] }\n\
-             func main() -> Int {\n\
-                 let values = [10, 20]\n\
-                 let selected = select(values)\n\
-                 values.push(30)\n\
-                 selected\n\
-             }",
+            "func select(values: &List<Int>) -> Int { values[0] }\nfunc main() -> Int {\nlet values = [10, 20]\nlet selected = select(values)\nvalues.push(30)\nselected\n}",
         )
         .unwrap();
         let mut program =
@@ -209,9 +202,9 @@ func main() -> Int {
     fn optimized_and_unoptimized_programs_are_semantically_equivalent() {
         let sources = [
             "func main() -> Int { branch { true -> 20 + 22 _ -> 0 } }",
-            "func count(value: Int) -> Int { branch { value == 0 -> 42 _ -> count(value - 1) } }\nfunc main() -> Int { count(100) }",
-            "type Pair = { left: Int, right: Int }\nfunc main() -> Int {\n let pair = Pair { left: 20, right: 22 }\n pair.left + pair.right\n}",
-            "func main() -> Int {\n let offset = 2\n let multiply = [copy offset] (value: Int) -> { value * offset }\n multiply(21)\n}",
+            "func count(value: &Int) -> Int { branch { value == 0 -> 42 _ -> count(value - 1) } }\nfunc main() -> Int { count(100) }",
+            "type Pair { left: Int, right: Int }\nfunc main() -> Int {\n let pair = Pair { left: 20, right: 22 }\n pair.left + pair.right\n}",
+            "func main() -> Int {\n let offset = 2\n let multiply = [copy offset] (value: &Int) -> { value * offset }\n multiply(21)\n}",
         ];
 
         for source in sources {
@@ -259,12 +252,7 @@ func main() -> Int {
     #[test]
     fn optimizer_reduces_representative_bytecode() {
         let compilation = crate::compile(
-            "func increment(value: Int) -> Int { value + 1 }
-             func main() -> Int {
-                 let unused = 100 + 200
-                 let result = increment(20 + 21)
-                 branch { true -> result _ -> unused }
-             }",
+            "func increment(value: &Int) -> Int { value + 1 }\n             func main() -> Int {\n                 let unused = 100 + 200\n                 let result = increment(20 + 21)\n                 branch { true -> result _ -> unused }\n             }",
         )
         .unwrap();
         let optimized =
@@ -406,7 +394,7 @@ func main() -> Int {
     #[test]
     fn verifier_rejects_a_read_after_a_consuming_call() {
         let compilation = crate::compile(
-            "func identity(value: Int) -> Int { value }\nfunc main() -> Int { identity(42) }",
+            "func identity(value: &Int) -> Int { value }\nfunc main() -> Int { identity(42) }",
         )
         .unwrap();
         let mut program =
@@ -442,7 +430,7 @@ func main() -> Int {
     #[test]
     fn verifier_rejects_a_call_argument_with_the_wrong_type() {
         let compilation = crate::compile(
-            "func identity(value: Int) -> Int { value }\nfunc main() -> Int { identity(42) }",
+            "func identity(value: &Int) -> Int { value }\nfunc main() -> Int { identity(42) }",
         )
         .unwrap();
         let mut program =
@@ -517,13 +505,7 @@ func main() -> Int {
     #[test]
     fn propagates_binding_copies_and_reuses_dead_registers() {
         let compilation = crate::compile(
-            "func advance(value: Int) -> Int {
-                let first = value + 1
-                let second = first + 2
-                let third = second + 3
-                third
-            }
-            func main() -> Int { advance(36) }",
+            "func advance(value: &Int) -> Int {\n                let first = value + 1\n                let second = first + 2\n                let third = second + 3\n                third\n            }\n            func main() -> Int { advance(36) }",
         )
         .unwrap();
         let program = compile(&compilation).unwrap();
@@ -554,8 +536,7 @@ func main() -> Int {
     #[test]
     fn inlines_small_leaf_functions_into_the_caller() {
         let compilation = crate::compile(
-            "func increment(value: Int) -> Int { value + 1 }
-             func main() -> Int { increment(41) }",
+            "func increment(value: &Int) -> Int { value + 1 }\n             func main() -> Int { increment(41) }",
         )
         .unwrap();
         let program = compile(&compilation).unwrap();
@@ -576,15 +557,7 @@ func main() -> Int {
         );
 
         let isolation = crate::compile(
-            "func replace(value: Int) -> Int {
-                value = 42
-                value
-             }
-             func main() -> Int {
-                let original = 1
-                  let changed = replace(original.copy())
-                original + changed
-             }",
+            "func replace(value: &Int) -> Int {\n                value = 42\n                value\n             }\n             func main() -> Int {\n                let original = 1\n                  let changed = replace(original.copy())\n                original + changed\n             }",
         )
         .unwrap();
         assert_eq!(run(&isolation).unwrap(), Value::Integer(43));
@@ -593,10 +566,7 @@ func main() -> Int {
     #[test]
     fn specializes_non_escaping_closure_calls_without_losing_captures() {
         let compilation = crate::compile(
-            "func main() -> Int {
-                let offset = 2
-                ([copy offset] (value: Int) -> { value * offset })(21)
-            }",
+            "func main() -> Int {\n                let offset = 2\n                ([copy offset] (value: &Int) -> { value * offset })(21)\n            }",
         )
         .unwrap();
         let program = compile(&compilation).unwrap();
@@ -620,11 +590,7 @@ func main() -> Int {
         );
 
         let named = crate::compile(
-            "func main() -> Int {
-                let offset = 2
-                let multiply = [copy offset] (value: Int) -> { value * offset }
-                multiply(21)
-            }",
+            "func main() -> Int {\n                let offset = 2\n                let multiply = [copy offset] (value: &Int) -> { value * offset }\n                multiply(21)\n            }",
         )
         .unwrap();
         let named = compile(&named).unwrap();
@@ -642,11 +608,7 @@ func main() -> Int {
         );
 
         let borrowed = crate::compile(
-            "func main() -> Int {
-                let count = 41
-                ([ref count] () -> { count = count + 1 })()
-                count
-            }",
+            "func main() -> Int {\n                let count = 41\n                ([& count] () -> { count = count + 1 })()\n                count\n            }",
         )
         .unwrap();
         let borrowed = compile(&borrowed).unwrap();
@@ -667,16 +629,13 @@ func main() -> Int {
     #[test]
     fn executes_control_flow_lists_records_and_variants() {
         let branching = crate::compile(
-            "func choose(value: Int) -> Int {\n\
-                 branch { value > 10 -> [value, 42][1] _ -> 0 }\n\
-             }\n\
-             func main() -> Int { choose(20) }",
+            "func choose(value: &Int) -> Int {\nbranch { value > 10 -> [value, 42][1] _ -> 0 }\n}\nfunc main() -> Int { choose(20) }",
         )
         .unwrap();
         assert_eq!(run(&branching).unwrap(), Value::Integer(42));
 
         let record = crate::compile(
-            "type Pair = { left: Int, right: Int }\n\
+            "type Pair { left: Int, right: Int }\n\
              func main() -> Int {\n\
                  let pair = Pair { left: 20, right: 22 }\n\
                  pair.left + pair.right\n\
@@ -697,15 +656,7 @@ func main() -> Int {
     #[test]
     fn executes_subject_branches_with_atomic_pattern_bindings() {
         let compilation = crate::compile(
-            "enum Choice = Left(Int) | Right(Int)\n\
-             func unwrap(value: Choice) -> Int {\n\
-                 branch value {\n\
-                     Choice.Left(number) -> number\n\
-                     Choice.Right(42) -> 42\n\
-                     Choice.Right(_) -> 0\n\
-                 }\n\
-             }\n\
-             func main() -> Int { unwrap(Choice.Left(42)) }",
+            "enum Choice = Left(Int) | Right(Int)\nfunc unwrap(value: &Choice) -> Int {\nbranch value {\nChoice.Left(number) -> number\nChoice.Right(42) -> 42\nChoice.Right(_) -> 0\n}\n}\nfunc main() -> Int { unwrap(Choice.Left(42)) }",
         )
         .unwrap();
         assert_eq!(run(&compilation).unwrap(), Value::Integer(42));
@@ -714,20 +665,13 @@ func main() -> Int {
     #[test]
     fn executes_closure_captures_and_dynamic_calls() {
         let compilation = crate::compile(
-            "func multiplier(factor: Int) {\n\
-                 func apply(value: Int) -> Int { factor * value }\n\
-             }\n\
-             func main() -> Int {\n\
-                 let twice = multiplier(2)\n\
-                 twice(21)\n\
-             }",
+            "func multiplier(factor: &Int) {\nfunc apply(value: &Int) -> Int { factor * value }\n}\nfunc main() -> Int {\nlet twice = multiplier(2)\ntwice(21)\n}",
         )
         .unwrap();
         assert_eq!(run(&compilation).unwrap(), Value::Integer(42));
 
         let partial = crate::compile(
-            "func add(left: Int, right: Int) -> Int { left + right }\n\
-             func main() -> Int { add(20, _)(22) }",
+            "func add(left: &Int, right: &Int) -> Int { left + right }\nfunc main() -> Int { add(20, _)(22) }",
         )
         .unwrap();
         assert_eq!(run(&partial).unwrap(), Value::Integer(42));
@@ -736,13 +680,7 @@ func main() -> Int {
     #[test]
     fn executes_copy_move_and_reference_capture_modes() {
         let mutable = crate::compile(
-            "func main() -> Int {\n\
-                 let count = 40\n\
-                 let increment = [ref count] () -> { count = count + 1 }\n\
-                 increment()\n\
-                 increment()\n\
-                 count\n\
-             }",
+            "func main() -> Int {\nlet count = 40\nlet increment = [& count] () -> { count = count + 1 }\nincrement()\nincrement()\ncount\n}",
         )
         .unwrap();
         assert_eq!(run(&mutable).unwrap(), Value::Integer(42));
@@ -771,21 +709,13 @@ func main() -> Int {
     #[test]
     fn executes_self_recursive_closures_and_deep_vm_frames() {
         let nested = crate::compile(
-            "func main() -> Int {\n\
-                 func count(value: Int) -> Int {\n\
-                     branch { value == 0 -> 42 _ -> count(value - 1) }\n\
-                 }\n\
-                 count(100)\n\
-             }",
+            "func main() -> Int {\nfunc count(value: &Int) -> Int {\nbranch { value == 0 -> 42 _ -> count(value - 1) }\n}\ncount(100)\n}",
         )
         .unwrap();
         assert_eq!(run(&nested).unwrap(), Value::Integer(42));
 
         let deep = crate::compile(
-            "func count(value: Int) -> Int {\n\
-                 branch { value == 0 -> 42 _ -> count(value - 1) }\n\
-             }\n\
-             func main() -> Int { count(25000) }",
+            "func count(value: &Int) -> Int {\nbranch { value == 0 -> 42 _ -> count(value - 1) }\n}\nfunc main() -> Int { count(25000) }",
         )
         .unwrap();
         assert_eq!(run(&deep).unwrap(), Value::Integer(42));

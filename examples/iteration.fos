@@ -9,7 +9,7 @@ import std.iter.take as taking
 
 import core.option.Option
 
-type RangeIterator = & Iterator<Int> & {
+type RangeIterator implements Iterator<Int> {
     current: Int
     end: Int
 }
@@ -25,7 +25,7 @@ impl RangeIterator {
     }
 }
 
-type Range = & Iterable<Int> & {
+type Range implements Iterable<Int> {
     start: Int
     end: Int
 }
@@ -38,7 +38,7 @@ impl Range {
     }
 }
 
-func value_or(candidate: Option<Int>, fallback: Int) -> Int {
+func value_or(candidate: &Option<Int>, fallback: &Int) -> Int {
     branch candidate {
         Option.Some(value) -> value
         Option.None -> fallback
@@ -49,11 +49,11 @@ func double(value: Int) -> Int [consume value] {
     value * 2
 }
 
-func greater_than_six?(value: Int) -> Bool {
+func greater_than_six?(value: &Int) -> Bool {
     value > 6
 }
 
-func add(total: Int, value: Int) -> Int {
+func add(total: &Int, value: &Int) -> Int {
     total + value
 }
 

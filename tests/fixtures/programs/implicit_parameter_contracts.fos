@@ -1,41 +1,41 @@
 import core.copy.Copy
 
-pub type Item = {
+pub type Item {
     pub value: Int
 }
-pub type Contract = {
-    pub func inspect(item: Item) -> Int [mut item]
+pub interface Contract {
+    pub func inspect(item: &Item) -> Int [mut item]
 }
-pub type Implementation = & Contract & {}
+pub type Implementation implements Contract {}
 impl Implementation {
-    pub func inspect(value: Item) -> Int {
+    pub func inspect(value: &Item) -> Int {
         value.value
     }
 }
-pub type ScalarContract = {
-    pub func inspect(item: Int) -> Int [mut item]
+pub interface ScalarContract {
+    pub func inspect(item: &Int) -> Int [mut item]
 }
-pub enum Choice = Empty & ScalarContract
+pub enum Choice = Empty implements ScalarContract
 impl Choice {
-    pub func inspect(value: Int) -> Int {
+    pub func inspect(value: &Int) -> Int {
         value.copy()
     }
 }
-func invoke(reader: Contract, item: Item) -> Int {
+func invoke(reader: &Contract, item: &Item) -> Int {
     reader.inspect(item)
 }
-type Cell<T> = {
+type Cell<T> {
     pub value: T
 }
-func refresh<T & Copy>(item: Cell<T>) -> () {
+func refresh<T & Copy>(item: &Cell<T>) -> () {
     item.value = item.value.copy()
     ()
 }
-func first(left: Int, right: Int) -> ref[left] Int {
-    ref left
+func first(left: &Int, right: &Int) -> &[left] Int {
+    & left
 }
-func select(callback: func(ref[left] Int, Int) -> ref[left] Int, left: Int, right: Int) -> ref[left] Int {
-    callback(ref left, ref right)
+func select(callback: &func(&[left] Int, &Int) -> &[left] Int, left: &Int, right: &Int) -> &[left] Int {
+    callback(& left, & right)
 }
 func main() -> Int {
     let left = 42

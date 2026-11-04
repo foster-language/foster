@@ -2,19 +2,19 @@ import std.iter
 import std.iter.Iterator
 import std.iter.BorrowIterator
 
-type Counter = {
+type Counter {
     calls: Int
 }
-func values(counter: Counter) -> List<Int> {
+func values(counter: &Counter) -> List<Int> {
     counter.calls = counter.calls + 1
     [1, 2, 3]
 }
 
-type Bag = {
+type Bag {
     values: List<Int>
 }
 impl Bag {
-    func iterator() -> BorrowIterator<ref[self] Int> {
+    func iterator() -> BorrowIterator<&[self] Int> {
         self.values.iterator()
     }
 }
@@ -37,7 +37,7 @@ func main() -> Int {
         calls: 0
     }
     let sum = 0
-    for value in values(ref counter) {
+    for value in values(& counter) {
         sum = sum + value
     }
     assert(sum == 6)

@@ -35,7 +35,7 @@ Ownership diagnostics currently reserve these codes:
 | `E0401` | A projected borrow is used after a `reshape` or `consume` invalidated it. |
 | `E0402` | A returned value exposes a borrow that its result contract cannot carry. |
 | `E0403` | A value borrowing an owner is stored back into that same owner. |
-| `E0507` | A borrow-by-default parameter is consumed without a consuming contract. |
+| `E0507` | A borrowed parameter is consumed instead of declaring ownership with `T`. |
 | `E0728` | A loan required after suspension is not backed by storage in the parked invocation. |
 
 These identifiers are defined once in `compiler/src/ownership/diagnostics.rs`. Their semantic categories are

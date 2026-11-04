@@ -1,1 +1,1 @@
-pub func map(value: Int) -> Int { value + 1 }
+pub func map(value: &Int) -> Int { value + 1 }

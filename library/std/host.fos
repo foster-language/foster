@@ -23,33 +23,33 @@ import std.path as paths
 import std.path.Path
 
 /// Supplies located file resources. Implementations choose their own resource type.
-pub type FileProvider<F> = {
+pub interface FileProvider<F> {
     /// Resolves a location to a resource without requiring an OS file handle.
     pub func file(location: paths::Path) -> Result<F, IoError> [read self, consume location]
 }
 
 /// Supplies outgoing connections, including application-defined stream types.
 /// Does not require endpoint binding or a listener type.
-pub type Connector<C> = {
+pub interface Connector<C> {
     /// Connects to an endpoint using this provider's namespace and policy.
-    pub func connect(address: String, port: Int) -> Result<C, NetworkError> [read self, consume address]
+    pub func connect(address: String, port: &Int) -> Result<C, NetworkError> [read self, consume address]
 }
 
 /// Supplies bound listeners, including application-defined listener types.
 /// Does not require outgoing connections or a connected-stream type.
-pub type ListenerProvider<L> = {
+pub interface ListenerProvider<L> {
     /// Binds an endpoint using this provider's namespace and policy.
-    pub func listen(address: String, port: Int) -> Result<L, NetworkError> [read self, consume address]
+    pub func listen(address: String, port: &Int) -> Result<L, NetworkError> [read self, consume address]
 }
 
 /// Supplies both outgoing connections and bound listeners.
 /// Require Connector<C> or ListenerProvider<L> when only one operation is needed.
-pub type NetworkProvider<C, L> = & Connector<C> & ListenerProvider<L> & {}
+pub interface NetworkProvider<C, L> implements Connector<C>, ListenerProvider<L> {}
 
 /// File and TCP adapters backed by the runtime's installed host provider.
 /// Construct with RuntimeHost.new(); file creation names a location without opening
 /// it, while connect and listen perform fallible host operations.
-pub type RuntimeHost = & FileProvider<File> & NetworkProvider<Connection, Listener> & {}
+pub type RuntimeHost implements FileProvider<File>, NetworkProvider<Connection, Listener> {}
 
 impl RuntimeHost {
     /// Creates an adapter without performing host I/O.
@@ -61,11 +61,11 @@ impl RuntimeHost {
         Result.Ok(File.at(move location))
     }
     /// Connects through the installed runtime provider.
-    pub func connect(address: String, port: Int) -> Result<Connection, NetworkError> [consume address] {
+    pub func connect(address: String, port: &Int) -> Result<Connection, NetworkError> [consume address] {
         tcp::connect(move address, port)
     }
     /// Binds through the installed runtime provider.
-    pub func listen(address: String, port: Int) -> Result<Listener, NetworkError> [consume address] {
+    pub func listen(address: String, port: &Int) -> Result<Listener, NetworkError> [consume address] {
         tcp::listen(move address, port)
     }
 }

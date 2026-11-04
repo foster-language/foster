@@ -23,52 +23,52 @@ import std.resource.Appendable
 import std.resource.Sized
 import std.resource.ReadWrite
 
-type FsHost = {}
+type FsHost {}
 
 impl FsHost {
     /// Reads UTF-8 text from the host filesystem.
-    static func read_text(path: String) -> Result<String, IoError> {
+    static func read_text(path: &String) -> Result<String, IoError> {
         let contents = try FsHost.read_bytes(path)
         decode_text(path, move contents)
     }
     /// Writes UTF-8 text to the host filesystem.
-    static func write_text(path: String, text: String) -> Result<(), IoError> {
+    static func write_text(path: &String, text: &String) -> Result<(), IoError> {
         FsHost.write_bytes(path, text.bytes)
     }
     /// Reads binary data from the host filesystem.
-    static func read_bytes(path: String) -> Result<Bytes, IoError> = intrinsic("io.read_bytes")
+    static func read_bytes(path: &String) -> Result<Bytes, IoError> = intrinsic("io.read_bytes")
     /// Writes binary data to the host filesystem.
-    static func write_bytes(path: String, contents: Bytes) -> Result<(), IoError> = intrinsic("io.write_bytes")
+    static func write_bytes(path: &String, contents: &Bytes) -> Result<(), IoError> = intrinsic("io.write_bytes")
     /// Reads one bounded byte range without loading the complete file.
-    static func read_range(path: String, offset: Int, maximum: Int) -> Result<Bytes, IoError> = intrinsic("io.read_range")
+    static func read_range(path: &String, offset: &Int, maximum: &Int) -> Result<Bytes, IoError> = intrinsic("io.read_range")
     /// Appends bytes to a file, creating it when necessary, and returns the accepted count.
-    static func append_bytes(path: String, contents: Bytes) -> Result<Int, IoError> = intrinsic("io.append_bytes")
+    static func append_bytes(path: &String, contents: &Bytes) -> Result<Int, IoError> = intrinsic("io.append_bytes")
     /// Returns the current byte length of a regular file.
-    static func file_length(path: String) -> Result<Int, IoError> = intrinsic("io.file_length")
+    static func file_length(path: &String) -> Result<Int, IoError> = intrinsic("io.file_length")
     /// Lists direct children of a host directory.
-    static func list_directory(path: String) -> Result<List<String>, IoError> = intrinsic("io.list_directory")
+    static func list_directory(path: &String) -> Result<List<String>, IoError> = intrinsic("io.list_directory")
     /// Tests whether a host path exists.
-    static func exists(path: String) -> Bool = intrinsic("io.exists")
+    static func exists(path: &String) -> Bool = intrinsic("io.exists")
     /// Tests whether a host path is a file.
-    static func is_file(path: String) -> Bool = intrinsic("io.is_file")
+    static func is_file(path: &String) -> Bool = intrinsic("io.is_file")
     /// Tests whether a host path is a directory.
-    static func is_directory(path: String) -> Bool = intrinsic("io.is_directory")
+    static func is_directory(path: &String) -> Bool = intrinsic("io.is_directory")
     /// Creates one directory in an existing parent directory.
-    static func create_directory(path: String) -> Result<(), IoError> = intrinsic("io.create_directory")
+    static func create_directory(path: &String) -> Result<(), IoError> = intrinsic("io.create_directory")
     /// Creates a directory and every missing parent directory.
-    static func create_directory_all(path: String) -> Result<(), IoError> = intrinsic("io.create_directory_all")
+    static func create_directory_all(path: &String) -> Result<(), IoError> = intrinsic("io.create_directory_all")
     /// Removes one file.
-    static func remove_file(path: String) -> Result<(), IoError> = intrinsic("io.remove_file")
+    static func remove_file(path: &String) -> Result<(), IoError> = intrinsic("io.remove_file")
     /// Removes one empty directory.
-    static func remove_directory(path: String) -> Result<(), IoError> = intrinsic("io.remove_directory")
+    static func remove_directory(path: &String) -> Result<(), IoError> = intrinsic("io.remove_directory")
     /// Renames or moves a filesystem entry.
-    static func rename(from: String, to: String) -> Result<(), IoError> = intrinsic("io.rename")
+    static func rename(from: &String, to: &String) -> Result<(), IoError> = intrinsic("io.rename")
     /// Copies one file and returns the number of bytes copied.
-    static func copy_file(from: String, to: String) -> Result<Int, IoError> = intrinsic("io.copy_file")
+    static func copy_file(from: &String, to: &String) -> Result<Int, IoError> = intrinsic("io.copy_file")
 }
 
 /// Validates binary file contents before exposing them as text.
-func decode_text(path: String, contents: Bytes) -> Result<String, IoError> [consume contents] {
+func decode_text(path: &String, contents: Bytes) -> Result<String, IoError> [consume contents] {
     branch String.from_utf8(move contents) {
         Result.Ok(text) -> Result.Ok(text)
         Result.Error(error) -> Result.Error(IoError {
@@ -83,26 +83,26 @@ func decode_text(path: String, contents: Bytes) -> Result<String, IoError> [cons
 ///
 /// Constructing a `File` does not touch the filesystem. Reads and writes can still fail if the
 /// location is unavailable, unsupported by the host provider, or its permissions change.
-pub type File = & Resource<paths::Path>
-    & ReadWrite<IoError>
-    & TextWriter<IoError>
-    & PositionedReadable<IoError>
-    & Appendable<IoError>
-    & Sized<IoError>
-    & {
+pub type File implements Resource<paths::Path>, ReadWrite<IoError>, TextWriter<IoError>, PositionedReadable<IoError>, Appendable<IoError>, Sized<IoError>
+    {
         pub location: paths::Path
         host_file: ()
 
         // Required public operations; implementations live in impl blocks.
         /// Compatibility spelling for positioned reads.
         /// Retains the `PositionedReadable.read_at` mutation bound when forwarding.
-        pub func read_range(offset: Int, maximum: Int) -> Result<Bytes, IoError> [mut self, read maximum, read offset]
+        pub func read_range(offset: &Int, maximum: &Int) -> Result<Bytes, IoError> [mut self, read maximum, read offset]
         /// Reads the complete file as UTF-8 text.
         /// Returns `IoError` for host read failures or invalid UTF-8; memory use grows with file size.
         pub func read_text() -> Result<String, IoError> [read self.location.value]
     }
 
 impl File {
+    /// Borrows the location used to create this resource.
+    pub func resource_location() -> &[self] paths::Path {
+        & self.location
+    }
+
     /// Creates a host-file resource at a typed filesystem path without touching the filesystem.
     pub static func at(location: paths::Path) -> File [consume location] {
         File {
@@ -123,23 +123,23 @@ impl File {
     }
 
     /// Replaces the complete file and returns the number of bytes written.
-    pub func write(contents: Bytes) -> Result<Int, IoError> {
+    pub func write(contents: &Bytes) -> Result<Int, IoError> {
         written_bytes(contents.length, FsHost.write_bytes(self.location.as_string(), contents))
     }
 
     /// Reads at most `maximum` bytes beginning at `offset`.
-    pub func read_at(offset: Int, maximum: Int) -> Result<Bytes, IoError> {
+    pub func read_at(offset: &Int, maximum: &Int) -> Result<Bytes, IoError> {
         FsHost.read_range(self.location.as_string(), offset, maximum)
     }
 
     /// Compatibility spelling for positioned reads.
     /// Retains the `PositionedReadable.read_at` mutation bound when forwarding.
-    pub func read_range(offset: Int, maximum: Int) -> Result<Bytes, IoError> {
+    pub func read_range(offset: &Int, maximum: &Int) -> Result<Bytes, IoError> {
         self.read_at(offset, maximum)
     }
 
     /// Appends a binary chunk and returns the number of bytes written.
-    pub func append(contents: Bytes) -> Result<Int, IoError> {
+    pub func append(contents: &Bytes) -> Result<Int, IoError> {
         FsHost.append_bytes(self.location.as_string(), contents)
     }
 
@@ -163,82 +163,82 @@ impl File {
 
     /// Writes UTF-8 text, creating the file or truncating existing contents.
     /// Returns `IoError` on failure; replacement is not transactional.
-    pub func write_text(text: String) -> Result<(), IoError> {
+    pub func write_text(text: &String) -> Result<(), IoError> {
         FsHost.write_text(self.location.as_string(), text)
     }
 }
 
 /// Converts a successful whole-file write into its byte count.
-func written_bytes(length: Int, outcome: Result<(), IoError>) -> Result<Int, IoError> [consume outcome] {
+func written_bytes(length: &Int, outcome: Result<(), IoError>) -> Result<Int, IoError> [consume outcome] {
     try move outcome
     Result.Ok(length)
 }
 
 /// Reads an entire UTF-8 text file.
-pub func read_text(path: String) -> Result<String, IoError> {
+pub func read_text(path: &String) -> Result<String, IoError> {
     FsHost.read_text(path)
 }
 /// Replaces a file with UTF-8 text, creating it when necessary.
-pub func write_text(path: String, text: String) -> Result<(), IoError> {
+pub func write_text(path: &String, text: &String) -> Result<(), IoError> {
     FsHost.write_text(path, text)
 }
 /// Reads an entire file without applying text decoding.
-pub func read_bytes(path: String) -> Result<Bytes, IoError> {
+pub func read_bytes(path: &String) -> Result<Bytes, IoError> {
     FsHost.read_bytes(path)
 }
 /// Replaces a file with raw bytes, creating it when necessary.
-pub func write_bytes(path: String, contents: Bytes) -> Result<(), IoError> {
+pub func write_bytes(path: &String, contents: &Bytes) -> Result<(), IoError> {
     FsHost.write_bytes(path, contents)
 }
 /// Reads at most `maximum` bytes beginning at `offset` without loading the complete file.
-pub func read_range(path: String, offset: Int, maximum: Int) -> Result<Bytes, IoError> {
+pub func read_range(path: &String, offset: &Int, maximum: &Int) -> Result<Bytes, IoError> {
     FsHost.read_range(path, offset, maximum)
 }
 /// Appends bytes to a file and returns the number written.
-pub func append_bytes(path: String, contents: Bytes) -> Result<Int, IoError> {
+pub func append_bytes(path: &String, contents: &Bytes) -> Result<Int, IoError> {
     FsHost.append_bytes(path, contents)
 }
 /// Returns a file's current byte length.
-pub func file_length(path: String) -> Result<Int, IoError> {
+pub func file_length(path: &String) -> Result<Int, IoError> {
     FsHost.file_length(path)
 }
 /// Returns the names directly inside a directory in deterministic order.
-pub func list_directory(path: String) -> Result<List<String>, IoError> {
+pub func list_directory(path: &String) -> Result<List<String>, IoError> {
     FsHost.list_directory(path)
 }
 /// Returns whether a filesystem entry exists at `path`.
-pub func exists?(path: String) -> Bool {
+pub func exists?(path: &String) -> Bool {
     FsHost.exists(path)
 }
 /// Returns whether `path` identifies a regular file.
-pub func file?(path: String) -> Bool {
+pub func file?(path: &String) -> Bool {
     FsHost.is_file(path)
 }
 /// Returns whether `path` identifies a directory.
-pub func directory?(path: String) -> Bool {
+pub func directory?(path: &String) -> Bool {
     FsHost.is_directory(path)
 }
 /// Creates one directory; its parent must already exist.
-pub func create_directory(path: String) -> Result<(), IoError> {
+pub func create_directory(path: &String) -> Result<(), IoError> {
     FsHost.create_directory(path)
 }
 /// Creates a directory and all missing parent directories.
-pub func create_directory_all(path: String) -> Result<(), IoError> {
+pub func create_directory_all(path: &String) -> Result<(), IoError> {
     FsHost.create_directory_all(path)
 }
 /// Removes a file without removing directories.
-pub func remove_file(path: String) -> Result<(), IoError> {
+pub func remove_file(path: &String) -> Result<(), IoError> {
     FsHost.remove_file(path)
 }
 /// Removes an empty directory without recursively deleting its contents.
-pub func remove_directory(path: String) -> Result<(), IoError> {
+pub func remove_directory(path: &String) -> Result<(), IoError> {
     FsHost.remove_directory(path)
 }
 /// Renames or moves `from` to `to` according to host filesystem rules.
-pub func rename(from: String, to: String) -> Result<(), IoError> {
+pub func rename(from: &String, to: &String) -> Result<(), IoError> {
     FsHost.rename(from, to)
 }
 /// Copies a file from `from` to `to` and returns the number of bytes copied.
-pub func copy_file(from: String, to: String) -> Result<Int, IoError> {
+pub func copy_file(from: &String, to: &String) -> Result<Int, IoError> {
     FsHost.copy_file(from, to)
 }

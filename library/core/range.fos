@@ -16,7 +16,7 @@ import core.functions.Predicate
 /// Construct with `Range.from`, which takes ownership of the supplied list.
 /// This is stored data, not a lazy arithmetic interval; `Int.range` constructs integer lists.
 /// Iteration preserves stored order and creates an independent cursor.
-pub type Range<T> = & Collection<T> & {
+pub type Range<T> implements Collection<T> {
     values: List<T>
 }
 
@@ -39,12 +39,12 @@ impl Range<T> {
     }
 
     /// Borrows the first stored element, or None when empty.
-    pub func first() -> Option<ref[self] T> {
+    pub func first() -> Option<&[self] T> {
         self.values.first()
     }
 
     /// Creates a cursor borrowing the stored range values.
-    pub func iterator() -> BorrowIterator<ref[self] T> {
+    pub func iterator() -> BorrowIterator<&[self] T> {
         self.values.iterator()
     }
 }
@@ -65,22 +65,22 @@ impl Range<T & Copy> {
 
 impl Range<T> {
     /// Borrows stored values in order while transferring the accumulator.
-    pub func fold<U>(initial: U, combine: func(consume U, T) -> U) -> U [read self.values, consume initial] {
+    pub func fold<U>(initial: U, combine: &func(U, &T) -> U) -> U [read self.values, consume initial] {
         self.values.fold(move initial, combine)
     }
 }
 
 impl Range<T> {
     /// Borrows the final stored value, or None when empty.
-    pub func last() -> Option<ref[self] T> {
+    pub func last() -> Option<&[self] T> {
         self.values.last()
     }
     /// Borrows the first matching stored value.
-    pub func find(predicate: Predicate<T>) -> Option<ref[self] T> {
+    pub func find(predicate: &Predicate<T>) -> Option<&[self] T> {
         self.values.find(predicate)
     }
     /// Borrows values and constructs fresh results in order.
-    pub func map<U>(transform: func(T) -> U) -> List<U> {
+    pub func map<U>(transform: &func(&T) -> U) -> List<U> {
         self.values.map(transform)
     }
 }

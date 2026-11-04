@@ -23,7 +23,7 @@ import core.result.Result
 import core.string.String
 
 /// A complete TOML document whose root is a table.
-pub type TomlDocument = {
+pub type TomlDocument {
     pub entries: List<TomlEntry>
 
     // Required public operations; implementations live in impl blocks.
@@ -36,7 +36,7 @@ pub type TomlDocument = {
 }
 
 /// A key-value entry in a TOML table.
-pub type TomlEntry = & Copy & {
+pub type TomlEntry implements Copy {
     pub key: String
     pub value: TomlValue
 }
@@ -53,8 +53,8 @@ pub enum TomlValue = String(String)
     | DateTime(String)
     | Array(List<TomlValue>)
     | Table(List<TomlEntry>)
-    & Copy
-    & {
+    implements Copy
+    {
         // Required public operations; implementations live in impl blocks.
         /// Consumes `self` and `key`, returning the first exact entry when `self` is a table.
         /// Returns `None` for a missing key or a non-table value; dots in `key` are literal.
@@ -65,7 +65,7 @@ pub enum TomlValue = String(String)
 ///
 /// `line` and `column` are one-based; columns count Unicode scalars.
 /// Rendering errors use zero for both fields because values have no source positions.
-pub type TomlError = {
+pub type TomlError {
     pub message: String
     pub line: Int
     pub column: Int
@@ -78,7 +78,7 @@ enum FlatValue = Value(TomlValue)
     | TableMarker
     | ArrayTableMarker
 
-type FlatEntry = {
+type FlatEntry {
     path: List<PathPart>
     value: FlatValue
 }
@@ -90,7 +90,7 @@ type FlatEntry = {
 // count scalars, not grapheme clusters or UTF-8 bytes. Newline helpers reset them.
 // Errors are sticky: only the first is retained. Error helpers may return partial
 // or placeholder values so callers can unwind; parse_document discards those values.
-type Parser = {
+type Parser {
     remaining: String
     line: Int
     column: Int
@@ -99,7 +99,7 @@ type Parser = {
     errors: List<TomlError>
 }
 
-impl PathPart {
+impl PathPart implements Copy {
     /// Copies a path component while preserving the original path.
     func copy() -> Self {
         branch self {
@@ -109,7 +109,7 @@ impl PathPart {
     }
 }
 
-impl FlatValue {
+impl FlatValue implements Copy {
     /// Copies a flat value while preserving declaration markers.
     func copy() -> Self {
         branch self {
@@ -119,7 +119,7 @@ impl FlatValue {
         }
     }
 }
-impl FlatEntry {
+impl FlatEntry implements Copy {
     /// Copies a path and its independent value for recursive materialization.
     func copy() -> Self {
         FlatEntry {
@@ -127,7 +127,7 @@ impl FlatEntry {
         }
     }
 }
-impl Child {
+impl Child implements Copy {
     /// Copies the name of a direct child descriptor.
     func copy() -> Self {
         branch self {
@@ -155,8 +155,8 @@ impl TomlValue {
             TomlValue.Float(value) -> TomlValue.Float(value)
             TomlValue.Bool(value) -> TomlValue.Bool(value)
             TomlValue.DateTime(value) -> TomlValue.DateTime(value.copy())
-            TomlValue.Array(values) -> TomlValue.Array(values.map((value: TomlValue) -> value.copy()))
-            TomlValue.Table(entries) -> TomlValue.Table(entries.map((entry: TomlEntry) -> entry.copy()))
+            TomlValue.Array(values) -> TomlValue.Array(values.map((value: &TomlValue) -> value.copy()))
+            TomlValue.Table(entries) -> TomlValue.Table(entries.map((entry: &TomlEntry) -> entry.copy()))
         }
     }
 
@@ -199,7 +199,7 @@ impl TomlDocument {
 }
 
 /// Returns the first exact key match; dotted keys are not interpreted as paths.
-func find_entry(entries: List<TomlEntry>, key: String) -> Option<TomlValue> {
+func find_entry(entries: &List<TomlEntry>, key: &String) -> Option<TomlValue> {
     branch {
         entries.empty? -> Option.None
         entries.copy_head().key == key -> Option.Some(entries.copy_head().value)
@@ -250,7 +250,7 @@ impl Parser {
     }
 
     /// Reads a table header and changes the context used by subsequent assignments.
-    func parse_header(array_header: Bool) -> () [reshape self] {
+    func parse_header(array_header: &Bool) -> () [reshape self] {
         self.take()
         self.take_array_header_open(array_header)
         self.skip_horizontal_space()
@@ -263,7 +263,7 @@ impl Parser {
     }
 
     /// Consumes the second opening bracket only for an array-of-tables header.
-    func take_array_header_open(array_header: Bool) -> () [reshape self.remaining, mut self.column] {
+    func take_array_header_open(array_header: &Bool) -> () [reshape self.remaining, mut self.column] {
         return () if not array_header
         self.take()
         ()
@@ -301,7 +301,7 @@ impl Parser {
 
     /// Consumes spaces and tabs without crossing a line boundary.
     func skip_horizontal_space() -> () [reshape self] {
-        let prefix = self.remaining.scalar_take_while((character: CodePoint) -> character == ' ' || character == '\t')
+        let prefix = self.remaining.scalar_take_while((character: &CodePoint) -> character == ' ' || character == '\t')
         self.consume_text(prefix)
     }
 
@@ -350,7 +350,7 @@ impl Parser {
     }
 
     /// Compares the next Unicode scalar without advancing; EOF never matches.
-    func peek?(expected: CodePoint) -> Bool {
+    func peek?(expected: &CodePoint) -> Bool {
         branch {
             self.remaining.empty? -> false
             _ -> self.remaining.scalar_head() == expected
@@ -382,7 +382,7 @@ impl Parser {
     }
 
     /// Records only the first error at a saved position, such as an opening delimiter.
-    func fail_at(message: String, line: Int, column: Int) -> () [consume self.errors, reshape self.errors, consume message] {
+    func fail_at(message: String, line: &Int, column: &Int) -> () [consume self.errors, reshape self.errors, consume message] {
         return () if self.failed?()
         self.errors = self.errors.append(TomlError {
             message: move message,
@@ -432,19 +432,19 @@ impl Parser {
     }
 
     /// Records a missing-key error only when the bare-key scan produced no text.
-    func fail_empty_key(empty: Bool) -> () [consume self.errors, read self(line, column), reshape self.errors] {
+    func fail_empty_key(empty: &Bool) -> () [consume self.errors, read self(line, column), reshape self.errors] {
         return () if not empty
         self.fail("expected a key")
     }
 
     /// Reads a double-quoted string, interpreting escapes and multiline folding.
-    func parse_basic_string(multiline: Bool) -> String [reshape self] {
+    func parse_basic_string(multiline: &Bool) -> String [reshape self] {
         self.open_basic_string(multiline)
         self.parse_basic_characters("", multiline)
     }
 
     /// Consumes the known single or multiline basic-string opener.
-    func open_basic_string(multiline: Bool) -> () [reshape self] {
+    func open_basic_string(multiline: &Bool) -> () [reshape self] {
         return self.open_multiline_basic() if multiline
         self.take()
         ()
@@ -457,7 +457,7 @@ impl Parser {
     }
 
     /// Accumulates decoded text until a closing delimiter or a string error.
-    func parse_basic_characters(output: String, multiline: Bool) -> String [reshape self, consume output] {
+    func parse_basic_characters(output: String, multiline: &Bool) -> String [reshape self, consume output] {
         return self.unterminated_basic(move output) if self.remaining.empty?
         return self.close_multiline_basic(move output) if multiline && self.remaining.starts_with?("\"\"\"")
         return self.close_basic(move output) if not multiline && self.peek?('\"')
@@ -487,13 +487,13 @@ impl Parser {
     }
 
     /// Consumes the backslash before dispatching the escape that follows.
-    func start_escape(output: String, multiline: Bool) -> String [reshape self, consume output] {
+    func start_escape(output: String, multiline: &Bool) -> String [reshape self, consume output] {
         self.take()
         self.parse_escape(move output, multiline)
     }
 
     /// Normalizes LF or CRLF to LF in multiline strings; rejects single-line newlines.
-    func basic_newline(output: String, multiline: Bool) -> String [reshape self, consume output] {
+    func basic_newline(output: String, multiline: &Bool) -> String [reshape self, consume output] {
         return self.invalid_basic_newline(move output) if not multiline
         self.take_newline()
         self.parse_basic_characters(output + "\n", true)
@@ -512,7 +512,7 @@ impl Parser {
     }
 
     /// Decodes an escape after its backslash has been consumed.
-    func parse_escape(output: String, multiline: Bool) -> String [reshape self, consume output] {
+    func parse_escape(output: String, multiline: &Bool) -> String [reshape self, consume output] {
         branch {
             multiline && self.escape_fold_start?() -> self.fold_escape(move output)
             self.remaining.empty? -> self.unterminated_escape(move output)
@@ -550,19 +550,19 @@ impl Parser {
     }
 
     /// Consumes the escape letter and appends its decoded text before resuming.
-    func escaped_character(output: String, escaped: String, multiline: Bool) -> String [reshape self, consume output] {
+    func escaped_character(output: String, escaped: &String, multiline: &Bool) -> String [reshape self, consume output] {
         self.take()
         self.parse_basic_characters(output + escaped, multiline)
     }
 
     /// Consumes the escape letter and appends its known-valid scalar before resuming.
-    func escaped_code_point(output: String, value: Int, multiline: Bool) -> String [reshape self, consume output] {
+    func escaped_code_point(output: String, value: &Int, multiline: &Bool) -> String [reshape self, consume output] {
         self.take()
         self.parse_basic_characters(output + from_code_point(value).string, multiline)
     }
 
     /// Reads the selected escape width and rejects values outside the Unicode scalar range.
-    func parse_unicode_escape(output: String, digits: Int, multiline: Bool) -> String [reshape self, consume output] {
+    func parse_unicode_escape(output: String, digits: &Int, multiline: &Bool) -> String [reshape self, consume output] {
         self.take()
         let value = self.take_hex_digits(digits, 0)
         branch CodePoint.from(value) {
@@ -578,7 +578,7 @@ impl Parser {
     }
 
     /// Accumulates exactly `remaining` hexadecimal digits or records the first malformed digit.
-    func take_hex_digits(remaining: Int, value: Int) -> Int [reshape self] {
+    func take_hex_digits(remaining: &Int, value: &Int) -> Int [reshape self] {
         return value if remaining == 0
         return self.incomplete_hex(value) if self.remaining.empty?
         return self.invalid_hex(value) if not hex_digit?(self.remaining.scalar_head())
@@ -587,13 +587,13 @@ impl Parser {
     }
 
     /// Records EOF within an escape and returns the partial numeric accumulator.
-    func incomplete_hex(value: Int) -> Int [consume self.errors, read self(line, column), reshape self.errors] {
+    func incomplete_hex(value: &Int) -> Int [consume self.errors, read self(line, column), reshape self.errors] {
         self.fail("incomplete hexadecimal escape")
         value
     }
 
     /// Records a non-hexadecimal escape digit and returns the partial accumulator.
-    func invalid_hex(value: Int) -> Int [consume self.errors, read self(line, column), reshape self.errors] {
+    func invalid_hex(value: &Int) -> Int [consume self.errors, read self(line, column), reshape self.errors] {
         self.fail("expected a hexadecimal digit in escape")
         value
     }
@@ -630,13 +630,13 @@ impl Parser {
     }
 
     /// Reads single-quoted text without interpreting backslash escapes.
-    func parse_literal_string(multiline: Bool) -> String [reshape self] {
+    func parse_literal_string(multiline: &Bool) -> String [reshape self] {
         self.open_literal_string(multiline)
         self.parse_literal_characters("", multiline)
     }
 
     /// Consumes the known single or multiline literal-string opener.
-    func open_literal_string(multiline: Bool) -> () [reshape self] {
+    func open_literal_string(multiline: &Bool) -> () [reshape self] {
         return self.open_multiline_literal() if multiline
         self.take()
         ()
@@ -649,7 +649,7 @@ impl Parser {
     }
 
     /// Accumulates literal scalars until the matching delimiter or a string error.
-    func parse_literal_characters(output: String, multiline: Bool) -> String [reshape self, consume output] {
+    func parse_literal_characters(output: String, multiline: &Bool) -> String [reshape self, consume output] {
         return self.unterminated_literal(move output) if self.remaining.empty?
         return self.close_multiline_literal(move output) if multiline && self.remaining.starts_with?("'''")
         return self.close_literal(move output) if not multiline && self.peek?('\'')
@@ -678,7 +678,7 @@ impl Parser {
     }
 
     /// Normalizes multiline line breaks to LF; rejects them in single-line literals.
-    func literal_newline(output: String, multiline: Bool) -> String [reshape self, consume output] {
+    func literal_newline(output: String, multiline: &Bool) -> String [reshape self, consume output] {
         return self.invalid_literal_newline(move output) if not multiline
         self.take_newline()
         self.parse_literal_characters(output + "\n", true)
@@ -697,14 +697,14 @@ impl Parser {
     }
 
     /// Includes at most two quotes beyond a multiline closing delimiter in the value.
-    func take_extra_quotes(output: String, count: Int) -> String [reshape self, consume output] {
+    func take_extra_quotes(output: String, count: &Int) -> String [reshape self, consume output] {
         return output if count >= 2 || not self.peek?('\"')
         self.take()
         self.take_extra_quotes(output + "\"", count + 1)
     }
 
     /// Includes at most two apostrophes beyond a multiline closing delimiter in the value.
-    func take_extra_apostrophes(output: String, count: Int) -> String [reshape self, consume output] {
+    func take_extra_apostrophes(output: String, count: &Int) -> String [reshape self, consume output] {
         return output if count >= 2 || not self.peek?('\'')
         self.take()
         self.take_extra_apostrophes(output + "'", count + 1)
@@ -717,7 +717,7 @@ impl Parser {
     }
 
     /// Advances by the scalar length of a known newline-free prefix; does not compare its contents.
-    func consume_text(text: String) -> () [reshape self] {
+    func consume_text(text: &String) -> () [reshape self] {
         return () if text.empty?
         self.take()
         self.consume_text(text.scalar_rest())
@@ -754,7 +754,7 @@ impl Parser {
     }
 
     /// Reads comma-separated values, accepting comments, line breaks, and a trailing comma.
-    func parse_array_values(values: List<TomlValue>, start_line: Int, start_column: Int) -> TomlValue [reshape self, consume values] {
+    func parse_array_values(values: List<TomlValue>, start_line: &Int, start_column: &Int) -> TomlValue [reshape self, consume values] {
         return self.unterminated_array(move values, start_line, start_column) if self.remaining.empty?
         let value = self.parse_value()
         return TomlValue.Array(move values) if self.failed?()
@@ -770,7 +770,7 @@ impl Parser {
     }
 
     /// Reports the opening position and returns partial data that the failed parse will discard.
-    func unterminated_array(values: List<TomlValue>, line: Int, column: Int) -> TomlValue [consume self.errors, reshape self.errors, consume values] {
+    func unterminated_array(values: List<TomlValue>, line: &Int, column: &Int) -> TomlValue [consume self.errors, reshape self.errors, consume values] {
         self.fail_at("unterminated array", line, column)
         TomlValue.Array(move values)
     }
@@ -855,7 +855,7 @@ impl Parser {
     }
 
     /// Consumes a matching scalar, or records the supplied diagnostic without advancing.
-    func expect_character(expected: CodePoint, message: String) -> Bool [reshape self.remaining, mut self.column, consume self.errors, read self.line, reshape self.errors, consume message] {
+    func expect_character(expected: &CodePoint, message: String) -> Bool [reshape self.remaining, mut self.column, consume self.errors, read self.line, reshape self.errors, consume message] {
         return self.take_expected_character() if self.peek?(expected)
         self.fail(move message)
         false
@@ -925,7 +925,7 @@ impl Parser {
     }
 
     /// Checks signed 64-bit bounds before each multiply and add or subtract. Negative accumulation admits Int minimum.
-    func accumulate_integer(text: String, base: Int, negative: Bool, value: Int) -> Int [reshape self] {
+    func accumulate_integer(text: &String, base: &Int, negative: &Bool, value: &Int) -> Int [reshape self] {
         return value if text.empty?
         return self.accumulate_integer(text.scalar_rest(), base, negative, value) if text.scalar_head() == '_'
         let digit = hex_value(text.scalar_head())
@@ -984,7 +984,7 @@ impl Parser {
 }
 
 /// Converts dotted key components into ordinary path components.
-func key_parts(keys: List<String>) -> List<PathPart> {
+func key_parts(keys: &List<String>) -> List<PathPart> {
     branch {
         keys.empty? -> []
         _ -> [PathPart.Key(keys.copy_head())].concat(key_parts(keys.copy_rest()))
@@ -992,12 +992,12 @@ func key_parts(keys: List<String>) -> List<PathPart> {
 }
 
 /// Accepts the ASCII letters, digits, underscore, and hyphen allowed in bare keys.
-func bare_key_character?(character: CodePoint) -> Bool {
+func bare_key_character?(character: &CodePoint) -> Bool {
     (ascii_letter?(character) || decimal_digit?(character)) || character == '_' || character == '-'
 }
 
 /// Recognizes an optional horizontal prefix followed by LF or CRLF.
-func fold_space_then_newline?(value: String) -> Bool {
+func fold_space_then_newline?(value: &String) -> Bool {
     branch {
         value.starts_with?("\n") || value.starts_with?("\r\n") -> true
         value.empty? -> false
@@ -1007,7 +1007,7 @@ func fold_space_then_newline?(value: String) -> Bool {
 }
 
 /// Rejects C0 controls and DEL, except for the permitted literal tab.
-func forbidden_string_character?(character: CodePoint) -> Bool {
+func forbidden_string_character?(character: &CodePoint) -> Bool {
     let value = character.as_int()
     branch {
         value == 9 -> false
@@ -1018,29 +1018,29 @@ func forbidden_string_character?(character: CodePoint) -> Bool {
 }
 
 /// Identifies forbidden comment controls, excluding tabs.
-func control_character?(character: CodePoint) -> Bool {
+func control_character?(character: &CodePoint) -> Bool {
     let value = character.as_int()
     return false if value == 9
     value < 32 || value == 127
 }
 
 /// Recognizes ASCII letters without accepting other Unicode alphabetic scalars.
-func ascii_letter?(character: CodePoint) -> Bool {
+func ascii_letter?(character: &CodePoint) -> Bool {
     (character >= 'A' && character <= 'Z') || (character >= 'a' && character <= 'z')
 }
 
 /// Recognizes ASCII decimal digits.
-func decimal_digit?(character: CodePoint) -> Bool {
+func decimal_digit?(character: &CodePoint) -> Bool {
     character >= '0' && character <= '9'
 }
 
 /// Recognizes ASCII hexadecimal digits in either letter case.
-func hex_digit?(character: CodePoint) -> Bool {
+func hex_digit?(character: &CodePoint) -> Bool {
     decimal_digit?(character) || (character >= 'A' && character <= 'F') || (character >= 'a' && character <= 'f')
 }
 
 /// Decodes an already validated ASCII hexadecimal digit.
-func hex_value(character: CodePoint) -> Int {
+func hex_value(character: &CodePoint) -> Int {
     branch {
         character <= '9' -> character.as_int() - 48
         character <= 'F' -> character.as_int() - 55
@@ -1049,7 +1049,7 @@ func hex_value(character: CodePoint) -> Int {
 }
 
 /// Recognizes a space after a valid date when a time digit follows.
-func date_time_space?(output: String, remaining: String) -> Bool {
+func date_time_space?(output: &String, remaining: &String) -> Bool {
     return false if output.scalar_length() != 10
     return false if not local_date?(output)
     return false if not remaining.starts_with?(" ")
@@ -1058,22 +1058,22 @@ func date_time_space?(output: String, remaining: String) -> Bool {
 }
 
 /// Recognizes whitespace or punctuation that terminates an unquoted token.
-func bare_value_end?(character: CodePoint) -> Bool {
+func bare_value_end?(character: &CodePoint) -> Bool {
     bare_space?(character) || bare_delimiter?(character)
 }
 
 /// Recognizes the ASCII whitespace that separates unquoted tokens.
-func bare_space?(character: CodePoint) -> Bool {
+func bare_space?(character: &CodePoint) -> Bool {
     character == ' ' || character == '\t' || character == '\n' || character == '\r'
 }
 
 /// Recognizes comments and array or table punctuation that ends an unquoted token.
-func bare_delimiter?(character: CodePoint) -> Bool {
+func bare_delimiter?(character: &CodePoint) -> Bool {
     character == '#' || character == ',' || character == ']' || character == '}'
 }
 
 /// Removes separators after numeric syntax has already been validated.
-func remove_underscores(value: String) -> String {
+func remove_underscores(value: &String) -> String {
     branch {
         value.empty? -> ""
         value.scalar_head() == '_' -> remove_underscores(value.scalar_rest())
@@ -1082,7 +1082,7 @@ func remove_underscores(value: String) -> String {
 }
 
 /// Validates radix prefixes, signs, leading zeros, and underscore placement before conversion.
-func integer_text?(value: String) -> Bool {
+func integer_text?(value: &String) -> Bool {
     let unsigned = drop_sign(value)
     let signed = value.starts_with?("+") || value.starts_with?("-")
     return false if signed && based_prefix?(unsigned)
@@ -1097,12 +1097,12 @@ func integer_text?(value: String) -> Bool {
 }
 
 /// Recognizes the lowercase radix prefixes allowed for TOML integers.
-func based_prefix?(value: String) -> Bool {
+func based_prefix?(value: &String) -> Bool {
     value.starts_with?("0x") || value.starts_with?("0o") || value.starts_with?("0b")
 }
 
 /// Removes one optional leading sign, preserving an empty input.
-func drop_sign(value: String) -> String {
+func drop_sign(value: &String) -> String {
     branch {
         value.empty? -> ""
         value.scalar_head() == '+' || value.scalar_head() == '-' -> value.scalar_slice(1, value.scalar_length())
@@ -1111,13 +1111,13 @@ func drop_sign(value: String) -> String {
 }
 
 /// Requires a nonempty digit sequence with underscores only between digits.
-func based_digits?(value: String, base: Int) -> Bool {
+func based_digits?(value: &String, base: &Int) -> Bool {
     return false if value.empty?
     based_digit_tail?(value, base, false, false)
 }
 
 /// Tracks digit and underscore state so leading, repeated, and trailing underscores fail.
-func based_digit_tail?(value: String, base: Int, saw_digit: Bool, previous_underscore: Bool) -> Bool {
+func based_digit_tail?(value: &String, base: &Int, saw_digit: &Bool, previous_underscore: &Bool) -> Bool {
     branch {
         value.empty? -> saw_digit && not previous_underscore
         value.scalar_head() == '_' -> branch {
@@ -1130,7 +1130,7 @@ func based_digit_tail?(value: String, base: Int, saw_digit: Bool, previous_under
 }
 
 /// Checks a digit for one of the parser radices: 2, 8, 10, or 16.
-func digit_for_base?(character: CodePoint, base: Int) -> Bool {
+func digit_for_base?(character: &CodePoint, base: &Int) -> Bool {
     branch {
         base <= 10 -> character >= '0' && character.as_int() < 48 + base
         _ -> hex_digit?(character)
@@ -1138,7 +1138,7 @@ func digit_for_base?(character: CodePoint, base: Int) -> Bool {
 }
 
 /// Requires decimal-point or exponent syntax; special infinities and NaNs are handled separately.
-func float_text?(value: String) -> Bool {
+func float_text?(value: &String) -> Bool {
     let unsigned = drop_sign(value)
     branch {
         unsigned.empty? -> false
@@ -1149,7 +1149,7 @@ func float_text?(value: String) -> Bool {
 }
 
 /// Validates the whole-number part before checking fraction and exponent syntax.
-func decimal_float?(value: String) -> Bool {
+func decimal_float?(value: &String) -> Bool {
     let whole = take_decimal_prefix(value)
     let normalized = remove_underscores(whole.scalar_slice(0, whole.scalar_length()))
     branch {
@@ -1162,12 +1162,12 @@ func decimal_float?(value: String) -> Bool {
 }
 
 /// Scans decimal digits and underscores; a later check validates separator placement.
-func take_decimal_prefix(value: String) -> String {
-    value.scalar_take_while((character: CodePoint) -> decimal_digit?(character) || character == '_')
+func take_decimal_prefix(value: &String) -> String {
+    value.scalar_take_while((character: &CodePoint) -> decimal_digit?(character) || character == '_')
 }
 
 /// Requires a fraction or exponent after the validated whole-number part.
-func decimal_float_suffix?(suffix: String) -> Bool {
+func decimal_float_suffix?(suffix: &String) -> Bool {
     branch {
         suffix.starts_with?(".") -> fraction_and_exponent?(suffix.scalar_rest())
         suffix.starts_with?("e") || suffix.starts_with?("E") -> exponent?(suffix.scalar_rest())
@@ -1176,7 +1176,7 @@ func decimal_float_suffix?(suffix: String) -> Bool {
 }
 
 /// Validates fractional digits and any following exponent.
-func fraction_and_exponent?(value: String) -> Bool {
+func fraction_and_exponent?(value: &String) -> Bool {
     let fraction = take_decimal_prefix(value)
     branch {
         not decimal_component?(fraction) -> false
@@ -1186,7 +1186,7 @@ func fraction_and_exponent?(value: String) -> Bool {
 }
 
 /// Requires an exponent marker followed by valid exponent digits.
-func exponent_marker?(value: String) -> Bool {
+func exponent_marker?(value: &String) -> Bool {
     branch {
         value.starts_with?("e") || value.starts_with?("E") -> exponent?(value.scalar_rest())
         _ -> false
@@ -1194,17 +1194,17 @@ func exponent_marker?(value: String) -> Bool {
 }
 
 /// Validates an optional sign and a nonempty decimal exponent.
-func exponent?(value: String) -> Bool {
+func exponent?(value: &String) -> Bool {
     decimal_component?(drop_sign(value))
 }
 
 /// Validates decimal digits with underscores only between digits.
-func decimal_component?(value: String) -> Bool {
+func decimal_component?(value: &String) -> Bool {
     based_digits?(value, 10)
 }
 
 /// Binds array-of-tables ancestors to their most recently declared element.
-func resolve_header_path(entries: List<FlatEntry>, prefix: List<PathPart>, keys: List<String>) -> List<PathPart> [consume prefix, consume keys] {
+func resolve_header_path(entries: &List<FlatEntry>, prefix: List<PathPart>, keys: List<String>) -> List<PathPart> [consume prefix, consume keys] {
     return prefix if keys.empty?
     let name = keys.copy_head()
     let index = latest_array_index(entries, prefix, name, -1)
@@ -1216,7 +1216,7 @@ func resolve_header_path(entries: List<FlatEntry>, prefix: List<PathPart>, keys:
 }
 
 /// Finds the greatest matching array index, retaining `latest` when no match exists.
-func latest_array_index(entries: List<FlatEntry>, prefix: List<PathPart>, name: String, latest: Int) -> Int {
+func latest_array_index(entries: &List<FlatEntry>, prefix: &List<PathPart>, name: &String, latest: &Int) -> Int {
     return latest if entries.empty?
     let candidate = direct_item_index(entries.copy_head().path, prefix, name)
     let next = branch {
@@ -1227,12 +1227,12 @@ func latest_array_index(entries: List<FlatEntry>, prefix: List<PathPart>, name: 
 }
 
 /// Allocates contiguous zero-based indexes for an array of tables.
-func next_array_index(entries: List<FlatEntry>, prefix: List<PathPart>, name: String) -> Int {
+func next_array_index(entries: &List<FlatEntry>, prefix: &List<PathPart>, name: &String) -> Int {
     latest_array_index(entries, prefix, name, -1) + 1
 }
 
 /// Returns the matching array component immediately below `prefix`, or -1.
-func direct_item_index(path: List<PathPart>, prefix: List<PathPart>, name: String) -> Int {
+func direct_item_index(path: &List<PathPart>, prefix: &List<PathPart>, name: &String) -> Int {
     return -1 if not path_starts_with?(path, prefix)
     branch path.borrow(prefix.length) {
         Option.Some(part) -> branch part {
@@ -1247,7 +1247,7 @@ func direct_item_index(path: List<PathPart>, prefix: List<PathPart>, name: Strin
 }
 
 /// Tests whether a value or declaration marker occupies this exact path.
-func exact_path?(entries: List<FlatEntry>, path: List<PathPart>) -> Bool {
+func exact_path?(entries: &List<FlatEntry>, path: &List<PathPart>) -> Bool {
     branch {
         entries.empty? -> false
         entries.copy_head().path == path -> true
@@ -1256,7 +1256,7 @@ func exact_path?(entries: List<FlatEntry>, path: List<PathPart>) -> Bool {
 }
 
 /// Rejects an exact redefinition or a stored value on either side of a prefix relationship.
-func path_conflict?(entries: List<FlatEntry>, path: List<PathPart>) -> Bool {
+func path_conflict?(entries: &List<FlatEntry>, path: &List<PathPart>) -> Bool {
     return false if entries.empty?
     return true if entries.copy_head().path == path
     return true if flat_scalar_prefix_conflict?(entries.copy_head(), path)
@@ -1264,14 +1264,14 @@ func path_conflict?(entries: List<FlatEntry>, path: List<PathPart>) -> Bool {
 }
 
 /// Checks all stored values for conflicts with an ancestor or descendant path.
-func scalar_prefix_conflict?(entries: List<FlatEntry>, path: List<PathPart>) -> Bool {
+func scalar_prefix_conflict?(entries: &List<FlatEntry>, path: &List<PathPart>) -> Bool {
     return false if entries.empty?
     return true if flat_scalar_prefix_conflict?(entries.copy_head(), path)
     scalar_prefix_conflict?(entries.copy_rest(), path)
 }
 
 /// Stored values block parent/child paths; table markers alone do not.
-func flat_scalar_prefix_conflict?(entry: FlatEntry, path: List<PathPart>) -> Bool {
+func flat_scalar_prefix_conflict?(entry: &FlatEntry, path: &List<PathPart>) -> Bool {
     branch entry.value {
         FlatValue.Value(_) -> branch {
             path_starts_with?(path, entry.path) -> true
@@ -1283,14 +1283,14 @@ func flat_scalar_prefix_conflict?(entry: FlatEntry, path: List<PathPart>) -> Boo
 }
 
 /// Detects an ordinary key where a new array-of-tables component would be created.
-func child_key_conflict?(entries: List<FlatEntry>, prefix: List<PathPart>, name: String) -> Bool {
+func child_key_conflict?(entries: &List<FlatEntry>, prefix: &List<PathPart>, name: &String) -> Bool {
     return false if entries.empty?
     return true if direct_key_child?(entries.copy_head().path, prefix, name)
     child_key_conflict?(entries.copy_rest(), prefix, name)
 }
 
 /// Checks the component immediately below `prefix`, including paths to deeper descendants.
-func direct_key_child?(path: List<PathPart>, prefix: List<PathPart>, name: String) -> Bool {
+func direct_key_child?(path: &List<PathPart>, prefix: &List<PathPart>, name: &String) -> Bool {
     return false if not path_starts_with?(path, prefix)
     branch path.borrow(prefix.length) {
         Option.Some(part) -> branch part {
@@ -1302,7 +1302,7 @@ func direct_key_child?(path: List<PathPart>, prefix: List<PathPart>, name: Strin
 }
 
 /// Compares path components, including array indexes; an empty prefix always matches.
-func path_starts_with?(path: List<PathPart>, prefix: List<PathPart>) -> Bool {
+func path_starts_with?(path: &List<PathPart>, prefix: &List<PathPart>) -> Bool {
     branch {
         prefix.empty? -> true
         path.empty? -> false
@@ -1315,13 +1315,13 @@ enum Child = Table(String)
     | Array(String)
 
 /// Builds a nested table from validated flat entries, preserving first-seen child order.
-func materialize(entries: List<FlatEntry>, prefix: List<PathPart>) -> List<TomlEntry> {
+func materialize(entries: &List<FlatEntry>, prefix: &List<PathPart>) -> List<TomlEntry> {
     let children = direct_children(entries, prefix, [])
     materialize_children(move children, entries, prefix, [])
 }
 
 /// Collects each immediate child once, preserving its first appearance in the document.
-func direct_children(entries: List<FlatEntry>, prefix: List<PathPart>, output: List<Child>) -> List<Child> [consume output] {
+func direct_children(entries: &List<FlatEntry>, prefix: &List<PathPart>, output: List<Child>) -> List<Child> [consume output] {
     return output if entries.empty?
     let child = direct_child(entries.copy_head().path, prefix)
     let next = branch child {
@@ -1332,7 +1332,7 @@ func direct_children(entries: List<FlatEntry>, prefix: List<PathPart>, output: L
 }
 
 /// Projects the first path component below `prefix` into a table or array child.
-func direct_child(path: List<PathPart>, prefix: List<PathPart>) -> Option<Child> {
+func direct_child(path: &List<PathPart>, prefix: &List<PathPart>) -> Option<Child> {
     return Option.None if not path_starts_with?(path, prefix)
     branch path.borrow(prefix.length) {
         Option.Some(part) -> branch part {
@@ -1350,7 +1350,7 @@ func append_unique_child(children: List<Child>, child: Child) -> List<Child> [co
 }
 
 /// Compares child names; earlier conflict checks keep table and array names disjoint.
-func contains_child?(children: List<Child>, expected: Child) -> Bool {
+func contains_child?(children: &List<Child>, expected: &Child) -> Bool {
     branch {
         children.empty? -> false
         child_name(children.copy_head()) == child_name(expected) -> true
@@ -1359,7 +1359,7 @@ func contains_child?(children: List<Child>, expected: Child) -> Bool {
 }
 
 /// Extracts the common name from table and array child descriptors.
-func child_name(child: Child) -> String {
+func child_name(child: &Child) -> String {
     branch child {
         Child.Table(name) -> name
         Child.Array(name) -> name
@@ -1367,7 +1367,7 @@ func child_name(child: Child) -> String {
 }
 
 /// Builds ordered entries while retaining the full flat index for descendant lookup.
-func materialize_children(children: List<Child>, entries: List<FlatEntry>, prefix: List<PathPart>, output: List<TomlEntry>) -> List<TomlEntry> [consume output] {
+func materialize_children(children: &List<Child>, entries: &List<FlatEntry>, prefix: &List<PathPart>, output: List<TomlEntry>) -> List<TomlEntry> [consume output] {
     return output if children.empty?
     let child_prefix = prefix.copy_list()
     let entry = materialize_child(children.copy_head(), entries, move child_prefix)
@@ -1375,7 +1375,7 @@ func materialize_children(children: List<Child>, entries: List<FlatEntry>, prefi
 }
 
 /// Dispatches reconstruction according to the child's table or array shape.
-func materialize_child(child: Child, entries: List<FlatEntry>, prefix: List<PathPart>) -> TomlEntry {
+func materialize_child(child: &Child, entries: &List<FlatEntry>, prefix: List<PathPart>) -> TomlEntry {
     branch child {
         Child.Table(name) -> materialize_table_child(move name, entries, move prefix)
         Child.Array(name) -> materialize_array_child(move name, entries, move prefix)
@@ -1383,7 +1383,7 @@ func materialize_child(child: Child, entries: List<FlatEntry>, prefix: List<Path
 }
 
 /// Builds one named array-of-tables entry from its indexed descendants.
-func materialize_array_child(name: String, entries: List<FlatEntry>, prefix: List<PathPart>) -> TomlEntry [consume name, consume prefix] {
+func materialize_array_child(name: String, entries: &List<FlatEntry>, prefix: List<PathPart>) -> TomlEntry [consume name, consume prefix] {
     let key = name.slice(0, name.length)
     TomlEntry {
         key: move key,
@@ -1392,7 +1392,7 @@ func materialize_array_child(name: String, entries: List<FlatEntry>, prefix: Lis
 }
 
 /// Uses a stored value when present, otherwise builds the implicit or declared table.
-func materialize_table_child(name: String, entries: List<FlatEntry>, prefix: List<PathPart>) -> TomlEntry {
+func materialize_table_child(name: String, entries: &List<FlatEntry>, prefix: &List<PathPart>) -> TomlEntry {
     let path = prefix.copy_list().append(PathPart.Key(name))
     branch exact_scalar(entries, path) {
         Option.Some(value) -> TomlEntry {
@@ -1405,14 +1405,14 @@ func materialize_table_child(name: String, entries: List<FlatEntry>, prefix: Lis
 }
 
 /// Finds a stored value at an exact path; declaration markers yield no value.
-func exact_scalar(entries: List<FlatEntry>, path: List<PathPart>) -> Option<TomlValue> {
+func exact_scalar(entries: &List<FlatEntry>, path: &List<PathPart>) -> Option<TomlValue> {
     return Option.None if entries.empty?
     return flat_scalar(entries.copy_head()) if entries.copy_head().path == path
     exact_scalar(entries.copy_rest(), path)
 }
 
 /// Extracts a stored TOML value, ignoring table declaration markers.
-func flat_scalar(entry: FlatEntry) -> Option<TomlValue> {
+func flat_scalar(entry: &FlatEntry) -> Option<TomlValue> {
     branch entry.value {
         FlatValue.Value(value) -> Option.Some(move value)
         _ -> Option.None
@@ -1420,7 +1420,7 @@ func flat_scalar(entry: FlatEntry) -> Option<TomlValue> {
 }
 
 /// Builds consecutive table elements starting at `index`; stops at the first missing marker.
-func materialize_array_items(entries: List<FlatEntry>, prefix: List<PathPart>, name: String, index: Int, output: List<TomlValue>) -> List<TomlValue> [consume output] {
+func materialize_array_items(entries: &List<FlatEntry>, prefix: &List<PathPart>, name: &String, index: &Int, output: List<TomlValue>) -> List<TomlValue> [consume output] {
     let path = prefix.copy_list().append(PathPart.ArrayItem(name.slice(0, name.length), index))
     return output if not exact_path?(entries, path)
     let table = TomlValue.Table(materialize(entries, path))
@@ -1443,7 +1443,7 @@ func insert_direct_table_value(entries: List<TomlEntry>, key: String, value: Tom
 }
 
 /// Tests exact key equality within one table level.
-func table_contains_key?(entries: List<TomlEntry>, key: String) -> Bool {
+func table_contains_key?(entries: &List<TomlEntry>, key: &String) -> Bool {
     branch {
         entries.empty? -> false
         entries.copy_head().key == key -> true
@@ -1486,12 +1486,12 @@ func rewrite_matching_table(entries: List<TomlEntry>, key: String, rest: List<St
 }
 
 /// Recognizes a valid local date, local time, or combined date-time.
-func date_time?(value: String) -> Bool {
+func date_time?(value: &String) -> Bool {
     local_date?(value) || local_time?(value) || full_date_time?(value)
 }
 
 /// Validates fixed-width date syntax and Gregorian month/day bounds.
-func local_date?(value: String) -> Bool {
+func local_date?(value: &String) -> Bool {
     return false if value.scalar_length() != 10
     return false if not digits_at?(value, 0, 4)
     return false if not character_at?(value, 4, '-')
@@ -1505,7 +1505,7 @@ func local_date?(value: String) -> Bool {
 }
 
 /// Checks a one-based month and day against Gregorian calendar rules.
-func valid_calendar_day?(year: Int, month: Int, day: Int) -> Bool {
+func valid_calendar_day?(year: &Int, month: &Int, day: &Int) -> Bool {
     return false if month < 1
     return false if month > 12
     return false if day < 1
@@ -1513,7 +1513,7 @@ func valid_calendar_day?(year: Int, month: Int, day: Int) -> Bool {
 }
 
 /// Returns Gregorian month length; the caller must validate the month range first.
-func days_in_month(year: Int, month: Int) -> Int {
+func days_in_month(year: &Int, month: &Int) -> Int {
     branch {
         month == 2 -> branch {
             leap_year?(year) -> 29
@@ -1528,14 +1528,14 @@ func days_in_month(year: Int, month: Int) -> Int {
 }
 
 /// Applies the Gregorian divisible-by-4, century, and divisible-by-400 rules.
-func leap_year?(year: Int) -> Bool {
+func leap_year?(year: &Int) -> Bool {
     return true if year.modulo(400) == 0
     return false if year.modulo(100) == 0
     year.modulo(4) == 0
 }
 
 /// Accepts hours and minutes with optional seconds and fractional seconds; leap seconds are rejected.
-func local_time?(value: String) -> Bool {
+func local_time?(value: &String) -> Bool {
     return false if value.scalar_length() < 5
     return false if not digits_at?(value, 0, 2)
     return false if not character_at?(value, 2, ':')
@@ -1555,13 +1555,13 @@ func local_time?(value: String) -> Bool {
 }
 
 /// Requires at least one decimal digit from the fraction's start through the end.
-func fraction_digits?(value: String, index: Int) -> Bool {
+func fraction_digits?(value: &String, index: &Int) -> Bool {
     return false if index >= value.scalar_length()
     digits_at?(value, index, value.scalar_length() - index)
 }
 
 /// Validates a date, separator, and time with an optional offset.
-func full_date_time?(value: String) -> Bool {
+func full_date_time?(value: &String) -> Bool {
     return false if value.scalar_length() < 16
     return false if not local_date?(value.scalar_slice(0, 10))
     return false if not date_time_separator?(value.scalar_slice(10, 11))
@@ -1569,12 +1569,12 @@ func full_date_time?(value: String) -> Bool {
 }
 
 /// Accepts uppercase or lowercase T and the TOML space separator.
-func date_time_separator?(value: String) -> Bool {
+func date_time_separator?(value: &String) -> Bool {
     value == "T" || value == "t" || value == " "
 }
 
 /// Accepts local time alone, a UTC suffix, or a signed hours-and-minutes offset.
-func valid_time_and_offset?(value: String) -> Bool {
+func valid_time_and_offset?(value: &String) -> Bool {
     return local_time?(value.scalar_slice(0, value.scalar_length() - 1)) if ends_in_z?(value)
     let offset = find_offset(value, 0)
     return local_time?(value) if offset < 0
@@ -1584,19 +1584,19 @@ func valid_time_and_offset?(value: String) -> Bool {
 }
 
 /// Accepts either spelling of the UTC suffix.
-func ends_in_z?(value: String) -> Bool {
+func ends_in_z?(value: &String) -> Bool {
     value.ends_with?("Z") || value.ends_with?("z")
 }
 
 /// Finds the first sign at a scalar offset, or returns -1 when none occurs.
-func find_offset(value: String, index: Int) -> Int {
+func find_offset(value: &String, index: &Int) -> Int {
     return -1 if value.empty?
     return index if value.scalar_head() == '+' || value.scalar_head() == '-'
     find_offset(value.scalar_rest(), index + 1)
 }
 
 /// Checks signed HH:MM syntax with hours 0..23 and minutes 0..59.
-func valid_offset?(value: String) -> Bool {
+func valid_offset?(value: &String) -> Bool {
     return false if value.scalar_length() != 6
     return false if not (character_at?(value, 0, '+') || character_at?(value, 0, '-'))
     return false if not digits_at?(value, 1, 2)
@@ -1607,7 +1607,7 @@ func valid_offset?(value: String) -> Bool {
 }
 
 /// Compares a scalar at a zero-based index; out-of-range indexes return false.
-func character_at?(value: String, index: Int, expected: CodePoint) -> Bool {
+func character_at?(value: &String, index: &Int, expected: &CodePoint) -> Bool {
     branch value.code_points().borrow(index) {
         Option.Some(character) -> character == expected
         Option.None -> false
@@ -1615,7 +1615,7 @@ func character_at?(value: String, index: Int, expected: CodePoint) -> Bool {
 }
 
 /// Checks `count` ASCII digits from a scalar index; a zero count succeeds.
-func digits_at?(value: String, start: Int, count: Int) -> Bool {
+func digits_at?(value: &String, start: &Int, count: &Int) -> Bool {
     return true if count == 0
     branch value.code_points().borrow(start) {
         Option.Some(character) -> branch {
@@ -1627,7 +1627,7 @@ func digits_at?(value: String, start: Int, count: Int) -> Bool {
 }
 
 /// Accumulates previously validated decimal scalars; callers validate syntax and bounds first.
-func decimal_at(value: String, start: Int, count: Int, output: Int) -> Int {
+func decimal_at(value: &String, start: &Int, count: &Int, output: &Int) -> Int {
     return output if count == 0
     branch value.code_points().borrow(start) {
         Option.Some(character) -> decimal_at(value, start + 1, count - 1, output * 10 + hex_value(character))
@@ -1649,7 +1649,7 @@ func render_entry_line(entry: TomlEntry, remaining: List<TomlEntry>, output: Str
 }
 
 /// Renders typed values recursively; tables are emitted in inline form.
-func render_value(value: TomlValue) -> Result<String, TomlError> {
+func render_value(value: &TomlValue) -> Result<String, TomlError> {
     branch value {
         TomlValue.String(text) -> Result.Ok("\"" + escape_basic(text) + "\"")
         TomlValue.Int(number) -> Result.Ok(number.as_string())
@@ -1662,7 +1662,7 @@ func render_value(value: TomlValue) -> Result<String, TomlError> {
 }
 
 /// Emits TOML's lowercase Boolean literals.
-func render_bool(value: Bool) -> String {
+func render_bool(value: &Bool) -> String {
     branch {
         value -> "true"
         _ -> "false"
@@ -1670,7 +1670,7 @@ func render_bool(value: Bool) -> String {
 }
 
 /// Keeps integral floats distinguishable from integers and emits TOML NaN spelling.
-func render_float(value: Float) -> String {
+func render_float(value: &Float) -> String {
     let text = value.as_string()
     return "nan" if text == "NaN"
     return text if text.contains?(".") || text.contains?("e") || text.contains?("inf")
@@ -1733,7 +1733,7 @@ func render_inline_next(entry: TomlEntry, remaining: List<TomlEntry>, output: St
 }
 
 /// Detects repeated keys within one table; nested tables are checked when rendered.
-func duplicate_entries?(entries: List<TomlEntry>) -> Bool {
+func duplicate_entries?(entries: &List<TomlEntry>) -> Bool {
     branch {
         entries.empty? -> false
         table_contains_key?(entries.copy_rest(), entries.copy_head().key) -> true
@@ -1751,7 +1751,7 @@ func render_key(key: String) -> String {
 }
 
 /// Checks allowed bare-key scalars; the empty case is handled separately by `render_key`.
-func bare_key?(key: String) -> Bool {
+func bare_key?(key: &String) -> Bool {
     branch {
         key.empty? -> true
         bare_key_character?(key.scalar_head()) -> bare_key?(key.scalar_rest())
@@ -1760,13 +1760,13 @@ func bare_key?(key: String) -> Bool {
 }
 
 /// Escapes each scalar for a single-line basic string without adding delimiters.
-func escape_basic(value: String) -> String {
+func escape_basic(value: &String) -> String {
     return "" if value.empty?
     escape_character(value.scalar_head()) + escape_basic(value.scalar_rest())
 }
 
 /// Escapes quotes, backslashes, and control scalars; preserves other Unicode text.
-func escape_character(character: CodePoint) -> String {
+func escape_character(character: &CodePoint) -> String {
     let value = character.as_int()
     branch {
         value == 8 -> "\\b"
@@ -1784,14 +1784,14 @@ func escape_character(character: CodePoint) -> String {
 }
 
 /// Renders a nonnegative value fitting within `digits` hexadecimal places, padding with zeros.
-func fixed_hex(value: Int, digits: Int) -> String {
+func fixed_hex(value: &Int, digits: &Int) -> String {
     return "" if digits == 0
     let divisor = 16.power(digits - 1)
     hex_character(value / divisor) + fixed_hex(value.modulo(divisor), digits - 1)
 }
 
 /// Converts a digit in 0..15 to uppercase hexadecimal text.
-func hex_character(value: Int) -> String {
+func hex_character(value: &Int) -> String {
     branch {
         value < 10 -> from_code_point(48 + value).string
         _ -> from_code_point(55 + value).string
@@ -1856,7 +1856,7 @@ test "TOML parses queries renders and reports positioned errors" {
 }
 
 /// Scores one TOML value category for round-trip test coverage.
-func test_score_value(value: TomlValue) -> Int {
+func test_score_value(value: &TomlValue) -> Int {
     branch value {
         TomlValue.String(_) -> 1
         TomlValue.Int(_) -> 2
@@ -1869,13 +1869,13 @@ func test_score_value(value: TomlValue) -> Int {
 }
 
 /// Accumulates TOML value-category scores across test entries.
-func test_score_entries(entries: List<TomlEntry>) -> Int {
+func test_score_entries(entries: &List<TomlEntry>) -> Int {
     return 0 if entries.empty?
     test_score_value(entries.copy_head().value) + test_score_entries(entries.copy_rest())
 }
 
 /// Confirms that a failed parse retains a positioned diagnostic.
-func test_error_score(outcome: Result<TomlDocument, TomlError>) -> Int {
+func test_error_score(outcome: &Result<TomlDocument, TomlError>) -> Int {
     branch outcome {
         Result.Ok(_) -> 0
         Result.Error(error) -> branch {
@@ -1888,7 +1888,7 @@ func test_error_score(outcome: Result<TomlDocument, TomlError>) -> Int {
 }
 
 /// Asserts one TOML test condition while keeping branch result types uniform.
-func test_require(condition: Bool, message: String) -> () {
+func test_require(condition: &Bool, message: &String) -> () {
     assert(condition, message)
     ()
 }

@@ -35,11 +35,11 @@ fn enum_parameters_check_arity_types_and_try() {
             "expects 2",
         ),
         (
-            "enum E = Pair(Int, Bool)\nfunc f(e: E) { branch e { E.Pair(x) -> x } }",
+            "enum E = Pair(Int, Bool)\nfunc f(e: &E) { branch e { E.Pair(x) -> x } }",
             "expects 2 payload",
         ),
         (
-            "enum E = Pair(Int, Bool)\nfunc f(e: E) { branch e { E.Pair(x, y, z) -> x } }",
+            "enum E = Pair(Int, Bool)\nfunc f(e: &E) { branch e { E.Pair(x, y, z) -> x } }",
             "expects 2 payload",
         ),
         (
@@ -47,7 +47,7 @@ fn enum_parameters_check_arity_types_and_try() {
             "cannot unwrap multiple",
         ),
         (
-            "enum E = Pair(Bool, Bool)\nfunc f(e: E) { branch e { E.Pair(true, true) -> 1\nE.Pair(false, false) -> 0 } }",
+            "enum E = Pair(Bool, Bool)\nfunc f(e: &E) { branch e { E.Pair(true, true) -> 1\nE.Pair(false, false) -> 0 } }",
             "non-exhaustive",
         ),
     ] {
@@ -56,7 +56,7 @@ fn enum_parameters_check_arity_types_and_try() {
     }
     for source in [
         "enum E = Pair(Int, Bool)\nfunc f() { E.Pair(true, 1) }",
-        "enum E = Pair(Int, Bool)\nfunc f(e: E) { branch e { E.Pair(_, 1) -> 0\n_ -> 1 } }",
+        "enum E = Pair(Int, Bool)\nfunc f(e: &E) { branch e { E.Pair(_, 1) -> 0\n_ -> 1 } }",
         "enum E = Good(Int) | Bad(Int, Bool)\nenum F = Good(Int) | Bad(Int)\nfunc f(e: E) -> F [consume e] { F.Good(try<Good> move e) }",
         "enum E = Good(Int) | Bad(Int, Bool)\nenum F = Good(Int) | Bad(Int, Int)\nfunc f(e: E) -> F [consume e] { F.Good(try<Good> move e) }",
     ] {
@@ -68,8 +68,8 @@ fn enum_parameters_check_arity_types_and_try() {
 fn enum_parameters_preserve_ownership() {
     for source in [
         "enum E = Pair(String, String)\nfunc f() { let text = \"owned\"\nE.Pair(move text, move text) }",
-        "enum E = Pair(Int, Int)\nfunc f() { let e = E.Pair(1, 2)\nbranch e { E.Pair(_, second) -> ref second } }",
-        "enum E = Pair(Int, Int)\nfunc second(e: E) -> ref[e] Int { branch e { E.Pair(_, b) -> ref b } }\nfunc read(v: Int) -> Int { v }\nfunc main() -> Int { let e = E.Pair(1, 2)\nlet b = second(e)\ne = E.Pair(3, 4)\nread(b) }",
+        "enum E = Pair(Int, Int)\nfunc f() { let e = E.Pair(1, 2)\nbranch e { E.Pair(_, second) -> & second } }",
+        "enum E = Pair(Int, Int)\nfunc second(e: &E) -> &[e] Int { branch e { E.Pair(_, b) -> & b } }\nfunc read(v: &Int) -> Int { v }\nfunc main() -> Int { let e = E.Pair(1, 2)\nlet b = second(e)\ne = E.Pair(3, 4)\nread(b) }",
     ] {
         assert!(foster_compiler::compile(source).is_err(), "{source}");
     }
@@ -87,7 +87,7 @@ fn enum_parameters_coverage_preserves_correlations() {
             .collect::<Vec<_>>()
             .join("\n");
         let source =
-            format!("enum E = Pair(Bool, Bool)\nfunc f(e: E) -> Int {{ branch e {{ {arms} }} }}");
+            format!("enum E = Pair(Bool, Bool)\nfunc f(e: &E) -> Int {{ branch e {{ {arms} }} }}");
         assert_eq!(
             foster_compiler::compile(&source).is_ok(),
             mask == 15,

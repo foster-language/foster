@@ -26,20 +26,20 @@ import core.string.String
 intrinsic type RawBytes
 
 /// Private namespace for host-backed byte operations.
-type BytesHost = {}
+type BytesHost {}
 
 impl BytesHost {
     /// Packs a Foster byte list into compact storage.
     static func from_list(values: List<Byte>) -> Bytes [consume values] = intrinsic("bytes.from_list")
     /// Expands compact storage into a Foster list.
-    static func to_list(values: Bytes) -> List<Byte> = intrinsic("bytes.to_list")
+    static func to_list(values: &Bytes) -> List<Byte> = intrinsic("bytes.to_list")
 }
 
 /// Immutable binary data backed by compact private host storage.
 /// Construct with Bytes.empty(), Bytes.from(list), or Bytes.from_hex(text).
 /// Bytes.from consumes its list. Lengths and slice bounds count bytes; contents
 /// need not be valid UTF-8. Use String.from_utf8 to validate and decode text.
-pub type Bytes = & Copy & Sequence<Byte> & Sized & Iterable<Byte> & Equality<Bytes> & Hashing & {
+pub type Bytes implements Copy, Sequence<Byte>, Sized, Iterable<Byte>, Equality<Bytes>, Hashing {
     value: RawBytes
 
     /// Reads `.bytes`: an independent immutable copy of these bytes, leaving `self` unchanged.
@@ -50,10 +50,10 @@ pub type Bytes = & Copy & Sequence<Byte> & Sized & Iterable<Byte> & Equality<Byt
 
     // Required public operations; implementations live in impl blocks.
     /// Concatenates two immutable byte sequences.
-    pub func concat(other: Bytes) -> Bytes [read other, read self]
+    pub func concat(other: &Bytes) -> Bytes [read other, read self]
     /// Copies bytes in the half-open range `[start, end)`.
     /// Asserts unless `0 <= start <= end <= length`; bounds are not clamped.
-    pub func slice(start: Int, end: Int) -> Bytes [read end, read self, read start]
+    pub func slice(start: &Int, end: &Int) -> Bytes [read end, read self, read start]
     /// Expands compact bytes into a Foster list.
     pub func list() -> List<Byte> [read self]
     /// Encodes bytes as lowercase hexadecimal text.
@@ -66,7 +66,7 @@ pub type Bytes = & Copy & Sequence<Byte> & Sized & Iterable<Byte> & Equality<Byt
 /// Describes a failed UTF-8 decoding operation.
 /// `offset` is a zero-based byte position in the input. `message` explains the
 /// invalid sequence; use the result type rather than message text for control flow.
-pub type Utf8Error = {
+pub type Utf8Error {
     pub offset: Int
     pub message: String
 }
@@ -74,7 +74,7 @@ pub type Utf8Error = {
 /// Describes malformed hexadecimal byte text.
 /// `offset` is a zero-based Unicode scalar position in the input. `message`
 /// explains the invalid digit or incomplete pair.
-pub type HexError = {
+pub type HexError {
     pub offset: Int
     pub message: String
 }
@@ -103,7 +103,7 @@ impl Bytes {
     /// Decodes pairs of ASCII hexadecimal digits, accepting uppercase and lowercase.
     /// Empty input succeeds. Whitespace, prefixes such as `0x`, odd lengths, and
     /// non-hexadecimal characters return `HexError`; offset counts Unicode scalars.
-    pub static func from_hex(value: String) -> Result<Bytes, HexError> {
+    pub static func from_hex(value: &String) -> Result<Bytes, HexError> {
         let characters = value.code_points()
         let output = []
         let offset = 0
@@ -123,7 +123,7 @@ impl Bytes {
     }
 
     /// Concatenates two immutable byte sequences.
-    pub func concat(other: Bytes) -> Bytes {
+    pub func concat(other: &Bytes) -> Bytes {
         let output = self.list()
         for octet in other {
             output.push(octet)
@@ -133,7 +133,7 @@ impl Bytes {
 
     /// Copies bytes in the half-open range `[start, end)`.
     /// Asserts unless `0 <= start <= end <= length`; bounds are not clamped.
-    pub func slice(start: Int, end: Int) -> Bytes {
+    pub func slice(start: &Int, end: &Int) -> Bytes {
         assert(start >= 0 && end >= start && end <= self.length, "byte slice is out of bounds")
         let output = []
         let index = start
@@ -166,7 +166,7 @@ impl Bytes {
     }
 
     /// Returns whether two byte sequences contain identical values.
-    pub func equal?(other: Bytes) -> Bool {
+    pub func equal?(other: &Bytes) -> Bool {
         return false if self.length != other.length
         let index = 0
         while index < self.length {
@@ -230,7 +230,7 @@ test "bytes round-trip UTF-8 and hexadecimal text" {
 }
 
 /// Converts one hexadecimal digit to its integer nibble, or `-1` when invalid.
-func hex_nibble(character: CodePoint) -> Int {
+func hex_nibble(character: &CodePoint) -> Int {
     let value = character.as_int()
     branch {
         value >= 48 && value <= 57 -> value - 48
@@ -241,7 +241,7 @@ func hex_nibble(character: CodePoint) -> Int {
 }
 
 /// Constructs a hexadecimal decoding error at the supplied character offset.
-func invalid_hex(offset: Int, character: CodePoint) -> Result<Bytes, HexError> {
+func invalid_hex(offset: &Int, character: &CodePoint) -> Result<Bytes, HexError> {
     Result.Error(HexError {
         offset
         message: "invalid hexadecimal digit `" + character.string + "`"
@@ -249,7 +249,7 @@ func invalid_hex(offset: Int, character: CodePoint) -> Result<Bytes, HexError> {
 }
 
 /// Encodes one integer nibble as an ASCII byte.
-func hex_digit(value: Int) -> Byte {
+func hex_digit(value: &Int) -> Byte {
     branch {
         value < 10 -> Byte.unchecked(48 + value)
         _ -> Byte.unchecked(87 + value)

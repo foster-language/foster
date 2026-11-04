@@ -1,26 +1,26 @@
 import core.byte
 
-func update(number: Int) -> Int {
+func update(number: &Int) -> Int {
     number = 40
     2
 }
-func arithmetic(number: Int) -> Int {
+func arithmetic(number: &Int) -> Int {
     number + update(number)
 }
-func saved(number: Int) -> Int {
+func saved(number: &Int) -> Int {
     let before = number
     before + update(number)
 }
-func comparison(number: Int) -> Bool {
+func comparison(number: &Int) -> Bool {
     number < update(number)
 }
 
-type Pair = {
+type Pair {
     first: Int, second: Int
 }
 enum Values = Pair(Int, Int)
 
-func aggregates(number: Int) -> () {
+func aggregates(number: &Int) -> () {
     let values = [number, update(number)]
     assert(values[0] == 1 && values[1] == 2)
     number = 1
@@ -36,68 +36,68 @@ func aggregates(number: Int) -> () {
     }
 }
 
-func sum(left: Int, right: Int) -> Int {
+func sum(left: &Int, right: &Int) -> Int {
     left + right
 }
-func consuming(left: Int, right: Int) -> Int [consume left] {
+func consuming(left: Int, right: &Int) -> Int [consume left] {
     left + right
 }
-func partial(number: Int) -> Int {
+func partial(number: &Int) -> Int {
     let invoke = sum(number, _)
     update(number)
     invoke(2)
 }
 
 impl Int {
-    pub func copied_sum(other: Int) -> Int [consume self] {
+    pub func copied_sum(other: &Int) -> Int [consume self] {
         self + other
     }
-    pub func borrowed_sum(other: Int) -> Int {
+    pub func borrowed_sum(other: &Int) -> Int {
         self + other
     }
 }
 
-func index_after_update(number: Int) -> Int {
+func index_after_update(number: &Int) -> Int {
     number = 40
     0
 }
-func assignment(number: Int) -> Int {
+func assignment(number: &Int) -> Int {
     let values = [0]
     values[index_after_update(number)] = number
     values[0]
 }
 
-func update_float(value: Float) -> Float {
+func update_float(value: &Float) -> Float {
     value = 40.0
     2.0
 }
-func floating(value: Float) -> Float {
+func floating(value: &Float) -> Float {
     value + update_float(value)
 }
-func signed_zero(value: Float) -> Bool {
+func signed_zero(value: &Float) -> Bool {
     let saved = value
     value = 1.0
     1.0 / saved < 0.0
 }
-func update_bool(value: Bool) -> Bool {
+func update_bool(value: &Bool) -> Bool {
     value = false
     true
 }
-func boolean(value: Bool) -> Bool {
+func boolean(value: &Bool) -> Bool {
     value == update_bool(value)
 }
-func update_byte(value: Byte) -> Byte {
+func update_byte(value: &Byte) -> Byte {
     value = Byte.unchecked(40)
     Byte.unchecked(2)
 }
-func byte_value(value: Byte) -> Byte {
+func byte_value(value: &Byte) -> Byte {
     value | update_byte(value)
 }
-func update_point(value: CodePoint) -> CodePoint {
+func update_point(value: &CodePoint) -> CodePoint {
     value = 'Z'
     'B'
 }
-func code_point(value: CodePoint) -> Int {
+func code_point(value: &CodePoint) -> Int {
     value + update_point(value)
 }
 

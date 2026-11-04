@@ -59,7 +59,7 @@ fn selected_try_consumes_owned_operands() {
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Item = & Drop & {}
+interface Item implements Drop {}
 impl Item { func deinit() -> () {} }
 enum Outcome = Match(Item) | Failed
 func pass(input: Outcome) -> Outcome {
@@ -75,7 +75,7 @@ func pass(input: Outcome) -> Outcome {
 fn selected_try_infers_a_closure_return_enum() {
     let source = r#"
 enum Outcome<T> = Match(T) | Failed(Int)
-func parser() -> func(consume Outcome<Int>) -> Outcome<Bool> {
+func parser() -> func(Outcome<Int>) -> Outcome<Bool> {
     (input: Outcome<Int>) -> {
         let value = try<Match> move input
         Outcome.Match(value == 42)

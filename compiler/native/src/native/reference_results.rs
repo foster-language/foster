@@ -112,8 +112,8 @@ mod tests {
     fn structural_return_branches_keep_contract_visibility() {
         let source =
             include_str!("../../../../tests/fixtures/programs/structural_return_branches.fos");
-        for assignment in ["left.value = 21", "first.value = 21"] {
-            let hidden = source.replace(assignment, &assignment.replace("value", "extra"));
+        for assignment in ["left.set(21)", "first.set(21)"] {
+            let hidden = source.replace(assignment, &assignment.replace("set(21)", "extra"));
             let error = crate::compile(&hidden).unwrap_err();
             assert!(error.message.contains("extra"), "{error}");
         }
@@ -145,8 +145,8 @@ mod tests {
     #[test]
     fn owned_contract_results_keep_annotation_visibility_and_loan_checks() {
         let hidden = OWNED.replace(
-            "result.value.answer() == 42",
-            "result.value.extra == \"source\"",
+            "assert(original.number() == 40)",
+            "assert(original.extra == 40)",
         );
         assert!(
             crate::compile(&hidden)
@@ -157,7 +157,7 @@ mod tests {
         let invalidated = OWNED
             .replace(
                 "    let number = 42",
-                "    let numbers = [42]\n    let number = ref numbers[0]",
+                "    let numbers = [42]\n    let number = & numbers[0]",
             )
             .replace(
                 "    assert(result.borrowed.copy()",
@@ -198,23 +198,26 @@ mod tests {
     #[test]
     fn contract_reference_results_reject_nonconforming_returns() {
         let source = r#"
-type Value = { pub value: Int }
-type Wrong = { pub text: String }
-func invalid(item: Wrong) -> ref[item] Value { ref item }
+type Value { pub value: Int }
+type Wrong { pub text: String }
+func invalid(item: &Wrong) -> &[item] Value { & item }
 func main() -> Int { 42 }
 "#;
         let error = crate::compile(source).unwrap_err();
-        assert!(error.message.contains("value"), "{error}");
+        assert!(
+            error.message.contains("requires its own identity"),
+            "{error}"
+        );
     }
 
     #[test]
     fn contract_reference_results_reject_frame_local_storage() {
         let source = r#"
-type Value = { pub value: Int }
-type Item = { pub extra: Int, pub value: Int }
-func invalid(item: Value) -> ref[item] Value {
+type Value { pub value: Int }
+type Item { pub extra: Int, pub value: Int }
+func invalid(item: &Value) -> &[item] Value {
     let local = Item { extra: 9, value: 42 }
-    ref local
+    & local
 }
 func main() -> Int { 42 }
 "#;

@@ -17,7 +17,7 @@ import std.time.zone.*
 import data
 
 /// A provider backed by the IANA release bundled into this library.
-pub type IanaDatabase = & TimeZoneDatabase & {
+pub type IanaDatabase implements TimeZoneDatabase {
     /// Returns the exact IANA release bundled into this provider.
     pub func version() -> String
     /// Lists canonical identifiers and aliases in bytewise sorted order.
@@ -36,7 +36,7 @@ impl IanaDatabase {
     }
 
     /// Looks up a case-sensitive IANA identifier or alias; unknown names return ZoneError.
-    pub func find(identifier: String) -> Result<TimeZone, ZoneError> [read identifier] {
+    pub func find(identifier: &String) -> Result<TimeZone, ZoneError> [read identifier] {
         let index = lookup(data::names().bytes, identifier)
         branch {
             index < 0 -> Result.Error(ZoneError {
@@ -62,7 +62,7 @@ impl IanaDatabase {
 }
 
 /// An immutable IANA rule set obtained from IanaDatabase.find, with private storage.
-pub type IanaZone = & TimeZone & {
+pub type IanaZone implements TimeZone {
     identifier: String, table: Bytes
 }
 
@@ -73,12 +73,12 @@ impl IanaZone {
     }
 
     /// Finds the active historical offset or evaluates the recurring future rules.
-    pub func offset_at(instant: Instant) -> Offset {
+    pub func offset_at(instant: &Instant) -> Offset {
         checked_offset(offset_seconds(self.table, instant.epoch_seconds()))
     }
 
     /// Resolves a local value as unique, overlapping, or skipped, preserving nanoseconds.
-    pub func resolve(local: DateTime) -> LocalResolution {
+    pub func resolve(local: &DateTime) -> LocalResolution {
         resolve_local(self.table, local)
     }
 }
@@ -89,7 +89,7 @@ func found(value: TimeZone) -> Result<TimeZone, ZoneError> [consume value] {
 }
 
 /// Slices one rule set from the indexed data block without a generated dispatch tree.
-func zone_table(index: Int) -> Bytes {
+func zone_table(index: &Int) -> Bytes {
     let positions = data::positions().bytes
     let start = unsigned_number(positions, index * 14, 7)
     let length = unsigned_number(positions, index * 14 + 7, 7)
@@ -97,7 +97,7 @@ func zone_table(index: Int) -> Bytes {
 }
 
 /// Decodes the name portion of one fixed-width index record.
-func name_at(encoded: Bytes, position: Int) -> String {
+func name_at(encoded: &Bytes, position: &Int) -> String {
     let end = position
     while end != position + 40 && encoded[end].int != 32 {
         end = end + 1
@@ -106,7 +106,7 @@ func name_at(encoded: Bytes, position: Int) -> String {
 }
 
 /// Binary-searches the sorted identifier table without scanning the transition payloads.
-func lookup(encoded: Bytes, identifier: String) -> Int {
+func lookup(encoded: &Bytes, identifier: &String) -> Int {
     let low = 0
     let high = encoded.length / 44
     while low < high {
@@ -126,7 +126,7 @@ func lookup(encoded: Bytes, identifier: String) -> Int {
 }
 
 /// Compares ASCII zone names using bytewise lexicographic order.
-func less(left: Bytes, right: Bytes) -> Bool {
+func less(left: &Bytes, right: &Bytes) -> Bool {
     let index = 0
     while index != left.length && index != right.length {
         let a = left[index].int
@@ -138,7 +138,7 @@ func less(left: Bytes, right: Bytes) -> Bool {
 }
 
 /// Parses trusted generated unsigned decimal digits.
-func unsigned_number(encoded: Bytes, start: Int, width: Int) -> Int {
+func unsigned_number(encoded: &Bytes, start: &Int, width: &Int) -> Int {
     let value = 0
     let index = start
     while index != start + width {
@@ -149,7 +149,7 @@ func unsigned_number(encoded: Bytes, start: Int, width: Int) -> Int {
 }
 
 /// Parses a signed fixed-width number, including Int.min, without positive overflow.
-func number(encoded: Bytes, start: Int, width: Int) -> Int {
+func number(encoded: &Bytes, start: &Int, width: &Int) -> Int {
     let value = 0
     let index = start + 1
     while index != start + width {
@@ -162,27 +162,27 @@ func number(encoded: Bytes, start: Int, width: Int) -> Int {
 }
 
 /// Reads one seven-byte signed header field.
-func field(table: Bytes, index: Int) -> Int {
+func field(table: &Bytes, index: &Int) -> Int {
     number(table, index * 7, 7)
 }
 
 /// Returns the number of historical transition records.
-func count(table: Bytes) -> Int {
+func count(table: &Bytes) -> Int {
     (table.length - 91) / 27
 }
 
 /// Reads the exact POSIX second at a transition.
-func transition(table: Bytes, index: Int) -> Int {
+func transition(table: &Bytes, index: &Int) -> Int {
     number(table, 91 + index * 27, 20)
 }
 
 /// Reads the offset in force following a transition.
-func transition_offset(table: Bytes, index: Int) -> Int {
+func transition_offset(table: &Bytes, index: &Int) -> Int {
     number(table, 111 + index * 27, 7)
 }
 
 /// Returns the first transition strictly after `ticks`.
-func upper_bound(table: Bytes, ticks: Int) -> Int {
+func upper_bound(table: &Bytes, ticks: &Int) -> Int {
     let low = 0
     let high = count(table)
     while low < high {
@@ -200,7 +200,7 @@ func upper_bound(table: Bytes, ticks: Int) -> Int {
 }
 
 /// Selects the pre-first offset, historical record, or POSIX future rule.
-func offset_seconds(table: Bytes, ticks: Int) -> Int {
+func offset_seconds(table: &Bytes, ticks: &Int) -> Int {
     let length = count(table)
     branch {
         length == 0 -> future_offset(table, ticks)
@@ -215,7 +215,7 @@ func offset_seconds(table: Bytes, ticks: Int) -> Int {
 }
 
 /// Converts a generator-validated displacement into the public offset type.
-func checked_offset(seconds: Int) -> Offset {
+func checked_offset(seconds: &Int) -> Offset {
     branch Offset.from_seconds(seconds) {
         Result.Ok(value) -> value
         Result.Error(_) -> {
@@ -225,7 +225,7 @@ func checked_offset(seconds: Int) -> Offset {
 }
 
 /// Returns a nonnegative remainder for calendar-cycle calculations.
-func modulo(value: Int, divisor: Int) -> Int {
+func modulo(value: &Int, divisor: &Int) -> Int {
     let remainder = value - (value / divisor) * divisor
     branch {
         remainder < 0 -> remainder + divisor _ -> remainder
@@ -233,7 +233,7 @@ func modulo(value: Int, divisor: Int) -> Int {
 }
 
 /// Constructs a generator-validated date.
-func date(year: Int, month: Int, day: Int) -> Date {
+func date(year: &Int, month: &Int, day: &Int) -> Date {
     branch Date.from(year, month, day) {
         Result.Ok(value) -> value
         Result.Error(_) -> {
@@ -243,7 +243,7 @@ func date(year: Int, month: Int, day: Int) -> Date {
 }
 
 /// Converts an M.w.d, Jn, or zero-based day-of-year rule to an epoch day.
-func rule_day(table: Bytes, start: Int, year: Int) -> Int {
+func rule_day(table: &Bytes, start: &Int, year: &Int) -> Int {
     let kind = field(table, start)
     let a = field(table, start + 1)
     branch {
@@ -269,12 +269,12 @@ func rule_day(table: Bytes, start: Int, year: Int) -> Int {
 }
 
 /// Computes a recurring transition in UTC; the rule time uses the preceding wall offset.
-func rule_transition(table: Bytes, start: Int, year: Int, previous: Int) -> Int {
+func rule_transition(table: &Bytes, start: &Int, year: &Int, previous: &Int) -> Int {
     rule_day(table, start, year) * 86400 + field(table, start + 4) - previous
 }
 
 /// Uses the 400-year Gregorian cycle to avoid overflow even for distant exact instants.
-func future_offset(table: Bytes, ticks: Int) -> Int {
+func future_offset(table: &Bytes, ticks: &Int) -> Int {
     let standard = field(table, 1)
     return standard if field(table, 3) == 0
     let daylight = field(table, 2)
@@ -300,7 +300,7 @@ func future_offset(table: Bytes, ticks: Int) -> Int {
 }
 
 /// Constructs an exact instant while retaining validated nanoseconds.
-func instant(ticks: Int, nanos: Int) -> Instant {
+func instant(ticks: &Int, nanos: &Int) -> Instant {
     branch Instant.from_parts(ticks, nanos) {
         Result.Ok(value) -> value
         Result.Error(_) -> {
@@ -310,7 +310,7 @@ func instant(ticks: Int, nanos: Int) -> Instant {
 }
 
 /// Returns the distinct offsets that can occur in this zone.
-func offsets(table: Bytes) -> List<Int> {
+func offsets(table: &Bytes) -> List<Int> {
     let values = [field(table, 0), field(table, 1), field(table, 2)]
     let index = 0
     while index != count(table) {
@@ -324,7 +324,7 @@ func offsets(table: Bytes) -> List<Int> {
 }
 
 /// Tests every distinct offset against the authoritative exact-time lookup.
-func resolve_local(table: Bytes, local: DateTime) -> LocalResolution {
+func resolve_local(table: &Bytes, local: &DateTime) -> LocalResolution {
     let wall = local.epoch_seconds()
     let nanos = local.nanosecond()
     let candidates = []
@@ -359,7 +359,7 @@ func resolve_local(table: Bytes, local: DateTime) -> LocalResolution {
 }
 
 /// Identifies a forward jump containing the given nonexistent local second.
-func gap_transition(table: Bytes, wall: Int) -> Int {
+func gap_transition(table: &Bytes, wall: &Int) -> Int {
     let index = upper_bound(table, wall - 86400)
     while index != count(table) {
         let edge = transition(table, index)

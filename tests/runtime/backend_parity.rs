@@ -180,7 +180,7 @@ fn buffer_view_methods_match_named_owner_groups() {
         "buffer-view-forwarded-borrow",
         &source.replace(
             "inspect(source, window)",
-            "let borrowed = ref source\ninspect(borrowed, window)",
+            "let borrowed = & source\ninspect(borrowed, window)",
         ),
         Ok("42"),
     );
@@ -383,13 +383,13 @@ fn string_if_empty_on_both_backends() {
 import core.string
 import core.string.*
 import static core.string.*
-type Text = { value: String }
+type Text { value: String }
 func main() -> Int {
     let source = Text { value: "fallback" }
     let text = "λ🙂"
     assert(text.if_empty(() -> panic("unexpected fallback")) == text)
     assert(" ".if_empty(() -> panic("whitespace is nonempty")) == " ")
-    assert("".if_empty([ref source] () -> source.value.copy()) == "fallback")
+    assert("".if_empty([& source] () -> source.value.copy()) == "fallback")
     assert(source.value == "fallback" && text == "λ🙂")
     assert("".if_empty(() -> "") == "")
     let fallback = () -> "reusable"
@@ -451,11 +451,11 @@ import static core.drop.*
 import core.result
 import core.result.*
 import static core.result.*
-type Resource = & Drop & { id: Int }
+type Resource implements Drop { id: Int }
 impl Resource { func deinit() -> () { println(self.id) } }
 func take(value: Resource) -> () [consume value] { () }
 func produce() -> Resource { Resource { id: 3 } }
-func exercise(flag: Bool) -> () {
+func exercise(flag: &Bool) -> () {
     let value = Resource { id: 1 }
     if flag take(move value)
     println(2)
@@ -464,7 +464,7 @@ func exercise(flag: Bool) -> () {
     }
 }
 func fail(value: Resource) -> Result<Int, Int> [consume value] { Result.Error(7) }
-func propagate(flag: Bool) -> Result<Int, Int> {
+func propagate(flag: &Bool) -> Result<Int, Int> {
     if flag try fail(Resource { id: 4 })
     Result.Ok(42)
 }
@@ -515,9 +515,9 @@ fn deferred_initialization_failure_cleanup_on_both_backends() {
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Resource = & Drop & { id: Int }
+type Resource implements Drop { id: Int }
 impl Resource { func deinit() -> () { println(self.id) } }
-type Pair = & Drop & { first: Resource, second: Resource }
+type Pair implements Drop { first: Resource, second: Resource }
 impl Pair { func deinit() -> () { println(99) } }
 func fail() -> Resource { panic("unfinished") }
 func main() {
@@ -536,8 +536,8 @@ fn deferred_generic_and_scalar_fields_on_both_backends() {
     check(
         "deferred-generic",
         r#"
-type Item<T> = { value: T, ready: Bool, ratio: Float }
-func build(flag: Bool) -> Item<Int> {
+type Item<T> { value: T, ready: Bool, ratio: Float }
+func build(flag: &Bool) -> Item<Int> {
     let item = Item { value: ??, ready: ??, ratio: ?? }
     branch {
         flag -> { item.value = 42 }
@@ -575,7 +575,7 @@ fn named_scopes_cleanup_on_failure_on_both_backends() {
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Resource = & Drop & { id: Int }
+type Resource implements Drop { id: Int }
 impl Resource { func deinit() -> () { println(self.id) } }
 func main() {
     let outer = Resource { id: 1 }
@@ -627,19 +627,19 @@ import static core.copy.*
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Item = { value: Int }
+type Item { value: Int }
 impl Item {
     func copy() -> Self { println(1)
         Item { value: self.value } }
     func deinit() -> () { println(2) }
 }
-func inspect<T>(value: T) -> Int [read value] {
+func inspect<T>(value: &T) -> Int [read value] {
     branch value {
         is Item -> value.value
         _ -> 0
     }
 }
-func can<T>(value: T) -> Bool [read value] {
+func can<T>(value: &T) -> Bool [read value] {
     branch value {
         is Copy -> true
         _ -> false
@@ -661,7 +661,7 @@ func main() -> Int {
 fn map_borrow_supports_noncopyable_values() {
     for (name, constructor) in [
         ("list-map-borrow-owned", "Map.empty()"),
-        ("hash-map-borrow-owned", "HashMap.empty((key: Int) -> 0)"),
+        ("hash-map-borrow-owned", "HashMap.empty((key: &Int) -> 0)"),
     ] {
         let source = r#"
 import core.option
@@ -673,7 +673,7 @@ import static std.collections.map.*
 import std.collections.hash_map
 import std.collections.hash_map.*
 import static std.collections.hash_map.*
-type Resource = { value: Int }
+type Resource { value: Int }
 func main() -> Int {
     let values = __MAP__
     values.put(1, Resource { value: 42 })
@@ -710,12 +710,12 @@ import static std.collections.map.*
 import std.collections.hash_map
 import std.collections.hash_map.*
 import static std.collections.hash_map.*
-type Item = & Copy & Drop & { id: Int }
+type Item implements Copy, Drop { id: Int }
 impl Item {
     func copy() -> Self { Item { id: self.id + 10 } }
     func deinit() -> () { println(self.id) }
 }
-func exercise(values: Map<Int, Item>) -> () [reshape values] {
+func exercise(values: &Map<Int, Item>) -> () [reshape values] {
     branch values.borrow(1) {
         Option.Some(item) -> { assert(item.id == 1) }
         Option.None -> { assert(false) }
@@ -737,7 +737,7 @@ func ordered() -> () {
     exercise(values)
 }
 func hashed() -> () {
-    let values = HashMap.empty((key: Int) -> 0)
+    let values = HashMap.empty((key: &Int) -> 0)
     values.put(1, Item { id: 1 })
     values.put(2, Item { id: 2 })
     exercise(values)
@@ -766,7 +766,7 @@ fn scalar_optimization_preserves_mutation_and_reference_aliases() {
     check(
         "scalar-barriers",
         r#"
-func update(value: Int) -> Int [mut value] {
+func update(value: &Int) -> Int [mut value] {
     let before = 20 + 22
     value = value + 1
     let after = 3 * 4
@@ -774,8 +774,8 @@ func update(value: Int) -> Int [mut value] {
 }
 func main() -> Int {
     let values = [5, 9]
-    let selected = ref values[0]
-    let result = update(ref selected)
+    let selected = & values[0]
+    let result = update(& selected)
     result + values[0]
 }
 "#,
@@ -815,17 +815,17 @@ fn scalar_values_are_read_before_cleanup_and_builtin_arguments() {
     check_stdout(
         "scalar-value-cleanup",
         r#"
-type Owner = { value: Int }
+type Owner { value: Int }
 impl Owner { func deinit() -> () { println(self.value) } }
 func implicit() -> Int { let owner = Owner { value: 42 }
-    let selected = ref owner.value
+    let selected = & owner.value
     selected }
 func explicit() -> Int { let owner = Owner { value: 7 }
-    let selected = ref owner.value
+    let selected = & owner.value
     return selected }
-func update(number: Int) -> Int { number = 40
+func update(number: &Int) -> Int { number = 40
     2 }
-func print_values(number: Int) -> () { println(number, update(number)) }
+func print_values(number: &Int) -> () { println(number, update(number)) }
 func main() -> Int {
     assert(explicit() == 7)
     let number = 1
@@ -842,9 +842,9 @@ fn assertion_condition_is_read_before_message_effects() {
     check(
         "assert-condition-order",
         r#"
-func message(flag: Bool) -> String { flag = true
+func message(flag: &Bool) -> String { flag = true
     "expected failure" }
-func verify(flag: Bool) -> Int { assert(flag, message(flag))
+func verify(flag: &Bool) -> Int { assert(flag, message(flag))
     42 }
 func main() -> Int { let flag = false
     verify(flag) }
@@ -858,9 +858,9 @@ fn ssa_callable_joins_convert_branch_and_loop_arguments() {
     check(
         "ssa-callable-joins",
         r#"
-func first(value: Int) -> Int { value + 1 }
-func second(value: Int) -> Int { value + 2 }
-func choose(flag: Bool) -> Int {
+func first(value: &Int) -> Int { value + 1 }
+func second(value: &Int) -> Int { value + 2 }
+func choose(flag: &Bool) -> Int {
     let callback = first
     let count = 0
     loop {
@@ -882,16 +882,18 @@ fn reordered_generic_intersection_dispatch_runs_on_both_backends() {
     check(
         "reordered-intersection-dispatch",
         r#"
-type A<T> = { pub first: T }
-type B<T> = { pub second: T }
-type Item = { pub first: Int, pub second: Bool }
-type Contract = { pub func apply<T, U>(value: A<T> & B<U>, marker: T) -> Int }
-type Implementation = & Contract & {}
+interface A<T> { func first() -> T [read self] }
+interface B<T> { func second() -> T [read self] }
+type Item implements A<Int>, B<Bool> { pub first: Int, pub second: Bool }
+impl Item { func first() -> Int { self.first }
+func second() -> Bool { self.second } }
+interface Contract { pub func apply<T, U>(value: &A<T> & B<U>, marker: &T) -> Int }
+type Implementation implements Contract {}
 impl Implementation {
-    func apply<X, Y>(value: B<Y> & A<X>, marker: X) -> Int { 42 }
+    func apply<X, Y>(value: &B<Y> & A<X>, marker: &X) -> Int { 42 }
 }
 
-func through(receiver: Contract, value: Item) -> Int { receiver.apply(value, 5) }
+func through(receiver: &Contract, value: &Item) -> Int { receiver.apply(value, 5) }
 func main() -> Int { through(Implementation {}, Item { first: 7, second: true }) }
 "#,
         Ok("42"),
@@ -906,28 +908,28 @@ fn concrete_intersection_arguments_preserve_borrow_and_consume_cleanup() {
 import core.drop
 import core.drop.*
 import static core.drop.*
-type A = { pub func first() -> Int }
-type B = { pub func second() -> Int }
-type Item = & A & B & Drop & { value: Int }
+interface A { pub func first() -> Int }
+interface B { pub func second() -> Int }
+type Item implements A, B, Drop { value: Int }
 impl Item {
     func first() -> Int { self.value }
     func second() -> Int { self.value }
     func deinit() -> () { println(99) }
 }
-type Contract = {
-    pub func read(value: A & B) -> Int
+interface Contract {
+    pub func read(value: &A & B) -> Int
     pub func take(value: A & B) -> Int [consume value]
 }
-type Implementation = & Contract & {}
+type Implementation implements Contract {}
 impl Implementation {
-    func read(value: B & A) -> Int {
+    func read(value: &B & A) -> Int {
         value.first() + value.second()
     }
     func take(value: B & A) -> Int [consume value] {
         value.first() + value.second()
     }
 }
-func through(receiver: Contract) -> Int {
+func through(receiver: &Contract) -> Int {
     let value = Item { value: 21 }
     println(receiver.read(value))
     println(value.first())
@@ -945,28 +947,28 @@ fn nested_closure_factories_preserve_hidden_borrowers() {
     check(
         "nested-closure-factories",
         r#"
-func wrap(keep: func() -> Int, discard: func() -> Int) -> func() -> Int {
+func wrap(keep: func() -> Int, discard: &func() -> Int) -> func() -> Int {
     [move keep] () -> keep()
 }
-func choose<T>(keep: T, discard: T) -> T { keep }
-func get_factory() -> func(consume func() -> Int, func() -> Int) -> func() -> Int { wrap }
-func nested(keep: func() -> Int, discard: func() -> Int) -> func() -> func() -> Int {
+func choose<T>(keep: T, discard: &T) -> T { keep }
+func get_factory() -> func(func() -> Int, &func() -> Int) -> func() -> Int { wrap }
+func nested(keep: func() -> Int, discard: &func() -> Int) -> func() -> func() -> Int {
     [move keep] () -> { let inner = move keep
         [move inner] () -> inner() }
 }
 func main() -> Int {
     let left = [21]
     let right = [99]
-    let selected = ref left[0]
-    let ignored = ref right[0]
-    let keep = [ref selected] () -> selected
-    let discard = [ref ignored] () -> ignored
+    let selected = & left[0]
+    let ignored = & right[0]
+    let keep = [& selected] () -> selected
+    let discard = [& ignored] () -> ignored
     let factory = get_factory()
     let chosen = choose(move keep, discard)
     let first = factory(move chosen, discard)
     let outer = nested(move first, discard)
     let reader = outer()
-    let change = [ref right] () -> right.push(100)
+    let change = [& right] () -> right.push(100)
     change()
     reader() + reader()
 }
@@ -980,15 +982,15 @@ fn dynamic_callable_selection_preserves_shared_reference_results() {
     check_stdout(
         "dynamic-callable-selection",
         r#"
-func first(left: Int, right: ref[left] Int) -> ref[left] Int { ref left }
-func also_first(left: Int, right: ref[left] Int) -> ref[left] Int { ref left }
-func choose(index: Int, flag: Bool) -> Int {
+func first(left: &Int, right: &[left] Int) -> &[left] Int { & left }
+func also_first(left: &Int, right: &[left] Int) -> &[left] Int { & left }
+func choose(index: &Int, flag: &Bool) -> Int {
     let left = [21]
     let right = [99]
     let callbacks = branch flag { true -> [first, also_first]
         _ -> [also_first, first] }
     let callback = callbacks[index]
-    let selected = callback(ref left[0], ref right[0])
+    let selected = callback(& left[0], & right[0])
     right.push(100)
     println(selected)
     21
@@ -1004,9 +1006,9 @@ fn computed_integer_predicates_preserve_snapshots_and_failures() {
     check(
         "computed-integer-predicates",
         r#"
-func choose(a: Int, limit: Int) -> Int {
+func choose(a: &Int, limit: &Int) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     let change = (a + 1) * 2 < limit - 1
     branch { change -> values.push(20)
         _ -> () }
@@ -1028,7 +1030,7 @@ func main() -> Int {
     check(
         "computed-integer-predicate-overflow",
         r#"
-func compare(value: Int) -> Bool {
+func compare(value: &Int) -> Bool {
     let saved = value + 1 > 0
     saved
 }
@@ -1046,10 +1048,10 @@ fn library_integer_storage_preserves_scalar_behavior() {
 import core.int
 import core.int.*
 import static core.int.*
-type Pair = { left: Int, right: Int }
+type Pair { left: Int, right: Int }
 func identity<T>(value: T) -> T [consume value] { value }
-func copied(value: int::Int) -> int::Int { value.copy() }
-func update(value: Int) -> () [mut value] { value = value.copy() + 1
+func copied(value: &int::Int) -> int::Int { value.copy() }
+func update(value: &Int) -> () [mut value] { value = value.copy() + 1
     () }
 func main() -> Int {
     let minimum = -9223372036854775807 - 1
@@ -1058,7 +1060,7 @@ func main() -> Int {
     assert(copied(maximum) == maximum)
     assert(copied(-1) == -1)
     let values = [identity(20.copy()), 21.copy()]
-    update(ref values[1])
+    update(& values[1])
     let pair = Pair { left: values[0].copy(), right: values[1].copy() }
     let captured = [move pair] () -> pair.left + pair.right
     assert(minimum.as_string() == "-9223372036854775808")
@@ -1084,14 +1086,14 @@ fn constant_index_callable_selection_preserves_reference_results() {
     check_stdout(
         "constant-callable-index",
         r#"
-func first(left: Int, right: ref[left] Int) -> ref[left] Int { ref left }
-func second(left: Int, right: ref[left] Int) -> ref[left] Int { ref right }
+func first(left: &Int, right: &[left] Int) -> &[left] Int { & left }
+func second(left: &Int, right: &[left] Int) -> &[left] Int { & right }
 func choose_first() -> () {
     let left = [10]
     let right = [32]
     let callbacks = [first, second]
     let callback = callbacks[0]
-    let selected = callback(ref left[0], ref right[0])
+    let selected = callback(& left[0], & right[0])
     right.push(99)
     println(selected)
 }
@@ -1099,7 +1101,7 @@ func choose_second() -> () {
     let left = [10]
     let right = [32]
     let callbacks = [first, second]
-    let selected = callbacks[1](ref left[0], ref right[0])
+    let selected = callbacks[1](& left[0], & right[0])
     left.push(99)
     println(selected)
 }
@@ -1116,16 +1118,16 @@ fn saved_boolean_conditions_preserve_snapshots_and_safe_borrows() {
     check(
         "saved-booleans",
         r#"
-func choose(ready: Bool, allowed: Bool) -> Int {
+func choose(ready: &Bool, allowed: &Bool) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     let can_update = ready && allowed
     branch { can_update -> values.push(20)
         _ -> () }
     branch { not ready || not allowed -> selected
         _ -> 0 }
 }
-func tick(count: Int) -> Bool [mut count] {
+func tick(count: &Int) -> Bool [mut count] {
     count = count + 1
     true
 }
@@ -1143,8 +1145,8 @@ func main() -> Int {
     assert(snapshot)
     assert(alias)
     let count = 0
-    let once = tick(ref count) && false
-    let skipped = false && tick(ref count)
+    let once = tick(& count) && false
+    let skipped = false && tick(& count)
     assert(not once)
     assert(not skipped)
     assert(count == 1)
@@ -1209,7 +1211,7 @@ import std.sequence
 import std.sequence.*
 import static std.sequence.*
 
-func tail<T>(values: Sequence<T>) -> Sequence<T> { values.rest() }
+func tail<T>(values: &Sequence<T>) -> Sequence<T> { values.rest() }
 func main() -> Int {
     let text = "Aé!"
     let numbers = [1, 2, 3]
@@ -1411,12 +1413,12 @@ import static core.copy.*
 import core.result
 import core.result.*
 import static core.result.*
-type Plain = { value: Int }
-type Item = & Copy & { value: Int }
+type Plain { value: Int }
+type Item implements Copy { value: Int }
 impl Item {
     func copy() -> Self { Item { value: self.value + 1 } }
 }
-func checked(values: List<Int>, index: Int) -> Option<Int> {
+func checked(values: &List<Int>, index: &Int) -> Option<Int> {
     let value = try<Some> values.copy_at(index)
     Option.Some(value + 1)
 }
@@ -1450,12 +1452,12 @@ import static core.drop.*
 import core.copy
 import core.copy.*
 import static core.copy.*
-type Tracked = & Drop & Copy & { id: Int }
+type Tracked implements Drop, Copy { id: Int }
 impl Tracked {
     func copy() -> Self { Tracked { id: self.id + 10 } }
     func deinit() -> () { println(self.id) }
 }
-type Outer = & Drop & { child: Tracked }
+type Outer implements Drop { child: Tracked }
 impl Outer { func deinit() -> () { println(100) } }
 func finish_value(value: Tracked) -> () [consume value] { println(200) }
 func scope() -> () {
@@ -1501,18 +1503,18 @@ import static core.drop.*
 import core.byte
 import core.byte.*
 import static core.byte.*
-type Item = & Drop & { id: Int }
+type Item implements Drop { id: Int }
 impl Item {
     func deinit() -> () { println(self.id) }
-    func receive(argument: Item, value: Int, later: Item) -> Int [consume self, consume argument, consume later] {
+    func receive(argument: Item, value: &Int, later: Item) -> Int [consume self, consume argument, consume later] {
         println(999)
         value
     }
 }
-func make(id: Int) -> Item { println(id + 10)
+func make(id: &Int) -> Item { println(id + 10)
     Item { id: id }
 }
-func evaluate(maximum: Int, minimum: Int, one: Int, two: Int, zero: Int, negative_one: Int, eight: Int) -> Int {
+func evaluate(maximum: &Int, minimum: &Int, one: &Int, two: &Int, zero: &Int, negative_one: &Int, eight: &Int) -> Int {
     let owner = Item { id: 3 }
     make(1).receive(make(2), __EXPRESSION__, make(4))
 }
@@ -1602,7 +1604,7 @@ fn destructors_handle_replacement_branches_and_loop_exits() {
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Item = & Drop & { id: Int }
+type Item implements Drop { id: Int }
 impl Item { func deinit() -> () { println(self.id) } }
 func finish_value(value: Item) -> () [consume value] { println(60) }
 func early() -> () { let item = Item { id: 7 }
@@ -1652,14 +1654,14 @@ import static core.list.*
 import core.result
 import core.result.*
 import static core.result.*
-type Item = & Drop & Copy & { id: Int }
+type Item implements Drop, Copy { id: Int }
 impl Item {
     func copy() -> Self { Item { id: self.id + 10 } }
     func deinit() -> () { println(self.id) }
 }
-type Resource = & Drop & { id: Int }
+type Resource implements Drop { id: Int }
 impl Resource { func deinit() -> () { println(self.id) } }
-func read_first<T & Copy>(values: List<T>) -> Option<T> { values.copy_at(0) }
+func read_first<T & Copy>(values: &List<T>) -> Option<T> { values.copy_at(0) }
 func main() -> Int {
     let values = [Item { id: 1 }]
     let resources = [Resource { id: 2 }]
@@ -1687,7 +1689,7 @@ fn enum_destructors_observe_the_live_payload() {
 import core.drop
 import core.drop.*
 import static core.drop.*
-enum Choice = Value(Int) | Empty & Drop
+enum Choice = Value(Int) | Empty implements Drop
 impl Choice {
     func deinit() -> () {
         branch self { Choice.Value(value) -> println(value)
@@ -1747,11 +1749,11 @@ import static std.net.tcp.*
 import core.result
 import core.result.*
 import static core.result.*
-type Worker = {{}}
+type Worker {{}}
 func fail() -> Result<(), NetworkError> {{
     Result.Error(NetworkError {{ operation: "test", message: "expected" }})
 }}
-func use_socket(connection: Connection, mode: Int) -> Result<(), NetworkError> [consume connection] {{
+func use_socket(connection: Connection, mode: &Int) -> Result<(), NetworkError> [consume connection] {{
     try connection.write_text("ping")
     branch {{
         mode == 1 -> {{
@@ -1772,7 +1774,7 @@ func use_socket(connection: Connection, mode: Int) -> Result<(), NetworkError> [
     Result.Ok(())
 }}
 impl Worker {{
-    func execute(mode: Int) -> Result<(), NetworkError> {{
+    func execute(mode: &Int) -> Result<(), NetworkError> {{
         let connection = try tcp::connect("127.0.0.1", {port})
         use_socket(move connection, mode)
     }}
@@ -1897,11 +1899,11 @@ import static std.net.tcp.*
 import core.result
 import core.result.*
 import static core.result.*
-func borrowed(listener: Listener) -> Bool {{
+func borrowed(listener: &Listener) -> Bool {{
     assert(listener.location.port() == {port})
     tcp::listen("127.0.0.1", {port}).error?()
 }}
-func lifetime(explicit: Bool) -> Result<(), NetworkError> {{
+func lifetime(explicit: &Bool) -> Result<(), NetworkError> {{
     let listener = try tcp::listen("127.0.0.1", {port})
     assert(borrowed(listener))
     branch {{
@@ -1989,7 +1991,7 @@ import static core.option.*
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Held = & Drop & { id: Int }
+type Held implements Drop { id: Int }
 impl Held { func deinit() -> () { println(self.id) } }
 func main() -> Int {
     let cursor = [Held { id: 1 }, Held { id: 2 }].into_iterator()
@@ -2134,7 +2136,7 @@ func main() -> Bool {
     let words = ["one", "two"].into_iterator()
     assert(words.collect() == ["one", "two"])
     assert(iterator("").count() == 0)
-    let pipeline = [1, 2, 3, 4, 5].into_iterator().map((value: Int) -> value * 2).filter((value: Int) -> value > 4).skip(1).take(2).collect()
+    let pipeline = [1, 2, 3, 4, 5].into_iterator().map((value: &Int) -> value * 2).filter((value: &Int) -> value > 4).skip(1).take(2).collect()
     assert(pipeline == [8, 10])
     true
 }
@@ -2158,7 +2160,7 @@ import static std.sequence.*
 import core.string
 import core.string.*
 import static core.string.*
-type TextSlice = & Sequence<String> & { text: String }
+type TextSlice implements Sequence<String> { text: String }
 impl TextSlice {
     func empty?() -> Bool { self.text.empty? }
     func length() -> Int { self.text.length }
@@ -2169,15 +2171,15 @@ func letters(values: Sequence<String>) -> List<String> [consume values] {
     let cursor = Iterator.copy_from_sequence(move values)
     cursor.collect()
 }
-func measure<T>(values: Sequence<T>) -> Int { values.length() }
+func measure<T>(values: &Sequence<T>) -> Int { values.length() }
 func main() -> Bool {
     assert(letters(TextSlice { text: "λ🦀!" }) == ["λ", "🦀", "!"])
     assert(letters(TextSlice { text: "" }) == "".graphemes())
     assert(letters(TextSlice { text: "ab" }) == ["a", "b"])
     assert(measure(TextSlice { text: "λ🦀!" }) == 3)
     assert(measure("ab".bytes) == 2)
-    assert(sequence::count("banana".graphemes(), (value: String) -> value == "a") == 3)
-    assert(sequence::count([1, 2, 3], (value: Int) -> value > 1) == 2)
+    assert(sequence::count("banana".graphemes(), (value: &String) -> value == "a") == 3)
+    assert(sequence::count([1, 2, 3], (value: &Int) -> value > 1) == 2)
     true
 }
 "#,
@@ -2199,11 +2201,11 @@ import static std.iter.map.*
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Held = & Drop & { text: String }
+type Held implements Drop { text: String }
 impl Held { func deinit() -> () { println(self.text) } }
 func main() -> Int {
     let held = Held { text: "cleaned" }
-    let cursor = [1, 2, 3].into_iterator().map((value: Int) -> {
+    let cursor = [1, 2, 3].into_iterator().map((value: &Int) -> {
         assert(value < 2, "sequence failure")
         value
     })
@@ -2224,7 +2226,7 @@ fn aggregates_compare_by_value() {
 import core.list
 import core.list.*
 import static core.list.*
-type Point = { x: Int, label: String }
+type Point { x: Int, label: String }
 enum Choice = Number(Int) | Text(String) | Empty
 func empty() -> List<Int> { [] }
 func main() -> Bool {
@@ -2260,10 +2262,10 @@ fn assignment_evaluates_the_value_before_the_destination() {
     check(
         "assignment-order",
         r#"
-type Trace = { value: Int }
+type Trace { value: Int }
 
 impl Trace {
-    func mark(digit: Int) -> Int [mut self.value] {
+    func mark(digit: &Int) -> Int [mut self.value] {
         self.value = self.value * 10 + digit
         digit
     }
@@ -2285,12 +2287,12 @@ fn calls_aggregates_projections_and_branches_follow_source_order() {
     check(
         "evaluation-order",
         r#"
-type Trace = { value: Int }
-type Sink = {}
-type Pair = { a: Int, z: Int }
+type Trace { value: Int }
+type Sink {}
+type Pair { a: Int, z: Int }
 
 impl Trace {
-    func mark(digit: Int) -> Int [mut self.value] {
+    func mark(digit: &Int) -> Int [mut self.value] {
         self.value = self.value * 10 + digit
         digit
     }
@@ -2300,10 +2302,10 @@ impl Trace {
         ()
     }
 }
-func combine(left: Int, right: Int) -> Int { left * 10 + right }
+func combine(left: &Int, right: &Int) -> Int { left * 10 + right }
 
 impl Trace {
-    func callable() -> func(Int, Int) -> Int [mut self.value] {
+    func callable() -> func(&Int, &Int) -> Int [mut self.value] {
         self.mark(1)
         combine
     }
@@ -2315,7 +2317,7 @@ impl Trace {
 }
 
 impl Sink {
-    func accept(value: Int) -> Int { value }
+    func accept(value: &Int) -> Int { value }
 }
 
 impl Trace {
@@ -2324,7 +2326,7 @@ impl Trace {
         [7]
     }
 
-    func record(digit: Int, answer: Bool) -> Bool [mut self.value] {
+    func record(digit: &Int, answer: &Bool) -> Bool [mut self.value] {
         self.mark(digit)
         answer
     }
@@ -2379,11 +2381,11 @@ fn partial_application_captures_operands_once_in_source_order() {
     check(
         "partial-application-timing",
         r#"
-type Trace = { value: Int }
-type Sink = {}
+type Trace { value: Int }
+type Sink {}
 
 impl Trace {
-    func mark(digit: Int) -> Int [mut self.value] {
+    func mark(digit: &Int) -> Int [mut self.value] {
         self.value = self.value * 10 + digit
         digit
     }
@@ -2394,12 +2396,12 @@ impl Trace {
     }
 }
 
-func combine(left: Int, middle: Int, right: Int) -> Int {
+func combine(left: &Int, middle: &Int, right: &Int) -> Int {
     left * 100 + middle * 10 + right
 }
 
 impl Trace {
-    func callable() -> func(Int, Int, Int) -> Int [mut self.value] {
+    func callable() -> func(&Int, &Int, &Int) -> Int [mut self.value] {
         self.mark(1)
         combine
     }
@@ -2411,7 +2413,7 @@ impl Trace {
 }
 
 impl Sink {
-    func accept(prefix: Int, value: Int) -> Int { prefix * 10 + value }
+    func accept(prefix: &Int, value: &Int) -> Int { prefix * 10 + value }
 }
 
 func main() -> Int {
@@ -2442,14 +2444,14 @@ fn borrowed_temporaries_share_the_complete_full_expression() {
     check(
         "full-expression-temporaries",
         r#"
-func make(value: Int) -> Int { value }
+func make(value: &Int) -> Int { value }
 
-func combine(first: Int, second: Int) -> Int {
+func combine(first: &Int, second: &Int) -> Int {
     first * 10 + second
 }
 
 func main() -> Int {
-    combine(ref (make(4)), ref (make(2)))
+    combine(& (make(4)), & (make(2)))
 }
 "#,
         Ok("42"),
@@ -2483,14 +2485,14 @@ import core.result as outcomes
 import core.result.*
 import static core.result.*
 
-type Counter = { value: Int }
+type Counter { value: Int }
 impl Counter {
-    func increment(amount: Int) -> Int [mut self] {
+    func increment(amount: &Int) -> Int [mut self] {
         self.value = self.value + amount
         self.value
     }
 }
-func set(value: Int, replacement: Int) -> Int [mut value] {
+func set(value: &Int, replacement: &Int) -> Int [mut value] {
     value = replacement
 }
 func take(value: String) -> () [consume value] { () }
@@ -2500,7 +2502,7 @@ func main() -> Int {
     text = "after"
     assert(text == "after", "text assignment")
     let values = [0, 2]
-    set(ref values[0], 40)
+    set(& values[0], 40)
     assert(values == [40, 2], "reference assignment")
     let worker = remote Counter { value: 0 }
     let first = worker.increment(20)
@@ -2517,7 +2519,7 @@ fn generic_calls_preserve_values() {
     check(
         "generics",
         r#"
-type Echo<T> = { value: T }
+type Echo<T> { value: T }
 impl<T> Echo<T> {
     func get() -> T { self.value }
 }
@@ -2537,10 +2539,10 @@ import core.result as outcomes
 import core.result.*
 import static core.result.*
 
-type Echo = {}
+type Echo {}
 impl Echo {
     func identity<T>(value: T) -> T { value }
-    func tag<T>(value: T) -> Int { 1 }
+    func tag<T>(value: &T) -> Int { 1 }
 }
 func main() -> Int {
     let worker = remote Echo {}
@@ -2566,7 +2568,7 @@ fn nested_remote_awaits_preserve_native_frames_and_owned_values() {
 #[test]
 fn verifier_rejects_inconsistent_specialized_call_results() {
     for source in [
-        "type Echo<T> = { value: T }\nimpl Echo<T> {\n    func get() -> T { self.value }\n}\nfunc main() -> Bool { Echo { value: true }.get() }",
+        "type Echo<T> { value: T }\nimpl Echo<T> {\n    func get() -> T { self.value }\n}\nfunc main() -> Bool { Echo { value: true }.get() }",
         "func identity<T>(value: T) -> T { value }\nfunc main() -> Bool { identity(true) }",
     ] {
         let compilation = foster::compile(source).unwrap();
@@ -2599,7 +2601,7 @@ import static core.result.*
 import core.remote_error
 import core.remote_error.*
 import static core.remote_error.*
-type Worker = { value: Int }
+type Worker { value: Int }
 impl Worker {
     func good() -> Int { self.value }
     func domain() -> Result<Int, String> { Result.Error("domain") }
@@ -2636,7 +2638,7 @@ func main() -> Int {
 fn discarded_remote_requests_require_completion_before_owner_exit() {
     let error = foster::compile(
         r#"
- type Worker = {}
+ type Worker {}
  impl Worker { func fail() -> () { assert(false) } }
  func main() -> Int { let worker = remote Worker {}
  worker.fail()
@@ -2661,9 +2663,9 @@ import static core.remote_error.*
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Held = & Drop & {}
+type Held implements Drop {}
 impl Held { func deinit() -> () { println("closed") } }
-type Worker = { held: Held }
+type Worker { held: Held }
 impl Worker { func value() -> Int { 42 } }
 func completed() -> Future<Result<Int, RemoteError>> {
     let worker = remote Worker { held: Held {} }
@@ -2687,7 +2689,7 @@ import static core.result.*
 import core.remote_error
 import core.remote_error.*
 import static core.remote_error.*
-type Worker = {}
+type Worker {}
 impl Worker {
     func barrier() -> Int { 0 }
     func forever() -> Int { loop {}
@@ -2695,7 +2697,7 @@ impl Worker {
     func queued() -> Int { assert(false, "queued work started")
 0 }
 }
-type Job = {
+type Job {
     owner: Remote<Worker>
     running: Future<Result<Int, RemoteError>>
     queued: Future<Result<Int, RemoteError>>
@@ -2790,8 +2792,8 @@ import static core.byte.*
 import core.float
 import core.float.*
 import static core.float.*
-func nested(value: Int) -> {result_type} {{ {expression} }}
-type Worker = {{}}
+func nested(value: &Int) -> {result_type} {{ {expression} }}
+type Worker {{}}
 impl Worker {{
     func fail() -> {result_type} {{
         let value = nested(1)
@@ -2821,17 +2823,17 @@ import static core.result.*
 import core.remote_error
 import core.remote_error.*
 import static core.remote_error.*
-type Worker = { value: Int }
+type Worker { value: Int }
 impl Worker {
     func check() -> Int {
         assert(self.value != 0, "borrowed failure")
         self.value
     }
-    func set(value: Int) { self.value = value }
+    func set(value: &Int) { self.value = value }
 }
 func main() -> Bool {
     let state = Worker { value: 0 }
-    let reader = remote ref state
+    let reader = remote & state
     assert((await reader.check()).error?())
     state.set(42)
     (await reader.check()) == Result.Error(RemoteError.Failed("assertion failed: borrowed failure"))
@@ -2852,10 +2854,10 @@ import static core.result.*
 import core.remote_error
 import core.remote_error.*
 import static core.remote_error.*
-type Worker = {}
+type Worker {}
 impl Worker {
-    func get(value: Int) -> Int { value }
-    func get(value: CodePoint) -> Int {
+    func get(value: &Int) -> Int { value }
+    func get(value: &CodePoint) -> Int {
         assert(false, "overloaded failure")
         0
     }
@@ -2876,7 +2878,7 @@ fn destructors_continue_after_failure_and_preserve_the_original_error() {
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Item = & Drop & { id: Int }
+type Item implements Drop { id: Int }
 impl Item {
     func deinit() -> () {
         println(self.id)
@@ -2911,9 +2913,9 @@ fn projected_moves_transfer_cleanup_to_the_new_owner() {
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Item = & Drop & { id: Int }
+type Item implements Drop { id: Int }
 impl Item { func deinit() -> () { println(self.id) } }
-type Box = { child: Item }
+type Box { child: Item }
 func finish_value(value: Item) -> () [consume value] { println(10) }
 func main() -> Int {
     let box = Box { child: Item { id: 1 } }
@@ -2940,9 +2942,9 @@ import static core.drop.*
 import core.result
 import core.result.*
 import static core.result.*
-type Item = & Drop & { id: Int }
+type Item implements Drop { id: Int }
 impl Item { func deinit() -> () { println(self.id) } }
-type Worker = { id: Int }
+type Worker { id: Int }
 impl Worker {
     func inspect(item: Item) -> Int [consume item] {
         println(10)
@@ -2968,13 +2970,13 @@ fn destructor_temporaries_survive_the_full_expression() {
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Item = & Drop & { id: Int }
+type Item implements Drop { id: Int }
 impl Item { func deinit() -> () { println(self.id) } }
-func inspect(value: Item) -> Int { println(10)
+func inspect(value: &Item) -> Int { println(10)
     value.id }
 func later() -> Int { println(20)
     40 }
-func combine(left: Int, right: Int) -> Int { println(30)
+func combine(left: &Int, right: &Int) -> Int { println(30)
     left + right }
 func main() -> Int {
     let result = combine(inspect(Item { id: 2 }), later())
@@ -2990,20 +2992,20 @@ func main() -> Int {
 fn invalid_destructors_and_partial_moves_are_rejected() {
     for (source, expected) in [
         (
-            "type Item = { id: Int }\nimpl Item { func deinit() -> Int { 0 } }",
+            "type Item { id: Int }\nimpl Item { func deinit() -> Int { 0 } }",
             "deinit must return ()",
         ),
         (
-            "type Item = { id: Int }\nimpl Item { func deinit() -> () {} }\nfunc main() -> () { Item { id: 1 }.deinit() }",
+            "type Item { id: Int }\nimpl Item { func deinit() -> () {} }\nfunc main() -> () { Item { id: 1 }.deinit() }",
             "cannot be called directly",
         ),
         (
-            "type Item = { name: String }\nimpl Item { func deinit() -> () {} }\nfunc main() -> String { let item = Item { name: \"x\" }\nmove item.name }",
+            "type Item { name: String }\nimpl Item { func deinit() -> () {} }\nfunc main() -> String { let item = Item { name: \"x\" }\nmove item.name }",
             "cannot move a field",
         ),
         (
-            "import core.copy\nimport core.copy.*\nimport static core.copy.*\ntype Item = & Copy & { id: Int }\nimpl Item { func copy() -> Int { 1 } }\nfunc require_copy(value: Copy) -> () {}\nfunc main() -> () { require_copy(Item { id: 1 }) }",
-            "type `Int` cannot adapt to `Item`",
+            "import core.copy\nimport core.copy.*\nimport static core.copy.*\ntype Item implements Copy { id: Int }\nimpl Item { func copy() -> Int { 1 } }\nfunc require_copy(value: &Copy) -> () {}\nfunc main() -> () { require_copy(Item { id: 1 }) }",
+            "requires its own identity",
         ),
     ] {
         let error = match foster::compile(source) {
@@ -3025,12 +3027,12 @@ import static core.drop.*
 import core.copy
 import core.copy.*
 import static core.copy.*
-type Empty = & Drop & Copy & {}
+type Empty implements Drop, Copy {}
 impl Empty {
     func copy() -> Self { Empty {} }
     func deinit() -> () { println(1) }
 }
-type Item = & Drop & { id: Int }
+type Item implements Drop { id: Int }
 impl Item { func deinit() -> () { println(self.id) } }
 enum Parcel = Packed(Item)
 func main() -> Int {
@@ -3054,18 +3056,18 @@ fn indirect_callable_result_provenance_agrees_in_both_backends() {
     check_stdout(
         "callable-result-provenance",
         r#"
-type Holder<T> = { callback: T }
-func describe(value: Int) -> String { "number" }
-func make() -> func(Int) -> String { describe }
-func invoke(callback: func(Int) -> String, value: Int) -> String { callback(value) }
-func first(left: Int, right: ref[left] Int) -> ref[left] Int { ref left }
+type Holder<T> { callback: T }
+func describe(value: &Int) -> String { "number" }
+func make() -> func(&Int) -> String { describe }
+func invoke(callback: &func(&Int) -> String, value: &Int) -> String { callback(value) }
+func first(left: &Int, right: &[left] Int) -> &[left] Int { & left }
 func main() -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     let held = Holder { callback: describe }
     let text = held.callback(selected)
     let forwarded = invoke(held.callback, selected)
-    let captured = [ref selected] () -> { selected
+    let captured = [& selected] () -> { selected
         "number" }
     let snapshot = captured()
     let factory_result = make()
@@ -3080,7 +3082,7 @@ func main() -> Int {
     let right = [20]
     let choice = branch { true -> Holder { callback: first }
         _ -> Holder { callback: first } }
-    let answer = choice.callback(ref left[0], ref right[0])
+    let answer = choice.callback(& left[0], & right[0])
     right.push(30)
     println(answer)
     42
@@ -3095,24 +3097,24 @@ fn compound_ownership_conditions_and_short_circuit_effects_agree() {
     check(
         "compound-conditions",
         r#"
-func choose(a: Bool, b: Bool) -> Int {
+func choose(a: &Bool, b: &Bool) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch { a && b -> values.push(20)
  _ -> () }
     branch { not a || not b -> selected
  _ -> 0 }
 }
-func bump(count: Int) -> Bool [mut count] {
+func bump(count: &Int) -> Bool [mut count] {
     count = count + 1
     true
 }
 func main() -> Int {
     let count = 0
-    false && bump(ref count)
-    true || bump(ref count)
-    true && bump(ref count)
-    false || bump(ref count)
+    false && bump(& count)
+    true || bump(& count)
+    true && bump(& count)
+    false || bump(& count)
     assert(count == 2)
     choose(false, false) + choose(false, true) + choose(true, false) + choose(true, true) + count
 }
@@ -3126,8 +3128,8 @@ fn nested_indexed_assignments_update_the_original_place() {
     check(
         "nested-indexed-writes",
         r#"
-type Item = { text: String, number: Int }
-type Box = { items: List<Item> }
+type Item { text: String, number: Int }
+type Box { items: List<Item> }
 func main() -> Int {
     let items = [Item { text: "before", number: 1 }]
     items[0].text = "after"
@@ -3141,7 +3143,7 @@ func main() -> Int {
     let matrix = [[1, 2]]
     matrix[0][1] = 42
     assert(matrix[0][1] == 42)
-    let alias = ref items
+    let alias = & items
     alias[0].number = 42
     assert(items[0].number == 42)
     42
@@ -3166,9 +3168,9 @@ import static core.option.*
 import core.string
 import core.string.*
 import static core.string.*
-type Item = & Copy & { text: String, number: Int }
+type Item implements Copy { text: String, number: Int }
 impl Item { func copy() -> Self { Item { text: self.text.copy(), number: self.number } } }
-func rename(items: List<Item>) -> () [reshape items] {
+func rename(items: &List<Item>) -> () [reshape items] {
     items[0].text = "after"
     ()
 }
@@ -3179,7 +3181,7 @@ func main() -> Bool {
     assert(items[0].text == "after")
     let passed = [Item { text: "before", number: 2 }]
     let passed_snapshot = passed.copy_iterator()
-    rename(ref passed)
+    rename(& passed)
     assert(passed[0].text == "after")
     assert(branch passed_snapshot.next() { Option.Some(item) -> item.text == "before"
  _ -> false })
@@ -3196,8 +3198,8 @@ fn nested_indexed_writes_evaluate_rhs_then_each_index_once() {
     check_stdout(
         "nested-index-order",
         r#"
-type Item = { number: Int }
-func index(label: String) -> Int { println(label)
+type Item { number: Int }
+func index(label: &String) -> Int { println(label)
 0 }
 func value() -> Int { println("rhs")
 42 }
@@ -3219,9 +3221,9 @@ fn nested_indexed_writes_replace_owned_fields_and_drop_them_once() {
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Resource = & Drop & { id: Int }
+type Resource implements Drop { id: Int }
 impl Resource { func deinit() -> () { println(self.id) } }
-type Item = { resource: Resource }
+type Item { resource: Resource }
 func main() -> Int {
     let items = [Item { resource: Resource { id: 1 } }]
     items[0].resource = Resource { id: 2 }
@@ -3242,8 +3244,8 @@ fn nested_indexed_writes_keep_bounds_checks_and_failure_order() {
     ] {
         let source = format!(
             r#"
-type Item = {{ number: Int }}
-func index(label: String, value: Int) -> Int {{ println(label)
+type Item {{ number: Int }}
+func index(label: &String, value: &Int) -> Int {{ println(label)
 value }}
 func value() -> Int {{ println("rhs")
 42 }}
@@ -3263,17 +3265,17 @@ fn nested_indexed_writes_support_generic_and_callable_fields() {
     check(
         "nested-index-generic",
         r#"
-type Box<T> = { value: T }
-func set<T>(items: List<Box<T>>, value: T) -> () [reshape items, consume value] { items[0].value = value
+type Box<T> { value: T }
+func set<T>(items: &List<Box<T>>, value: T) -> () [reshape items, consume value] { items[0].value = value
 () }
-func first(value: Int) -> Int { value }
-func second(value: Int) -> Int { value + 1 }
+func first(value: &Int) -> Int { value }
+func second(value: &Int) -> Int { value + 1 }
 func main() -> Int {
     let items = [Box { value: 0 }]
-    set(ref items, 41)
+    set(& items, 41)
     assert(items[0].value == 41)
     let words = [Box { value: "before" }]
-    set(ref words, "after")
+    set(& words, "after")
     assert(words[0].value == "after")
     let callbacks = [Box { value: first }]
     callbacks[0].value = second
@@ -3289,10 +3291,10 @@ fn nested_indexed_writes_preserve_disjoint_loans() {
     check(
         "nested-index-disjoint",
         r#"
-type Item = { left: List<Int>, right: List<Int> }
+type Item { left: List<Int>, right: List<Int> }
 func main() -> Int {
     let items = [Item { left: [10], right: [20] }]
-    let selected = ref items[0].left[0]
+    let selected = & items[0].left[0]
     items[0].right = [42]
     assert(items[0].right[0] == 42)
     selected
@@ -3307,20 +3309,20 @@ fn indexed_references_return_as_values() {
     check(
         "indexed-reference-results",
         r#"
-type Item = { left: List<Int>, right: List<Int> }
+type Item { left: List<Int>, right: List<Int> }
 func integer() -> Int {
     let items = [Item { left: [42], right: [20] }]
-    let selected = ref items[0].left[0]
+    let selected = & items[0].left[0]
     selected
 }
 func boolean() -> Bool {
     let values = [true]
-    let selected = ref values[0]
+    let selected = & values[0]
     return selected
 }
 func floating() -> Float {
     let values = [1.5]
-    let selected = ref values[0]
+    let selected = & values[0]
     selected
 }
 func main() -> Int {
@@ -3339,7 +3341,7 @@ fn indexed_reference_results_cannot_escape_local_managed_origins() {
         r#"
 func text() -> String {
     let values = ["returned text"]
-    let selected = ref values[0]
+    let selected = & values[0]
     selected
 }
 
@@ -3351,7 +3353,7 @@ func main() -> String { text() }
 }
 
 #[test]
-fn explicit_library_contracts_dispatch_on_both_backends() {
+fn concrete_library_aliases_dispatch_on_both_backends() {
     check(
         "explicit-library-contracts",
         r#"
@@ -3365,16 +3367,16 @@ import core.bytes.buffer
 import core.bytes.buffer.*
 import static core.bytes.buffer.*
 import core.list
-type ListView = & List<Int> & {}
-type TextView = & String & {}
-type BufferView = & ByteBuffer & {}
-func increment(value: Int) -> Int { value + 1 }
-func inspect(values: ListView) -> Int {
+type ListView = List<Int>
+type TextView = String
+type BufferView = ByteBuffer
+func increment(value: &Int) -> Int { value + 1 }
+func inspect(values: &ListView) -> Int {
     let mapped = values.map(increment)
     mapped.copy_at(0).unwrap_or(0)
 }
 func text_size(text: TextView) -> Int { text.trim().length }
-func fill(builder: BufferView) -> Int {
+func fill(builder: &BufferView) -> Int {
     builder.push(Byte.unchecked(42))
     builder.length()
 }
@@ -3437,7 +3439,7 @@ fn selected_try_preserves_owned_failure_cleanup() {
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Item = & Drop & { id: Int }
+type Item implements Drop { id: Int }
 impl Item { func deinit() -> () { println(self.id) } }
 enum Input = Match(Int) | Failed(Item)
 enum Output = Done(Int) | Failed(Item)
@@ -3466,8 +3468,8 @@ fn never_branches_and_calls_preserve_value_results() {
         "never-values",
         r#"
 func fail() -> Never { panic("unexpected failure") }
-func choose(ok: Bool) -> Int { branch { ok -> 42 _ -> fail() } }
-func early(ok: Bool) -> Int { branch { ok -> { return 42 } _ -> { assert(false, "stop") } } }
+func choose(ok: &Bool) -> Int { branch { ok -> 42 _ -> fail() } }
+func early(ok: &Bool) -> Int { branch { ok -> { return 42 } _ -> { assert(false, "stop") } } }
 func main() -> Int { assert(choose(true) == 42)
     early(true) }
 "#,
@@ -3486,7 +3488,7 @@ import static core.drop.*
 import core.result
 import core.result.*
 import static core.result.*
-type Item = & Drop & { id: Int }
+type Item implements Drop { id: Int }
 impl Item { func deinit() -> () { println(self.id) } }
 func fail(item: Item) -> Never [consume item] {
     let local = Item { id: 2 }
@@ -3513,9 +3515,9 @@ fn never_panic_cleans_arguments_before_invocation() {
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Item = & Drop & { id: Int }
+type Item implements Drop { id: Int }
 impl Item { func deinit() -> () { println(self.id) } }
-func take(item: Item, value: Int) -> Int [consume item] { println(99)
+func take(item: Item, value: &Int) -> Int [consume item] { println(99)
     value }
 func main() -> Int { take(Item { id: 1 }, panic("argument panic")) }
 "#,
@@ -3550,11 +3552,11 @@ fn record_destructuring_transfers_cleanup_once() {
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Item = { value: Int }
+type Item { value: Int }
 impl Item {
     func deinit() -> () { println(self.value) }
 }
-type Pair = { first: Item, second: Item }
+type Pair { first: Item, second: Item }
 func make() -> Pair { Pair { first: Item { value: 1 }, second: Item { value: 2 } } }
 func main() -> Int {
     let { first } = make()
@@ -3574,10 +3576,10 @@ fn record_destructuring_from_a_projected_source_cleans_up_once() {
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Item = { value: Int }
+type Item { value: Int }
 impl Item { func deinit() -> () { println(self.value) } }
-type Pair = { first: Item, second: Item }
-type Outer = { pair: Pair }
+type Pair { first: Item, second: Item }
+type Outer { pair: Pair }
 func main() -> Int {
     let outer = Outer { pair: Pair { first: Item { value: 1 }, second: Item { value: 2 } } }
     let { first } = outer.pair
@@ -3597,9 +3599,9 @@ fn record_branch_bindings_do_not_duplicate_cleanup() {
 import core.drop
 import core.drop.*
 import static core.drop.*
-type Item = { value: Int }
+type Item { value: Int }
 impl Item { func deinit() -> () { println(9) } }
-type Pair = { first: Item, second: Item }
+type Pair { first: Item, second: Item }
 func main() -> Int {
     let pair = Pair { first: Item { value: 1 }, second: Item { value: 2 } }
     let answer = branch pair {
@@ -3619,9 +3621,9 @@ fn record_destructuring_preserves_ordinary_parameter_mutation() {
     check(
         "record-destructuring-call",
         r#"
-type Counter = { value: Int }
-type Pair = { first: Int, second: Int }
-func make(counter: Counter) -> Pair [mut counter] {
+type Counter { value: Int }
+type Pair { first: Int, second: Int }
+func make(counter: &Counter) -> Pair [mut counter] {
     counter.value = counter.value + 1
     Pair { first: 20, second: 22 }
 }
@@ -3748,7 +3750,7 @@ fn labelled_scope_exits_cleanup_nested_loops_on_both_backends() {
         r#"
 import core.drop
 import core.drop.Drop
-type Resource = & Drop & { id: Int }
+type Resource implements Drop { id: Int }
 impl Resource { func deinit() -> () { println(self.id) } }
 func main() -> Int {
     :request {
@@ -3779,9 +3781,9 @@ fn labelled_scope_exits_preserve_enclosing_expression_temporaries() {
         r#"
 import core.drop
 import core.drop.Drop
-type Resource = & Drop & { id: Int }
+type Resource implements Drop { id: Int }
 impl Resource { func deinit() -> () { println(self.id) } }
-func observe(value: Resource, marker: ()) -> Int {
+func observe(value: &Resource, marker: &()) -> Int {
     println(value.id)
     value.id + 41
 }
@@ -3812,37 +3814,37 @@ fn borrowed_parameter_reads_follow_helper_replacement() {
     check(
         "parameter-replacement-reads",
         r#"
-pub type Item = { value: Int, pub func reset() -> () [reshape self] }
+pub type Item { value: Int, pub func reset() -> () [reshape self] }
 impl Item {
     pub func reset() -> () [reshape self] { self = Item { value: 42 } }
 }
-func update(item: Item) -> () { item.reset() }
-func inspect(item: Item) -> Int {
+func update(item: &Item) -> () { item.reset() }
+func inspect(item: &Item) -> Int {
     update(item)
     item.value
 }
-func inspect_branch(item: Item) -> Int {
+func inspect_branch(item: &Item) -> Int {
     if item.value == 1 update(item)
     item.value
 }
-func inspect_capture(item: Item) -> Int {
-    let observe = [ref item] () -> {
+func inspect_capture(item: &Item) -> Int {
+    let observe = [& item] () -> {
         update(item)
         item.value
     }
     observe()
 }
-func replaced(item: Item) -> ref[item] Item {
+func replaced(item: &Item) -> &[item] Item {
     update(item)
-    ref item
+    & item
 }
-func replace_number(number: Int) -> () { number = 42 }
-func inspect_number(number: Int) -> Int {
+func replace_number(number: &Int) -> () { number = 42 }
+func inspect_number(number: &Int) -> Int {
     replace_number(number)
     number
 }
-func replace_text(text: String) -> () { text = "after" }
-func inspect_text(text: String) -> Bool {
+func replace_text(text: &String) -> () { text = "after" }
+func inspect_text(text: &String) -> Bool {
     replace_text(text)
     text == "after"
 }
@@ -3972,7 +3974,7 @@ fn structural_return_branches_keep_original_cleanup_on_failure() {
         .unwrap();
     for (first, expected) in [(true, "drop first"), (false, "drop second")] {
         let source = format!(
-            "{declarations}\nfunc main() -> Int {{\nlet item = chosen({first})\nassert(false, \"selected branch failed\")\nitem.value\n}}"
+            "{declarations}\nfunc main() -> Int {{\nlet item = chosen({first})\nassert(false, \"selected branch failed\")\nitem.get()\n}}"
         );
         check_process_output(
             &format!("structural-return-branch-failure-{first}"),
@@ -4003,8 +4005,11 @@ fn compiled_contract_reference_results_preserve_returned_storage() {
         r#"
 import contracts.Value
 import static contracts.forwarded
-type Actual = & Value & { pub extra: String }
-func bump(item: Value) -> () { item.value = item.value + 2 }
+type Actual implements Value { pub extra: String, pub value: Int }
+impl Actual { func read() -> Int { self.value }
+func increment() -> () { self.value = self.value + 1 } }
+func bump(item: &Value) -> () { item.increment()
+item.increment() }
 func main() -> Int {
     let item = Actual { extra: "preserved", value: 40 }
     let answer = forwarded(item)
@@ -4028,7 +4033,7 @@ func main() -> Int {
 #[test]
 fn compiled_contract_reference_parameters_preserve_argument_storage() {
     let source = include_str!("../fixtures/programs/contract_reference_parameters.fos")
-        .replace("type Replace =", "pub type Replace =")
+        .replace("interface Replace {", "pub interface Replace {")
         .replace("func update(", "pub func update(");
     let mut package =
         foster::package::Package::from_program_with_core("main", foster::parse(&source).unwrap())
@@ -4049,9 +4054,9 @@ fn compiled_contract_reference_parameters_preserve_argument_storage() {
         r#"
 import contracts.Replace
 import static contracts.update
-type Item = & Replace & { value: Int }
+type Item implements Replace { value: Int }
 impl Item {
-    func replace(value: Int) -> () [reshape self] { self = Item { value } }
+    func replace(value: &Int) -> () [reshape self] { self = Item { value } }
 }
 func main() -> Int {
     let item = Item { value: 1 }
@@ -4073,9 +4078,12 @@ func main() -> Int {
 #[test]
 fn compiled_owned_contract_results_preserve_private_storage_and_cleanup() {
     let source = r#"
-pub type Value = { pub number: Int }
-type Item = { extra: String, pub number: Int }
-impl Item { func deinit() -> () { assert(self.extra == "original") } }
+pub interface Value { func number() -> Int [read self]
+func increment() -> () [mut self] }
+type Item implements Value { extra: String, number: Int }
+impl Item { func number() -> Int { self.number }
+func increment() -> () { self.number = self.number + 1 }
+func deinit() -> () { assert(self.extra == "original") } }
 pub func make() -> Value { Item { extra: "original", number: 40 } }
 func main() -> Int { 42 }
 "#;
@@ -4097,8 +4105,9 @@ func main() -> Int { 42 }
 import static contracts.make
 func main() -> Int {
     let item = make()
-    item.number = item.number + 2
-    item.number
+    item.increment()
+    item.increment()
+    item.number()
 }
 "#,
     )
@@ -4128,7 +4137,7 @@ fn consuming_iteration_destroys_each_noncopyable_element_once() {
         r#"
 import core.drop.Drop
 import core.option.Option
-type Item = & Drop & { id: Int }
+type Item implements Drop { id: Int }
 impl Item { func deinit() -> () { println(self.id) } }
 func main() -> Int {
     :iteration {
@@ -4155,7 +4164,7 @@ fn copied_iteration_owns_independent_elements_after_source_clear() {
 import core.drop.Drop
 import core.copy.Copy
 import core.option.Option
-type Item = & Drop & Copy & { id: Int }
+type Item implements Drop, Copy { id: Int }
 impl Item {
     func deinit() -> () { println(self.id) }
     func copy() -> Self { Item { id: self.id + 10 } }
@@ -4183,10 +4192,10 @@ fn reshaping_methods_forward_the_callers_binding_to_helpers() {
     check(
         "nested-reshape-receiver",
         r#"
-pub type Holder = { values: List<Int>
+pub type Holder { values: List<Int>
     func reset() -> () [reshape self]
 }
-func replace(holder: Holder) -> () [reshape holder] { holder.reset() }
+func replace(holder: &Holder) -> () [reshape holder] { holder.reset() }
 impl Holder {
     pub func reset() -> () [reshape self] { self = Holder { values: [42] } }
     func update() -> () [reshape self] { replace(self) }
@@ -4207,15 +4216,57 @@ fn moved_reference_elements_preserve_their_original_storage() {
         "collection-reference-transfer",
         r#"
 import core.option.Option
-type Item = { value: Int }
+type Item { value: Int }
 func main() -> Int {
     let owner = Item { value: 0 }
-    let values = [(ref owner)]
+    let values = [(& owner)]
     branch values.pop() {
         Option.Some(item) -> { item.value = 42 }
         Option.None -> panic("missing reference")
     }
     owner.value
+}
+"#,
+        Ok("42"),
+    );
+}
+
+#[test]
+fn owned_and_ampersand_parameter_contracts_on_both_backends() {
+    check(
+        "owned-and-borrowed-parameter-types",
+        r#"
+type Item { value: Int }
+func inspect(item: &Item) -> Int { item.value }
+func copied(value: &Int) -> Int { move value }
+func take(item: Item) -> Item { move item }
+func transfer(action: &func(Item) -> Item, item: Item) -> Item { action(move item) }
+func main() -> Int {
+    let item = Item { value: 42 }
+    let scalar = 21
+    assert(copied(scalar) + scalar == 42)
+    assert(inspect(item) == 42)
+    transfer(take, move item).value
+}
+"#,
+        Ok("42"),
+    );
+}
+
+#[test]
+fn ampersand_results_and_captures_on_both_backends() {
+    check(
+        "ampersand-results-and-captures",
+        r#"
+type Item { value: Int }
+func view(item: &Item) -> &[item] Item { &item }
+func main() -> Int {
+    let item = Item { value: 40 }
+    let reference = view(item)
+    let action = [&reference] () -> reference.value
+    assert(action() == 40)
+    item.value = 42
+    reference.value
 }
 "#,
         Ok("42"),

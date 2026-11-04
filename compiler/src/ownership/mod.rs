@@ -22,10 +22,10 @@ pub use mir::{
 };
 
 /// Current source-language revision; does not select older semantics.
-pub const LANGUAGE_VERSION: u16 = 25;
+pub const LANGUAGE_VERSION: u16 = 30;
 
 /// Current ownership-contract revision; does not select older semantics.
-pub const MODEL_VERSION: u16 = 10;
+pub const MODEL_VERSION: u16 = 12;
 
 use crate::error::FosterError;
 use crate::hir::PackageHir;

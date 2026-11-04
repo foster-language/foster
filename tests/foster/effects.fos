@@ -1,10 +1,10 @@
 //! Group-parameterized references and explicit callable effect contracts.
 
-type Counters = {
+type Counters {
     accepted: Int, rejected: Int, limit: Int
 }
 
-func record_batch(counts: Counters) -> () [mut counts(accepted, rejected)] {
+func record_batch(counts: &Counters) -> () [mut counts(accepted, rejected)] {
     counts.accepted = counts.accepted + 2
     counts.rejected = counts.rejected + 1
     ()
@@ -14,38 +14,38 @@ test "grouped effects mutate named fields and preserve other fields" {
     let counts = Counters {
         accepted: 0, rejected: 0, limit: 10
     }
-    record_batch(ref counts)
+    record_batch(& counts)
     assert(counts.accepted == 2)
     assert(counts.rejected == 1)
     assert(counts.limit == 10)
 }
 
-func replace(value: Int) -> Int [mut value] {
+func replace(value: &Int) -> Int [mut value] {
     value = 2
     value
 }
 
-func incrementer(value: Int) -> func() -> Int [mut value] {
-    [ref value] () -> [mut value] {
+func incrementer(value: &Int) -> func() -> Int [mut value] {
+    [& value] () -> [mut value] {
         value = value + 1
         value
     }
 }
 
-func transfer(from: Int, to: Int) -> Int [read from, mut to] {
+func transfer(from: &Int, to: &Int) -> Int [read from, mut to] {
     to = from
     to
 }
 
 test "group mutation effects write through references" {
     let value = 1
-    assert(replace(ref value) == 2)
+    assert(replace(& value) == 2)
     assert(value == 2)
 }
 
 test "returned closures retain projected group effects" {
     let values = [40]
-    let increment = incrementer(ref values[0])
+    let increment = incrementer(& values[0])
     increment()
     increment()
     assert(values[0] == 42)
@@ -54,7 +54,7 @@ test "returned closures retain projected group effects" {
 test "multiple groups instantiate independently" {
     let left = 42
     let right = 0
-    assert(transfer(ref left, ref right) == 42)
+    assert(transfer(& left, & right) == 42)
     assert(left == 42)
     assert(right == 42)
     left = 7

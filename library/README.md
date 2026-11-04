@@ -20,6 +20,15 @@ compilers embed checked declarations and compiled generic code, plus source text
 diagnostics and navigation, so consumers do not need a checkout. The bundles are rebuilt
 with the toolchain when compiler or library source changes.
 
+## Types and interfaces
+
+Concrete `type` declarations define storage and identity. `interface` declarations define
+public functions. Compatible public methods satisfy an interface automatically.
+A `type Name implements Interface { ... }` declaration or `impl Name implements Interface` clause
+checks an explicit promise; declaration-side composition also supplies defaults.
+Stored fields are not interface requirements.
+Interface arguments and results preserve the original value and its ownership.
+
 ## Collection ownership
 
 Stored collections borrow for inspection. `borrow`, `first`, `last`, and `find` return
@@ -43,7 +52,7 @@ import core.option
 import core.option.Option
 
 
-func double(value: Int) -> Int { value * 2 }
+func double(value: &Int) -> Int { value * 2 }
 
 func main() -> Int {
     let doubled = [10, 20, 30].map(double)

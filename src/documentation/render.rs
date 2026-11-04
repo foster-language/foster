@@ -147,7 +147,12 @@ fn render(
         data.number(records.len() + variants.len() + constants.len() + functions.len());
         for id in records {
             let ty = &compilation.hir.records[id];
-            data.group(&ty.name, "type", "", 1);
+            data.group(
+                &ty.name,
+                if ty.interface { "interface" } else { "type" },
+                "",
+                1,
+            );
             data.overload(
                 ty.public,
                 record_signature(compilation, ty, options),
@@ -559,7 +564,14 @@ fn function_signature(
             let consume = signature
                 .and_then(|sig| sig.parameters.get(index).map(|p| &p.mode))
                 .is_some_and(|mode| *mode == ParameterMode::Consume);
-            format!("{name}: {}{ty}", if consume { "consume " } else { "" })
+            format!(
+                "{name}: {}{ty}",
+                if consume || ty.starts_with('&') {
+                    ""
+                } else {
+                    "&amp;"
+                }
+            )
         })
         .collect::<Vec<_>>()
         .join(", ");
@@ -591,13 +603,13 @@ fn record_signature(
         String::new()
     } else {
         format!(
-            " &amp; {} &amp;",
+            " implements {}",
             record
                 .compositions
                 .iter()
                 .map(|ty| links.source(ty))
                 .collect::<Vec<_>>()
-                .join(" &amp; ")
+                .join(", ")
         )
     };
     let mut members = record
@@ -626,7 +638,17 @@ fn record_signature(
                     .iter()
                     .skip(usize::from(method.receiver))
                     .map(|parameter| match &parameter.ty {
-                        Some(ty) => format!("{}: {}", parameter.name, links.source(ty)),
+                        Some(ty) => {
+                            let display = match ty {
+                                crate::ast::TypeExpr::Reference { group, value }
+                                    if group == &parameter.name =>
+                                {
+                                    format!("&amp;{}", links.source(value))
+                                }
+                                _ => links.source(ty),
+                            };
+                            format!("{}: {display}", parameter.name)
+                        }
                         None => parameter.name.clone(),
                     })
                     .collect::<Vec<_>>()
@@ -646,9 +668,63 @@ fn record_signature(
             }),
     );
     let members = members.join("\n");
+    let mut implementations = String::new();
+    for (_, implementation) in
+        compilation
+            .hir
+            .interface_impls
+            .iter()
+            .filter(|(module, implementation)| {
+                *module == record.module && implementation.owner == record.name
+            })
+    {
+        let scoped = links.scoped(&implementation.parameters);
+        let parameters = implementation
+            .parameters
+            .iter()
+            .map(|parameter| {
+                let mut text = escape(parameter);
+                for constraint in implementation
+                    .constraints
+                    .iter()
+                    .filter(|constraint| &constraint.parameter == parameter)
+                {
+                    text.push_str(" &amp; ");
+                    text.push_str(&scoped.source(&constraint.requirement));
+                }
+                text
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        let target = implementation.target.clone().unwrap_or_else(|| {
+            crate::ast::TypeExpr::Named(
+                implementation.owner.clone(),
+                implementation
+                    .parameters
+                    .iter()
+                    .map(|p| crate::ast::TypeExpr::Named(p.clone(), vec![]))
+                    .collect(),
+            )
+        });
+        let interfaces = implementation
+            .interfaces
+            .iter()
+            .map(|interface| scoped.source(interface))
+            .collect::<Vec<_>>()
+            .join(", ");
+        implementations.push_str(&format!(
+            "\nimpl&lt;{parameters}&gt; {} implements {interfaces}",
+            scoped.source(&target)
+        ));
+    }
     format!(
-        "{}type {}{} ={compositions} {{\n{members}\n}}",
+        "{}{} {}{}{compositions} {{\n{members}\n}}{implementations}",
         if record.public { "pub " } else { "" },
+        if record.interface {
+            "interface"
+        } else {
+            "type"
+        },
         record.name,
         escape(&angled(&record.parameters))
     )
@@ -681,11 +757,19 @@ fn variant_signature(
         },
         variant.name,
         escape(&angled(&variant.parameters)),
-        variant
-            .compositions
-            .iter()
-            .map(|ty| format!("\n    &amp; {}", links.source(ty)))
-            .collect::<String>()
+        if variant.compositions.is_empty() {
+            String::new()
+        } else {
+            format!(
+                "\n    implements {}",
+                variant
+                    .compositions
+                    .iter()
+                    .map(|ty| links.source(ty))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        }
     )
 }
 
@@ -774,7 +858,7 @@ pub(super) fn escape(value: &str) -> String {
 mod tests {
     #[test]
     fn constrained_signatures_link_requirement_types() {
-        let compilation = crate::compile("pub type Copy = { pub func copy() -> Self [read self] }\npub type Box<T> = { value: T }\nimpl Box<T & Copy> { pub func copied() -> T [read self] { self.value.copy() } }\nfunc main() -> Int { 42 }").unwrap();
+        let compilation = crate::compile("pub interface Copy { pub func copy() -> Self [read self] }\npub type Box<T> { value: T }\nimpl Box<T & Copy> { pub func copied() -> T [read self] { self.value.copy() } }\nfunc main() -> Int { 42 }").unwrap();
         let module = compilation.hir.module_named("main").unwrap();
         let method = compilation
             .hir
@@ -804,12 +888,12 @@ mod tests {
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(
             root.join("first.fos"),
-            "pub type Item = { pub value: Int }\npub type Box<T> = { pub value: T }\n",
+            "pub type Item { pub value: Int }\npub type Box<T> { pub value: T }\n",
         )
         .unwrap();
         std::fs::write(
             root.join("second.fos"),
-            "pub type Item = { pub value: Int }\n",
+            "pub type Item { pub value: Int }\n",
         )
         .unwrap();
         std::fs::write(
@@ -821,13 +905,14 @@ import static first.*
 import second as two
 import second.*
 import static second.*
-pub type Holder = {
+pub type Holder {
     pub first: one::Box<one::Item>
     pub second: two::Item
-    pub func convert<Item>(value: Item) -> Item [read self]
+    pub func convert<Item>(value: Item) -> Item [read self, consume value]
 }
+impl Holder { pub func convert<Item>(value: Item) -> Item [read self, consume value] { move value } }
 pub enum Outcome = Some(one::Item) | None
-type Hidden = { value: Int }
+type Hidden { value: Int }
 func hidden(value: Hidden) -> Int { 0 }
 pub func compare(Item: one::Item, other: two::Item) -> Int { 0 }
 pub func generic<Item>(value: Item) -> Item { value }
@@ -857,7 +942,7 @@ func main() -> Int { 0 }
             compilation.hir.module_named("main").unwrap(),
         );
         assert!(
-            generic.contains("func generic&lt;Item&gt;(value: consume Item) -&gt; Item"),
+            generic.contains("func generic&lt;Item&gt;(value: Item) -&gt; Item"),
             "{generic}"
         );
         assert!(html.contains("func convert&lt;Item&gt;(value: Item) -&gt; Item"));
@@ -967,9 +1052,9 @@ func main() -> Int { 0 }
 pub const exposed = 42
 const secret = 7
 /// Internal implementation.
-type Internal = { value: Int }
+type Internal { value: Int }
 impl Internal { func inspect() -> Int { self.value } }
-pub type Example = {
+pub type Example {
     pub exposed: Int
     hidden: Bool
     pub func visible() -> Int [read self]
@@ -979,9 +1064,9 @@ impl Example {
     func internal() -> Int { self.exposed }
 }
 /// Private overload.
-func convert(value: Int) -> Int { value }
+func convert(value: &Int) -> Int { value }
 /// Public overload.
-pub func convert(value: Bool) -> Int { branch value { true -> 1 _ -> 0 } }
+pub func convert(value: &Bool) -> Int { branch value { true -> 1 _ -> 0 } }
 pub func create() -> Int { 42 }
 func create_internal() -> Internal { Internal { value: 42 } }
 func main() {}
@@ -998,7 +1083,7 @@ func main() {}
             "hidden:",
             "func internal",
             "Private overload.",
-            "func convert(value: Int)",
+            "func convert(value: &amp;Int)",
             "href=\"#Internal\"",
         ] {
             assert!(!html.contains(hidden), "private detail leaked: {hidden}");
@@ -1010,7 +1095,7 @@ func main() {}
             "pub exposed:",
             "func visible",
             "Public overload.",
-            "pub func convert(value: Bool)",
+            "pub func convert(value: &amp;Bool)",
             "pub func create()",
         ] {
             assert!(html.contains(visible), "missing public API: {visible}");
@@ -1031,7 +1116,7 @@ func main() {}
             "hidden:",
             "func internal",
             "Private overload.",
-            "func convert(value: Int)",
+            "func convert(value: &amp;Int)",
             "href=\"#Internal\"",
         ] {
             assert!(html.contains(visible), "missing internal detail: {visible}");
@@ -1041,9 +1126,7 @@ func main() {}
     #[test]
     fn overloaded_functions_keep_every_signature_description_and_visibility() {
         let compilation = crate::compile(
-            "/// Integer conversion.\nfunc convert(value: Int) -> Int { value }\n\
-             /// Boolean conversion.\npub func convert(value: Bool) -> Int { branch value { true -> 1\n_ -> 0 } }\n\
-             func main() {}",
+            "/// Integer conversion.\nfunc convert(value: &Int) -> Int { value }\n/// Boolean conversion.\npub func convert(value: &Bool) -> Int { branch value { true -> 1\n_ -> 0 } }\nfunc main() {}",
         ).unwrap();
         let site = super::site_with_options(
             &compilation,
@@ -1053,8 +1136,8 @@ func main() {}
         )
         .unwrap();
         let html = &site.modules[0].html;
-        assert!(html.contains("func convert(value: Int)"));
-        assert!(html.contains("pub func convert(value: Bool)"));
+        assert!(html.contains("func convert(value: &amp;Int)"));
+        assert!(html.contains("pub func convert(value: &amp;Bool)"));
         assert!(html.contains("Integer conversion."));
         assert!(html.contains("Boolean conversion."));
         assert!(html.contains("Overload 1<span class=\"badge visibility-private\">"));
@@ -1066,9 +1149,9 @@ func main() {}
     #[test]
     fn field_visibility_is_explicit_in_summaries_and_signatures() {
         let compilation = crate::compile(
-            "pub type Example = { pub exposed: Int, hidden: Bool }\n\
+            "pub type Example { pub exposed: Int, hidden: Bool }\n\
              /// A documented private type.\n\
-             type Internal = { pub exposed: Int, hidden: Bool }\n\
+             type Internal { pub exposed: Int, hidden: Bool }\n\
              func main() {}",
         )
         .unwrap();
@@ -1108,20 +1191,20 @@ func main() {}
     fn site_visibility_filters_private_types_and_counts() {
         let compilation = crate::compile(
             r#"
-type HiddenRecord = { value: Int }
+type HiddenRecord { value: Int }
 enum HiddenEnum = Value
 type HiddenAlias = Int
 ///
-type BlankRecord = { value: Int }
+type BlankRecord { value: Int }
 /**   */
 enum BlankEnum = Value
 /// A documented private record.
-type DocumentedRecord = { value: Int }
+type DocumentedRecord { value: Int }
 /// A documented private enum.
 enum DocumentedEnum = Value
 /// A documented private alias.
 type DocumentedAlias = Int
-pub type PublicRecord = { value: Int }
+pub type PublicRecord { value: Int }
 pub enum PublicEnum = Value
 pub type PublicAlias = Int
 func main() -> Int { 0 }

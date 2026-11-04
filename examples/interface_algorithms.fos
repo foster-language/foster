@@ -1,0 +1,77 @@
+//! Share an algorithm through a capability interface while keeping state private.
+//! Scalar inputs pass by value; sample storage and blocks are borrowed.
+
+import core.int.Int
+import core.list.List
+import core.result.Result
+import core.string.String
+
+pub type PcmBlock {
+    pub sample_rate: Int
+    pub channels: Int
+    pub samples: List<Float>
+}
+
+pub interface PcmSink<E> {
+    func append(sample_rate: Int, channels: Int, samples: &List<Float>) -> Result<(), E> [reshape self]
+    func finish() -> Result<(), E> [reshape self]
+}
+
+impl<E> PcmSink<E> {
+    pub func write_blocks(blocks: &List<PcmBlock>) -> Result<(), E> [reshape self] {
+        for block in blocks {
+            try self.append(block.sample_rate, block.channels, block.samples)
+        }
+        self.finish()
+    }
+}
+
+pub type Meter implements PcmSink<String> {
+    frames: Int
+}
+impl Meter {
+    pub static func new() -> Self {
+        Meter {
+            frames: 0
+        }
+    }
+    pub func append(sample_rate: Int, channels: Int, samples: &List<Float>) -> Result<(), String> {
+        if sample_rate <= 0 || channels <= 0 {
+            return Result.Error("invalid PCM format")
+        }
+        if samples.length.modulo(channels) != 0 {
+            return Result.Error("incomplete PCM frame")
+        }
+        self.frames = self.frames + samples.length / channels
+        Result.Ok(())
+    }
+    pub func finish() -> Result<(), String> {
+        Result.Ok(())
+    }
+    pub func frame_count() -> Int {
+        self.frames
+    }
+}
+
+func main() -> Int {
+    let sink = Meter.new()
+    let samples = []
+    for _ in 0.range(40) {
+        samples.push(0.25)
+    }
+    let blocks = [
+        PcmBlock {
+            sample_rate: 48000, channels: 2, samples: [0.1, -0.1, 0.2, -0.2]
+        },
+        PcmBlock {
+            sample_rate: 48000, channels: 1, samples: move samples
+        }
+    ]
+    branch sink.write_blocks(blocks) {
+        Result.Error(_) -> 0
+        Result.Ok(_) -> {
+            assert(blocks.length == 2)
+            sink.frame_count()
+        }
+    }
+}

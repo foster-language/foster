@@ -1,37 +1,38 @@
 import core.list.List
 
-type Item = {
+type Item {
     pub value: Int
 }
-type Batch = {
-    pub items: List<Item>
+interface Batch {
+    func items() -> &[self] List<Item> [read self]
 }
-type StoredBatch = {
+type StoredBatch implements Batch {
     pub prefix: String, pub items: List<Item>, pub suffix: Int
 }
-type TextBatch = {
+type TextBatch {
     pub symbols: List<Symbol>, pub strings: List<String>
 }
 
-func inspect_text<T & TextBatch>(batch: T) -> Int {
-    let symbol = ref batch.symbols[0]
-    let text = ref batch.strings[0]
+func inspect_text(batch: &TextBatch) -> Int {
+    let symbol = & batch.symbols[0]
+    let text = & batch.strings[0]
     assert(symbol == :original && text == "original")
     42
 }
 
-func inspect<T & Batch>(batch: T) -> Int {
+func inspect<T & Batch>(batch: &T) -> Int {
     let index = 0
     let total = 0
-    while index < batch.items.length {
-        total = total + batch.items[index].value
+    while index < batch.items().length {
+        total = total + batch.items()[index].value
         index = index + 1
     }
     total
 }
 
-func increment<T & Batch>(batch: T) -> () {
-    let item = ref batch.items[0]
+func increment<T & Batch>(batch: &T) -> () {
+    let items = batch.items()
+    let item = & items[0]
     item.value = item.value + 1
 }
 
@@ -51,4 +52,10 @@ func main() -> Int {
         symbols: [:original], strings: ["original"]
     }) == 42)
     42
+}
+
+impl StoredBatch {
+    func items() -> &[self] List<Item> {
+        & self.items
+    }
 }

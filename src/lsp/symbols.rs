@@ -158,7 +158,16 @@ pub(super) fn source_symbols(uri: &Uri, source: &str) -> Vec<SymbolInformation> 
         add(&value.name, None, SymbolKind::CONSTANT, &value.span);
     }
     for value in &program.records {
-        add(&value.name, None, SymbolKind::STRUCT, &value.span);
+        add(
+            &value.name,
+            None,
+            if value.interface {
+                SymbolKind::INTERFACE
+            } else {
+                SymbolKind::STRUCT
+            },
+            &value.span,
+        );
         for method in &value.methods {
             add(
                 &format!("{}.{}", value.name, method.name),
@@ -275,7 +284,7 @@ mod tests {
         let path = first.join("main.fos");
         std::fs::write(&path, "func unopened() { 0 }").unwrap();
         std::fs::write(first.join("target/ignored.fos"), "func generated() { 0 }").unwrap();
-        std::fs::write(second.join("other.fos"), "type Other = { value: Int }").unwrap();
+        std::fs::write(second.join("other.fos"), "type Other { value: Int }").unwrap();
         let mut index = SymbolIndex::default();
         index.configure(
             &serde_json::from_value(serde_json::json!({
@@ -313,7 +322,7 @@ mod tests {
     #[test]
     fn symbols_include_methods_enum_cases_and_recoverable_declarations() {
         let uri = "file:///symbols.fos".parse().unwrap();
-        let source = "/// value is documented\ntype Box = { value: Int }\nimpl Box { func value() -> Int { self.value } }\nenum Outcome = Good(Int) | Bad\nconst Answer = 42\nfunc broken() { let x = }\nfunc healthy() -> Int { 1 }\n";
+        let source = "/// value is documented\ntype Box { value: Int }\nimpl Box { func value() -> Int { self.value } }\nenum Outcome = Good(Int) | Bad\nconst Answer = 42\nfunc broken() { let x = }\nfunc healthy() -> Int { 1 }\n";
         let symbols = source_symbols(&uri, source);
         for (name, kind) in [
             ("Box", SymbolKind::STRUCT),

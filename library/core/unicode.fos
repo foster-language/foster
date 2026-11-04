@@ -38,7 +38,7 @@ import static core.unicode.data.*
 /// Advances a scalar cursor over one extended grapheme cluster and returns its byte end.
 /// The cursor must start at a grapheme boundary. Implements Unicode 17.0.0
 /// UAX #29, GB3–GB999, without normalization or locale tailoring.
-pub func grapheme_end(source: StringCursor) -> Int {
+pub func grapheme_end(source: &StringCursor) -> Int {
     let previous = -1
     let regional = 0
     let pictographic = false
@@ -102,7 +102,7 @@ pub func grapheme_end(source: StringCursor) -> Int {
 }
 
 /// Reads an unsigned integer from a fixed-width ASCII hexadecimal table field.
-func hex(table: Bytes, offset: Int, width: Int) -> Int {
+func hex(table: &Bytes, offset: &Int, width: &Int) -> Int {
     let value = 0
     let index = 0
     while index != width {
@@ -116,7 +116,7 @@ func hex(table: Bytes, offset: Int, width: Int) -> Int {
 }
 
 /// Returns the first record whose key is at least point, or the record count.
-func lower_bound(table: Bytes, point: Int, width: Int, key_offset: Int) -> Int {
+func lower_bound(table: &Bytes, point: &Int, width: &Int, key_offset: &Int) -> Int {
     let low = 0
     let high = table.length / width
     while low < high {
@@ -134,7 +134,7 @@ func lower_bound(table: Bytes, point: Int, width: Int, key_offset: Int) -> Int {
 }
 
 /// Searches sorted inclusive ranges; omitted code points have value zero.
-func range_value(table: Bytes, point: Int) -> Int {
+func range_value(table: &Bytes, point: &Int) -> Int {
     let offset = lower_bound(table, point, 14, 6) * 14
     return 0 if offset == table.length
     return 0 if hex(table, offset, 6) > point
@@ -142,17 +142,17 @@ func range_value(table: Bytes, point: Int) -> Int {
 }
 
 /// Tests one bit of a Unicode property mask without platform-specific operations.
-func bit?(bits: Int, mask: Int) -> Bool {
+func bit?(bits: &Int, mask: &Int) -> Bool {
     bits / mask - bits / (mask * 2) * 2 == 1
 }
 
 /// Returns the pinned General_Category index used by core.code_point.
-pub func category(point: Int) -> Int {
+pub func category(point: &Int) -> Int {
     range_value(data::categories().bytes, point)
 }
 
 /// Evaluates a Unicode classification property; property IDs are internal library details.
-pub func property(point: Int, property: Int) -> Bool {
+pub func property(point: &Int, property: &Int) -> Bool {
     let category = category(point)
     let bits = range_value(data::properties().bytes, point)
     branch {
@@ -177,7 +177,7 @@ pub func property(point: Int, property: Int) -> Bool {
 }
 
 /// Applies simple lowercase (0), uppercase (1), or titlecase (2) to a valid scalar.
-pub func simple_case(point: Int, mode: Int) -> CodePoint {
+pub func simple_case(point: &Int, mode: &Int) -> CodePoint {
     let table = branch {
         mode == 0 -> data::simple_lower().bytes
         mode == 1 -> data::simple_upper().bytes
@@ -191,7 +191,7 @@ pub func simple_case(point: Int, mode: Int) -> CodePoint {
 
 /// Applies full lowercase (0), uppercase (1), or default case folding (2).
 /// Lowercase handles Final_Sigma in linear time; no locale tailoring or normalization.
-pub func change_case(text: String, mode: Int) -> String {
+pub func change_case(text: &String, mode: &Int) -> String {
     let table = branch {
         mode == 0 -> data::lower().bytes
         mode == 1 -> data::upper().bytes
@@ -232,7 +232,7 @@ pub func change_case(text: String, mode: Int) -> String {
 }
 
 /// Appends the mapped scalars, or the original scalar when there is no mapping.
-func append_mapping(output: StringBuilder, table: Bytes, point: Int) -> () {
+func append_mapping(output: &StringBuilder, table: &Bytes, point: &Int) -> () {
     let offset = lower_bound(table, point, 25, 0) * 25
     branch {
         offset == table.length -> output.push(from_code_point(point))

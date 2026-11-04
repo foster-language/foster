@@ -11,21 +11,21 @@ import std.collections.stack.ListStack
 import std.collections.deque.Deque
 import std.collections.deque.ListDeque
 
-func count(value: Sized) -> Int {
+func count(value: &Sized) -> Int {
     value.length()
 }
-func queue_push(queue: Queue<Int>) -> () [reshape queue] {
+func queue_push(queue: &Queue<Int>) -> () [reshape queue] {
     queue.push(2)
 }
-func queue_pop(queue: Queue<Int>) -> Option<Int> [reshape queue] {
+func queue_pop(queue: &Queue<Int>) -> Option<Int> [reshape queue] {
     queue.pop()
 }
 
-type OtherQueue = & Queue<Int> & {
+type OtherQueue implements Queue<Int> {
     data: ListQueue<Int>, marker: Int
 }
 impl OtherQueue {
-    func fold<U>(initial: U, combine: func(consume U, Int) -> U) -> U [consume initial, read self] {
+    func fold<U>(initial: U, combine: &func(U, &Int) -> U) -> U [consume initial, read self] {
         self.data.fold(move initial, combine)
     }
     func length() -> Int {
@@ -34,7 +34,7 @@ impl OtherQueue {
     func empty?() -> Bool {
         self.data.empty?()
     }
-    func iterator() -> BorrowIterator<ref[self] Int> {
+    func iterator() -> BorrowIterator<&[self] Int> {
         self.data.iterator()
     }
     func into_iterator() -> Iterator<Int> [consume self] {
@@ -47,11 +47,11 @@ impl OtherQueue {
         self.data.pop()
     }
 }
-type OtherStack = & Stack<Int> & {
+type OtherStack implements Stack<Int> {
     marker: Int, data: ListStack<Int>
 }
 impl OtherStack {
-    func fold<U>(initial: U, combine: func(consume U, Int) -> U) -> U [consume initial, read self] {
+    func fold<U>(initial: U, combine: &func(U, &Int) -> U) -> U [consume initial, read self] {
         self.data.fold(move initial, combine)
     }
     func length() -> Int {
@@ -60,7 +60,7 @@ impl OtherStack {
     func empty?() -> Bool {
         self.data.empty?()
     }
-    func iterator() -> BorrowIterator<ref[self] Int> {
+    func iterator() -> BorrowIterator<&[self] Int> {
         self.data.iterator()
     }
     func into_iterator() -> Iterator<Int> [consume self] {
@@ -73,11 +73,11 @@ impl OtherStack {
         self.data.pop()
     }
 }
-type OtherDeque = & Deque<Int> & {
+type OtherDeque implements Deque<Int> {
     data: ListDeque<Int>, marker: Int
 }
 impl OtherDeque {
-    func fold<U>(initial: U, combine: func(consume U, Int) -> U) -> U [consume initial, read self] {
+    func fold<U>(initial: U, combine: &func(U, &Int) -> U) -> U [consume initial, read self] {
         self.data.fold(move initial, combine)
     }
     func length() -> Int {
@@ -86,7 +86,7 @@ impl OtherDeque {
     func empty?() -> Bool {
         self.data.empty?()
     }
-    func iterator() -> BorrowIterator<ref[self] Int> {
+    func iterator() -> BorrowIterator<&[self] Int> {
         self.data.iterator()
     }
     func into_iterator() -> Iterator<Int> [consume self] {
@@ -105,20 +105,20 @@ impl OtherDeque {
         self.data.pop_back()
     }
 }
-func stack_push(stack: Stack<Int>) -> () [reshape stack] {
+func stack_push(stack: &Stack<Int>) -> () [reshape stack] {
     stack.push(2)
 }
-func stack_pop(stack: Stack<Int>) -> Option<Int> [reshape stack] {
+func stack_pop(stack: &Stack<Int>) -> Option<Int> [reshape stack] {
     stack.pop()
 }
-func deque_push(deque: Deque<Int>) -> () [reshape deque] {
+func deque_push(deque: &Deque<Int>) -> () [reshape deque] {
     deque.push_front(1)
     deque.push_back(3)
 }
-func deque_pop(deque: Deque<Int>) -> Option<Int> [reshape deque] {
+func deque_pop(deque: &Deque<Int>) -> Option<Int> [reshape deque] {
     deque.pop_back()
 }
-type Item = & Drop & {
+type Item implements Drop {
     value: Int
 }
 impl Item {
@@ -193,46 +193,46 @@ func main() -> Int {
 }
 
 impl OtherQueue {
-    func first() -> Option<ref[self] Int> {
+    func first() -> Option<&[self] Int> {
         self.data.first()
     }
-    func last() -> Option<ref[self] Int> {
+    func last() -> Option<&[self] Int> {
         self.data.last()
     }
-    func find(predicate: Predicate<Int>) -> Option<ref[self] Int> {
+    func find(predicate: &Predicate<Int>) -> Option<&[self] Int> {
         self.data.find(predicate)
     }
-    func map<U>(transform: func(Int) -> U) -> List<U> {
+    func map<U>(transform: &func(&Int) -> U) -> List<U> {
         self.data.map(transform)
     }
 }
 
 impl OtherStack {
-    func first() -> Option<ref[self] Int> {
+    func first() -> Option<&[self] Int> {
         self.data.first()
     }
-    func last() -> Option<ref[self] Int> {
+    func last() -> Option<&[self] Int> {
         self.data.last()
     }
-    func find(predicate: Predicate<Int>) -> Option<ref[self] Int> {
+    func find(predicate: &Predicate<Int>) -> Option<&[self] Int> {
         self.data.find(predicate)
     }
-    func map<U>(transform: func(Int) -> U) -> List<U> {
+    func map<U>(transform: &func(&Int) -> U) -> List<U> {
         self.data.map(transform)
     }
 }
 
 impl OtherDeque {
-    func first() -> Option<ref[self] Int> {
+    func first() -> Option<&[self] Int> {
         self.data.first()
     }
-    func last() -> Option<ref[self] Int> {
+    func last() -> Option<&[self] Int> {
         self.data.last()
     }
-    func find(predicate: Predicate<Int>) -> Option<ref[self] Int> {
+    func find(predicate: &Predicate<Int>) -> Option<&[self] Int> {
         self.data.find(predicate)
     }
-    func map<U>(transform: func(Int) -> U) -> List<U> {
+    func map<U>(transform: &func(&Int) -> U) -> List<U> {
         self.data.map(transform)
     }
 }

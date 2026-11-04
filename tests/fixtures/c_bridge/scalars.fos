@@ -1,11 +1,11 @@
 // Appended to generated bindings by the integration test.
-type WrongKind = {
+type WrongKind {
     value: Float
 }
-type WrongCount = {
+type WrongCount {
     a: Int, b: Int
 }
-type InvalidField = {
+type InvalidField {
     value: String
 }
 func main() -> Result<Int, CError> {

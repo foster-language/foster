@@ -7,14 +7,14 @@ import core.string.String
 
 import core.result.Result
 
-func render(value: Result<Bytes, HexError>) -> String {
+func render(value: &Result<Bytes, HexError>) -> String {
     branch value {
         Result.Error(error) -> error.message
         Result.Ok(data) -> buffer_and_decode(data)
     }
 }
 
-func buffer_and_decode(data: Bytes) -> String {
+func buffer_and_decode(data: &Bytes) -> String {
     let buffer = ByteBuffer.with_capacity(data.length + 1)
     buffer.extend(data)
     buffer.extend("!".bytes)

@@ -10,7 +10,7 @@ import core.option
 
 import std.iter
 
-func hex(text: String) -> Int {
+func hex(text: &String) -> Int {
     let encoded = text.bytes
     let value = 0
     let index = 0
@@ -25,7 +25,7 @@ func hex(text: String) -> Int {
     value
 }
 
-func verify(row: String) -> () {
+func verify(row: &String) -> () {
     let tokens = row.copy().split(" ")
     let points = []
     let boundaries = []

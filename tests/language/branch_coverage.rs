@@ -20,11 +20,11 @@ fn expanded_branch_coverage_executes_all_cases() {
 fn expanded_branch_coverage_reports_missing_boolean_and_nested_case() {
     for (source, missing) in [
         (
-            "func f(value: Bool) -> Int { branch value { true -> 1 } }",
+            "func f(value: &Bool) -> Int { branch value { true -> 1 } }",
             "false",
         ),
         (
-            "enum Maybe<T> = Some(T) | None\nfunc f(value: Maybe<Bool>) -> Int { branch value { Maybe.Some(true) -> 1\nMaybe.None -> 0 } }",
+            "enum Maybe<T> = Some(T) | None\nfunc f(value: &Maybe<Bool>) -> Int { branch value { Maybe.Some(true) -> 1\nMaybe.None -> 0 } }",
             "Maybe.Some(false)",
         ),
     ] {
@@ -42,8 +42,8 @@ fn expanded_branch_coverage_reports_missing_boolean_and_nested_case() {
 fn expanded_branch_coverage_preserves_field_correlations() {
     let error = foster::compile(
         r#"
-type Flags = { first: Bool, second: Bool }
-func f(value: Flags) -> Int {
+type Flags { first: Bool, second: Bool }
+func f(value: &Flags) -> Int {
     branch value {
         { first: true, second: true } -> 1
         { first: false, second: false } -> 0
@@ -61,9 +61,9 @@ func f(value: Flags) -> Int {
 #[test]
 fn expanded_branch_coverage_keeps_open_domains_and_type_tests_conservative() {
     for source in [
-        "func f(value: Int) -> Int { branch value { 0 -> 0\n1 -> 1 } }",
-        "enum Maybe<T> = Some(T) | None\nfunc f(value: Maybe<Int>) -> Int { branch value { Maybe.Some(0) -> 1\nMaybe.None -> 0 } }",
-        "func f(value: Bool) -> Int { branch value { is Bool -> 1 } }",
+        "func f(value: &Int) -> Int { branch value { 0 -> 0\n1 -> 1 } }",
+        "enum Maybe<T> = Some(T) | None\nfunc f(value: &Maybe<Int>) -> Int { branch value { Maybe.Some(0) -> 1\nMaybe.None -> 0 } }",
+        "func f(value: &Bool) -> Int { branch value { is Bool -> 1 } }",
     ] {
         let error = foster::compile(source).unwrap_err();
         assert!(error.message.contains("missing pattern:"), "{error}");
@@ -75,8 +75,8 @@ fn expanded_branch_coverage_handles_recursive_payloads_without_expanding_wildcar
     foster::compile(
         r#"
 enum Chain = End | Next(Link)
-type Link = { child: Chain, flag: Bool }
-func f(value: Chain) -> Int {
+type Link { child: Chain, flag: Bool }
+func f(value: &Chain) -> Int {
     branch value {
         Chain.End -> 0
         Chain.Next({ child: _, flag: true }) -> 1
@@ -92,8 +92,8 @@ func f(value: Chain) -> Int {
 fn expanded_branch_coverage_checks_initialization_in_every_payload_arm() {
     let source = r#"
 enum Choice = Yes(Bool) | No
-type Output = { value: Int }
-func f(choice: Choice) -> Int {
+type Output { value: Int }
+func f(choice: &Choice) -> Int {
     let output = Output { value: ?? }
     branch choice {
         Choice.Yes(true) -> { output.value = 1 }
@@ -126,7 +126,7 @@ fn expanded_branch_coverage_accepts_only_complete_boolean_truth_tables() {
             }
         }
         let source = format!(
-            "type Flags = {{ first: Bool, second: Bool }}\nfunc f(value: Flags) -> Int {{ branch value {{ {arms} }} }}"
+            "type Flags {{ first: Bool, second: Bool }}\nfunc f(value: &Flags) -> Int {{ branch value {{ {arms} }} }}"
         );
         assert_eq!(
             foster::compile(&source).is_ok(),

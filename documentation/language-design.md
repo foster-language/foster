@@ -6,9 +6,9 @@ see the [semantic specification](semantics.md); proposed work belongs in the
 
 ## Language snapshot
 
-Foster is a statically typed, general-purpose language. It uses compile-time duck typing: a value
-conforms to a type when its accessible contract matches, without requiring nominal inheritance or
-an explicit `implements` declaration.
+Foster is a statically typed, general-purpose language. Concrete types define storage and identity; interfaces define public function requirements.
+Interface conformance is structural: compatible public methods satisfy an interface without a declaration.
+Matching fields do not make unrelated concrete types interchangeable.
 Its memory-safety model uses single ownership with group-parameterized references:
 references describe the set of locations they may target, while mutation is expressed as a
 function effect.
@@ -92,7 +92,7 @@ import json.parser as parser
 import json.parser.*
 import static json.parser.*
 
-func decode(source: String) {
+func decode(source: &String) {
     parser::parse(source)
 }
 ```
@@ -120,7 +120,7 @@ an alias. Importing a type preserves its identity and makes its associated and i
 available through the type and values, respectively.
 
 Child types are declared at module scope with a qualified name, for example
-`pub type Foo.Child = { pub value: Int }`, and methods use `impl Foo.Child { ... }`.
+`pub type Foo.Child { pub value: Int }`, and methods use `impl Foo.Child { ... }`.
 Child constants likewise use `pub const Foo.VALUE = 42`. The parent must be a declared type.
 A child cannot be accessed from another module through a private parent.
 Qualified child-type annotations use `Foo::Child`; child factories use `Foo.Child.create()`.
@@ -238,7 +238,7 @@ enter the module namespace and cannot be called or imported. `foster test` disco
 source package. See [Testing Foster programs](testing.md).
 
 ```foster
-func double(value: Int) -> Int {
+func double(value: &Int) -> Int {
     value * 2
 }
 ```
@@ -269,7 +269,7 @@ containing a labelled exit must also produce `()` on normal completion. For exam
 validation can skip the remaining work without returning from the function:
 
 ```foster
-func process(valid: Bool) -> Int {
+func process(valid: &Bool) -> Int {
     let result = 0
     :request {
         break request if !valid
@@ -293,9 +293,9 @@ signatures differ. Every parameter of an overloaded declaration must have an exp
 Resolution first filters by argument count and then by compatible parameter types:
 
 ```foster
-func render(value: Int) -> String { "integer" }
-func render(value: CodePoint) -> String { "code point" }
-func render(left: Int, right: Int) -> String { "pair" }
+func render(value: &Int) -> String { "integer" }
+func render(value: &CodePoint) -> String { "code point" }
+func render(left: &Int, right: &Int) -> String { "pair" }
 ```
 
 An exact parameter match is preferred over a match requiring conversion, so `render('x')` selects
@@ -322,7 +322,7 @@ import std.process.ProcessOutput
 import std.process.Process
 import static std.process.*
 
-func main(arguments: Arguments) -> String {
+func main(arguments: &Arguments) -> String {
     return arguments.executable if arguments.values.empty?
     arguments.values[0]
 }
@@ -337,7 +337,7 @@ Command arguments must be valid Unicode because Foster `String` preserves valid 
 Explicit `return` performs an early return. Control transfers may have a postfix `if` guard:
 
 ```foster
-func first(values: List<String>) -> String {
+func first(values: &List<String>) -> String {
     return "" if values.empty?
     values[0]
 }
@@ -389,7 +389,7 @@ annotated `-> Never` must not return normally. Calls to it and `panic(...)` can 
 where any result type is expected; they contribute no value to a branch join:
 
 ```foster
-func require_positive(value: Int) -> Int {
+func require_positive(value: &Int) -> Int {
     branch {
         value > 0 -> value
         _ -> panic("expected a positive integer")
@@ -532,23 +532,24 @@ enum Option<T> = Some(T)
     | None
 ```
 
-`Sequence<T>` is a read-oriented structural view, not a storage representation. Passing a string or byte sequence to a sequence parameter retains the original runtime value and ownership. Its common members are `empty?`, `length`, `head`, and `rest`. For strings, `head` returns one extended grapheme cluster as a `String` and
+`Sequence<T>` is a compiler-supported read interface, not a storage representation. Passing a string or byte sequence to a sequence parameter retains the original runtime value and ownership. Its common members are `empty?`, `length`, `head`, and `rest`. For strings, `head` returns one extended grapheme cluster as a `String` and
 `rest` remains a `String` when accessed directly; through a `Sequence<String>` parameter,
 `rest` has sequence type. A code point has the primitive `.whitespace?` query. Importing
 `core.code_point` adds the public `.as_string()` and `.as_int()` methods. `CodePoint` is a
 bounded integer-like primitive: it widens losslessly where `Int` is expected, integer arithmetic
 and comparisons promote its Unicode scalar value, and arithmetic produces `Int`. This permits
-direct arguments and results such as `func ordinal(character: Int) -> Int { character }` called as
+direct arguments and results such as `func ordinal(character: &Int) -> Int { character }` called as
 `ordinal('A')`, as well as expressions such as `'9' - '0'` and `character < 32`. Conversion from an
 arbitrary `Int` remains checked because surrogate values and values above `0x10FFFF` are not Unicode
 scalar values. The `core.code_point` module attaches owner-qualified operations to the primitive,
 making imported operations available through calls such as `character.as_int()` and
 `character.as_string()`, with checked construction available through `CodePoint.from(value)`.
-The bootstrap compiler supplies the `String` and `List<T>` conformances. A type definition begins
-after `=`, and each composed contract is aligned with `&` on the right-hand side:
+The bootstrap compiler supplies the `String` and `List<T>` conformances. Type and interface
+declarations omit `=`. An `implements` clause lists interfaces separated by commas,
+followed by `{ ... }` for the declaration body:
 
 ```foster
-type Foo = & Sequence<String> & {
+type Foo implements Sequence<String> {
     source: String
 }
 ```
@@ -556,18 +557,18 @@ type Foo = & Sequence<String> & {
 This is compile-time contract composition. The composed contract's accessible
 members become part of `Foo`'s effective contract, but behavioral requirements do not become stored
 fields. `Foo` therefore supplies compatible `empty?`, `length`, `head`, and `rest` instance
-functions. Composed types can also supply reusable default bodies, as described under
+functions. Implemented interfaces can also supply reusable default bodies, as described under
 [ordered default implementations](#ordered-default-implementations). Methods always use call
 syntax, including zero-argument methods such as `value.head()`.
 This keeps method invocation distinct from stored-field access. `Foo` constructors only initialize
 fields written in its effective stored-field contract.
 
-Required callable members can be declared directly in a structural type:
+Public function requirements are declared in an interface:
 
 ```foster
-type Identified = {
+interface Identified {
     func id() -> Int [read self]
-    func offset(amount: Int) -> Int [read self]
+    func offset(amount: &Int) -> Int [read self]
 }
 ```
 
@@ -577,19 +578,18 @@ Function declarations inside a type or enum are public by default. Functions in
 `impl` blocks are private by default; use `pub func` or `pub static func` for public
 implementations. Implementing a public requirement on a public type still requires
 a public implementation. Fields and module declarations retain their own visibility defaults.
-Naming a contract is not required for conformance: another type with matching accessible fields and
-methods is accepted structurally.
+Compatible public methods satisfy an interface automatically. Listing an interface explicitly checks that promise and makes its defaults available.
 
 Method signatures may use `Self`, including inside a generic result such as
 `Option<Self>` or `Option<T>`. It denotes the implementing value type;
-adapting a value to a structural contract presents that result through the contract view.
+adapting a value to a interface presents that result through the contract view.
 Required methods use `Self` only for the receiver and result. Other parameters
-must use a concrete type or type parameter; a structural contract can be implemented
+must use a concrete type or type parameter; a interface can be implemented
 by different concrete types, so it cannot promise that another contract value has
 the receiver's concrete type. Implementation-only methods may use `Self` in other
 parameter annotations because calls retain their concrete receiver type.
 
-The declarations inside `type` define what is required; the bodies inside `impl` define what is
+The declarations inside `interface` define what is required; the bodies inside `impl` define what is
 implemented. An additional public function written only in `impl` is available on that concrete
 type, but does not become a requirement when another type composes its contract. Associated
 constructors likewise remain in `impl`. Composition carries requirements and eligible public
@@ -598,8 +598,8 @@ instance-method bodies under the [ordered default implementation rules](#ordered
 Required functions can introduce their own type parameters, independently of the enclosing type:
 
 ```foster
-type Transform<T> = {
-    func map<U>(transform: func(T) -> U) -> List<U>
+interface Transform<T> {
+    func map<U>(transform: &func(&T) -> U) -> List<U>
 }
 ```
 
@@ -610,12 +610,12 @@ are named by parameters, including `self`.
 
 ## Records
 
-Records have nominal constructors and may have generic type parameters. Their accessible fields
-also form structural contracts, as described below. Types and fields are private by default;
+Records have nominal constructors and may have generic type parameters.
+Their fields define storage and do not form interface requirements. Types and fields are private by default;
 filesystem modules remain implicitly public:
 
 ```foster
-pub type Person = {
+pub type Person {
     pub name: String
     pub age: Int
     internal_id: Int
@@ -665,7 +665,7 @@ has an implicit first receiver named `self`, with the implemented value type.
 Do not declare `self` in the parameter list. Ordinary receivers borrow by default;
 effects still describe reading, mutation, reshaping, and consumption of `self`.
 `Self` denotes the implemented value type with its generic arguments. Borrowed
-results use `ref[self] T`. Lowercase `self` is a value and storage-group name,
+results use `&[self] T`. Lowercase `self` is a value and storage-group name,
 never a type annotation. `Self` is reserved and cannot be declared as a type or
 generic parameter. An associated function uses `static func`, has no receiver,
 and is called through the type. It can return `Self`.
@@ -675,12 +675,12 @@ it. Replacement requires `reshape self` (inferred when effects are omitted) and
 invalidates overlapping borrows. No receiver modifier is needed.
 
 ```foster
-pub type Box<T> = { value: T }
+pub type Box<T> { value: T }
 
 impl Box<T> {
     pub static func new(value: T) -> Box<T> { Box { value } }
     pub func get() -> T { self.value }
-    pub func map<U>(transform: func(T) -> U) -> Box<U> {
+    pub func map<U>(transform: &func(&T) -> U) -> Box<U> {
         Box { value: transform(self.value) }
     }
 }
@@ -694,12 +694,12 @@ A member cannot redeclare a block parameter. Specialized targets put explicit ge
 This also permits nested and concrete arguments, such as `impl<T> List<List<T>>`
 and `impl<> List<String>`. The target supplies the implicit receiver type.
 
-An implementation parameter may carry structural requirements: `impl Box<T & Copy>`
-makes its members available when `T` has the accessible members required by `Copy`.
+An implementation parameter may carry interface requirements: `impl Box<T & Copy>`
+makes its members available when `T` declares an implementation of `Copy`.
 `T` keeps its concrete type; this does not change the type declaration or store a
 contract value. Bodies can use the required members. Combine requirements with `&`,
 including parameterized contracts, as in `impl Map<K, V & Copy & Display>`.
-No nominal conformance declaration is needed. Parameter types, ownership modes,
+Explicit interface implementation is required. Parameter types, ownership modes,
 return types (including `Self`), effects, and suspension must match the requirements.
 Constraints also apply to associated functions and function values. They do not
 introduce specialization priority: otherwise identical signatures remain duplicates.
@@ -709,12 +709,12 @@ Conditional members are not inherited as unconditional composition defaults.
 Runtime `is` queries whose required methods have conditional implementations are
 currently rejected because the VM does not retain generic argument evidence.
 Conditional `copy` and `deinit` methods are likewise rejected: their runtime hooks
-are selected by nominal type. Use statically checked constrained calls and structural
+are selected by nominal type. Use statically checked constrained calls and interface
 parameters for conditional operations.
 
 Multiple blocks may group different operations for the same type. They share the type's member
 namespace and the ordinary overload and duplicate-declaration rules. Visibility and documentation
-belong to individual members; a block does not change access or structural conformance. Blocks
+belong to individual members; a block does not change access; an explicit interface clause declares conformance. Blocks
 contain function declarations only, including intrinsic bindings, and appear at module scope.
 Ordinary module functions remain outside blocks. Qualified declarations such as `func Box.get`
 are rejected.
@@ -726,7 +726,7 @@ apply inside blocks. Calls retain their existing spelling: `Box.new(42)`, `value
 
 ## Type aliases and enums
 
-A `type` definition describes one type: a record, a composed contract using `&`, or a
+A `type` definition describes one type: a concrete record with optional implemented interfaces, or a
 transparent alias. It cannot declare alternatives with `|`, `or`, or `||`.
 
 ```foster
@@ -740,7 +740,7 @@ to enums and require explicit case construction and matching. For example:
 ```foster
 enum TextOrBytes = Text(String) | Binary(Bytes)
 
-func length(value: TextOrBytes) -> Int {
+func length(value: &TextOrBytes) -> Int {
     branch value {
         TextOrBytes.Text(text) -> text.length
         TextOrBytes.Binary(bytes) -> bytes.length
@@ -773,8 +773,8 @@ An enum may place shared contract clauses after its cases:
 ```foster
 enum Foo = Bar(String)
     | What
-    & SomeContract
-    & {
+    implements SomeContract
+    {
         pub func describe() -> String
     }
 ```
@@ -784,7 +784,7 @@ it. Consequently, every `Foo` value satisfies `SomeContract` and provides `descr
 module implements a shared requirement with an
 ordinary instance function whose receiver is the enum type, such as
 `func describe() -> String` inside `impl Foo { ... }`. Its body may branch on `self` when cases need
-different behavior. An enum can be structurally adapted to the method-only contracts it satisfies,
+different behavior. An enum can implement interfaces explicitly,
 and calls through such a contract dispatch to the original enum value.
 
 The shared `{ ... }` body declares callable requirements only. Stored fields are rejected because
@@ -876,16 +876,15 @@ leaves the arm instead of producing a result.
 ### Type patterns
 
 In a subject branch, `is Type` checks whether the value satisfies that type's
-contract, without consuming it. A `_` arm is required. Structural records match
-by accessible fields, method signatures, receiver results, and effect bounds,
-using the same checks as structural assignment. Differently named records can
-satisfy the same contract. Numeric conversion is not a type test.
+identity or structural interface, without consuming it. A `_` arm is required.
+Interfaces match declared implementations with compatible method signatures, receiver results,
+and effect bounds. Unrelated concrete records do not match. Numeric conversion is not a type test.
 
 When the subject is a local or parameter, the matching arm retains its original
 type and gains evidence for the tested contract. Other arms retain the original type. Testing
 a temporary evaluates it once; bind it to a name first to use its narrowed value.
 
-`Copy` follows the same rule as every other structural contract, resolved through
+`Copy` follows the same rule as every other interface, resolved through
 normal type imports. Testing checks its implementation without invoking it.
 Inside that arm, `value.copy()` is available even for an unconstrained generic
 parameter and returns its original concrete type. A replacement or potentially
@@ -902,7 +901,7 @@ import core.result
 
 enum CopyError = NotCopyable
 
-func attempt<T>(value: T) -> Result<T, CopyError> [read value] {
+func attempt<T>(value: &T) -> Result<T, CopyError> [read value] {
     branch value {
         is Copy -> Result.Ok(value.copy())
         _ -> Result.Error(CopyError.NotCopyable)
@@ -918,7 +917,7 @@ func main() -> Int {
 ```
 
 Supported targets are `()`, scalar types, `String`, `Symbol`, `Bytes`, `ByteBuffer`,
-and nongeneric named records and enums, including structural method contracts.
+and nongeneric named records and enums, including interfaces.
 Type arguments, aliases, intersections,
 callable/reference targets, and nested type patterns are diagnosed rather than
 silently approximated. Generic receiver declarations can match when their
@@ -949,9 +948,9 @@ shift, and arithmetic operators. Parentheses can make a different grouping expli
 
 ## Futures and subprocesses
 
-`Future<T>` names the structural contract in `core.future`: a public, consuming
+`Future<T>` names the interface in `core.future`: a public, consuming
 `resolve() -> T [consume self, suspend]` method. Compose it using
-`type Task = & Future<Int> & { ... }`, accept `Future<Int>` as a parameter, or use
+`type Task implements Future<Int> { ... }`, accept `Future<Int>` as a parameter, or use
 it as a generic constraint. `await task` consumes the receiver and calls its
 `resolve()` implementation. An immediately ready implementation may omit `suspend`.
 
@@ -977,7 +976,7 @@ and `core.remote_error` to name these variants. Domain Result errors remain insi
 
 ```foster
 impl Counter {
-    func increment(amount: Int) -> Int {
+    func increment(amount: &Int) -> Int {
         self.value = self.value + amount
         self.value
     }
@@ -991,7 +990,7 @@ The remote object retains mutations to `self` between calls. Values crossing the
 must be owned message values; references, closures, and runtime remote-request handles cannot be transferred. Remote
 handles can be transferred. Await consumes its future, so an owned binding may be awaited once.
 
-`remote ref value` creates a remote read-only loan instead of transferring ownership. The handle
+`remote & value` creates a remote read-only loan instead of transferring ownership. The handle
 retains a live view of the owner's record, so later owner mutations are visible to subsequent
 remote reads. Read-only remote handles may call only methods whose `self` effects are `read`.
 Multiple reads may coexist; owner mutation takes exclusive group access for the duration of the
@@ -999,16 +998,16 @@ method call, preventing a remote reader from observing a partially updated recor
 
 ```foster
 let catalog = Catalog { entries: [] }
-let reader = remote ref catalog
+let reader = remote & catalog
 catalog.add("Foster")
 let found = await reader.contains("Foster")
 ```
 
-The resulting type retains the borrowed group as `Remote<ref[group] Catalog>`. Read-only describes
+The resulting type retains the borrowed group as `Remote<&[group] Catalog>`. Read-only describes
 the handle's capability, not permanent immutability of the underlying value.
 
 Borrow-mode remote method arguments use the same mechanism for a shorter lifetime. Because object
-parameters borrow by default, `worker.inspect(document)` sends a live read-only capability;
+the `&Document` parameter borrows, `worker.inspect(document)` sends a live read-only capability;
 `worker.submit(move document)` transfers ownership only when the parameter consumes it. The
 temporary loan begins when the worker starts the invocation and ends when that invocation returns,
 independently of when its future is awaited. Borrowed arguments cannot be mutated, consumed, stored
@@ -1016,17 +1015,15 @@ in actor state, or returned across the mailbox boundary.
 
 ## Static types
 
-Foster is statically typed and uses compile-time duck typing. Every expression has a type before
-execution, and missing or incompatible contract members are compile errors; there is no dynamic
-member lookup implied by “duck typing.” Records retain nominal construction and private
-representation, while their accessible contract participates in structural conformance.
+Foster is statically typed. Concrete types have nominal identity; interfaces describe public
+functions and require declared implementation. Every expression has a checked type before execution.
 
-The implemented type system includes nominally constructed records with structural adaptation and
-declared contract composition, transparent type aliases, tagged enums, explicit parametric generics using
+The implemented type system includes nominally constructed records, explicit interfaces and
+declared interface composition, transparent type aliases, tagged enums, explicit parametric generics using
 `Type<Argument>`, function and intersection types, callable-member contracts, two lossless integer
 widenings, and no implicit nullable conversions.
 
-Types, traits, and functions may be qualified by modules. The HIR resolves every source-level name
+Types, interfaces, and functions may be qualified by modules. The HIR resolves every source-level name
 to a local binding, function, module, builtin, or later a type-level definition before type checking.
 
 The unit type is written `()`. The bootstrap compiler also resolves `Bool`, `Int`, `Float`, `CodePoint`,
@@ -1078,12 +1075,12 @@ and asks for an annotation.
 This is not Hindley–Milner generalization: an unannotated function receives one inferred type within
 a compilation rather than becoming implicitly polymorphic. Polymorphism is always explicit.
 Type parameters use angle brackets: `func map<T, U>(...)`. Duplicate type parameters
-are invalid. Free functions can use the same structural bounds as implementations:
-`func invoke<H & Handler>(handler: H) -> Int { handler.event() }`. Bounds retain
+are invalid. Free functions can use the same interface bounds as implementations:
+`func invoke<H & Handler>(handler: &H) -> Int { handler.event() }`. Bounds retain
 the concrete argument type and are checked at each call. Method bounds belong on
 implementation parameters; required methods cannot introduce additional bounds.
 Storage groups need no separate declaration: each parameter name, including
-`self`, is available in `ref[name]` types and effect paths. Named lexical scopes
+`self`, is available in `&[name]` types and effect paths. Named lexical scopes
 `:label { ... }` define groups for local storage; incoming parameter groups retain
 the caller's storage origins.
 
@@ -1109,7 +1106,7 @@ with newlines and attach to the function, record, type-alias, or enum declaratio
 /// A TCP connection owned by the runtime.
 ///
 /// Obtain one with `connect` or `accept`.
-pub type Connection = {
+pub type Connection {
     handle: Int
 }
 ```
@@ -1118,107 +1115,77 @@ Documentation text is Markdown. The compiler retains it in AST and HIR, and the 
 includes it in hover information and completion items. A documentation comment that does not
 precede a declaration is an error.
 
-## Structural conformance, composition, and intersections
+## Types, interfaces, composition, and intersections
 
-Records have nominal constructors but public fields form a statically checked structural contract.
-When a record value is used where another record type is expected, Foster accepts it when it has
-every accessible field required by the destination type with the same field type. Additional fields
-remain on the value but are hidden by the destination's static view:
+`type` declares concrete storage and identity. `interface` declares public functions,
+including parameter ownership, result types, effects, and suspension. Interfaces cannot
+contain fields or be constructed. A concrete type annotation requires that exact type,
+including its generic arguments; an unrelated record with identical fields is rejected.
+Declarations use `type Name { ... }` or `type Name implements Interface { ... }`; interfaces
+use the same declaration form. Reserve `=` for aliases, such as `type UserId = Int`.
+Transparent aliases continue to name their target rather than creating another identity.
+An interface annotation accepts any value with compatible public methods; no implementation
+declaration is required. Explicit interface lists check a promise and can supply defaults.
 
 ```foster
-type Named = {
-    pub name: String
+interface Named { func name() -> String [read self] }
+type User { name_text: String, email: String }
+impl User {
+    func name() -> String { self.name_text.copy() }
 }
-
-type User = {
-    pub name: String
-    pub email: String
-}
-
-func display(value: Named) -> Int {
-    value.name.length
-}
-
-display(User { name: "Mina", email: "mina@example.com" })
+func display(value: &Named) -> Int { value.name().length }
 ```
 
-Stored fields are writable, so their types are invariant, including nested types
-and callable effects. A stored `child: Large` does not satisfy `child: Small`,
-even when a `Large` value can be read through `Small`: a write through the view
-could otherwise violate the original slot's contract. Use matching field types,
-a generic parameter that retains the field type, or a method exposing a narrower
-read result. Value construction and method results still use ordinary structural
-conformance.
+Declaration-side `implements` names implemented interfaces, separated by commas.
+Interfaces may extend other interfaces with the same `implements` list.
+For example, `type User implements Named, Printable { name: String }` promises both
+interfaces; `interface PrintableName implements Named, Printable {}` combines their requirements.
+Types and enums must supply compatible implementations, even when never constructed or passed
+through an interface. Public fields remain concrete storage; they are not interface requirements.
+A concrete type cannot appear as an interface bound, composition, or intersection member.
+`A & B` requires both interfaces; order does not affect dispatch identity. Generic names and
+ownership modes retain their relationships across the whole signature.
 
-Adaptation is resolved entirely during type checking. It performs no runtime shape test, allocation,
-or field copy. Borrowed arguments borrow the original value. A consuming destination moves the
-original value and narrows the fields visible through the resulting type.
-
-This is Foster's static duck typing rule: a source type conforms to a destination type when its
-accessible contract contains compatible members for everything the destination requires. A
-contract includes accessible fields and callable members, including their generic parameters,
-parameter ownership modes, result types, effects, and suspension behavior. Private representation
-does not participate outside its defining module.
-
-A type declaration may explicitly compose and assert contracts with right-hand-side `&` clauses:
+An implementation block can assert an interface promise separately from the storage definition:
 
 ```foster
-type TextCursor = & Sequence<String> & {
-    source: String
-    offset: Int
+interface Counted { func count() -> Int [read self] }
+type Items<T> { values: List<T> }
+impl Items<T> implements Counted {
+    func count() -> Int { self.values.length }
 }
 ```
 
-Every type declaration describes a contract. An empty record adds no requirements:
-`type C = & A & B` and `type C = & A & B & {}` describe the same effective contract.
-Adding fields extends it; implementations are checked at construction and
-structural use rather than required merely to declare the contract.
+A constrained or specialized implementation clause applies only when its target and bounds
+match. For example `impl Container<T & Copy> implements Snapshot<T>` promises `Snapshot<T>` only for
+`Copy` elements. Method signatures, ownership modes, result guarantees, effects, and suspension
+must satisfy every implemented interface. A concrete type's public inherent functions need no
+separate interface when abstraction over multiple implementations is unnecessary.
 
-The declaration imports the accessible `Sequence<String>` requirements into `TextCursor`'s
-effective contract. The requirements are functions, not record storage, so the constructor only
-initializes `source` and `offset`; the defining module supplies compatible `empty?`, `length`,
-`head`, and `rest` implementations. Conformance remains structural: a different type whose fields
-or accessor methods satisfy the same readable contract may be passed to the same functions without
-declaring `& Sequence<String>`.
-
-`A & B` is an intersection contract requiring the accessible fields of both record types:
-
-```foster
-func locate(value: Named & Located) -> String {
-    value.name + value.location
-}
-```
-
-The bootstrap implementation accepts record and `Sequence<T>` contracts in intersections.
-Intersection member order does not affect a method parameter's dispatch identity: a requirement
-accepting `A & B` can be implemented with `B & A`. Dispatch keys canonicalize member order and
-generic names across the whole signature, preserving shared generic relationships and parameter
-ownership modes. This rule concerns intersection types in signatures, not declaration-side
-composition order.
-Overlapping fields and methods must have compatible contracts. Declaration-side composition
-contributes each requirement once. A declaration does not need to provide implementations merely
-to describe that contract; construction rejects a record whose concrete type lacks a required
-method. The same structural rules apply at calls, returns, and assignments. Structural adaptation
-never exposes an inaccessible private member, so records with private representation remain
-encapsulated outside their defining module. `&` does not add a wrapper or establish a nominal
-subtype chain; contract method calls dispatch against the original runtime record.
+Interface parameters and results preserve the original value, storage, nested containers, and
+destructor. Borrowing an interface creates no copy; consuming one transfers the original owner.
+An interface grants access to its functions rather than exposing the implementing type's fields.
+`&[owner] T` records where a borrow originates; `T` independently identifies its type or interface.
+`Sequence<T>` is a compiler-supported read interface with the same storage-preserving behavior.
 
 ### Ordered default implementations
 
-Declaration-side composition inherits public instance-method bodies from composed types
-whose representation consists entirely of public fields (including types without fields).
-Types with private storage contribute their public contract; their own bodies remain tied
-to their concrete representation and are not inherited as defaults.
+An explicit `implements` list inherits public instance-method defaults from interfaces.
+Structural matching permits calls through an interface parameter without an explicit
+promise. It does not add default methods to an unrelated concrete type's member lookup;
+use an explicit `implements` list when those inherited methods should be available directly.
+See the executable [capability algorithm example](../examples/interface_algorithms.fos).
+Concrete types contribute no inherited storage or implementation bodies.
 Components are expanded from left to right, including their own composed defaults. For each
 overload, the rightmost compatible implementation wins. A method supplied by the resulting
 type's own `impl` block has final precedence:
 
 ```foster
-pub type Bar = { pub func fighter() -> Int }
-pub type Monkey = { pub func fighter() -> Int }
+pub interface Bar { pub func fighter() -> Int }
+pub interface Monkey { pub func fighter() -> Int }
 impl Bar { pub func fighter() -> Int { 1 } }
 impl Monkey { pub func fighter() -> Int { 2 } }
-type Foo = & Bar & Monkey & {}
+type Foo implements Bar, Monkey {}
 
 func main() -> Int { Foo {}.fighter() } // 2
 ```
@@ -1239,13 +1206,14 @@ original concrete value's selected methods in both the VM and native backend. Co
 does not copy private representation fields or private method bodies; inherited code must
 type-check against the resulting accessible structure. Associated factories are not defaults.
 
-Structural conformance without an explicit composition clause still checks an existing value's
-contract; it does not inject default methods into that value's nominal type.
+An `impl Type implements Interface` clause declares conformance separately from storage. Interface
+requirements are checked against the original concrete implementation. Merely passing through
+an interface does not inject method bodies or change the concrete layout.
 
 ## Standard library contracts
 
 Iteration, binary storage, resources, streams, comparison, and hashing use ordinary
-structural contracts. The [library guide](../library/README.md) locates their
+interfaces. The [library guide](../library/README.md) locates their
 authoritative declarations, effects, and usage examples in `.fos` source.
 
 `for` calls `iterator()` on its source and `next()` on the resulting cursor.
@@ -1256,7 +1224,7 @@ into_iterator() consumes the collection and transfers elements. copy_iterator() 
 copies elements and requires Copy. Iterator.copy_from_sequence explicitly copies from a
 head/rest sequence and requires Copy. String items are generated grapheme-cluster strings.
 
-Contract matching checks accessible fields, method signatures, and effects.
+Interface checking requires declared implementation and compatible function signatures and effects.
 It does not establish behavioral promises such as total ordering, cryptographic
 strength, stream progress, or resource authority. Those belong to the operation's
 documented contract. See [hash collections](hash-collections.md),
@@ -1271,23 +1239,24 @@ value transfers ownership and leaves the source uninitialized until it is assign
 A reference is parameterized by a group describing its possible target locations:
 
 ```foster
-ref[people] Person
+&[people] Person
 ```
 
-Parameters borrow by default and implicitly name their incoming groups. Repeating
-a parameter's own group on its outer type is rejected. Keep explicit groups for
+Parameters use `T` for ownership and `&T` for borrowing. A borrowing parameter
+implicitly names its incoming group; `item: &T` and `item: &[item] T` describe the
+same group. Keep explicit groups for
 results, nested types, and cross-parameter relationships such as
-`view: ref[owner] T`.
+`view: &[owner] T`.
 
 The parameter annotation is a contract on the argument. For example,
-`func update(item: Replace)` accepts an argument satisfying `Replace`
+`func update(item: &Replace)` accepts an argument satisfying `Replace`
 while retaining a reference to that argument's original storage. Its body is
-checked against the declared contract, including its accessible fields, required
-methods, and effects. The call does not convert the item's layout to that of the
+checked against the interface functions and effects. Concrete type annotations instead
+require the same type and grant access to its accessible fields and methods. The call does not convert the item's layout to that of the
 declaration. Compiler specialization retains the argument's storage layout;
 different parameters may receive different layouts satisfying the same contract.
 
-Return annotations impose the same structural conformance obligation. A returned
+Return annotations require exact concrete identity or structural interface conformance. A returned
 owned item retains its original representation, nested containers, and destructor;
 returning it transfers ownership. A returned reference preserves the referenced
 item's storage and layout. Both expose the declared result contract to the caller.
@@ -1298,9 +1267,9 @@ obligations.
 
 Lexical scopes define groups for local storage. A function signature names incoming groups
 using its parameter names. For example, a parameter `people: List<Person>` can supply a result
-of type `Option<ref[people] Person>`. There are no separate group-parameter declarations.
+of type `Option<&[people] Person>`. There are no separate group-parameter declarations.
 
-`self` is a method parameter and follows the same rule: `ref[self] T`, including within
+`self` is a method parameter and follows the same rule: `&[self] T`, including within
 `Option`, borrows from the argument passed as `self`. The usual lifetime, invalidation, and
 effect rules apply. Collection `borrow` methods use this contract; `remove` returns an owned
 value instead.
@@ -1309,8 +1278,8 @@ Reference types do not contain mutability. Mutation is an effect performed by a 
 
 ```foster
 func rename(
-    person: Person,
-    name: String,
+    person: &Person,
+    name: &String,
 ) -> () [reshape person.name] {
     person.name = name
 }
@@ -1333,8 +1302,8 @@ The compiler distinguishes:
 - consumption, which uninitializes a place;
 - initialization, which makes a place usable again.
 
-Ordinary call arguments borrow by default. Ownership-taking parameters are explicit in the
-function contract, and an existing source place must be transferred explicitly:
+A parameter `T` takes ownership; `&T` borrows automatically at ordinary calls.
+An existing ownership-bearing source place must be transferred explicitly:
 
 ```foster
 func enqueue(job: Job) -> () [consume job] { /* ... */ }
@@ -1348,15 +1317,15 @@ Explicit user-defined copying is available through `core.copy.Copy`, whose metho
 end before child values are released. Copies create independent owners; moves transfer ownership
 and its cleanup obligation. Neither protocol changes implicit scalar copy classification.
 
-Copy values and fresh temporaries do not require `move`. Named `ref[group] T` types are reserved
+Copy values and fresh temporaries do not require `move`. Named `&[group] T` types are reserved
 for borrows that participate in first-class references, escaping relationships, captures, or group
 effects rather than routine parameter passing.
 
 Function types carry the same contract by parameter position:
 
 ```foster
-func(Job) -> ()         // borrows its argument
-func(consume Job) -> () // takes ownership of its argument
+func(&Job) -> ()         // borrows its argument
+func(Job) -> ()          // takes ownership of its argument
 ```
 
 `core.functions` provides names for the three common one-operation callable shapes:
@@ -1368,8 +1337,8 @@ import core.functions.Consumer
 import core.functions.Supplier
 
 
-Predicate<Job> // func(Job) -> Bool
-Consumer<Job>  // func(consume Job) -> ()
+Predicate<Job> // func(&Job) -> Bool
+Consumer<Job>  // func(Job) -> ()
 Supplier<Job>  // func() -> Job
 ```
 
@@ -1392,7 +1361,7 @@ and VM lowering retain the contract without source-level suffixes:
 
 ```foster
 impl Inventory {
-    func restock(amount: Int) -> Int {
+    func restock(amount: &Int) -> Int {
         self.count = self.count + amount
         self.count
     }
@@ -1403,7 +1372,7 @@ When a contract must be written because there is no concrete body, it follows th
 bracketed, comma-separated clause:
 
 ```foster
-func transform(x: List<Int>, y: Job, z: Inventory) -> Int
+func transform(x: &List<Int>, y: Job, z: &Inventory) -> Int
     [reshape x, consume y, reshape z.items, suspend]
 ```
 
@@ -1418,7 +1387,7 @@ created. Supplied operands are evaluated once from left to right; only placehold
 provided by each later invocation. Their copy, move, or borrow therefore begins at creation rather
 than at the first call.
 
-Foster has no surface keyword for callable erasure. `func(...) -> ...` always describes the
+Foster has no surface keyword for callable erasure. `func(&...) -> ...` always describes the
 required callable contract. The compiler decides whether a particular value remains a direct
 function, is specialized, or needs a representation-erased closure environment.
 
@@ -1437,7 +1406,7 @@ import core.result
 
 
 
-func parse(input: String) -> Result<Json, JsonError> {
+func parse(input: &String) -> Result<Json, JsonError> {
     branch parse_value(input) {
         Result.Ok(value) -> Result.Ok(value)
         Result.Error(error) -> Result.Error(error)
@@ -1448,7 +1417,7 @@ func parse(input: String) -> Result<Json, JsonError> {
 The prefix `try` expression propagates an error while yielding a successful value:
 
 ```foster
-func load(input: String) -> Result<Json, JsonError> {
+func load(input: &String) -> Result<Json, JsonError> {
     let value = try parse_value(input)
     Result.Ok(value)
 }

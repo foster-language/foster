@@ -1,7 +1,7 @@
 import api.Surface
 import api.Item
 
-func inspect(item: Surface) -> Int {
+func inspect(item: &Surface) -> Int {
     item.answer()
 }
 func main() -> Int {

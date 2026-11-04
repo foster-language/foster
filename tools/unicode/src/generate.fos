@@ -18,7 +18,7 @@ import std.crypto.sha256
 
 const LIMIT = 1114112
 
-type Mapping = {
+type Mapping {
     point: Int, targets: List<Int>
 }
 impl Mapping {
@@ -28,7 +28,7 @@ impl Mapping {
         }
     }
 }
-type Database = {
+type Database {
     categories: List<Int>
     properties: List<Int>
     lower: List<Mapping>
@@ -47,7 +47,7 @@ func zeros() -> List<Int> {
     values
 }
 
-func read_file(path: String) -> String {
+func read_file(path: &String) -> String {
     branch fs::read_text(path) {
         Result.Ok(text) -> text
         Result.Error(error) -> {
@@ -56,19 +56,19 @@ func read_file(path: String) -> String {
     }
 }
 
-func source(root: String, name: String) -> String {
+func source(root: &String, name: &String) -> String {
     read_file(root + "/tools/unicode/17.0.0/" + name)
 }
 
 /// Removes comments and trims fields without changing empty UnicodeData fields.
-func fields(line: String) -> List<String> {
+func fields(line: &String) -> List<String> {
     let comments = (move line).split("#")
     let text = comments[0].copy().trim()
     return [] if text.empty?
-    (move text).split(";").map((field: String) -> field.copy().trim())
+    (move text).split(";").map((field: &String) -> field.copy().trim())
 }
 
-func number(text: String) -> Int {
+func number(text: &String) -> Int {
     let encoded = text.bytes
     assert(encoded.length > 0, "empty hexadecimal field")
     let value = 0
@@ -82,7 +82,7 @@ func number(text: String) -> Int {
     value
 }
 
-func category_index(name: String) -> Int {
+func category_index(name: &String) -> Int {
     let names = "Cn Lu Ll Lt Lm Lo Mn Mc Me Nd Nl No Pc Pd Ps Pe Pi Pf Po Sm Sc Sk So Zs Zl Zp Cc Cf Cs Co".split(" ")
     let index = 0
     while index != names.length {
@@ -93,7 +93,7 @@ func category_index(name: String) -> Int {
 }
 
 /// Replaces existing entries in place, preserving UCD insertion order for fixtures.
-func put(table: List<Mapping>, point: Int, targets: List<Int>) -> List<Mapping> [consume table, consume targets] {
+func put(table: List<Mapping>, point: &Int, targets: List<Int>) -> List<Mapping> [consume table, consume targets] {
     let index = 0
     while index != table.length {
         if table[index].point == point {
@@ -167,8 +167,8 @@ func read_unicode(db: Database, text: String) -> Database [consume db, consume t
     db
 }
 
-func targets(text: String) -> List<Int> {
-    text.copy().split(" ").filter((part: String) -> !part.empty?).map(number)
+func targets(text: &String) -> List<Int> {
+    text.copy().split(" ").filter((part: &String) -> !part.empty?).map(number)
 }
 
 func read_special(db: Database, text: String) -> Database [consume db, consume text] {
@@ -205,7 +205,7 @@ func read_fold(db: Database, text: String) -> Database [consume db, consume text
     db
 }
 
-func property_mask(name: String) -> Int {
+func property_mask(name: &String) -> Int {
     branch {
         name == "Alphabetic" -> 1
         name == "Lowercase" -> 2
@@ -240,7 +240,7 @@ func read_properties(db: Database, text: String) -> Database [consume db, consum
     db
 }
 
-func append_hex(output: StringBuilder, value: Int, width: Int) -> () {
+func append_hex(output: &StringBuilder, value: &Int, width: &Int) -> () {
     let digits = "0123456789ABCDEF".bytes
     let divisor = 1
     let count = 1
@@ -257,7 +257,7 @@ func append_hex(output: StringBuilder, value: Int, width: Int) -> () {
 }
 
 /// Explains each generated table before its storage format.
-func table_documentation(name: String) -> String {
+func table_documentation(name: &String) -> String {
     branch name {
         "categories" -> "/// Classifies code points into broad groups such as letters, numbers, punctuation, and marks.\n/// The stored numbers identify Foster's GeneralCategory cases. Use CodePoint.category() for named results.\n///\n"
         "properties" -> "/// Records additional yes/no facts, such as whether a code point is alphabetic or whitespace.\n/// Several facts share one numeric bit mask. Prefer CodePoint classification methods to decoding these bits.\n///\n"
@@ -274,7 +274,7 @@ func table_documentation(name: String) -> String {
     }
 }
 
-func append_ranges(output: StringBuilder, name: String, values: List<Int>) -> () {
+func append_ranges(output: &StringBuilder, name: &String, values: &List<Int>) -> () {
     output.append(table_documentation(name))
     output.append("/// Returns " + name + " as start(6), end(6), value(2) hex records.\npub func " + name + "() -> String { \"")
     let start = 0
@@ -313,7 +313,7 @@ func sort(table: List<Mapping>) -> List<Mapping> [consume table] {
     table
 }
 
-func append_map(output: StringBuilder, name: String, input: List<Mapping>, simple: Bool) -> () {
+func append_map(output: &StringBuilder, name: &String, input: &List<Mapping>, simple: &Bool) -> () {
     output.append(table_documentation(name))
     let table = sort(input.copy_slice(0, input.length))
     output.append(branch {
@@ -345,7 +345,7 @@ func append_map(output: StringBuilder, name: String, input: List<Mapping>, simpl
     output.append("\" }\n")
 }
 
-func provenance(root: String) -> String {
+func provenance(root: &String) -> String {
     let names = ["CaseFolding.txt", "DerivedCoreProperties.txt", "PropList.txt", "SpecialCasing.txt", "UnicodeData.txt", "GraphemeBreakProperty.txt", "emoji-data.txt", "GraphemeBreakTest.txt"]
     let output = StringBuilder.empty()
     let index = 0
@@ -365,7 +365,7 @@ func provenance(root: String) -> String {
 }
 
 /// Encodes UAX #29 properties using the IDs consumed by core.unicode.
-func grapheme_values(text: String, kind: Int) -> List<Int> [consume text] {
+func grapheme_values(text: String, kind: &Int) -> List<Int> [consume text] {
     let values = zeros()
     let names = "Other CR LF Control Extend ZWJ Regional_Indicator Prepend SpacingMark L V T LV LVT".split(" ")
     let lines = (move text).split("\n")
@@ -405,7 +405,7 @@ func grapheme_values(text: String, kind: Int) -> List<Int> [consume text] {
     values
 }
 
-func tables(db: Database, hashes: String, root: String) -> String {
+func tables(db: &Database, hashes: &String, root: &String) -> String {
     let output = StringBuilder.empty()
     output.append("//! Data tables that tell Foster about Unicode 17.0.0 text.\n//!\n//! Unicode gives text elements numeric code points. These tables record facts about those\n//! numbers: whether they are letters, how their case changes, and where text can be split.\n//! They are lookup data, not fonts or a collection of text to display.\n//!\n//! Most programs should use core.string and core.code_point. This module returns packed\n//! strings for the core.unicode algorithms; the hexadecimal strings are not user text.\n//! Public visibility lets those modules share the tables, but their numeric IDs and packing\n//! are internal details. A missing case mapping leaves the input unchanged.\n//!\n//! A grapheme cluster is a text element that often looks like one character, such as a\n//! letter plus its accent. It can contain several code points. Foster uses these tables\n//! to keep those elements together when counting or slicing String values.\n//!\n//! Tables are generated from vendored Unicode files. Regenerate with tools/unicode;\n//! edit its generator rather than editing table data. See tools/unicode/README.md for maintenance.\n// Unicode 17.0.0; Unicode License V3: tools/unicode/LICENSE.txt.\n// Fixed-width ASCII hexadecimal records allow indexed binary searches in Foster.\n")
     output.append(hashes)
@@ -424,7 +424,7 @@ func tables(db: Database, hashes: String, root: String) -> String {
     (move output).finish()
 }
 
-func append_literal(output: StringBuilder, table: List<Mapping>, keys: Bool, separator: Bool) -> () {
+func append_literal(output: &StringBuilder, table: &List<Mapping>, keys: &Bool, separator: &Bool) -> () {
     output.append("\"")
     let index = 0
     while index != table.length {
@@ -444,7 +444,7 @@ func append_literal(output: StringBuilder, table: List<Mapping>, keys: Bool, sep
     output.append("\"")
 }
 
-func simple_fixture(output: StringBuilder, table: List<Mapping>, mode: String) -> () {
+func simple_fixture(output: &StringBuilder, table: &List<Mapping>, mode: &String) -> () {
     output.append("    verify_simple(")
     append_literal(output, table, true, false)
     output.append(", ")
@@ -452,7 +452,7 @@ func simple_fixture(output: StringBuilder, table: List<Mapping>, mode: String) -
     output.append(", " + mode + ")\n")
 }
 
-func full_fixture(output: StringBuilder, table: List<Mapping>, method: String) -> () {
+func full_fixture(output: &StringBuilder, table: &List<Mapping>, method: &String) -> () {
     output.append("    assert(")
     append_literal(output, table, true, true)
     output.append("." + method + "() == ")
@@ -460,7 +460,7 @@ func full_fixture(output: StringBuilder, table: List<Mapping>, method: String) -
     output.append(")\n")
 }
 
-func conformance(db: Database) -> String {
+func conformance(db: &Database) -> String {
     let output = StringBuilder.empty()
     output.append("// Generated UCD conformance cases; tools/unicode/src/generate.fos.\nimport core.code_point\nimport core.string\nimport core.list\nfunc main() -> Int {\n")
     simple_fixture(output, db.lower, "0")
@@ -469,11 +469,11 @@ func conformance(db: Database) -> String {
     full_fixture(output, db.full_lower, "lower")
     full_fixture(output, db.full_upper, "upper")
     full_fixture(output, db.fold, "case_fold")
-    output.append("    42\n}\n\nfunc verify_simple(input: String, expected: String, mode: Int) -> () {\n    let points = input.code_points()\n    let targets = expected.code_points()\n    assert(points.length == targets.length)\n    let index = 0\n    while index != points.length {\n        let point = points[index]\n        let actual = branch {\n            mode == 0 -> point.simple_lower()\n            mode == 1 -> point.simple_upper()\n            _ -> point.simple_title()\n        }\n        assert(actual == targets[index])\n        index = index + 1\n    }\n}\n")
+    output.append("    42\n}\n\nfunc verify_simple(input: &String, expected: &String, mode: &Int) -> () {\n    let points = input.code_points()\n    let targets = expected.code_points()\n    assert(points.length == targets.length)\n    let index = 0\n    while index != points.length {\n        let point = points[index]\n        let actual = branch {\n            mode == 0 -> point.simple_lower()\n            mode == 1 -> point.simple_upper()\n            _ -> point.simple_title()\n        }\n        assert(actual == targets[index])\n        index = index + 1\n    }\n}\n")
     (move output).finish()
 }
 
-func publish(path: String, generated: String, check: Bool) -> () {
+func publish(path: &String, generated: &String, check: &Bool) -> () {
     branch {
         check -> {
             assert(read_file(path) == generated, path + " is stale; run the Foster Unicode generator")
@@ -487,7 +487,7 @@ func publish(path: String, generated: String, check: Bool) -> () {
     }
 }
 
-func ensure_directory(path: String) -> () {
+func ensure_directory(path: &String) -> () {
     branch fs::create_directory_all(path) {
         Result.Ok(_) -> ()
         Result.Error(error) -> {
@@ -496,7 +496,7 @@ func ensure_directory(path: String) -> () {
     }
 }
 
-pub func run(args: List<String>) -> Int {
+pub func run(args: &List<String>) -> Int {
     let root = "."
     let check = false
     let index = 0

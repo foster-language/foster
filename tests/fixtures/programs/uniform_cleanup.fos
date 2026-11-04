@@ -1,10 +1,12 @@
-pub type Text = {
-    pub text: String
+import core.string
+
+pub interface Text {
+    func text() -> &[self] String [read self]
 }
-pub type Child = {
+pub type Child implements Text {
     pub prefix: Int, pub text: String
 }
-type Pair = {
+type Pair {
     child: Text, remaining: String
 }
 
@@ -26,7 +28,13 @@ func main() -> Int {
         child: child(), remaining: "remaining"
     }
     let moved = move pair.child
-    assert(moved.text == "child")
+    assert(moved.text().copy() == "child")
     assert(pair.remaining == "remaining")
     42
+}
+
+impl Child {
+    pub func text() -> &[self] String {
+        & self.text
+    }
 }

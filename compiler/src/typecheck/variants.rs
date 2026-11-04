@@ -10,7 +10,7 @@ impl Checker<'_> {
         })
     }
     pub(super) fn structural_pattern_type(&self, ty: &Ty) -> bool {
-        matches!(ty, Ty::Record(record, _) if !matches!(self.hir.modules[self.hir.records[*record].module].name.as_str(), "core.string" | "core.symbol" | "core.bytes" | "core.bytes.buffer"))
+        matches!(ty, Ty::Record(record, _) if self.hir.records[*record].interface)
     }
     pub(super) fn is_type_pattern_place(&self, expression: ExprId) -> bool {
         crate::semantics::expression_place(self.hir, &self.member_kinds, expression).is_some_and(

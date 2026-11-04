@@ -557,10 +557,7 @@ mod tests {
 
     #[test]
     fn contract_storage_is_planned_from_portable_ssa_before_lowering() {
-        let compilation = crate::compile(include_str!(
-            "../../../../tests/fixtures/programs/contract_owned_results.fos"
-        ))
-        .unwrap();
+        let compilation = crate::compile(&crate::native::benchmark_sources::candidates(2)).unwrap();
         for optimize in [false, true] {
             let prepared = prepare_with_options(&compilation, CompileOptions { optimize }).unwrap();
             let shared = compilation.shared_program(optimize).unwrap();
@@ -630,10 +627,7 @@ mod tests {
 
     #[test]
     fn native_verification_rejects_unplanned_contract_views() {
-        let compilation = crate::compile(include_str!(
-            "../../../../tests/fixtures/programs/contract_owned_results.fos"
-        ))
-        .unwrap();
+        let compilation = crate::compile(&crate::native::benchmark_sources::candidates(2)).unwrap();
         for optimize in [false, true] {
             let prepared = prepare_with_options(&compilation, CompileOptions { optimize }).unwrap();
             let empty = HashMap::new();
@@ -641,23 +635,47 @@ mod tests {
                 contract_views: &empty,
                 ..prepared.environment()
             };
-            let function = prepared
-                .functions
+            let (expected, actual) = prepared
+                .contract_views
                 .iter()
-                .find(|function| {
-                    function
-                        .ir
-                        .blocks
+                .find_map(|(&expected, actuals)| {
+                    actuals
                         .iter()
-                        .flat_map(|block| &block.instructions)
-                        .any(|entry| {
-                            matches!(entry.instruction, ir::Instruction::ContractView { .. })
-                        })
+                        .find(|&&actual| actual != expected)
+                        .map(|&actual| (NativeType::Object(expected), NativeType::Object(actual)))
                 })
-                .unwrap();
-            function.ir.verify(&prepared.function_types).unwrap();
-            let error =
-                super::super::contract_results::verify(&function.ir, environment).unwrap_err();
+                .expect("fixture must require a representation view");
+            let mut values = ir::ValueBuilder::default();
+            let source = values.allocate(actual, None);
+            let destination = values.allocate(expected, None);
+            let function = ir::Function {
+                name: "unplanned_view".into(),
+                signature: ir::Signature {
+                    parameters: vec![actual],
+                    result: expected,
+                },
+                parameters: vec![source],
+                captures: vec![],
+                entry_seeds: vec![],
+                entry: ir::Block(0),
+                entry_arguments: vec![],
+                values: values.finish(),
+                blocks: vec![ir::BlockData {
+                    parameters: vec![],
+                    instructions: vec![
+                        ir::Instruction::ContractView {
+                            source,
+                            destination,
+                        }
+                        .with_span(0..0),
+                    ],
+                    terminator: ir::Terminator::Return(destination),
+                    terminator_span: 0..0,
+                }],
+            };
+            function.verify(&prepared.function_types).unwrap();
+            super::super::contract_results::verify(&function, prepared.environment()).unwrap();
+            let error = super::super::contract_results::verify(&function, environment).unwrap_err();
             assert!(error.message.contains("unplanned contract view"), "{error}");
         }
     }
@@ -700,10 +718,7 @@ mod tests {
     #[test]
     fn scalar_reads_do_not_specialize_unrelated_copy_methods() {
         let compilation = crate::compile(
-            "type Item = { value: Int }\n\
-             impl Item { func copy() -> Self { Item { value: self.value } } }\n\
-             func add(value: Int) -> Int { value + 1 }\n\
-             func main() -> Int { let item = Item { value: 41 }\nadd(item.value) }",
+            "type Item { value: Int }\nimpl Item { func copy() -> Self { Item { value: self.value } } }\nfunc add(value: &Int) -> Int { value + 1 }\nfunc main() -> Int { let item = Item { value: 41 }\nadd(item.value) }",
         )
         .unwrap();
         for optimize in [false, true] {
@@ -716,7 +731,7 @@ mod tests {
 
     #[test]
     fn shared_optimization_precedes_native_specialization_and_cleanup() {
-        let compilation = crate::compile("func choose(flag: Bool) -> Int { return 20 + 22 if flag\n 1 / 0 }\nfunc main() -> Int { choose(true) }").unwrap();
+        let compilation = crate::compile("func choose(flag: &Bool) -> Int { return 20 + 22 if flag\n 1 / 0 }\nfunc main() -> Int { choose(true) }").unwrap();
         let baseline =
             prepare_with_options(&compilation, CompileOptions { optimize: false }).unwrap();
         let optimized =
@@ -763,9 +778,9 @@ mod tests {
     fn one_prepared_program_renders_and_emits_without_mutating_its_ir() {
         let compilation = crate::compile(
             r#"
-type Box<T> = { value: T }
+type Box<T> { value: T }
 func identity<T>(value: T) -> T { value }
-func sum(left: Box<Int>, right: Box<Int>, extra: Int) -> Int {
+func sum(left: &Box<Int>, right: &Box<Int>, extra: &Int) -> Int {
     left.value + right.value + extra
 }
 func main() -> Int { sum(identity(Box { value: 20 }), Box { value: 20 }, 2) }
@@ -797,7 +812,7 @@ func main() -> Int { sum(identity(Box { value: 20 }), Box { value: 20 }, 2) }
     fn prepared_functions_retain_logical_identity_and_management_policy() {
         let compilation = crate::compile(
             r#"
-type Box<T> = { value: T }
+type Box<T> { value: T }
 func identity<T>(value: T) -> T { value }
 func main() -> Int {
     assert(identity(:hello) == :hello)

@@ -1,4 +1,4 @@
-type Child = {
+type Child {
     value: Int
 }
 
@@ -8,7 +8,7 @@ impl Child {
     }
 }
 
-type Owner = {
+type Owner {
     child: Child, values: List<Int>
 }
 
@@ -23,11 +23,11 @@ impl Owner {
     }
 }
 
-type Root = {
+type Root {
     owner: Owner
 }
 
-func advance(owner: Owner) -> () {
+func advance(owner: &Owner) -> () {
     owner.increment()
 }
 
@@ -39,9 +39,9 @@ func main() -> Int {
             }, values: [10]
         }
     }
-    let view = ref root
-    let child = ref view.owner.child.value
-    let element = ref view.owner.values[0]
+    let view = & root
+    let child = & view.owner.child.value
+    let element = & view.owner.values[0]
     advance(root.owner)
     assert(child == 2)
     assert(element == 11)
@@ -52,8 +52,8 @@ func main() -> Int {
             value: 20
         }, values: [30]
     }]
-    let selected = ref items[0].child.value
-    let selected_element = ref items[0].values[0]
+    let selected = & items[0].child.value
+    let selected_element = & items[0].values[0]
     items[0].child.value = items[0].child.value + 1
     items[0].values[0] = items[0].values[0] + 1
     assert(selected == 21)

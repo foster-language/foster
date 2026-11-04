@@ -18,46 +18,46 @@ intrinsic type RawList<T>
 /// borrow, first, last, find, slices, and iterator retain the source's storage group.
 /// Reshaping invalidates element references. Insertion consumes its argument.
 /// into_iterator transfers elements; copy operations require Copy at compile time.
-pub type List<T> = & Collection<T> & {
+pub type List<T> implements Collection<T> {
     value: RawList<T>
     /// Borrows an indexed element; None means out of bounds.
-    pub func borrow(index: Int) -> Option<ref[self] T> [read self]
+    pub func borrow(index: &Int) -> Option<&[self] T> [read self]
     /// Borrows the first element; None means empty.
-    pub func first() -> Option<ref[self] T> [read self]
+    pub func first() -> Option<&[self] T> [read self]
     /// Borrows the last element; None means empty.
-    pub func last() -> Option<ref[self] T> [read self]
+    pub func last() -> Option<&[self] T> [read self]
     /// Borrows the first matching element, or None.
-    pub func find(predicate: Predicate<T>) -> Option<ref[self] T> [read self]
+    pub func find(predicate: &Predicate<T>) -> Option<&[self] T> [read self]
     /// Tests membership without copying elements.
-    pub func contains?(expected: T) -> Bool [read self, read expected]
+    pub func contains?(expected: &T) -> Bool [read self, read expected]
     /// Borrows inputs and constructs fresh output values in order.
-    pub func map<U>(transform: func(T) -> U) -> List<U> [read self, read transform]
+    pub func map<U>(transform: &func(&T) -> U) -> List<U> [read self, read transform]
     /// Tests whether any borrowed element matches.
-    pub func any?(predicate: Predicate<T>) -> Bool [read self]
+    pub func any?(predicate: &Predicate<T>) -> Bool [read self]
     /// Tests whether all borrowed elements match.
-    pub func all?(predicate: Predicate<T>) -> Bool [read self]
+    pub func all?(predicate: &Predicate<T>) -> Bool [read self]
     /// Counts matching elements without copying them.
-    pub func count(predicate: Predicate<T>) -> Int [read self]
+    pub func count(predicate: &Predicate<T>) -> Int [read self]
     /// Tests whether no borrowed element matches.
-    pub func none?(predicate: Predicate<T>) -> Bool [read self]
+    pub func none?(predicate: &Predicate<T>) -> Bool [read self]
     /// Borrows a half-open range; asserts valid bounds.
-    pub func slice(start: Int, end: Int) -> Slice<ref[self] List<T>> [read self]
+    pub func slice(start: &Int, end: &Int) -> Slice<&[self] List<T>> [read self]
     /// Consumes the source and transfers matching elements.
-    pub func filter(include: Predicate<T>) -> List<T> [consume self]
+    pub func filter(include: &Predicate<T>) -> List<T> [consume self]
     /// Consumes the list and transfers its elements in reverse order.
     pub func reverse() -> List<T> [consume self, reshape self.items]
     /// Consumes both inputs and transfers their elements in order.
     pub func concat(right: List<T>) -> List<T> [consume self, consume right]
     /// Consumes the list and transfers up to count leading elements.
-    pub func take(count: Int) -> List<T> [consume self, reshape self.items]
+    pub func take(count: &Int) -> List<T> [consume self, reshape self.items]
     /// Consumes the list and transfers elements after count leading entries.
-    pub func drop(count: Int) -> List<T> [consume self, reshape self.items]
+    pub func drop(count: &Int) -> List<T> [consume self, reshape self.items]
     /// Borrows inputs and transfers the contents of freshly returned lists.
-    pub func flat_map<U>(transform: func(T) -> List<U>) -> List<U> [read self]
+    pub func flat_map<U>(transform: &func(&T) -> List<U>) -> List<U> [read self]
     /// Consumes and reduces owned elements; None means empty.
-    pub func reduce(combine: func(consume T, consume T) -> T) -> Option<T> [consume self]
+    pub func reduce(combine: &func(T, T) -> T) -> Option<T> [consume self]
     /// Transfers an indexed element out, invalidating element loans; None means out of bounds.
-    pub func remove(index: Int) -> Option<T> [reshape self]
+    pub func remove(index: &Int) -> Option<T> [reshape self]
     /// Transfers the final element out; None means empty.
     pub func pop() -> Option<T> [reshape self]
     /// Transfers all elements into a new owned list and leaves this list empty.
@@ -74,16 +74,16 @@ pub type List<T> = & Collection<T> & {
 /// Obtain with List.slice; elements are borrowed, never copied. Reshaping the source invalidates the view.
 /// length counts elements in the view; borrow indexes from zero relative to its start.
 /// Iteration yields references, including for non-Copy elements in map-stored lists.
-pub type Slice<Storage> = {
+pub type Slice<Storage> {
     source: Storage
     start: Int
     pub length: Int
 }
 
-impl<T> Slice<ref[self] List<T>> {
+impl<T> Slice<&[self] List<T>> {
     /// Borrows an element at a zero-based index within this view; invalid indexes return None.
     /// The reference cannot outlive the view or survive reshaping its source.
-    pub func borrow(index: Int) -> Option<ref[self] T> {
+    pub func borrow(index: &Int) -> Option<&[self] T> {
         branch {
             index < 0 || index >= self.length -> Option.None
             _ -> self.source.borrow(self.start + index)
@@ -91,7 +91,7 @@ impl<T> Slice<ref[self] List<T>> {
     }
     /// Creates an independent cursor yielding borrowed elements, without requiring Copy.
     /// The cursor retains the original list's lifetime and cannot survive its reshaping.
-    pub func iterator() -> BorrowIterator<ref[self] T> {
+    pub func iterator() -> BorrowIterator<&[self] T> {
         SliceIterator {
             source: self.source, index: self.start, end: self.start + self.length
         }
@@ -99,15 +99,15 @@ impl<T> Slice<ref[self] List<T>> {
 }
 
 /// A cursor over a borrowed range; Storage retains the original list's lifetime.
-pub type SliceIterator<Storage> = {
+pub type SliceIterator<Storage> {
     source: Storage
     index: Int
     end: Int
 }
 
-impl<T> SliceIterator<ref[self] List<T>> {
+impl<T> SliceIterator<&[self] List<T>> implements BorrowIterator<&[self] T> {
     /// Advances the cursor and borrows the next element, or returns None after exhaustion.
-    pub func next() -> Option<ref[self] T> {
+    pub func next() -> Option<&[self] T> {
         return Option.None if self.index >= self.end
         let index = self.index
         self.index = self.index + 1
@@ -119,7 +119,7 @@ impl List<T> {
     /// Transfers one initialized slot, leaving a hole in private algorithm storage.
     /// Callers must not expose or read that slot again; complete APIs rebuild or
     /// destroy the source before returning. The primitive invokes no user copying.
-    func move_at(index: Int) -> T [reshape self.items] = intrinsic("list.move_at")
+    func move_at(index: &Int) -> T [reshape self.items] = intrinsic("list.move_at")
     /// Moves value into this list, invalidating element references.
     pub func push(value: T) -> () [reshape self.items, consume value] = intrinsic("list.push")
     /// Destroys all elements while retaining capacity; invalidates element references.
@@ -127,22 +127,22 @@ impl List<T> {
     /// Consumes the list and value, returning the extended list.
     pub func append(value: T) -> List<T> [consume self, consume value] = intrinsic("list.append")
     /// Borrows an indexed element; returns None only for an invalid index.
-    pub func borrow(index: Int) -> Option<ref[self] T> [read self] {
+    pub func borrow(index: &Int) -> Option<&[self] T> [read self] {
         branch {
             index < 0 || index >= self.length -> Option.None
-            _ -> Option.Some(ref self[index])
+            _ -> Option.Some(& self[index])
         }
     }
     /// Borrows the first element, or None for an empty list.
-    pub func first() -> Option<ref[self] T> {
+    pub func first() -> Option<&[self] T> {
         self.borrow(0)
     }
     /// Borrows the last element, or None for an empty list.
-    pub func last() -> Option<ref[self] T> {
+    pub func last() -> Option<&[self] T> {
         self.borrow(self.length - 1)
     }
     /// Tests membership by borrowing elements; requires no Copy.
-    pub func contains?(expected: T) -> Bool {
+    pub func contains?(expected: &T) -> Bool {
         let index = 0
         while index < self.length {
             return true if self[index] == expected
@@ -151,7 +151,7 @@ impl List<T> {
         false
     }
     /// Borrows elements left to right and constructs one fresh result per callback.
-    pub func map<U>(transform: func(T) -> U) -> List<U> {
+    pub func map<U>(transform: &func(&T) -> U) -> List<U> {
         let result = []
         let index = 0
         while index < self.length {
@@ -161,7 +161,7 @@ impl List<T> {
         result
     }
     /// Borrows each element while transferring the accumulator between callback calls.
-    pub func fold<U>(initial: U, combine: func(consume U, T) -> U) -> U [consume initial, read self] {
+    pub func fold<U>(initial: U, combine: &func(U, &T) -> U) -> U [consume initial, read self] {
         let result = move initial
         let index = 0
         while index < self.length {
@@ -171,7 +171,7 @@ impl List<T> {
         result
     }
     /// Borrows the first matching element, or None; visits left to right.
-    pub func find(predicate: Predicate<T>) -> Option<ref[self] T> {
+    pub func find(predicate: &Predicate<T>) -> Option<&[self] T> {
         let index = 0
         while index < self.length {
             return self.borrow(index) if predicate(self[index])
@@ -180,7 +180,7 @@ impl List<T> {
         Option.None
     }
     /// Borrows elements until a predicate succeeds; false for an empty list.
-    pub func any?(predicate: Predicate<T>) -> Bool {
+    pub func any?(predicate: &Predicate<T>) -> Bool {
         let index = 0
         while index < self.length {
             return true if predicate(self[index])
@@ -189,7 +189,7 @@ impl List<T> {
         false
     }
     /// Borrows elements until a predicate fails; true for an empty list.
-    pub func all?(predicate: Predicate<T>) -> Bool {
+    pub func all?(predicate: &Predicate<T>) -> Bool {
         let index = 0
         while index < self.length {
             return false if !predicate(self[index])
@@ -198,7 +198,7 @@ impl List<T> {
         true
     }
     /// Counts matching elements without copying or removing them.
-    pub func count(predicate: Predicate<T>) -> Int {
+    pub func count(predicate: &Predicate<T>) -> Int {
         let count = 0
         let index = 0
         while index < self.length {
@@ -208,21 +208,21 @@ impl List<T> {
         count
     }
     /// Returns whether no element matches, without copying elements.
-    pub func none?(predicate: Predicate<T>) -> Bool {
+    pub func none?(predicate: &Predicate<T>) -> Bool {
         !self.any?(predicate)
     }
     /// Borrows a half-open range. Asserts unless 0 <= start <= end <= length.
-    pub func slice(start: Int, end: Int) -> Slice<ref[self] List<T>> {
+    pub func slice(start: &Int, end: &Int) -> Slice<&[self] List<T>> {
         assert(start >= 0 && end >= start && end <= self.length, "List.slice requires 0 <= start <= end <= length")
         Slice {
-            source: ref self, start, length: end - start
+            source: & self, start, length: end - start
         }
     }
     /// Borrows this list for traversal. Returned elements survive cursor advancement,
     /// but cannot outlive or survive reshaping the list. Requires no Copy.
-    pub func iterator() -> BorrowIterator<ref[self] T> {
+    pub func iterator() -> BorrowIterator<&[self] T> {
         BorrowedListIterator {
-            source: ref self, index: 0
+            source: & self, index: 0
         }
     }
     /// Consumes the list and transfers each element once, in order. No Copy is required.
@@ -233,7 +233,7 @@ impl List<T> {
     }
     /// Removes and transfers an element, preserving the list and remaining order.
     /// Invalid indexes return None. Takes O(n); invalidates element loans.
-    pub func remove(index: Int) -> Option<T> [reshape self] {
+    pub func remove(index: &Int) -> Option<T> [reshape self] {
         return Option.None if index < 0 || index >= self.length
         let remaining = []
         let removed = Option.None
@@ -267,7 +267,7 @@ impl List<T> {
         self.remove(self.length - 1)
     }
     /// Consumes the list, transferring matching elements and destroying rejected ones.
-    pub func filter(include: Predicate<T>) -> List<T> [consume self] {
+    pub func filter(include: &Predicate<T>) -> List<T> [consume self] {
         let result = []
         let cursor = (move self).into_iterator()
         loop {
@@ -308,7 +308,7 @@ impl List<T> {
     }
     /// Consumes the list and transfers at most count leading elements.
     /// A nonpositive count returns empty; discarded elements are destroyed.
-    pub func take(count: Int) -> List<T> [consume self, reshape self.items] {
+    pub func take(count: &Int) -> List<T> [consume self, reshape self.items] {
         let result = []
         let end = branch {
             count < self.length -> count _ -> self.length
@@ -322,7 +322,7 @@ impl List<T> {
     }
     /// Consumes the list, destroys the first count elements and transfers the suffix.
     /// A nonpositive count preserves all elements; an excessive count returns empty.
-    pub func drop(count: Int) -> List<T> [consume self, reshape self.items] {
+    pub func drop(count: &Int) -> List<T> [consume self, reshape self.items] {
         let result = []
         let index = branch {
             count < 0 -> 0 _ -> count
@@ -335,7 +335,7 @@ impl List<T> {
     }
     /// Borrows inputs and transfers every element of each freshly returned list.
     /// Calls transform once per input in order; output elements need not support Copy.
-    pub func flat_map<U>(transform: func(T) -> List<U>) -> List<U> {
+    pub func flat_map<U>(transform: &func(&T) -> List<U>) -> List<U> {
         let result = []
         let index = 0
         while index < self.length {
@@ -345,7 +345,7 @@ impl List<T> {
         result
     }
     /// Consumes this list and reduces transferred elements; None means empty.
-    pub func reduce(combine: func(consume T, consume T) -> T) -> Option<T> [consume self] {
+    pub func reduce(combine: &func(T, T) -> T) -> Option<T> [consume self] {
         let cursor = (move self).into_iterator()
         branch cursor.next() {
             Option.None -> Option.None
@@ -367,12 +367,12 @@ impl List<T> {
     }
 }
 
-type BorrowedListIterator<Storage> = {
+type BorrowedListIterator<Storage> {
     source: Storage, index: Int
 }
-impl<T> BorrowedListIterator<ref[self] List<T>> {
+impl<T> BorrowedListIterator<&[self] List<T>> implements BorrowIterator<&[self] T> {
     /// Borrows the next stored element without tying it to the cursor's mutable state.
-    func next() -> Option<ref[self] T> {
+    func next() -> Option<&[self] T> {
         return Option.None if self.index >= self.source.length
         let index = self.index
         self.index = self.index + 1
@@ -380,7 +380,7 @@ impl<T> BorrowedListIterator<ref[self] List<T>> {
     }
 }
 
-type OwnedListIterator<T> = {
+type OwnedListIterator<T> implements Iterator<T> {
     values: List<T>, index: Int
 }
 impl OwnedListIterator<T> {
@@ -409,7 +409,7 @@ impl List<T & Copy> {
         self.copy_slice(0, self.length)
     }
     /// Copies an indexed element; None means out of bounds.
-    pub func copy_at(index: Int) -> Option<T> {
+    pub func copy_at(index: &Int) -> Option<T> {
         branch {
             index < 0 || index >= self.length -> Option.None _ -> Option.Some(self[index].copy())
         }
@@ -423,7 +423,7 @@ impl List<T & Copy> {
         self.copy_at(self.length - 1)
     }
     /// Copies a half-open range. Asserts unless 0 <= start <= end <= length.
-    pub func copy_slice(start: Int, end: Int) -> List<T> {
+    pub func copy_slice(start: &Int, end: &Int) -> List<T> {
         assert(start >= 0 && end >= start && end <= self.length, "List.copy_slice requires 0 <= start <= end <= length")
         let result = []
         let index = start
@@ -434,7 +434,7 @@ impl List<T & Copy> {
         result
     }
     /// Copies matching elements; predicates borrow originals and run once in order.
-    pub func copy_filter(include: Predicate<T>) -> List<T> {
+    pub func copy_filter(include: &Predicate<T>) -> List<T> {
         let result = []
         let index = 0
         while index < self.length {
@@ -444,7 +444,7 @@ impl List<T & Copy> {
         result
     }
     /// Copies the first matching element, or None; predicates borrow originals.
-    pub func copy_find(predicate: Predicate<T>) -> Option<T> {
+    pub func copy_find(predicate: &Predicate<T>) -> Option<T> {
         let index = 0
         while index < self.length {
             return self.copy_at(index) if predicate(self[index])
@@ -461,15 +461,15 @@ impl List<T & Copy> {
         self.copy_list().reverse()
     }
     /// Copies up to count leading elements; nonpositive counts return empty.
-    pub func copy_take(count: Int) -> List<T> {
+    pub func copy_take(count: &Int) -> List<T> {
         self.copy_list().take(count)
     }
     /// Copies elements after count leading entries; nonpositive counts copy all.
-    pub func copy_drop(count: Int) -> List<T> {
+    pub func copy_drop(count: &Int) -> List<T> {
         self.copy_list().drop(count)
     }
     /// Copies both lists and concatenates the independent results.
-    pub func copy_concat(right: List<T>) -> List<T> {
+    pub func copy_concat(right: &List<T>) -> List<T> {
         self.copy_list().concat(right.copy_list())
     }
 }
@@ -495,7 +495,7 @@ impl<T> List<List<T>> {
 
 impl<> List<String> {
     /// Borrows strings and appends their text, inserting separators between them.
-    pub func join(separator: String) -> String {
+    pub func join(separator: &String) -> String {
         let output = StringBuilder.empty()
         let index = 0
         while index < self.length {
@@ -508,9 +508,9 @@ impl<> List<String> {
 }
 
 test "list algorithms transform and aggregate values" {
-    let values = [1, 2, 3].map((value: Int) -> value * 2)
+    let values = [1, 2, 3].map((value: &Int) -> value * 2)
     assert(values == [2, 4, 6])
-    assert(values.fold(0, (total: Int, value: Int) -> total + value) == 12)
+    assert(values.fold(0, (total: &Int, value: &Int) -> total + value) == 12)
     assert(values.copy_reverse() == [6, 4, 2])
     assert(values.copy_slice(1, 3) == [4, 6])
     assert(values.copy_take(-1) == [])

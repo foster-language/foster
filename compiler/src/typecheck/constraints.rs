@@ -91,19 +91,7 @@ impl Checker<'_> {
                         ),
                     ));
                 }
-                fn structural(ty: &Ty) -> bool {
-                    match ty {
-                        Ty::Record(_, _) => true,
-                        Ty::Intersection(parts) => parts.iter().all(structural),
-                        _ => false,
-                    }
-                }
-                if !structural(&requirement) {
-                    return Err(self.error(
-                        function,
-                        "implementation constraints must name structural record requirements",
-                    ));
-                }
+                self.require_interface(&requirement)?;
             }
         }
         Ok(())
@@ -474,7 +462,7 @@ impl Checker<'_> {
                         error,
                         caller,
                         expression,
-                        "this implementation requires a matching structural contract",
+                        "this implementation requires a declared interface with a compatible contract",
                     )
                 })?;
             arguments.insert(expression, bindings);

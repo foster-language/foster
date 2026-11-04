@@ -278,7 +278,12 @@ pub(crate) fn compile_with_locals(
             );
             Ok((
                 id,
-                RuntimeRecord::new(value.name.clone(), value.parameters.clone(), fields)?,
+                RuntimeRecord::new(
+                    value.name.clone(),
+                    value.interface,
+                    value.parameters.clone(),
+                    fields,
+                )?,
             ))
         })
         .collect::<Result<_, FosterError>>()?;

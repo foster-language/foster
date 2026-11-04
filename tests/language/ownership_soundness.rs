@@ -5,7 +5,7 @@ fn if_consumption_prevents_unconditional_reuse() {
     let error = foster::compile(
         r#"
 func take(values: List<Int>) -> () [consume values] { () }
-func example(flag: Bool) -> Int {
+func example(flag: &Bool) -> Int {
     let values = [42]
     if flag take(move values)
     values[0]
@@ -29,8 +29,8 @@ fn ownership_rules_have_indexed_compile_pass_and_compile_fail_witnesses() {
             r#"
 func main() -> Int {
     let values = [10, 20]
-    let parent = ref values[0]
-    let child = ref parent
+    let parent = & values[0]
+    let child = & parent
     parent
     child
     let moved = move parent
@@ -41,10 +41,10 @@ func main() -> Int {
         (
             "rule-4-mutually-exclusive-paths",
             r#"
-func observe(value: Int) { }
+func observe(value: &Int) { }
 func main() -> Int {
     let values = [10, 20]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch {
         true -> values.push(30)
         _ -> observe(selected)
@@ -60,13 +60,13 @@ import core.result as outcomes
 import core.result.*
 import static core.result.*
 
-type Worker = {}
+type Worker {}
 impl Worker {
     func value() -> Int { 1 }
 }
-func wait(worker: Remote<Worker>) -> Int {
+func wait(worker: &Remote<Worker>) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     let waited = (await worker.value()).unwrap_or(0)
     selected + waited
 }
@@ -76,13 +76,13 @@ func main() { 0 }
         (
             "rule-9-disjoint-fields",
             r#"
-type Pair = {
+type Pair {
     left: List<Int>
     right: List<Int>
 }
 func main() -> Int {
     let pair = Pair { left: [10], right: [20] }
-    let selected = ref pair.left[0]
+    let selected = & pair.left[0]
     pair.right.push(30)
     selected
 }
@@ -93,7 +93,7 @@ func main() -> Int {
             r#"
 func main() -> Int {
     let values = [10, 20]
-    let first = ref values[0]
+    let first = & values[0]
     let second = move values[1]
     first + second
 }
@@ -105,10 +105,10 @@ func main() -> Int {
 func main() -> Int {
     let left = [10]
     let right = [20]
-    let left_value = ref left[0]
-    let right_value = ref right[0]
-    let left_callback = [ref left_value] () -> left_value
-    let right_callback = [ref right_value] () -> right_value
+    let left_value = & left[0]
+    let right_value = & right[0]
+    let left_callback = [& left_value] () -> left_value
+    let right_callback = [& right_value] () -> right_value
     let callbacks = [(move left_callback), (move right_callback)]
     left.push(30)
     callbacks[1]()
@@ -118,9 +118,9 @@ func main() -> Int {
         (
             "model-3-stable-boolean-path-correlation",
             r#"
-func choose(flag: Bool) -> Int {
+func choose(flag: &Bool) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch flag {
         true -> values.push(20)
         _ -> ()
@@ -137,9 +137,9 @@ func main() -> Int { choose(true) }
             "model-3-stable-variant-path-correlation",
             r#"
 enum Choice = First | Second
-func choose(choice: Choice) -> Int {
+func choose(choice: &Choice) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch choice {
         Choice.First -> values.push(20)
         _ -> ()
@@ -155,9 +155,9 @@ func main() -> Int { choose(Choice.Second) }
         (
             "model-3-stable-comparison-path-correlation",
             r#"
-func choose(index: Int) -> Int {
+func choose(index: &Int) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch {
         index < 2 -> values.push(20)
         _ -> ()
@@ -177,7 +177,7 @@ func main() -> Int {
     let values = [10, 20]
     let left = 0
     let right = 1
-    let selected = ref values[left]
+    let selected = & values[left]
     branch {
         left != right -> {
             values[right] = 30
@@ -192,14 +192,14 @@ func main() -> Int {
         (
             "mutable-ref-parameter-writes-through-to-caller",
             r#"
-type Person = { name: Int }
-func rename(person: Person, name: Int) -> () [mut person.name] {
+type Person { name: Int }
+func rename(person: &Person, name: &Int) -> () [mut person.name] {
     person.name = name
     ()
 }
 func main() -> Int {
     let person = Person { name: 0 }
-    rename(ref person, 42)
+    rename(& person, 42)
     person.name
 }
 "#,
@@ -215,7 +215,7 @@ func main() -> Int {
             r#"
 func main() -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     values.push(20)
     selected
 }
@@ -226,8 +226,8 @@ func main() -> Int {
             r#"
 func main() -> Int {
     let values = [10]
-    let parent = ref values[0]
-    let child = ref parent
+    let parent = & values[0]
+    let child = & parent
     let moved = move parent
     child
 }
@@ -238,7 +238,7 @@ func main() -> Int {
             r#"
 func invalid() -> Int {
     let values = [10]
-    ref values[0]
+    & values[0]
 }
 func main() { 0 }
 "#,
@@ -248,7 +248,7 @@ func main() { 0 }
             r#"
 func main() -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch {
         true -> values.push(20)
         _ -> ()
@@ -262,7 +262,7 @@ func main() -> Int {
             r#"
 func main() -> Int {
     let values = [1]
-    let selected = ref values[0]
+    let selected = & values[0]
     values = [9]
     selected
 }
@@ -271,12 +271,12 @@ func main() -> Int {
         (
             "replace-invalidates-captured-call-effect",
             r#"
-func make(value: Int) -> func() -> Int [read value] {
-    [ref value] () -> [read value] { value }
+func make(value: &Int) -> func() -> Int [read value] {
+    [& value] () -> [read value] { value }
 }
 func main() -> Int {
     let values = [1]
-    let probe = make(ref values[0])
+    let probe = make(& values[0])
     values = [9]
     probe()
 }
@@ -285,18 +285,18 @@ func main() -> Int {
         (
             "replace-through-parameter-invalidates-derived-loan",
             r#"
-type Item = { number: Int, func reset() -> () [reshape self] }
+type Item { number: Int, func reset() -> () [reshape self] }
 impl Item {
     func reset() -> () { self = Item { number: 42 } }
 }
-func replace(value: Item) -> Int [reshape value] {
-    let first = ref value.number
+func replace(value: &Item) -> Int [reshape value] {
+    let first = & value.number
     value.reset()
     first
 }
 func main() -> Int {
     let values = [Item { number: 1 }]
-    replace(ref values[0])
+    replace(& values[0])
 }
 "#,
         ),
@@ -306,8 +306,8 @@ func main() -> Int {
 enum Wrapped = Callback(func() -> Int)
 func main() -> Int {
     let values = [10]
-    let selected = ref values[0]
-    let wrapped = Wrapped.Callback([ref selected] () -> selected)
+    let selected = & values[0]
+    let wrapped = Wrapped.Callback([& selected] () -> selected)
     branch wrapped {
         Wrapped.Callback(callback) -> {
             values.push(20)
@@ -323,7 +323,7 @@ func main() -> Int {
 func main() -> Int {
     let flag = true
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch flag {
         true -> values.push(20)
         _ -> ()
@@ -343,7 +343,7 @@ enum Choice = First | Second
 func main() -> Int {
     let choice = Choice.First
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch choice {
         Choice.First -> values.push(20)
         _ -> ()
@@ -362,7 +362,7 @@ func main() -> Int {
 func main() -> Int {
     let index = 0
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch {
         index == 0 -> values.push(20)
         _ -> ()
@@ -378,12 +378,12 @@ func main() -> Int {
         (
             "model-3-mutated-dynamic-index-inequality",
             r#"
-type Item = { value: Int }
+type Item { value: Int }
 func main() -> Int {
     let values = [Item { value: 10 }, Item { value: 20 }]
     let left = 0
     let right = 1
-    let selected = ref values[left].value
+    let selected = & values[left].value
     branch {
         left != right -> {
             right = left
@@ -435,14 +435,14 @@ func main() -> Int {
 #[test]
 fn mutable_ref_parameter_runtime_witness_updates_the_caller() {
     let source = r#"
-type Person = { name: Int }
-func rename(person: Person, name: Int) -> () [mut person.name] {
+type Person { name: Int }
+func rename(person: &Person, name: &Int) -> () [mut person.name] {
     person.name = name
     ()
 }
 func main() -> Int {
     let person = Person { name: 0 }
-    rename(ref person, 42)
+    rename(& person, 42)
     person.name
 }
 "#;
@@ -459,17 +459,17 @@ func main() -> Int {
 #[test]
 fn whole_place_mutable_ref_parameter_survives_optimization() {
     let source = r#"
-type Vals = { value: Int, func reset() -> () [reshape self] }
+type Vals { value: Int, func reset() -> () [reshape self] }
 impl Vals {
     func reset() -> () { self = Vals { value: 7 } }
 }
-func set(box: Vals) -> Int [reshape box] {
+func set(box: &Vals) -> Int [reshape box] {
     box.reset()
     box.value
 }
 func main() -> Int {
     let box = Vals { value: 1 }
-    set(ref box)
+    set(& box)
     box.value
 }
 "#;
@@ -503,7 +503,7 @@ fn equivalent_cfg_rewrites_keep_the_same_ownership_decision() {
     let linear = r#"
 func main() -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     values.push(20)
     selected
 }
@@ -511,7 +511,7 @@ func main() -> Int {
     let split = r#"
 func main() -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch {
         true -> values.push(20)
         _ -> values.push(20)
@@ -551,7 +551,7 @@ fn bounded_compiler_input_fuzzing_never_panics() {
 #[test]
 fn ownership_dump_and_diagnostics_are_deterministic() {
     let source = r#"
-func preserve(value: Int) -> ref[value] Int { ref value }
+func preserve(value: &Int) -> &[value] Int { & value }
 func main() { 0 }
 "#;
     let first = foster::compile(source).unwrap();
@@ -570,7 +570,7 @@ func main() { 0 }
     let invalid = r#"
 func main() -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     values.push(20)
     selected
 }
@@ -583,8 +583,8 @@ func main() -> Int {
 
 #[test]
 fn ownership_revision_and_diagnostic_catalog_match_current_contract() {
-    assert_eq!(foster::ownership::LANGUAGE_VERSION, 25);
-    assert_eq!(foster::ownership::MODEL_VERSION, 10);
+    assert_eq!(foster::ownership::LANGUAGE_VERSION, 30);
+    assert_eq!(foster::ownership::MODEL_VERSION, 12);
     assert_eq!(
         foster::ownership::diagnostics::CATALOG
             .iter()
@@ -599,17 +599,17 @@ fn ownership_revision_and_diagnostic_catalog_match_current_contract() {
 #[test]
 fn expression_temporaries_live_through_the_borrowing_call() {
     let scoped = r#"
-func observe(item: Int) -> Int { item }
+func observe(item: &Int) -> Int { item }
 func make() -> Int { 42 }
-func main() -> Int { observe(ref (make())) }
+func main() -> Int { observe(& (make())) }
 "#;
     assert_eq!(foster::run(scoped).unwrap(), foster::vm::Value::Integer(42));
 
     let escaped = r#"
-func preserve(item: Int) -> ref[item] Int { ref item }
+func preserve(item: &Int) -> &[item] Int { & item }
 func make() -> Int { 42 }
 func main() -> Int {
-    let item = preserve(ref (make()))
+    let item = preserve(& (make()))
     println(item)
     0
 }
@@ -624,7 +624,7 @@ func main() -> Int {
 
 #[test]
 fn language_version_two_reserves_assert_for_immediate_failures() {
-    assert!(foster::compile("func assert(value: Bool) -> Bool { value }").is_err());
+    assert!(foster::compile("func assert(value: &Bool) -> Bool { value }").is_err());
     assert!(foster::compile("func main() -> () { assert(true) }").is_ok());
 }
 
@@ -684,7 +684,7 @@ fn language_version_six_separates_qualification_from_member_access() {
 
     let new_case = r#"
 enum Choice = Value(Int)
-type Box = { value: Choice }
+type Box { value: Choice }
 impl Box {
     static func make(value: Choice) -> Box { Box { value } }
 }
@@ -695,7 +695,7 @@ func main() -> Choice { Box.make(Choice.Value(1)).value }
 
 #[test]
 fn language_version_seven_reserves_not_as_logical_negation() {
-    assert!(foster::compile("func not(value: Bool) -> Bool { value }").is_err());
+    assert!(foster::compile("func not(value: &Bool) -> Bool { value }").is_err());
     assert!(foster::compile("func main() -> Bool { not false == !false }").is_ok());
 }
 

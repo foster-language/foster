@@ -1,11 +1,11 @@
 //! Records, enums, overloads, aliases, and structural contracts.
 
-type Person = {
+type Person {
     name: String
     age: Int
 }
 
-type Parsed<T> = {
+type Parsed<T> {
     value: T
     remaining: String
 }
@@ -13,16 +13,16 @@ type Parsed<T> = {
 enum Outcome = Accepted(Int)
     | Rejected(String)
 
-type Identified = {
+interface Identified {
     pub func id() -> Int [read self]
-    pub func offset(amount: Int) -> Int [read self]
+    pub func offset(amount: &Int) -> Int [read self]
 }
 
-type User = & Identified & {
+type User implements Identified {
     value: Int
 }
 
-type Formatter = {}
+type Formatter {}
 
 type Number = Int
 
@@ -31,12 +31,12 @@ impl User {
         self.value
     }
 
-    func offset(amount: Int) -> Int {
+    func offset(amount: &Int) -> Int {
         self.value + amount
     }
 }
 
-func identify(value: Identified) -> Int {
+func identify(value: &Identified) -> Int {
     value.id() + value.offset(2)
 }
 
@@ -45,15 +45,15 @@ func number() -> Number {
 }
 
 impl Formatter {
-    func render(value: Int) -> String {
+    func render(value: &Int) -> String {
         "int"
     }
 
-    func render(value: CodePoint) -> String {
+    func render(value: &CodePoint) -> String {
         "code point"
     }
 
-    func render(left: Int, right: Int) -> String {
+    func render(left: &Int, right: &Int) -> String {
         "pair"
     }
 }

@@ -5,8 +5,8 @@ use std::path::Path;
 fn conditional_branch_implicit_default_preserves_no_match_ownership() {
     let initialization = foster::compile(
         r#"
-type Item = { value: Int }
-func inspect(flag: Bool) -> Int {
+type Item { value: Int }
+func inspect(flag: &Bool) -> Int {
     let item = Item { value: ?? }
     branch { flag -> { item.value = 42 } }
     item.value
@@ -26,7 +26,7 @@ import core.string
 import core.string.*
 import static core.string.*
 func discard_text(value: String) -> () [consume value] {}
-func inspect(flag: Bool) -> Int {
+func inspect(flag: &Bool) -> Int {
     let value = "hello"
     branch { flag -> discard_text(move value) }
     value.length
@@ -41,15 +41,15 @@ func main() -> Int { inspect(false) }
 #[test]
 fn grouped_effect_paths_match_expanded_contracts() {
     let source = r#"
-type Pair = { left: Int, right: Int }
-func update(pair: Pair) -> () [mut pair(left, right)] {
+type Pair { left: Int, right: Int }
+func update(pair: &Pair) -> () [mut pair(left, right)] {
     pair.left = 3
     pair.right = 4
     ()
 }
 func main() -> Int {
     let pair = Pair { left: 1, right: 2 }
-    update(ref pair)
+    update(& pair)
     pair.left + pair.right
 }
 "#;
@@ -72,7 +72,7 @@ func main() -> Int {
             .contains("undeclared effect")
     );
     for kind in ["read", "mut", "reshape", "consume"] {
-        let text = format!("func f(p: Pair) -> () [{kind} p(left, nested.right,)] {{ () }}");
+        let text = format!("func f(p: &Pair) -> () [{kind} p(left, nested.right,)] {{ () }}");
         foster::parse(&text).unwrap();
     }
     assert!(foster::parse(&source.replace("mut pair(left, right)", "mut pair()")).is_err());
@@ -81,9 +81,9 @@ func main() -> Int {
 #[test]
 fn mutable_defaults_preserve_checked_effects_and_explicit_transfers() {
     let source = r#"
-type Item = { value: Int }
-func inspect(item: Item) -> Int { item.value }
-func update(item: Item) -> () {
+type Item { value: Int }
+func inspect(item: &Item) -> Int { item.value }
+func update(item: &Item) -> () {
     item.value = item.value + 1
     ()
 }
@@ -94,7 +94,7 @@ func finish(item: Item) -> Int [mut item, consume item] {
 func main() -> Int {
     let item = Item { value: 1 }
     item.value = 3
-    update(ref item)
+    update(& item)
     let observed = inspect(item)
     let result = finish(move item)
     item = Item { value: 10 }
@@ -134,8 +134,8 @@ func main() -> Int {
             .contains("moved")
     );
     let invalid_bound = source.replace(
-        "func update(item: Item) -> ()",
-        "func update(item: Item) -> () [read item]",
+        "func update(item: &Item) -> ()",
+        "func update(item: &Item) -> () [read item]",
     );
     assert!(
         foster::compile(&invalid_bound)
@@ -154,7 +154,7 @@ fn strings_do_not_expose_utf8_property_alias() {
 fn computed_bytes_borrows_text_but_stored_bytes_fields_keep_move_effects() {
     let compilation = foster::compile(
         r#"
-func bytes(value: String) -> Bytes [read value] { value.bytes }
+func bytes(value: &String) -> Bytes [read value] { value.bytes }
 func main() -> Bool {
     let text = "λ"
     bytes(text).length == 2 && text == "λ"
@@ -165,8 +165,8 @@ func main() -> Bool {
     assert_eq!(foster::vm::run(&compilation).unwrap(), Value::Bool(true));
     let error = foster::compile(
         r#"
-type Storage = { bytes: List<Int> }
-func field(value: Storage) -> List<Int> [read value] { value.bytes }
+type Storage { bytes: List<Int> }
+func field(value: &Storage) -> List<Int> [read value] { value.bytes }
 func main() -> Int { 0 }
 "#,
     )
@@ -182,12 +182,12 @@ import core.result as outcomes
 import core.result.*
 import static core.result.*
 
-type Counter = {
+type Counter {
     value: Int
 }
 
 impl Counter {
-    func increment(amount: Int) -> Int [mut self] {
+    func increment(amount: &Int) -> Int [mut self] {
         self.value = self.value + amount
         self.value
     }
@@ -210,14 +210,14 @@ import core.result as outcomes
 import core.result.*
 import static core.result.*
 
-type Formatter = {}
+type Formatter {}
 
 impl Formatter {
-    func render(value: Int) -> Int {
+    func render(value: &Int) -> Int {
         value
     }
 
-    func render(value: CodePoint) -> Int {
+    func render(value: &CodePoint) -> Int {
         42
     }
 }
@@ -239,7 +239,7 @@ import static core.result.*
 import core.remote_error
 import core.remote_error.*
 import static core.remote_error.*
-type Worker = {}
+type Worker {}
 
 impl Worker {
     func check() -> Int {
@@ -270,7 +270,7 @@ import core.result as outcomes
 import core.result.*
 import static core.result.*
 
-type Counter = {
+type Counter {
     value: Int
 }
 
@@ -279,7 +279,7 @@ impl Counter {
         self.value
     }
 
-    func assign(value: Int) -> Int [mut self] {
+    func assign(value: &Int) -> Int [mut self] {
         self.value = value
         self.value
     }
@@ -287,7 +287,7 @@ impl Counter {
 
 func main() -> Int {
     let counter = Counter { value: 0 }
-    let reader = remote ref counter
+    let reader = remote & counter
     let before = (await reader.snapshot()).unwrap_or(0)
     counter.assign(42)
     let after = (await reader.snapshot()).unwrap_or(0)
@@ -304,7 +304,7 @@ import core.result as outcomes
 import core.result.*
 import static core.result.*
 
-type Pair = {
+type Pair {
     left: Int
     right: Int
 }
@@ -314,7 +314,7 @@ impl Pair {
         self.left + self.right
     }
 
-    func replace(value: Int) -> Int [mut self] {
+    func replace(value: &Int) -> Int [mut self] {
         self.left = value
         self.right = value
         self.left + self.right
@@ -323,7 +323,7 @@ impl Pair {
 
 func main() -> Int {
     let pair = Pair { left: 0, right: 0 }
-    let reader = remote ref pair
+    let reader = remote & pair
     let pending = reader.total()
     pair.replace(21)
     let observed = (await pending).unwrap_or(0)
@@ -341,7 +341,7 @@ func main() -> Int {
 #[test]
 fn remote_read_loans_reject_mutating_methods() {
     let source = r#"
-type Counter = { value: Int }
+type Counter { value: Int }
 
 impl Counter {
     func increment() -> Int [mut self] {
@@ -352,7 +352,7 @@ impl Counter {
 
 func main() {
     let counter = Counter { value: 0 }
-    let reader = remote ref counter
+    let reader = remote & counter
     reader.increment()
 }
 "#;
@@ -371,17 +371,17 @@ import core.result as outcomes
 import core.result.*
 import static core.result.*
 
-type Document = { value: Int }
-type Inspector = {}
+type Document { value: Int }
+type Inspector {}
 
 impl Inspector {
-    func inspect(document: Document) -> Int [read document.value] {
+    func inspect(document: &Document) -> Int [read document.value] {
         document.value
     }
 }
 
 impl Document {
-    func assign(value: Int) -> Int [mut self] {
+    func assign(value: &Int) -> Int [mut self] {
         self.value = value
         self.value
     }
@@ -406,17 +406,17 @@ import core.result as outcomes
 import core.result.*
 import static core.result.*
 
-type Pair = { left: Int, right: Int }
-type Inspector = {}
+type Pair { left: Int, right: Int }
+type Inspector {}
 
 impl Inspector {
-    func total(pair: Pair) -> Int [read pair.left, read pair.right] {
+    func total(pair: &Pair) -> Int [read pair.left, read pair.right] {
         pair.left + pair.right
     }
 }
 
 impl Pair {
-    func replace(value: Int) -> Int [mut self] {
+    func replace(value: &Int) -> Int [mut self] {
         self.left = value
         self.right = value
         self.left + self.right
@@ -442,11 +442,11 @@ func main() -> Int {
 #[test]
 fn remote_borrowed_arguments_reject_mutation() {
     let source = r#"
-type Document = { value: Int }
-type Worker = {}
+type Document { value: Int }
+type Worker {}
 
 impl Worker {
-    func rewrite(document: Document) -> Int [mut document] {
+    func rewrite(document: &Document) -> Int [mut document] {
         document.value = 42
         document.value
     }
@@ -469,10 +469,10 @@ func main() {
 #[test]
 fn remote_calls_reject_borrowed_messages() {
     let source = r#"
-type Box = { value: Int }
+type Box { value: Int }
 
 impl Box {
-    func read(value: Int) -> Int {
+    func read(value: &Int) -> Int {
         value
     }
 }
@@ -480,7 +480,7 @@ impl Box {
 func main() {
     let box = remote Box { value: 0 }
     let values = [1]
-    box.read(ref values[0])
+    box.read(& values[0])
 }
 "#;
     let error = foster::compile(source).unwrap_err();
@@ -494,7 +494,7 @@ func main() {
 #[test]
 fn remote_calls_require_moves_for_consumed_messages() {
     let source = r#"
-type Worker = {}
+type Worker {}
 
 impl Worker {
     func submit(message: String) -> () [consume message] {
@@ -517,7 +517,7 @@ func main() {
 #[test]
 fn derives_and_checks_group_mutation_effects() {
     let source = r#"
-func replace(value: Int) -> Int {
+func replace(value: &Int) -> Int {
     value = 2
     value
 }
@@ -537,12 +537,12 @@ func main() { 0 }
 #[test]
 fn propagates_declared_effects_through_calls() {
     let source = r#"
-func replace(value: Int) -> Int [mut value] {
+func replace(value: &Int) -> Int [mut value] {
     value = 2
     value
 }
-func wrapper(value: Int) -> Int {
-    replace(ref value)
+func wrapper(value: &Int) -> Int {
+    replace(& value)
 }
 func main() { 0 }
 "#;
@@ -564,11 +564,11 @@ import core.result as outcomes
 import core.result.*
 import static core.result.*
 
-type Worker = {}
+type Worker {}
 impl Worker {
     func value() -> Int { 1 }
 }
-func wait(worker: Remote<Worker>) -> Int {
+func wait(worker: &Remote<Worker>) -> Int {
     (await worker.value()).unwrap_or(0)
 }
 func main() { 0 }
@@ -586,11 +586,11 @@ import core.result as outcomes
 import core.result.*
 import static core.result.*
 
-type Worker = {}
+type Worker {}
 impl Worker {
     func value() -> Int { 1 }
 }
-func wait(worker: Remote<Worker>) -> Int [suspend] {
+func wait(worker: &Remote<Worker>) -> Int [suspend] {
     (await worker.value()).unwrap_or(0)
 }
 func main() { 0 }
@@ -602,8 +602,8 @@ func main() { 0 }
 fn supports_dotted_effects_and_rejects_non_method_self_effects() {
     foster::compile(
         r#"
-type Box = { value: Int }
-func update(box: Box) -> Int [mut box.value] {
+type Box { value: Int }
+func update(box: &Box) -> Int [mut box.value] {
     box.value = box.value + 1
     box.value
 }
@@ -623,13 +623,13 @@ func main() { 0 }
 #[test]
 fn instantiates_multiple_groups_independently() {
     let source = r#"
-func transfer(from: Int, to: Int) -> Int [read from, mut to] {
+func transfer(from: &Int, to: &Int) -> Int [read from, mut to] {
     to = from
     to
 }
 
-func wrapper(from: Int, to: Int) -> Int [read from, mut to] {
-    transfer(ref from, ref to)
+func wrapper(from: &Int, to: &Int) -> Int [read from, mut to] {
+    transfer(& from, & to)
 }
 func main() { 0 }
 "#;
@@ -643,8 +643,8 @@ func main() { 0 }
 #[test]
 fn supports_explicit_closure_effect_contracts() {
     let source = r#"
-func make(value: Int) -> func() -> Int [mut value] {
-    [ref value] () -> [mut value] {
+func make(value: &Int) -> func() -> Int [mut value] {
+    [& value] () -> [mut value] {
         value = value + 1
         value
     }
@@ -661,8 +661,8 @@ func main() { 0 }
 #[test]
 fn returned_ref_capture_uses_the_original_projected_place() {
     let source = r#"
-func incrementer(value: Int) -> func() -> Int [mut value] {
-    [ref value] () -> [mut value] {
+func incrementer(value: &Int) -> func() -> Int [mut value] {
+    [& value] () -> [mut value] {
         value = value + 1
         value
     }
@@ -670,7 +670,7 @@ func incrementer(value: Int) -> func() -> Int [mut value] {
 
 func main() -> Int {
     let values = [40]
-    let increment = incrementer(ref values[0])
+    let increment = incrementer(& values[0])
     increment()
     increment()
     values[0]
@@ -687,7 +687,7 @@ func main() -> Int {
 }
 
 #[test]
-fn derives_consume_from_move_out() {
+fn owned_parameter_annotations_do_not_require_consume_effects() {
     let missing = r#"
 func take(value: Int) -> Int { move value }
 func main() { 0 }
@@ -722,7 +722,7 @@ func main() { 0 }
 fn reports_overdeclared_effect_and_suspend_warnings() {
     let source = r#"
 // λ keeps token ranges byte-accurate
-type Box = { value: Int }
+type Box { value: Int }
 impl Box {
     func inspect() -> Int [mut self, suspend] { self.value }
 }
@@ -751,11 +751,11 @@ func main() { 0 }
 #[test]
 fn function_contracts_accept_multiple_parameter_and_path_effects() {
     let source = r#"
-type Nested = {
+type Nested {
     x: List<Int>
 }
 
-func change(x: List<Int>, y: String, z: Nested) -> () [reshape x, consume y, reshape z.x] {}
+func change(x: &List<Int>, y: String, z: &Nested) -> () [reshape x, consume y, reshape z.x] {}
 func main() -> () {}
 "#;
     let compilation = foster::compile(source).unwrap();
@@ -802,7 +802,7 @@ func main() -> () {}
 #[test]
 fn overbroad_parent_effect_warnings_name_required_field_effects() {
     let source = r#"
-type Cursor = {
+type Cursor {
     remaining: String
     column: Int
 }
@@ -924,7 +924,7 @@ fn carries_exact_nested_pattern_binding_spans_into_hir() {
     let source = r#"enum Choice = Some(String)
     | None
 
-func select(value: Choice) -> String {
+func select(value: &Choice) -> String {
     branch value {
         Choice.Some(payload) -> payload
         Choice.None -> ""
@@ -1105,7 +1105,10 @@ fn rejects_unknown_type_names() {
 #[test]
 fn checks_qualified_call_arguments() {
     let error = foster::check_package("tests/fixtures/invalid_call").unwrap_err();
-    assert!(error.message.contains("type mismatch"));
+    assert!(
+        error.message.contains("type mismatch")
+            || error.message.contains("requires its own identity")
+    );
     assert!(error.message.contains("String"));
     assert!(error.message.contains("Int"));
 }
@@ -1151,12 +1154,12 @@ fn classifies_copy_and_move_captures() {
 #[test]
 fn supports_float_literals_types_arithmetic_and_closures() {
     let source = r#"
-func scale(value: Float, factor: Float) -> Float {
+func scale(value: &Float, factor: &Float) -> Float {
     value * factor
 }
 
 func main() -> Float {
-    let halve = (value: Float) -> value / 2.0
+    let halve = (value: &Float) -> value / 2.0
     halve(scale(1.25e1, 2.0))
 }
 "#;
@@ -1177,8 +1180,8 @@ fn honors_explicit_copy_and_move_captures() {
     use foster::hir::{CaptureMode, Expr};
 
     let source = r#"
-func make(scale: Int, prefix: String) [consume prefix] {
-    [copy scale, move prefix] (value: Int) -> {
+func make(scale: &Int, prefix: String) [consume prefix] {
+    [copy scale, move prefix] (value: &Int) -> {
         println(prefix)
         scale * value
     }
@@ -1216,7 +1219,7 @@ func main() -> Int {
 #[test]
 fn rejects_explicit_copy_of_non_copy_value() {
     let source = r#"
-func make(text: String) {
+func make(text: &String) {
     [copy text] () -> text
 }
 "#;
@@ -1227,7 +1230,7 @@ func make(text: String) {
 #[test]
 fn supports_placeholder_partial_application() {
     let source = r#"
-func combine(a: Int, b: Int, c: Int) -> Int {
+func combine(a: &Int, b: &Int, c: &Int) -> Int {
     a * 100 + b * 10 + c
 }
 
@@ -1244,7 +1247,7 @@ func main() -> Int {
 fn partial_application_begins_transfer_and_borrowing_at_creation() {
     let moved = foster::compile(
         r#"
-func combine(prefix: String, value: Int) -> Int { prefix.length + value }
+func combine(prefix: &String, value: &Int) -> Int { prefix.length + value }
 func main() -> Int {
     let prefix = "captured"
     let add_length = combine(prefix, _)
@@ -1260,10 +1263,10 @@ func main() -> Int {
 
     let borrowed = foster::run(
         r#"
-func observe(item: Int, extra: Int) -> Int { item + extra }
+func observe(item: &Int, extra: &Int) -> Int { item + extra }
 func main() -> Int {
     let value = 1
-    let add_value = observe(ref value, _)
+    let add_value = observe(& value, _)
     value = 2
     add_value(3)
 }
@@ -1275,9 +1278,9 @@ func main() -> Int {
     let temporary = foster::compile(
         r#"
 func make() -> Int { 1 }
-func observe(item: Int, extra: Int) -> Int { item + extra }
+func observe(item: &Int, extra: &Int) -> Int { item + extra }
 func main() -> Int {
-    let add_value = observe(ref (make()), _)
+    let add_value = observe(& (make()), _)
     add_value(3)
 }
 "#,
@@ -1298,7 +1301,7 @@ fn mutable_ref_capture_updates_the_original_place() {
     let source = r#"
 func main() -> Int {
     let count = 0
-    let increment = [ref count] () -> {
+    let increment = [& count] () -> {
         count = count + 1
     }
     increment()
@@ -1319,7 +1322,7 @@ fn mutable_ref_capture_can_reshape_a_list() {
     let source = r#"
 func main() -> Int {
     let values = [1]
-    let append = [ref values] (value: Int) -> values.push(value)
+    let append = [& values] (value: &Int) -> values.push(value)
     append(2)
     append(3)
     values.length
@@ -1332,14 +1335,14 @@ func main() -> Int {
 #[test]
 fn vm_parameter_access_follows_helper_receiver_replacement() {
     let source = r#"
-pub type Item = { value: Int
+pub type Item { value: Int
     func reset() -> () [reshape self]
 }
 impl Item {
     pub func reset() -> () [reshape self] { self = Item { value: 42 } }
 }
-func update(item: Item) -> () { item.reset() }
-func inspect(item: Item) -> Int {
+func update(item: &Item) -> () { item.reset() }
+func inspect(item: &Item) -> Int {
     update(item)
     item.value
 }
@@ -1363,10 +1366,10 @@ fn preserves_group_effects_when_callable_representation_is_inferred() {
     use foster::types::Type;
 
     let source = r#"
-func make(person: Int)
-    -> func(Int) -> Int [mut person]
+func make(person: &Int)
+    -> func(&Int) -> Int [mut person]
 {
-    [ref person] (value: Int) -> [mut person] {
+    [& person] (value: &Int) -> [mut person] {
         person = value
         person
     }
@@ -1396,8 +1399,8 @@ fn rejects_call_after_structural_capture_invalidation() {
     let source = r#"
 func main() -> Int {
     let values = [10, 20]
-    let selected = ref values[0]
-    let show = [ref selected] () -> selected
+    let selected = & values[0]
+    let show = [& selected] () -> selected
     values.push(30)
     show()
 }
@@ -1417,8 +1420,8 @@ fn projected_reference_capture_works_before_invalidation() {
     let source = r#"
 func main() -> Int {
     let values = [10, 20]
-    let selected = ref values[1]
-    let show = [ref selected] () -> selected
+    let selected = & values[1]
+    let show = [& selected] () -> selected
     show()
 }
 "#;
@@ -1433,14 +1436,14 @@ func main() -> Int {
 #[test]
 fn binding_a_projected_reference_preserves_its_live_place() {
     let source = r#"
-func set(value: Int, next: Int) -> Int [mut value] {
+func set(value: &Int, next: &Int) -> Int [mut value] {
     value = next
 }
 
 func main() -> Int {
     let values = [10, 20]
-    let selected = ref values[0]
-    set(ref selected, 42)
+    let selected = & values[0]
+    set(& selected, 42)
     selected
 }
 "#;
@@ -1458,7 +1461,7 @@ fn rejects_direct_reference_use_after_structural_invalidation() {
     let source = r#"
 func main() -> Int {
     let values = [10, 20]
-    let selected = ref values[0]
+    let selected = & values[0]
     values.push(30)
     selected
 }
@@ -1489,7 +1492,7 @@ fn permits_structural_mutation_after_a_borrows_last_use() {
     let source = r#"
 func main() -> Int {
     let values = [10, 20]
-    let selected = ref values[0]
+    let selected = & values[0]
     selected
     values.push(30)
     values.length
@@ -1501,16 +1504,16 @@ func main() -> Int {
 #[test]
 fn reacquiring_a_projected_reference_replaces_invalid_loan_state() {
     let source = r#"
-type Selection<Storage> = {
+type Selection<Storage> {
     item: Storage
 }
 
 func main() -> Int {
     let values = [10, 20]
-    let first = ref values[0]
+    let first = & values[0]
     let selected = Selection { item: first }
     values.push(30)
-    let second = ref values[1]
+    let second = & values[1]
     selected = Selection { item: second }
     selected.item
 }
@@ -1523,7 +1526,7 @@ fn conservatively_joins_branch_invalidation() {
     let source = r#"
 func main() -> Int {
     let values = [10, 20]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch {
         true -> values.push(30)
         _ -> values.push(40)
@@ -1538,9 +1541,9 @@ func main() -> Int {
 #[test]
 fn saved_boolean_conditions_preserve_operand_correlations() {
     let source = r#"
-func choose(ready: Bool, allowed: Bool) -> Int {
+func choose(ready: &Bool, allowed: &Bool) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     let can_update = ready && allowed
     branch { can_update -> values.push(20)
         _ -> () }
@@ -1561,9 +1564,9 @@ func main() -> Int {
 #[test]
 fn correlates_stable_boolean_conditions_across_branch_joins() {
     let source = r#"
-func choose(flag: Bool) -> Int {
+func choose(flag: &Bool) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch flag {
         true -> values.push(20)
         _ -> ()
@@ -1583,9 +1586,9 @@ func main() -> Int { choose(true) }
 #[test]
 fn correlates_stable_boolean_condition_arms_across_branch_joins() {
     let source = r#"
-func choose(flag: Bool) -> Int {
+func choose(flag: &Bool) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch {
         flag -> values.push(20)
         _ -> ()
@@ -1605,9 +1608,9 @@ func main() -> Int { choose(false) }
 #[test]
 fn correlates_false_boolean_patterns_across_branch_joins() {
     let source = r#"
-func choose(flag: Bool) -> Int {
+func choose(flag: &Bool) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch flag {
         false -> values.push(20)
         _ -> ()
@@ -1627,10 +1630,10 @@ func main() -> Int { choose(true) }
 #[test]
 fn boolean_path_correlation_propagates_through_reborrow_ancestors() {
     let source = r#"
-func choose(flag: Bool) -> Int {
+func choose(flag: &Bool) -> Int {
     let values = [10]
-    let selected = ref values[0]
-    let nested = ref selected
+    let selected = & values[0]
+    let nested = & selected
     branch flag {
         true -> values.push(20)
         _ -> ()
@@ -1650,9 +1653,9 @@ func main() -> Int { choose(false) }
 #[test]
 fn correlated_boolean_conditions_still_reject_a_feasible_invalidation() {
     let source = r#"
-func choose(flag: Bool) -> Int {
+func choose(flag: &Bool) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch flag {
         true -> values.push(20)
         _ -> ()
@@ -1675,7 +1678,7 @@ fn assigning_a_boolean_forgets_earlier_branch_facts() {
 func main() -> Int {
     let flag = true
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch flag {
         true -> values.push(20)
         _ -> ()
@@ -1696,9 +1699,9 @@ fn correlates_stable_variant_patterns_across_branch_joins() {
     let source = r#"
 enum Choice = First | Second
 
-func choose(choice: Choice) -> Int {
+func choose(choice: &Choice) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch choice {
         Choice.First -> values.push(20)
         _ -> ()
@@ -1720,9 +1723,9 @@ fn distinct_variant_patterns_are_mutually_exclusive() {
     let source = r#"
 enum Choice = First | Second | Third
 
-func choose(choice: Choice) -> Int {
+func choose(choice: &Choice) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch choice {
         Choice.First -> values.push(20)
         _ -> ()
@@ -1744,9 +1747,9 @@ fn correlates_payload_variant_patterns_across_branch_joins() {
     let source = r#"
 enum Choice = First(Int) | Second
 
-func choose(choice: Choice) -> Int {
+func choose(choice: &Choice) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch choice {
         Choice.First(_) -> values.push(20)
         _ -> ()
@@ -1768,9 +1771,9 @@ fn correlated_variant_patterns_still_reject_a_feasible_invalidation() {
     let source = r#"
 enum Choice = First | Second
 
-func choose(choice: Choice) -> Int {
+func choose(choice: &Choice) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch choice {
         Choice.First -> values.push(20)
         _ -> ()
@@ -1795,7 +1798,7 @@ enum Choice = First | Second
 func main() -> Int {
     let choice = Choice.First
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch choice {
         Choice.First -> values.push(20)
         _ -> ()
@@ -1814,9 +1817,9 @@ func main() -> Int {
 #[test]
 fn correlates_stable_comparisons_across_branch_joins() {
     let source = r#"
-func choose(index: Int) -> Int {
+func choose(index: &Int) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch {
         index < 2 -> values.push(20)
         _ -> ()
@@ -1836,9 +1839,9 @@ func main() -> Int { choose(3) }
 #[test]
 fn equal_and_not_equal_comparisons_share_one_path_fact() {
     let source = r#"
-func choose(index: Int) -> Int {
+func choose(index: &Int) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch {
         index == 0 -> values.push(20)
         _ -> ()
@@ -1858,9 +1861,9 @@ func main() -> Int { choose(1) }
 #[test]
 fn comparison_correlation_still_rejects_a_feasible_invalidation() {
     let source = r#"
-func choose(index: Int) -> Int {
+func choose(index: &Int) -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch {
         index < 2 -> values.push(20)
         _ -> ()
@@ -1883,7 +1886,7 @@ fn assigning_a_comparison_operand_forgets_earlier_facts() {
 func main() -> Int {
     let index = 0
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     branch {
         index == 0 -> values.push(20)
         _ -> ()
@@ -1906,7 +1909,7 @@ func main() -> Int {
     let values = [10, 20]
     let left = 0
     let right = 1
-    let selected = ref values[left]
+    let selected = & values[left]
     branch {
         left != right -> {
             values[right] = 30
@@ -1924,12 +1927,12 @@ func main() -> Int {
 #[test]
 fn dynamic_indices_still_overlap_without_a_live_inequality_fact() {
     let source = r#"
-type Item = { value: Int }
+type Item { value: Int }
 func main() -> Int {
     let values = [Item { value: 10 }, Item { value: 20 }]
     let left = 0
     let right = 1
-    let selected = ref values[left].value
+    let selected = & values[left].value
     branch {
         left != right -> {
             right = left
@@ -1948,15 +1951,15 @@ func main() -> Int {
 #[test]
 fn propagates_projected_borrow_invalidation_through_records() {
     let source = r#"
-type Item = { value: Int }
-type Selection<Storage> = {
+type Item { value: Int }
+type Selection<Storage> {
     item: Storage
 }
 
 func main() -> Int {
     let values = [Item { value: 10 }, Item { value: 20 }]
-    let selected = ref values[0]
-    let saved = Selection { item: ref selected }
+    let selected = & values[0]
+    let saved = Selection { item: & selected }
     values.push(Item { value: 30 })
     saved.item.value
 }
@@ -1977,13 +1980,13 @@ func main() -> Int {
 #[test]
 fn direct_owned_call_results_do_not_inherit_argument_provenance() {
     let source = r#"
-func describe(value: Int) -> String {
+func describe(value: &Int) -> String {
     "number"
 }
 
 func main() -> Int {
     let values = [10, 20]
-    let selected = ref values[0]
+    let selected = & values[0]
     let description = describe(selected)
     values.push(30)
     description.length
@@ -1995,11 +1998,11 @@ func main() -> Int {
 #[test]
 fn ownership_mir_records_result_provenance_summaries() {
     let source = r#"
-func preserve(value: Int) -> ref[value] Int {
-    ref value
+func preserve(value: &Int) -> &[value] Int {
+    & value
 }
 
-func describe(value: Int) -> String {
+func describe(value: &Int) -> String {
     "number"
 }
 
@@ -2030,11 +2033,11 @@ func main() { 0 }
 #[test]
 fn ownership_mir_records_loan_identity_and_forward_provenance() {
     let source = r#"
-func describe(value: Int) -> String { "number" }
+func describe(value: &Int) -> String { "number" }
 
 func main() -> Int {
     let values = [10, 20]
-    let selected = ref values[0]
+    let selected = & values[0]
     let description = describe(selected)
     selected
 }
@@ -2095,8 +2098,8 @@ func main() -> Int {
 #[test]
 fn ownership_mir_records_reborrow_parent_relationships() {
     let source = r#"
-func preserve(value: Int) -> ref[value] Int {
-    ref value
+func preserve(value: &Int) -> &[value] Int {
+    & value
 }
 
 func main() { 0 }
@@ -2116,9 +2119,9 @@ func main() { 0 }
 #[test]
 fn nested_reborrow_of_parameter_is_not_a_local_escape() {
     let source = r#"
-func preserve(value: Int) -> ref[value] Int {
-    let first = ref value
-    ref first
+func preserve(value: &Int) -> &[value] Int {
+    let first = & value
+    & first
 }
 
 func main() { 0 }
@@ -2139,8 +2142,8 @@ fn live_reborrow_restricts_consuming_its_source() {
     let source = r#"
 func main() -> Int {
     let values = [10, 20]
-    let parent = ref values[0]
-    let child = ref parent
+    let parent = & values[0]
+    let child = & parent
     let moved = move parent
     child
 }
@@ -2155,8 +2158,8 @@ fn reborrow_allows_parent_reads_and_releases_parent_after_last_use() {
     let source = r#"
 func main() -> Int {
     let values = [10, 20]
-    let parent = ref values[0]
-    let child = ref parent
+    let parent = & values[0]
+    let child = & parent
     parent
     child
     let moved = move parent
@@ -2171,7 +2174,7 @@ fn ownership_mir_emits_typed_reshape_invalidations() {
     let source = r#"
 func main() -> Int {
     let values = [10, 20]
-    let selected = ref values[0]
+    let selected = & values[0]
     selected
     values.push(30)
     values.length
@@ -2200,18 +2203,18 @@ func main() -> Int {
 #[test]
 fn ownership_mir_preserves_dotted_invalidation_paths() {
     let source = r#"
-type Pair = {
+type Pair {
     left: List<Int>
     right: List<Int>
 }
 
-func grow(pair: Pair) -> () [reshape pair.left.items] {
+func grow(pair: &Pair) -> () [reshape pair.left.items] {
     pair.left.push(30)
 }
 
 func main() -> Int {
     let pair = Pair { left: [10], right: [20] }
-    grow(ref pair)
+    grow(& pair)
     pair.left.length
 }
 "#;
@@ -2240,18 +2243,18 @@ func main() -> Int {
 #[test]
 fn ownership_mir_tracks_disjoint_fields_and_move_transfer() {
     let source = r#"
-type Saved<Left, Right> = {
+type Saved<Left, Right> {
     left: Left
     right: Right
 }
 
 func main() -> Int {
     let values = [10, 20]
-    let left = ref values[0]
-    let right = ref values[1]
-    let saved = Saved { left: ref left, right: ref right }
+    let left = & values[0]
+    let right = & values[1]
+    let saved = Saved { left: & left, right: & right }
     let replacement = 0
-    saved.left = ref replacement
+    saved.left = & replacement
     let moved = move saved
     let result = moved.right
     result
@@ -2308,14 +2311,14 @@ func main() -> Int {
 #[test]
 fn direct_borrowed_call_results_substitute_parameter_provenance() {
     let source = r#"
-func preserve(value: Int) -> ref[value] Int {
-    ref value
+func preserve(value: &Int) -> &[value] Int {
+    & value
 }
 
 func main() -> Int {
     let values = [10, 20]
-    let selected = preserve(ref values[0])
-    let show = [ref selected] () -> {
+    let selected = preserve(& values[0])
+    let show = [& selected] () -> {
         println(selected)
         0
     }
@@ -2351,14 +2354,14 @@ fn returned_reference_arguments_reject_an_invalidated_origin() {
 #[test]
 fn permits_reshape_of_a_disjoint_record_field() {
     let source = r#"
-type Pair = {
+type Pair {
     left: List<Int>
     right: List<Int>
 }
 
 func main() -> Int {
     let pair = Pair { left: [10], right: [20] }
-    let selected = ref pair.left[0]
+    let selected = & pair.left[0]
     pair.right.push(30)
     selected
 }
@@ -2372,10 +2375,10 @@ fn list_aggregate_provenance_distinguishes_constant_indices() {
 func main() -> Int {
     let left = [10]
     let right = [20]
-    let left_value = ref left[0]
-    let right_value = ref right[0]
-    let left_callback = [ref left_value] () -> left_value
-    let right_callback = [ref right_value] () -> right_value
+    let left_value = & left[0]
+    let right_value = & right[0]
+    let left_callback = [& left_value] () -> left_value
+    let right_callback = [& right_value] () -> right_value
     let callbacks = [(move left_callback), (move right_callback)]
     left.push(30)
     callbacks[1]()
@@ -2390,10 +2393,10 @@ fn dynamic_list_projection_conservatively_reads_every_element_provenance() {
 func main() -> Int {
     let left = [10]
     let right = [20]
-    let left_value = ref left[0]
-    let right_value = ref right[0]
-    let left_callback = [ref left_value] () -> left_value
-    let right_callback = [ref right_value] () -> right_value
+    let left_value = & left[0]
+    let right_value = & right[0]
+    let left_callback = [& left_value] () -> left_value
+    let right_callback = [& right_value] () -> right_value
     let callbacks = [(move left_callback), (move right_callback)]
     let index = 1
     left.push(30)
@@ -2408,15 +2411,15 @@ func main() -> Int {
 #[test]
 fn nested_branch_results_preserve_aggregate_provenance() {
     let source = r#"
-type Callback = { call: func() -> Int }
+type Callback { call: func() -> Int }
 
 func main() -> Int {
     let values = [10]
-    let selected = ref values[0]
+    let selected = & values[0]
     let callback = Callback {
         call: branch {
-            true -> [ref selected] () -> selected
-            _ -> [ref selected] () -> selected
+            true -> [& selected] () -> selected
+            _ -> [& selected] () -> selected
         }
     }
     values.push(20)
@@ -2435,8 +2438,8 @@ enum Wrapped = Callback(func() -> Int)
 
 func main() -> Int {
     let values = [10]
-    let selected = ref values[0]
-    let wrapped = Wrapped.Callback([ref selected] () -> selected)
+    let selected = & values[0]
+    let wrapped = Wrapped.Callback([& selected] () -> selected)
     branch wrapped {
         Wrapped.Callback(callback) -> {
             values.push(20)
@@ -2453,14 +2456,14 @@ func main() -> Int {
 #[test]
 fn guarded_return_value_reshape_does_not_invalidate_the_continuation() {
     let source = r#"
-func reshape_and_return(values: List<Int>) -> Int [reshape values.items] {
+func reshape_and_return(values: &List<Int>) -> Int [reshape values.items] {
     values.push(30)
     0
 }
 
 func main() -> Int {
     let values = [10, 20]
-    let selected = ref values[0]
+    let selected = & values[0]
     return reshape_and_return(values) if false
     selected
 }
@@ -2473,7 +2476,7 @@ fn rejects_returning_a_reference_into_a_frame_local() {
     let source = r#"
 func invalid() {
     let values = [10]
-    ref values[0]
+    & values[0]
 }
 "#;
     let error = foster::compile(source).unwrap_err();
@@ -2502,7 +2505,7 @@ fn rejects_escaping_borrow_of_a_local() {
     let source = r#"
 func invalid() {
     let value = 1
-    [ref value] () -> value
+    [& value] () -> value
 }
 "#;
     let error = foster::compile(source).unwrap_err();
@@ -2516,10 +2519,10 @@ func invalid() {
 #[test]
 fn checks_callable_effect_bounds() {
     let source = r#"
-func invalid(value: Int)
-    -> func(Int) -> Int [read value]
+func invalid(value: &Int)
+    -> func(&Int) -> Int [read value]
 {
-    [ref value] (next: Int) -> {
+    [& value] (next: &Int) -> {
         value = next
         value
     }
@@ -2532,14 +2535,14 @@ func invalid(value: Int)
 #[test]
 fn passes_projected_references_to_group_parameterized_functions() {
     let source = r#"
-func set(value: Int, next: Int) -> Int [mut value] {
+func set(value: &Int, next: &Int) -> Int [mut value] {
     value = next
     value
 }
 
 func main() -> Int {
     let values = [1, 2]
-    set(ref values[0], 7)
+    set(& values[0], 7)
     values[0]
 }
 "#;
@@ -2550,10 +2553,10 @@ func main() -> Int {
 #[test]
 fn result_provenance_is_inferred_from_reachable_mir_returns() {
     let source = r#"
-func first(left: Int, right: Int)
+func first(left: &Int, right: &Int)
     -> func() -> Int [read left, read right]
 {
-    [ref left] () -> [read from] { left }
+    [& left] () -> [read from] { left }
 }
 
 func main() { 0 }
@@ -2572,17 +2575,17 @@ func main() { 0 }
 #[test]
 fn direct_calls_propagate_inferred_result_provenance_to_a_fixpoint() {
     let source = r#"
-func constant(value: Int) -> func() -> Int [read value] {
+func constant(value: &Int) -> func() -> Int [read value] {
     () -> 1
 }
 
-func relay(value: Int) -> func() -> Int [read value] {
-    constant(ref value)
+func relay(value: &Int) -> func() -> Int [read value] {
+    constant(& value)
 }
 
 func main() -> Int {
     let values = [10, 20]
-    let callback = relay(ref values[0])
+    let callback = relay(& values[0])
     values.push(30)
     callback()
 }
@@ -2597,14 +2600,14 @@ import core.result as outcomes
 import core.result.*
 import static core.result.*
 
-type Worker = {}
+type Worker {}
 impl Worker {
     func value() -> Int { 1 }
 }
 
-func wait(worker: Remote<Worker>) -> Int {
+func wait(worker: &Remote<Worker>) -> Int {
     let values = [10, 20]
-    let selected = ref values[0]
+    let selected = & values[0]
     let waited = (await worker.value()).unwrap_or(0)
     selected + waited
 }
@@ -2649,7 +2652,7 @@ fn branch_arm_blocks_preserve_mutable_capture_effects() {
     let source = r#"
 func main() -> Int {
     let value = 1
-    let update = [ref value] () -> {
+    let update = [& value] () -> {
         branch {
             _ -> {
                 value = 42
@@ -2667,11 +2670,11 @@ func main() -> Int {
 #[test]
 fn ownership_mir_materializes_borrowed_expression_temporaries() {
     let source = r#"
-func invoke(callback: func() -> Int) -> Int { callback() }
+func invoke(callback: &func() -> Int) -> Int { callback() }
 
 func main() -> Int {
     let value = 42
-    invoke([ref value] () -> value)
+    invoke([& value] () -> value)
 }
 "#;
     let compilation = foster::compile(source).unwrap();
@@ -2713,13 +2716,13 @@ func main() -> Int {
 #[test]
 fn full_expression_temporaries_span_all_arguments_and_destroy_in_reverse() {
     let source = r#"
-func combine(first: Int, second: Int) -> Int {
+func combine(first: &Int, second: &Int) -> Int {
     first * 10 + second
 }
-func make(value: Int) -> Int { value }
+func make(value: &Int) -> Int { value }
 
 func main() -> Int {
-    combine(ref (make(4)), ref (make(2)))
+    combine(& (make(4)), & (make(2)))
 }
 "#;
     let compilation = foster::compile(source).unwrap();
@@ -2773,12 +2776,12 @@ import core.result
 import core.result.*
 import static core.result.*
 
-func combine(item: Int, other: Int) -> Int { other }
+func combine(item: &Int, other: &Int) -> Int { other }
 func make() -> Int { 42 }
 func operation() -> Result<Int, String> { Result.Error("stop") }
 
 func checked() -> Result<Int, String> {
-    Result.Ok(combine(ref (make()), try operation()))
+    Result.Ok(combine(& (make()), try operation()))
 }
 
 func main() -> Int { 0 }
@@ -2811,12 +2814,12 @@ func main() -> Int { 0 }
 #[test]
 fn expression_temporaries_are_destroyed_on_loop_transfer_paths() {
     let source = r#"
-func combine(item: Int, other: Int) -> Int { other }
+func combine(item: &Int, other: &Int) -> Int { other }
 func make() -> Int { 42 }
 
 func transfer() -> Int {
     loop {
-        combine(ref (make()), branch {
+        combine(& (make()), branch {
             _ -> {
                 break
                 0
@@ -2853,11 +2856,11 @@ func main() -> Int { transfer() }
 #[test]
 fn rejects_a_borrow_that_escapes_its_expression_temporary() {
     let source = r#"
-func keep(item: Int) -> ref[item] Int { ref item }
+func keep(item: &Int) -> &[item] Int { & item }
 func make() -> Int { 42 }
 
 func main() -> Int {
-    let item = keep(ref (make()))
+    let item = keep(& (make()))
     println(item)
     0
 }
@@ -2872,7 +2875,7 @@ func main() -> Int {
 
     let returned = r#"
 func make() -> Int { 42 }
-func escape() { ref (make()) }
+func escape() { & (make()) }
 func main() -> Int { 0 }
 "#;
     let error = foster::compile(returned).unwrap_err();
@@ -2887,7 +2890,7 @@ func main() -> Int { 0 }
 #[test]
 fn assertion_failure_has_an_explicit_reverse_cleanup_path() {
     let source = r#"
-func decide(callback: func() -> Bool) -> Bool { callback() }
+func decide(callback: &func() -> Bool) -> Bool { callback() }
 
 func main() -> Int {
     let owned = "still owned"
@@ -2940,7 +2943,7 @@ func main() -> Int {
 fn function_cleanup_destroys_owned_but_not_borrowed_parameters() {
     let source = r#"
 func consume_value(value: String) -> Int [consume value] { value.length }
-func inspect(value: String) -> Int { value.length }
+func inspect(value: &String) -> Int { value.length }
 func main() -> Int { consume_value("owned") + inspect("borrowed") }
 "#;
     let compilation = foster::compile(source).unwrap();
@@ -3051,11 +3054,11 @@ fn ownership_mir_classifies_checked_arithmetic_by_type() {
 fn arithmetic_failure_cleans_staged_arguments_before_invocation() {
     use foster::ownership::{Operation, PlaceRoot, Terminator};
     let source = r#"
-type Receiver = {}
+type Receiver {}
 impl Receiver {
-    func receive(value: String, number: Int) -> Int [consume self, consume value] { number }
+    func receive(value: String, number: &Int) -> Int [consume self, consume value] { number }
 }
-func checked(borrowed: String, numerator: Int, denominator: Int) -> Int {
+func checked(borrowed: &String, numerator: &Int, denominator: &Int) -> Int {
     let owned = "owned"
     Receiver {}.receive(move owned, numerator / denominator)
 }
@@ -3107,11 +3110,11 @@ fn bounds_failures_have_cleanup_edges_before_transfer_and_result_initialization(
     use foster::ownership::{FailureOperation, Operation, PlaceRoot, Terminator, UseMode};
     let compilation = foster::compile(
         r#"
-type Receiver = {}
+type Receiver {}
 impl Receiver {
-    func receive(value: String, number: Int) -> Int [consume self, consume value] { number }
+    func receive(value: String, number: &Int) -> Int [consume self, consume value] { number }
 }
-func checked(borrowed: List<Int>, index: Int) -> Int {
+func checked(borrowed: &List<Int>, index: &Int) -> Int {
     let owned = "owned"
     Receiver {}.receive(move owned, borrowed[index])
 }
@@ -3220,7 +3223,7 @@ func main() -> Int {
     let index = 0
     let value = values[index]
     values[index] = value + 1
-    let borrowed = ref values[index]
+    let borrowed = & values[index]
     assert(borrowed == 2)
     move values[index]
 }
@@ -3270,7 +3273,7 @@ import core.result as outcomes
 import core.result.*
 import static core.result.*
 
-type Worker = {}
+type Worker {}
 impl Worker { func value() -> Int { 42 } }
 func main() -> Int {
     let worker = remote Worker {}
@@ -3285,10 +3288,10 @@ func main() -> Int {
 #[test]
 fn nested_indexed_field_replacement_preserves_disjoint_loans() {
     let source = r#"
-type Item = { left: List<Int>, right: List<Int> }
+type Item { left: List<Int>, right: List<Int> }
 func main() -> Int {
     let items = [Item { left: [10], right: [20] }]
-    let selected = ref items[0].left[0]
+    let selected = & items[0].left[0]
     items[0].right = [42]
     selected
 }

@@ -1,11 +1,16 @@
 import taker.taker
+import taker.taker.Taker
+import static taker.taker.*
 import taker.lexical
+import static taker.lexical.*
 import taker.numeric
+import static taker.numeric.*
 import taker.chars
-import std.time
+import static taker.chars.*
+import std.time.ContinuousClock
 import core.int
 
-func numbers(parser: Taker<Int>, text: String, iterations: Int) -> Int {
+func numbers(parser: &Taker<Int>, text: &String, iterations: &Int) -> Int {
     let sum = 0
     let index = 0
     while index != iterations {
@@ -14,7 +19,7 @@ func numbers(parser: Taker<Int>, text: String, iterations: Int) -> Int {
     }
     sum
 }
-func strings(parser: Taker<String>, text: String, iterations: Int) -> Int {
+func strings(parser: &Taker<String>, text: &String, iterations: &Int) -> Int {
     let sum = 0
     let index = 0
     while index != iterations {
@@ -23,7 +28,7 @@ func strings(parser: Taker<String>, text: String, iterations: Int) -> Int {
     }
     sum
 }
-func measure(name: String, expected: Int, workload: func(Int) -> Int) {
+func measure(name: &String, expected: &Int, workload: &func(&Int) -> Int) {
     let clock = ContinuousClock.new()
     let iterations = 1
     loop {
@@ -51,14 +56,14 @@ func measure(name: String, expected: Int, workload: func(Int) -> Int) {
 }
 func main() -> Int {
     let literal = string("abcdefghijklmnop")
-    measure("literal16", 16, (n: Int) -> strings(literal, "abcdefghijklmnop", n))
+    measure("literal16", 16, (n: &Int) -> strings(literal, "abcdefghijklmnop", n))
     let number = long_value()
-    measure("integer9", 123456789, (n: Int) -> numbers(number, "123456789", n))
-    let scan = take_while((c: CodePoint) -> c >= 'a' && c <= 'z')
+    measure("integer9", 123456789, (n: &Int) -> numbers(number, "123456789", n))
+    let scan = take_while((c: &CodePoint) -> c >= 'a' && c <= 'z')
     let text = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuv"
     assert(text.length == 256)
-    measure("scan256", 256, (n: Int) -> strings(scan, text, n))
+    measure("scan256", 256, (n: &Int) -> strings(scan, text, n))
     let trimmed = trim_whitespace(long_value())
-    measure("trimmed_integer", 123456789, (n: Int) -> numbers(trimmed, " \t123456789\r\n ", n))
+    measure("trimmed_integer", 123456789, (n: &Int) -> numbers(trimmed, " \t123456789\r\n ", n))
     0
 }

@@ -1,7 +1,7 @@
 import core.list.List
 import core.string.String
 
-type Cursor = {
+type Cursor {
     source: List<String>
 }
 impl Cursor {

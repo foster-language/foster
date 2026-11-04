@@ -1,3 +1,4 @@
+import core.copy.Copy
 import core.bytes
 import core.bytes.Bytes
 
@@ -20,25 +21,25 @@ import core.result.Result
 import core.string
 import core.string.String
 
-func increment(value: Int) -> Int {
+func increment(value: &Int) -> Int {
     value + 1
 }
 
-type Box = {
+type Box {
     value: Int
 }
-type Storage = {
+type Storage {
     items: List<Int>
 }
 
-impl Box {
+impl Box implements Copy {
     func copy() -> Self {
         Box {
             value: self.value
         }
     }
 }
-impl Storage {
+impl Storage implements Copy {
     func copy() -> Self {
         Storage {
             items: self.items.copy_slice(0, self.items.length)
@@ -50,12 +51,12 @@ func consume_box(value: Box) -> Int [consume value] {
     value.value
 }
 
-func match_second(value: Int) -> Bool {
+func match_second(value: &Int) -> Bool {
     assert(value < 3, "predicate was called after a match")
     value == 2
 }
 
-func read_bytes(value: String) -> Bytes [read value] {
+func read_bytes(value: &String) -> Bytes [read value] {
     value.bytes
 }
 
@@ -95,11 +96,11 @@ func algorithms() -> Option<Int> {
         values.push(index)
         index = index + 1
     }
-    assert(values.fold(0, (sum: Int, value: Int) -> sum + value) == 8386560)
+    assert(values.fold(0, (sum: &Int, value: &Int) -> sum + value) == 8386560)
     assert((values.copy_reverse().copy_at(0).unwrap_or(-1)) == 4095)
     let incremented = values.map(increment)
     assert(incremented.copy_at(4095).unwrap_or(-1) == 4096)
-    assert(values.copy_filter((value: Int) -> value < 2) == [0, 1])
+    assert(values.copy_filter((value: &Int) -> value < 2) == [0, 1])
     assert(values.copy_slice(2048, 2050) == [2048, 2049])
     assert(values.length == 4096)
     assert([[1], [], [2, 3]].flatten() == [1, 2, 3])

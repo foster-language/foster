@@ -89,13 +89,13 @@ mod tests {
     fn type_method_declarations_are_public_and_impl_methods_are_private_by_default() {
         let program = crate::parse(
             r#"
-type Contract = {
+type Contract {
     hidden: Int
     func answer() -> Int
     static func make() -> Self
     pub func explicit() -> Int
 }
-enum Choice = One & { func answer() -> Int }
+enum Choice = One { func answer() -> Int }
 impl Contract {
     func answer() -> Int { self.hidden }
     static func make() -> Contract { Contract { hidden: 42 } }
@@ -144,7 +144,7 @@ func local() -> Int { 42 }
             assert!(error.message.contains("is private"), "{error:?}");
         }
         let Err(error) = crate::compile(
-            "pub type Contract = { func answer() -> Int }\nimpl Contract { func answer() -> Int { 42 } }\nfunc main() -> Int { Contract {}.answer() }",
+            "pub type Contract { func answer() -> Int }\nimpl Contract { func answer() -> Int { 42 } }\nfunc main() -> Int { Contract {}.answer() }",
         ) else {
             panic!("instantiating a public type requires public implementations");
         };
@@ -163,13 +163,13 @@ enum Pair = Values(
     Int
     , Int
 )
-type Fields = {
+type Fields {
     left: Int
     , right: Int
 }
 func sum(
-    left: Int
-    , right: Int
+    left: &Int
+    , right: &Int
 ) -> Int { left + right }
 func main() -> Int {
     let values = [
@@ -228,22 +228,22 @@ func main() -> Int {
 type Pair<
     T
     , U
-> = { left: T, right: U }
+> { left: T, right: U }
 impl Pair<
     T
     , U
 > {
-    func pick(input: T
+    func pick(input: &T
     ) -> T [
         read self
         , read input
     ] { input }
 }
-type Contract = {
+interface Contract {
     func apply<
         T
         , U
-    > (value: Pair<
+    > (value: &Pair<
             T
             , U
         >
@@ -253,17 +253,17 @@ func apply<
     T
     , U
 >(
-    callback: func(
-        T
-        , U
+    callback: &func(
+        &T
+        , &U
     ) -> ()
-    , left: T
-    , right: U
+    , left: &T
+    , right: &U
 ) -> () { callback(left, right) }
 func main() -> Int {
     let callback = (
-        left: Int
-        , right: Int
+        left: &Int
+        , right: &Int
     ) -> left + right
     callback(20, 22)
 }
@@ -276,9 +276,9 @@ func main() -> Int {
     fn multiline_lists_still_require_commas_and_blocks_keep_statement_boundaries() {
         for source in [
             "func main() { let values = [1\n2] }",
-            "func f(a: Int, b: Int) {}\nfunc main() { f(1\n2) }",
-            "func main(a: Int\nb: Int) {}",
-            "type Pair<T\nU> = { a: T, b: U }",
+            "func f(a: &Int, b: &Int) {}\nfunc main() { f(1\n2) }",
+            "func main(a: &Int\nb: Int) {}",
+            "type Pair<T\nU> { a: T, b: U }",
         ] {
             assert!(crate::parse(source).is_err(), "{source}");
         }
@@ -298,29 +298,21 @@ func main() -> Int {
     fn copy_is_an_identifier_outside_capture_mode_position() {
         let tokens = crate::lexer::lex("copy").unwrap();
         assert_eq!(tokens[0].kind, TokenKind::Ident("copy".into()));
-        let source = "func copy(value: Int) -> Int { value + 1 }\n\
-            func keep(copy: Int) -> Int { copy }\n\
-            func main() -> Int {\n\
-                let calls = [copy(20)]\n\
-                let copy = calls[0]\n\
-                let values = [copy, copy + 1]\n\
-                let captured = [copy copy] () -> copy\n\
-                keep(values[0]) + captured()\n\
-            }";
+        let source = "func copy(value: &Int) -> Int { value + 1 }\nfunc keep(copy: &Int) -> Int { copy }\nfunc main() -> Int {\nlet calls = [copy(20)]\nlet copy = calls[0]\nlet values = [copy, copy + 1]\nlet captured = [copy copy] () -> copy\nkeep(values[0]) + captured()\n}";
         assert_eq!(crate::run(source).unwrap(), crate::vm::Value::Integer(42));
-        crate::parse("func main(copy: Int) { let values = [copy] }").unwrap();
+        crate::parse("func main(copy: &Int) { let values = [copy] }").unwrap();
     }
 
     #[test]
     fn copy_capture_mode_can_follow_other_capture_modes() {
-        crate::parse("func main() { let action = [move item, copy count, ref other] () -> count }")
+        crate::parse("func main() { let action = [move item, copy count, & other] () -> count }")
             .unwrap();
     }
 
     #[test]
     fn recovery_keeps_later_declarations_and_reports_independent_errors() {
         let source = "func broken_expression() -> Int { let value = }\n\
-                      type Broken = { value: }\n\
+                      type Broken { value: }\n\
                       func healthy() -> Int { 42 }\n";
         let parsed = crate::parse_recovering(source).unwrap();
 
@@ -361,5 +353,120 @@ func main() -> Int {
     fn strict_parser_still_rejects_a_damaged_module() {
         let source = "func broken() -> Int { let value = }\nfunc healthy() -> Int { 42 }\n";
         assert!(crate::parse(source).is_err());
+    }
+}
+
+#[cfg(test)]
+mod declaration_syntax_tests {
+    #[test]
+    fn declarations_have_bodies_and_aliases_have_equals() {
+        let program = crate::parse(
+            r#"
+interface Named { func name() -> String }
+interface Labeled implements Named {}
+type User<T> implements Labeled { value: T }
+type Empty {}
+type Identifier = Int
+type Combined = Named & Labeled
+enum Outcome = Found(Int) | Missing
+intrinsic type Raw<T>
+"#,
+        )
+        .unwrap();
+        assert_eq!(program.records.len(), 5);
+        assert_eq!(program.variants.len(), 3);
+        let user = program
+            .records
+            .iter()
+            .find(|record| record.name == "User")
+            .unwrap();
+        assert_eq!(user.parameters, ["T"]);
+        assert_eq!(user.compositions.len(), 1);
+        assert_eq!(user.fields[0].name, "value");
+    }
+
+    #[test]
+    fn equals_cannot_introduce_storage_or_interface_declarations() {
+        for source in [
+            "type User = {}",
+            "type User = & Named {}",
+            "interface Named = {}",
+            "interface Named = & Parent {}",
+            "interface Alias = Named",
+        ] {
+            let error = crate::parse(source).unwrap_err();
+            assert!(
+                error.message.contains("reserved for type aliases"),
+                "{source}: {error}"
+            );
+        }
+        assert!(crate::parse("type Identifier Int").is_err());
+    }
+}
+
+#[cfg(test)]
+mod composition_body_tests {
+    #[test]
+    fn implements_lists_precede_declaration_bodies() {
+        let program = crate::parse(
+            r#"
+interface First {}
+interface Second implements First
+    { func value() -> Int }
+type Item<T>
+    implements First, Second
+    { value: T }
+enum Outcome = One | Two
+    implements First
+    { func value() -> Int }
+enum Plain = One { func value() -> Int }
+type Empty implements First {}
+"#,
+        )
+        .unwrap();
+        assert_eq!(program.records.len(), 4);
+        assert_eq!(program.records[2].compositions.len(), 2);
+        assert_eq!(program.records[2].fields.len(), 1);
+        assert_eq!(program.variants.len(), 2);
+        assert_eq!(program.variants[0].compositions.len(), 1);
+        assert_eq!(program.variants[0].methods.len(), 1);
+        assert_eq!(program.variants[1].methods.len(), 1);
+    }
+
+    #[test]
+    fn obsolete_and_malformed_interface_lists_are_rejected() {
+        for source in [
+            "type Item & First {}",
+            "interface Second & First {}",
+            "enum Outcome = One & First {}",
+            "impl Item : First {}",
+            "type Item implements First & Second {}",
+            "impl Item implements First & Second {}",
+            "type Item implements {}",
+            "interface Second implements First, {}",
+            "enum Outcome = One implements First, {}",
+            "impl Item implements {}",
+            "type Item implements First & {}",
+            "interface Second implements First & {}",
+            "enum Outcome = One implements First & {}",
+            "enum Outcome = One & {}",
+            "type Item & {}",
+            "type Item implements First &\n{}",
+        ] {
+            assert!(crate::parse(source).is_err(), "{source}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod implements_list_tests {
+    #[test]
+    fn lists_keep_generic_arguments_and_impl_constraints_distinct() {
+        let program = crate::parse(
+            "type Item<T> implements First<T, Int>, Second {}\nimpl Item<T & Copy> implements First<T, Int>, Second {}",
+        ).unwrap();
+        assert_eq!(program.records[0].compositions.len(), 2);
+        assert_eq!(program.implementations[0].interfaces.len(), 2);
+        assert_eq!(program.implementations[0].parameters, ["T"]);
     }
 }

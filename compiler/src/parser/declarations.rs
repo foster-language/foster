@@ -78,12 +78,16 @@ impl Parser {
         {
             program.constants.push(self.constant(documentation)?);
         } else if self.at(&TokenKind::Type)
+            || self.at(&TokenKind::Interface)
             || self.at(&TokenKind::Enum)
             || self.at(&TokenKind::Intrinsic)
             || (self.at(&TokenKind::Pub)
-                && self
-                    .peek_n(1)
-                    .is_some_and(|token| matches!(token.kind, TokenKind::Type | TokenKind::Enum)))
+                && self.peek_n(1).is_some_and(|token| {
+                    matches!(
+                        token.kind,
+                        TokenKind::Type | TokenKind::Interface | TokenKind::Enum
+                    )
+                }))
         {
             let (record, variant) = self.type_decl(documentation)?;
             program.records.extend(record);
@@ -152,11 +156,15 @@ impl Parser {
             {
                 constants.push(self.constant(documentation.take())?);
             } else if self.at(&TokenKind::Type)
+                || self.at(&TokenKind::Interface)
                 || self.at(&TokenKind::Enum)
                 || self.at(&TokenKind::Intrinsic)
                 || (self.at(&TokenKind::Pub)
                     && self.peek_n(1).is_some_and(|token| {
-                        matches!(token.kind, TokenKind::Type | TokenKind::Enum)
+                        matches!(
+                            token.kind,
+                            TokenKind::Type | TokenKind::Interface | TokenKind::Enum
+                        )
                     }))
             {
                 let (record, variant) = self.type_decl(documentation.take())?;
@@ -236,10 +244,16 @@ impl Parser {
         let start = self.peek().range.start;
         let intrinsic = self.take(&TokenKind::Intrinsic);
         let public = self.take(&TokenKind::Pub);
+        let interface = self.take(&TokenKind::Interface);
+        if intrinsic && interface {
+            return Err(self.error("an interface cannot declare intrinsic storage"));
+        }
         let kind = if self.take(&TokenKind::Enum) {
             VariantKind::Enum
         } else {
-            self.expect(&TokenKind::Type, "expected `type` or `enum`")?;
+            if !interface {
+                self.expect(&TokenKind::Type, "expected `type`, `interface`, or `enum`")?;
+            }
             VariantKind::Alias
         };
         if intrinsic && kind == VariantKind::Enum {
@@ -269,6 +283,7 @@ impl Parser {
                     name,
                     public,
                     intrinsic: true,
+                    interface: false,
                     parameters,
                     compositions: Vec::new(),
                     fields: Vec::new(),
@@ -277,8 +292,32 @@ impl Parser {
                 None,
             ));
         }
-        self.expect(&TokenKind::Equal, "expected `=` after type name")?;
         self.newlines();
+        let alias = if kind == VariantKind::Enum {
+            self.expect(&TokenKind::Equal, "expected `=` after enum name")?;
+            false
+        } else {
+            self.take(&TokenKind::Equal)
+        };
+        self.newlines();
+        if alias
+            && (interface
+                || self.at(&TokenKind::LBrace)
+                || self.at(&TokenKind::Implements)
+                || self.at(&TokenKind::Ampersand))
+        {
+            return Err(self.error(
+                "`=` is reserved for type aliases; omit it from type and interface declarations",
+            ));
+        }
+        if !alias
+            && kind != VariantKind::Enum
+            && !matches!(self.peek().kind, TokenKind::LBrace | TokenKind::Implements)
+        {
+            return Err(self.error(
+                "expected `{` or `implements` after declaration name, or `=` for a type alias",
+            ));
+        }
         if kind == VariantKind::Alias
             && matches!(self.peek().kind, TokenKind::Pipe | TokenKind::DoublePipe)
         {
@@ -288,9 +327,7 @@ impl Parser {
             return Err(self
                 .error("an enum declaration starts with its first case; remove the leading `|`"));
         }
-        if kind == VariantKind::Enum
-            || (!self.at(&TokenKind::LBrace) && !self.at(&TokenKind::Ampersand))
-        {
+        if kind == VariantKind::Enum || alias {
             let mut alternatives = Vec::new();
             loop {
                 let member_start = self.peek().range.start;
@@ -344,19 +381,8 @@ impl Parser {
                 }
                 self.newlines();
             }
-            let mut compositions = Vec::new();
-            let mut has_body = false;
-            while self.take(&TokenKind::Ampersand) {
-                self.newlines();
-                if self.take(&TokenKind::LBrace) {
-                    has_body = true;
-                    break;
-                }
-                compositions.push(self.primary_type_expr()?);
-                if self.at(&TokenKind::Newline) {
-                    self.newlines();
-                }
-            }
+            let compositions = self.implemented_interfaces()?;
+            let has_body = self.take(&TokenKind::LBrace);
             let mut methods = Vec::new();
             if has_body {
                 self.newlines();
@@ -399,24 +425,14 @@ impl Parser {
                 }),
             ));
         }
-        let mut compositions = Vec::new();
-        let mut has_body = self.take(&TokenKind::LBrace);
-        while !has_body && self.take(&TokenKind::Ampersand) {
-            self.newlines();
-            if self.take(&TokenKind::LBrace) {
-                has_body = true;
-                break;
-            }
-            compositions.push(self.primary_type_expr()?);
-            if self.at(&TokenKind::Newline) {
-                self.newlines();
-            }
-        }
+        let compositions = self.implemented_interfaces()?;
+        let has_body = self.take(&TokenKind::LBrace);
         if !has_body {
             self.reject_type_alternatives()?;
             if compositions.is_empty() {
-                return Err(self
-                    .error("expected `{`, `&`, or an alias target after `=` in type declaration"));
+                return Err(
+                    self.error("expected `{` or an interface after `implements` in declaration")
+                );
             }
             return Ok((
                 Some(RecordDecl {
@@ -425,6 +441,7 @@ impl Parser {
                     name,
                     public,
                     intrinsic: false,
+                    interface,
                     parameters,
                     compositions,
                     fields: Vec::new(),
@@ -458,6 +475,9 @@ impl Parser {
             if documentation.is_some() {
                 return Err(self.error("documentation inside a type must precede a method"));
             }
+            if interface {
+                return Err(self.error("interfaces declare public functions, not stored fields"));
+            }
             let public = self.take(&TokenKind::Pub);
             let name = self.expect_ident("expected field name")?;
             self.expect(&TokenKind::Colon, "expected `:` after field name")?;
@@ -477,6 +497,7 @@ impl Parser {
                 name,
                 public,
                 intrinsic: false,
+                interface,
                 parameters,
                 compositions,
                 fields,
@@ -596,6 +617,22 @@ impl Parser {
         self.member_function(documentation, None, &[])
     }
 
+    fn implemented_interfaces(&mut self) -> Result<Vec<TypeExpr>, FosterError> {
+        if !self.take(&TokenKind::Implements) {
+            return Ok(Vec::new());
+        }
+        let mut interfaces = Vec::new();
+        loop {
+            self.newlines();
+            interfaces.push(self.primary_type_expr()?);
+            self.newlines();
+            if !self.take(&TokenKind::Comma) {
+                break;
+            }
+        }
+        Ok(interfaces)
+    }
+
     fn implementation(
         &mut self,
         documentation: Option<String>,
@@ -668,6 +705,8 @@ impl Parser {
             return Err(self.error("storage groups are named by parameters and lexical scopes"));
         }
         self.newlines();
+        let interfaces = self.implemented_interfaces()?;
+        self.newlines();
         self.expect(&TokenKind::LBrace, "expected `{` after impl type")?;
         self.newlines();
         let mut functions = Vec::new();
@@ -699,6 +738,7 @@ impl Parser {
                 target,
                 parameters: type_parameters,
                 constraints,
+                interfaces,
             },
             functions,
         ))
@@ -888,7 +928,7 @@ impl Parser {
         }
         if self.at(&TokenKind::LBracket) {
             return Err(self.error(
-                "group declarations are not supported; use parameter names in `ref[name]`",
+                "group declarations are not supported; use parameter names in `&[name] T`",
             ));
         }
         Ok((type_parameters, constraints))
@@ -900,12 +940,12 @@ impl Parser {
         let span = start..self.tokens[self.current.saturating_sub(1)].range.end;
         let (ty, type_span) = if self.take(&TokenKind::Colon) {
             let type_start = self.peek().range.start;
-            let ty = self.type_expr()?;
+            let mut ty = self.type_expr()?;
             let type_end = self.tokens[self.current.saturating_sub(1)].range.end;
-            if matches!(&ty, TypeExpr::Reference { group, .. } if group == &name) {
-                return Err(self.error(&format!(
-                    "parameter `{name}` already names its storage group; remove the redundant `ref[{name}]` from its type"
-                )).with_primary_label(type_start..type_end, "use the pointee type directly"));
+            if let TypeExpr::Reference { group, .. } = &mut ty {
+                if group.is_empty() {
+                    *group = name.clone();
+                }
             }
             (Some(ty), Some(type_start..type_end))
         } else {
@@ -945,12 +985,17 @@ impl Parser {
             let mut parameter_modes = Vec::new();
             if !self.at(&TokenKind::RParen) {
                 loop {
-                    parameter_modes.push(if self.take(&TokenKind::Consume) {
-                        crate::ast::ParameterMode::Consume
-                    } else {
+                    let mut parameter = self.type_expr()?;
+                    let mode = if let TypeExpr::Reference { group, value } = &parameter {
+                        if group.is_empty() {
+                            parameter = value.as_ref().clone();
+                        }
                         crate::ast::ParameterMode::Borrow
-                    });
-                    parameters.push(self.type_expr()?);
+                    } else {
+                        crate::ast::ParameterMode::Consume
+                    };
+                    parameter_modes.push(mode);
+                    parameters.push(parameter);
                     if !self.take(&TokenKind::Comma) {
                         break;
                     }
@@ -973,10 +1018,14 @@ impl Parser {
                 suspends: suspend_span.is_some(),
             });
         }
-        if self.take(&TokenKind::Ref) {
-            self.expect(&TokenKind::LBracket, "expected `[` after `ref`")?;
-            let group = self.expect_ident("expected reference group")?;
-            self.expect(&TokenKind::RBracket, "expected `]` after reference group")?;
+        if self.take(&TokenKind::Ampersand) {
+            let group = if self.take(&TokenKind::LBracket) {
+                let group = self.expect_ident("expected reference group")?;
+                self.expect(&TokenKind::RBracket, "expected `]` after reference group")?;
+                group
+            } else {
+                String::new()
+            };
             return Ok(TypeExpr::Reference {
                 group,
                 value: Box::new(self.type_expr()?),
@@ -1332,6 +1381,7 @@ fn is_declaration_boundary(kind: &TokenKind) -> bool {
             | TokenKind::Const
             | TokenKind::Pub
             | TokenKind::Type
+            | TokenKind::Interface
             | TokenKind::Enum
             | TokenKind::Intrinsic
             | TokenKind::Test

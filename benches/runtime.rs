@@ -9,7 +9,7 @@ const FIBONACCI_SOURCE: &str = include_str!("../benchmarks/fibonacci.fos");
 const STRING_SOURCE: &str = r#"
 import core.string
 
-func repeat(value: String, count: Int, result: String) -> String [consume result] {
+func repeat(value: &String, count: &Int, result: String) -> String [consume result] {
     branch {
         count <= 0 -> result
         _ -> repeat(value, count - 1, result + value)
@@ -22,7 +22,7 @@ func main() -> Int {
 "#;
 
 const SYMBOL_SOURCE: &str = r#"
-func classify(value: Symbol) -> Int {
+func classify(value: &Symbol) -> Int {
     branch value {
         :alpha -> 1
         :beta -> 2
@@ -31,7 +31,7 @@ func classify(value: Symbol) -> Int {
     }
 }
 
-func accumulate(count: Int, total: Int) -> Int {
+func accumulate(count: &Int, total: &Int) -> Int {
     branch {
         count <= 0 -> total
         _ -> accumulate(count - 1, total + classify(:gamma))
@@ -44,7 +44,7 @@ func main() -> Int { accumulate(512, 0) }
 const BYTES_SOURCE: &str = r#"
 import core.bytes
 
-func grow(value: Bytes, count: Int) -> Bytes {
+func grow(value: &Bytes, count: &Int) -> Bytes {
     branch {
         count <= 0 -> value
         _ -> grow(value.concat(value), count - 1)
@@ -60,7 +60,7 @@ const BYTE_BUFFER_SOURCE: &str = r#"
 import core.byte
 import core.bytes.buffer as byte_buffer
 
-func fill(buffer: ByteBuffer, count: Int) -> ByteBuffer [consume buffer] {
+func fill(buffer: ByteBuffer, count: &Int) -> ByteBuffer [consume buffer] {
     return buffer if count <= 0
     buffer.push(Byte.unchecked(65))
     fill(move buffer, count - 1)
@@ -73,7 +73,7 @@ func main() -> Int {
 "#;
 
 const LIST_SOURCE: &str = r#"
-func grow(values: List<Int>, count: Int) -> List<Int> [consume values] {
+func grow(values: List<Int>, count: &Int) -> List<Int> [consume values] {
     return values if count <= 0
     let next = values.append(count)
     grow(move next, count - 1)
@@ -145,7 +145,7 @@ func main() -> Int {{
             r#"
 import core.list
 
-func sum_tail(values: List<Int>, total: Int) -> Int {{
+func sum_tail(values: &List<Int>, total: &Int) -> Int {{
     branch {{
         values.empty? -> total
         _ -> sum_tail(values.copy_rest(), total + values[0])

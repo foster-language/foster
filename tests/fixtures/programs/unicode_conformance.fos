@@ -16,7 +16,7 @@ func main() -> Int {
     42
 }
 
-func verify_simple(input: String, expected: String, mode: Int) -> () {
+func verify_simple(input: &String, expected: &String, mode: &Int) -> () {
     let points = input.code_points()
     let targets = expected.code_points()
     assert(points.length == targets.length)

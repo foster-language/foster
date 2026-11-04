@@ -113,7 +113,7 @@ existence of a runtime backstop is not justification for accepting a statically 
 
 ## Borrowed remote views
 
-**R-09 — Preserve loan boundaries.** The existing read-only rules for `remote ref value` and
+**R-09 — Preserve loan boundaries.** The existing read-only rules for `remote & value` and
 borrow-mode remote arguments remain in force. Shutting down a read-view worker does not destroy
 the separately owned object it observes. Pending invocations must release their read capabilities
 on completion, failure, or safe cancellation. Publishing a cancellation result must not release

@@ -6,7 +6,7 @@ import std.random.distribution.UniformFloat
 import std.random.distribution.UniformInt
 import std.random.distribution.Bernoulli
 
-type Source = & RandomSource & {
+type Source implements RandomSource {
     value: Int, limit: Int
 }
 
@@ -24,7 +24,7 @@ impl Source {
     }
 }
 
-func sample(start: Float, end: Float, value: Int, limit: Int) -> Float {
+func sample(start: &Float, end: &Float, value: &Int, limit: &Int) -> Float {
     let source = Source {
         value, limit
     }

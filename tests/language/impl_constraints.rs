@@ -1,25 +1,25 @@
-//! Implementation bounds use ordinary structural member conformance.
+//! Implementation bounds require explicit interfaces.
 
 #[test]
 fn function_bounds_preserve_concrete_handler_types() {
     runs(
         r#"
-pub type Handler = { pub func event(n: Int) -> Int [mut self] }
-pub type Counter = { count: Int }
-impl Counter { pub func event(n: Int) -> Int [mut self.count] { self.count = self.count + n
+pub interface Handler { pub func event(n: &Int) -> Int [mut self] }
+pub type Counter implements Handler { count: Int }
+impl Counter { pub func event(n: &Int) -> Int [mut self.count] { self.count = self.count + n
     self.count } }
-func invoke<H & Handler>(handler: H, n: Int) -> Int [mut handler] { handler.event(n) }
+func invoke<H & Handler>(handler: &H, n: &Int) -> Int [mut handler] { handler.event(n) }
 func main() -> Int { let handler = Counter { count: 20 }
     invoke(handler, 22) }
 "#,
         42,
     );
     let invalid = foster::compile(
-        "type Handler = { pub func event() -> Int }\nfunc invoke<H & Handler>(handler: H) -> Int { handler.event() }\nfunc main() -> Int { invoke(42) }",
+        "interface Handler { pub func event() -> Int }\nfunc invoke<H & Handler>(handler: &H) -> Int { handler.event() }\nfunc main() -> Int { invoke(42) }",
     );
     assert!(invalid.is_err());
     assert!(
-        foster::compile("type A = {}\nimpl A { func f<T & A>(value: T) {} }\nfunc main() {}")
+        foster::compile("type A {}\nimpl A { func f<T & A>(value: &T) {} }\nfunc main() {}")
             .is_err()
     );
 }
@@ -38,7 +38,7 @@ fn symbolic_constraints_are_order_independent_and_deduplicated() {
     let mut descriptors = Vec::new();
     for requirements in ["A & B", "B & A", "A & B & A"] {
         let source = format!(
-            "type A = {{ pub value: Int }}\ntype B = {{ pub flag: Bool }}\ntype Box<T> = {{ value: T }}\nimpl Box<T & {requirements}> {{ func answer() -> Int {{ 42 }} }}\nfunc main() -> Int {{ 42 }}"
+            "interface A {{ func value() -> Int [read self] }}\ninterface B {{ func flag() -> Bool [read self] }}\ntype Box<T> {{ value: T }}\nimpl Box<T & {requirements}> {{ func answer() -> Int {{ 42 }} }}\nfunc main() -> Int {{ 42 }}"
         );
         let compilation = foster::compile(&source).unwrap();
         let program = foster::vm::compile(&compilation).unwrap();
@@ -65,17 +65,17 @@ fn constrained_bodies_keep_requirements_in_closures_and_reference_calls() {
 import core.copy
 import core.copy.*
 import static core.copy.*
-type Box<T> = { value: T }
+type Box<T> { value: T }
 impl Box<T & Copy> {
     func copied() -> T [read self] {
-        let duplicate = (value: T) -> value.copy()
+        let duplicate = (value: &T) -> value.copy()
         duplicate(self.value)
     }
 }
-func inspect(value: Box<Int>) -> Int [read value] { value.copied() }
+func inspect(value: &Box<Int>) -> Int [read value] { value.copied() }
 func main() -> Int {
     let container = Box { value: 42 }
-    inspect(ref container)
+    inspect(& container)
 }
 "#,
         42,
@@ -83,13 +83,14 @@ func main() -> Int {
 }
 
 #[test]
-fn constraints_expose_required_fields_without_erasing_values() {
+fn constraints_expose_required_functions_without_erasing_values() {
     runs(
         r#"
-type HasValue = { pub value: Int }
-type Item = { pub value: Int, extra: Bool }
-type Box<T> = { value: T }
-impl Box<T & HasValue> { func answer() -> Int [read self] { self.value.value } }
+interface HasValue { func value() -> Int [read self] }
+type Item implements HasValue { pub value: Int, extra: Bool }
+impl Item { func value() -> Int { self.value } }
+type Box<T> { value: T }
+impl Box<T & HasValue> { func answer() -> Int [read self] { self.value.value() } }
 func main() -> Int { Box { value: Item { value: 42, extra: true } }.answer() }
 "#,
         42,
@@ -100,10 +101,10 @@ func main() -> Int { Box { value: Item { value: 42, extra: true } }.answer() }
 fn parameterized_requirements_keep_argument_identity() {
     runs(
         r#"
-type Reads<U> = { pub func read() -> U [read self] }
-type Item = { value: Int }
+interface Reads<U> { pub func read() -> U [read self] }
+type Item implements Reads<Int> { value: Int }
 impl Item { func read() -> Int [read self] { self.value } }
-type Pair<K, V> = { key: K, value: V }
+type Pair<K, V> { key: K, value: V }
 impl Pair<K, V & Reads<K>> {
     func read() -> K [read self] { self.value.read() }
 }
@@ -119,11 +120,11 @@ fn structural_arguments_check_conditional_method_availability() {
 import core.copy
 import core.copy.*
 import static core.copy.*
-type Answer = { pub func answer() -> Int }
-pub type Box<T> = { value: T }
-impl Box<T & Copy> { pub func answer() -> Int { 42 } }
-type Item = { value: Int }
-func answer(value: Answer) -> Int { value.answer() }
+pub interface Answer { pub func answer() -> Int }
+pub type Box<T> { value: T }
+impl Box<T & Copy> implements Answer { pub func answer() -> Int { 42 } }
+type Item { value: Int }
+func answer(value: &Answer) -> Int { value.answer() }
 func main() -> Int { answer(Box { value: 1 }) }
 "#;
     runs(source, 42);
@@ -138,9 +139,9 @@ fn unconstrained_generic_cannot_forward_to_constrained_method() {
 import core.copy
 import core.copy.*
 import static core.copy.*
-type Box<T> = { value: T }
+type Box<T> { value: T }
 impl Box<T & Copy> { func answer() -> Int { 42 } }
-func answer<T>(value: Box<T>) -> Int { value.answer() }
+func answer<T>(value: &Box<T>) -> Int { value.answer() }
 func main() -> Int { answer(Box { value: 1 }) }
 "#;
     let error = foster::compile(source).err().unwrap();
@@ -149,9 +150,9 @@ func main() -> Int { answer(Box { value: 1 }) }
 
 #[test]
 fn invalid_requirement_is_rejected_even_without_a_call() {
-    let error = foster::compile("type Box<T> = { value: T }\nimpl Box<T & Int> { func answer() -> Int { 42 } }\nfunc main() -> Int { 42 }").err().unwrap();
+    let error = foster::compile("type Box<T> { value: T }\nimpl Box<T & Int> { func answer() -> Int { 42 } }\nfunc main() -> Int { 42 }").err().unwrap();
     assert!(
-        error.message.contains("structural record requirements"),
+        error.message.contains("require interfaces"),
         "{}",
         error.message
     );
@@ -164,7 +165,7 @@ fn conditional_runtime_hooks_are_rejected() {
         "deinit() -> () { () }",
     ] {
         let source = format!(
-            "import core.copy\nimport core.copy.*\nimport static core.copy.*\ntype Box<T> = {{ value: T }}\nimpl Box<T & Copy> {{ func {member} }}\nfunc main() -> Int {{ 42 }}"
+            "import core.copy\nimport core.copy.*\nimport static core.copy.*\ntype Box<T> {{ value: T }}\nimpl Box<T & Copy> {{ func {member} }}\nfunc main() -> Int {{ 42 }}"
         );
         let error = foster::compile(&source).err().unwrap();
         assert!(
@@ -181,10 +182,10 @@ fn overload_selection_filters_unsatisfied_constraints() {
 import core.copy
 import core.copy.*
 import static core.copy.*
-type Item = { value: Int }
-type Box<T> = { value: T }
-impl Box<T & Copy> { func answer(value: Int) -> Int { value } }
-impl Box<T> { func answer(value: Bool) -> Int { 42 } }
+type Item { value: Int }
+type Box<T> { value: T }
+impl Box<T & Copy> { func answer(value: &Int) -> Int { value } }
+impl Box<T> { func answer(value: &Bool) -> Int { 42 } }
 func main() -> Int { Box { value: Item { value: 1 } }.answer(true) }
 "#;
     runs(source, 42);
@@ -201,14 +202,14 @@ fn multiple_requirements_and_generic_forwarding() {
 import core.copy
 import core.copy.*
 import static core.copy.*
-type Number = { pub func number() -> Int [read self] }
-pub type Item = { value: Int }
-impl Item {
+pub interface Number { pub func number() -> Int [read self] }
+pub type Item implements Number { value: Int }
+impl Item implements Copy {
     pub func copy() -> Self [read self] { Item { value: self.value } }
     pub func number() -> Int [read self] { self.value }
 }
-type Box<T> = { value: T }
-impl Box<T & Number & Copy> {
+type Box<T> { value: T }
+impl Box<T & Number & Copy> implements Number {
     func copied() -> T [read self] { self.value.copy() }
     func number() -> Int [read self] { self.copied().number() }
 }
@@ -224,9 +225,9 @@ fn constrained_associated_function_value_is_checked() {
 import core.copy
 import core.copy.*
 import static core.copy.*
-type Box<T> = { value: T }
-impl Box<T & Copy> { static func answer(value: T) -> Int { 42 } }
-type Item = { value: Int }
+type Box<T> { value: T }
+impl Box<T & Copy> { static func answer(value: &T) -> Int { 42 } }
+type Item { value: Int }
 func main() -> Int {
     let answer = Box.answer
     answer(Item { value: 1 })
@@ -246,8 +247,8 @@ fn conditional_methods_do_not_discharge_unconditional_contracts() {
 import core.copy
 import core.copy.*
 import static core.copy.*
-pub type Box<T> = { value: T, pub func answer() -> Int }
-impl Box<T & Copy> { pub func answer() -> Int { 42 } }
+pub type Box<T> { value: T, pub func answer() -> Int }
+impl Box<T & Copy> implements Answer { pub func answer() -> Int { 42 } }
 func main() -> Int { 42 }
 "#,
     )
@@ -267,9 +268,9 @@ fn requirement_checks_result_and_effects() {
 import core.copy
 import core.copy.*
 import static core.copy.*
-pub type Item = {{ value: Int }}
+pub type Item {{ value: Int }}
 impl Item {{ {implementation} }}
-type Box<T> = {{ value: T }}
+type Box<T> {{ value: T }}
 impl Box<T & Copy> {{ func answer() -> Int {{ 42 }} }}
 func main() -> Int {{ Box {{ value: Item {{ value: 1 }} }}.answer() }}
 "#
@@ -286,11 +287,11 @@ fn runtime_conformance_cannot_erase_conditional_methods() {
 import core.copy
 import core.copy.*
 import static core.copy.*
-type Answer = { pub func answer() -> Int }
-pub type Box<T> = { value: T }
-impl Box<T & Copy> { pub func answer() -> Int { 42 } }
-type Item = { value: Int }
-func inspect<T>(value: T) -> Int {
+pub interface Answer { pub func answer() -> Int }
+pub type Box<T> { value: T }
+impl Box<T & Copy> implements Answer { pub func answer() -> Int { 42 } }
+type Item { value: Int }
+func inspect<T>(value: &T) -> Int {
     branch value {
         is Answer -> value.answer()
         _ -> 0
@@ -319,7 +320,7 @@ fn constraints_do_not_create_ordered_specialization() {
         "impl Box<T & Copy> { func answer() -> Int { 42 } }\nimpl Box<T> { func answer() -> Int { 0 } }",
     ] {
         let source = format!(
-            "import core.copy\nimport core.copy.*\nimport static core.copy.*\ntype Box<T> = {{ value: T }}\n{methods}\nfunc main() -> Int {{ 42 }}"
+            "import core.copy\nimport core.copy.*\nimport static core.copy.*\ntype Box<T> {{ value: T }}\n{methods}\nfunc main() -> Int {{ 42 }}"
         );
         assert!(foster::compile(&source).is_err());
     }
@@ -332,7 +333,7 @@ fn copy_constraint_preserves_the_concrete_result_type() {
 import core.copy
 import core.copy.*
 import static core.copy.*
-type Box<T> = { value: T }
+type Box<T> { value: T }
 impl Box<T & Copy> {
     func copied() -> T [read self] { self.value.copy() }
 }
@@ -354,8 +355,8 @@ fn missing_copy_is_rejected_even_when_the_method_body_does_not_copy() {
 import core.copy
 import core.copy.*
 import static core.copy.*
-type NoCopy = { value: Int }
-type Box<T> = { value: T }
+type NoCopy { value: Int }
+type Box<T> { value: T }
 impl Box<T & Copy> { func answer() -> Int { 42 } }
 func main() -> Int { Box { value: NoCopy { value: 1 } }.answer() }
 "#,
@@ -366,15 +367,15 @@ func main() -> Int { Box { value: NoCopy { value: 1 } }.answer() }
 }
 
 #[test]
-fn structural_method_satisfies_copy_without_declaring_composition() {
+fn explicit_impl_clause_satisfies_copy_without_type_composition() {
     let compilation = foster::compile(
         r#"
 import core.copy
 import core.copy.*
 import static core.copy.*
-pub type Item = { value: Int }
-impl Item { pub func copy() -> Self [read self] { Item { value: self.value } } }
-type Box<T> = { value: T }
+pub type Item { value: Int }
+impl Item implements Copy { pub func copy() -> Self [read self] { Item { value: self.value } } }
+type Box<T> { value: T }
 impl Box<T & Copy> { func copied() -> T [read self] { self.value.copy() } }
 func main() -> Int { Box { value: Item { value: 42 } }.copied().value }
 "#,

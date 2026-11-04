@@ -1,53 +1,52 @@
-type Value = {
-    value: Int
+interface Value {
+    func get() -> Int [read self]
+    func set(value: &Int) -> () [mut self]
 }
 type Alias = Value
-type Composed = & Value & {
-    value: Int
-}
-type Item = {
+interface Composed implements Value {}
+type Item implements Composed {
     extra: String, value: Int
 }
-type Other = {
+type Other implements Value {
     padding: Int, value: Int
 }
-type Owner = {
+type Owner {
     item: Item
 }
-type Reader = {}
+type Reader {}
 impl Reader {
-    func borrowed(item: Value) -> ref[item] Value {
-        ref item
+    func borrowed(item: &Value) -> &[item] Value {
+        & item
     }
 }
 
-func update(item: Value) -> () {
-    item.value = 40
+func update(item: &Value) -> () {
+    item.set(40)
 }
-func alias_update(item: Alias) -> () {
+func alias_update(item: &Alias) -> () {
     update(item)
 }
-func composed_update(item: Composed) -> () {
+func composed_update(item: &Composed) -> () {
     update(item)
 }
-func borrowed(item: Value) -> ref[item] Value {
-    ref item
+func borrowed(item: &Value) -> &[item] Value {
+    & item
 }
-func forwarded(item: Value) -> ref[item] Value {
+func forwarded(item: &Value) -> &[item] Value {
     borrowed(item)
 }
-func nested(owner: Owner) -> ref[owner] Value {
+func nested(owner: &Owner) -> &[owner] Value {
     forwarded(owner.item)
 }
-func increment(item: Value) -> () {
-    let action = [ref item] () -> {
-        item.value = item.value + 1
+func increment(item: &Value) -> () {
+    let action = [& item] () -> {
+        item.set(item.get() + 1)
     }
     action()
 }
-func pair(first: Value, second: Value) -> () {
-    first.value = 20
-    second.value = 22
+func pair(first: &Value, second: &Value) -> () {
+    first.set(20)
+    second.set(22)
 }
 
 func main() -> Int {
@@ -55,33 +54,51 @@ func main() -> Int {
         extra: "preserve", value: 1
     }
     alias_update(item)
-    assert(item.value == 40)
+    assert(item.get() == 40)
     composed_update(item)
     let view = forwarded(item)
-    view.value = 41
+    view.set(41)
     increment(item)
-    assert(item.value == 42 && item.extra == "preserve")
-    let action = (value: Value) -> {
-        value.value = 42
+    assert(item.get() == 42 && item.extra == "preserve")
+    let action = (value: &Value) -> {
+        value.set(42)
     }
     action(item)
-    assert(item.value == 42 && item.extra == "preserve")
+    assert(item.get() == 42 && item.extra == "preserve")
     let reader = Reader {}
     let passed = reader.borrowed(item)
-    passed.value = 42
-    assert(item.value == 42 && item.extra == "preserve")
+    passed.set(42)
+    assert(item.get() == 42 && item.extra == "preserve")
     let other = Other {
         padding: 99, value: 0
     }
     pair(item, other)
-    assert(item.value == 20 && other.value == 22 && other.padding == 99)
+    assert(item.get() == 20 && other.get() == 22 && other.padding == 99)
     let owner = Owner {
         item: Item {
             extra: "nested", value: 41
         }
     }
     let child = nested(owner)
-    child.value = 42
-    assert(owner.item.value == 42 && owner.item.extra == "nested")
-    item.value + other.value
+    child.set(42)
+    assert(owner.item.get() == 42 && owner.item.extra == "nested")
+    item.get() + other.get()
+}
+
+impl Item {
+    func get() -> Int {
+        self.value
+    }
+    func set(value: &Int) -> () {
+        self.value = value
+    }
+}
+
+impl Other {
+    func get() -> Int {
+        self.value
+    }
+    func set(value: &Int) -> () {
+        self.value = value
+    }
 }

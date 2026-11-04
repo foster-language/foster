@@ -19,14 +19,14 @@ const VERSION = "2026d"
 const DATA_HASH = "0cb2aa8e333c3dc049badc42a0c61f21987b8cd44e107fa900bad764aacc7767"
 const CODE_HASH = "2f5c9f7fe29e6b8cb863583667884b8ce17b0a485355a054b591c6bdfcd81791"
 
-func canonical(value: String) -> String {
+func canonical(value: &String) -> String {
     branch path::canonicalize(value) {
         Result.Ok(value) -> value.strip_prefix("\\\\?\\")
         Result.Error(error) -> panic("cannot resolve " + value + ": " + error.message)
     }
 }
 
-func before(left: String, right: String) -> Bool {
+func before(left: &String, right: &String) -> Bool {
     let a = left.bytes
     let b = right.bytes
     let index = 0
@@ -37,7 +37,7 @@ func before(left: String, right: String) -> Bool {
     a.length < b.length
 }
 
-func files(directory: String, prefix: String) -> List<String> {
+func files(directory: &String, prefix: &String) -> List<String> {
     let names = branch fs::list_directory(directory) {
         Result.Ok(value) -> value
         Result.Error(error) -> panic(error.message)
@@ -70,7 +70,7 @@ func files(directory: String, prefix: String) -> List<String> {
     output
 }
 
-func label(name: String) -> String {
+func label(name: &String) -> String {
     assert(name.length <= 40, "zone identifier too long")
     let value = name.copy()
     while value.length < 40 {
@@ -79,14 +79,14 @@ func label(name: String) -> String {
     value
 }
 
-func quoted(value: String) -> String {
+func quoted(value: &String) -> String {
     branch json::stringify(JsonValue.String(value.copy())) {
         Result.Ok(value) -> value
         Result.Error(error) -> panic(error.message)
     }
 }
 
-func tables(zones: String, names: List<String>) -> String {
+func tables(zones: &String, names: &List<String>) -> String {
     let payloads = []
     let records = StringBuilder.empty()
     for name in names {
@@ -115,14 +115,14 @@ func tables(zones: String, names: List<String>) -> String {
     output
 }
 
-func flags(windows: Bool) -> List<String> {
+func flags(windows: &Bool) -> List<String> {
     branch {
         windows -> ["-w", "-DHAVE_DIRECT_H=1", "-DHAVE_GETRESUID=0", "-DHAVE_GETEUID=0", "-DHAVE_FCHMOD=0", "-DHAVE_LINK=0", "-DHAVE_SYMLINK=0", "-DHAVE_GETRANDOM=0", "-DHAVE_UNISTD_H=0", "-Dssize_t=intptr_t"]
         _ -> []
     }
 }
 
-func unpack(archives: String, work: String) -> () {
+func unpack(archives: &String, work: &String) -> () {
     let kinds = ["tzdata", "tzcode"]
     let hashes = [DATA_HASH, CODE_HASH]
     // Validate both inputs before extracting either one.
@@ -146,7 +146,7 @@ func unpack(archives: String, work: String) -> () {
     support::write_text(work + "/tzdir.h", "#define TZDIR \"zoneinfo\"\n#define TZDEFAULT \"localtime\"\n")
 }
 
-func references(oracle: String, zones: String, names: List<String>) -> String {
+func references(oracle: &String, zones: &String, names: &List<String>) -> String {
     // 1900-01-01, 1970-01-01, and January/July 15 in 2026, 2050, and 2400 UTC.
     let instants = ["-2208988800", "0", "1768435200", "1784073600", "2525817600", "2541456000", "13570675200", "13586400000"]
     let result = StringBuilder.empty()
@@ -166,7 +166,7 @@ func references(oracle: String, zones: String, names: List<String>) -> String {
     (move result).finish()
 }
 
-func main(args: Arguments) -> Int {
+func main(args: &Arguments) -> Int {
     let root = "."
     let archives = ""
     let scratch = ""

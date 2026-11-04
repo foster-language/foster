@@ -46,7 +46,15 @@ pub(super) fn verify(
         } else if actual != expected {
             // Reading an already-erased item through its reference is not new erasure.
             // Compare the value representation after following the original storage.
-            let actual = dereference_native_type(actual, environment)?;
+            // A reference destination retains the handle, not its pointee. Only
+            // a value destination reads through the source reference.
+            let reference_destination = matches!(expected, NativeType::Object(layout)
+                if matches!(environment.layouts.get(layout).kind, LayoutKind::Pointer { .. }));
+            let actual = if reference_destination {
+                actual
+            } else {
+                dereference_native_type(actual, environment)?
+            };
             if erased_conversion(actual, expected, environment.layouts).is_some() {
                 return Err(native_error(format!(
                     "implicit erasure in `{}`: {actual:?} to {expected:?} requires BoxValue or UnboxValue",
@@ -164,6 +172,46 @@ mod tests {
                 .unwrap(),
         );
         let erased_type = NativeType::Object(layouts.opaque());
+        let view = *prepared
+            .program
+            .metadata
+            .records
+            .iter()
+            .find(|(_, record)| record.name == "View")
+            .unwrap()
+            .0;
+        let view_type = ExecutableType::Record {
+            record: view,
+            arguments: vec![],
+        };
+        layouts
+            .instantiate_type(&ExecutableType::Reference(Box::new(view_type.clone())))
+            .unwrap();
+        let view_reference = NativeType::Object(
+            layouts
+                .pointer(&view_type, crate::codegen::layout::Ownership::Borrowed)
+                .unwrap(),
+        );
+        let item = *prepared
+            .program
+            .metadata
+            .records
+            .iter()
+            .find(|(_, record)| record.name == "Item")
+            .unwrap()
+            .0;
+        let item_type = ExecutableType::Record {
+            record: item,
+            arguments: vec![],
+        };
+        layouts
+            .instantiate_type(&ExecutableType::Reference(Box::new(item_type.clone())))
+            .unwrap();
+        let item_reference = NativeType::Object(
+            layouts
+                .pointer(&item_type, crate::codegen::layout::Ownership::Borrowed)
+                .unwrap(),
+        );
         let environment = NativeIrEnvironment {
             layouts: &layouts,
             ..prepared.environment()
@@ -208,6 +256,33 @@ mod tests {
                 .unwrap_err()
                 .message
                 .contains("invalid explicit erasure")
+        );
+        // Copying the reference into an interface reference preserves the handle.
+        let mut values = ir::ValueBuilder::default();
+        values.allocate(item_reference, None);
+        values.allocate(view_reference, None);
+        function.values = values.finish();
+        function.signature.result = view_reference;
+        function.signature.parameters = vec![item_reference];
+        function.blocks[0].instructions[0].instruction =
+            ir::Instruction::Portable(Instruction::Move {
+                source,
+                destination,
+            });
+        function.verify(&HashMap::new()).unwrap();
+        verify(&function, environment).unwrap();
+
+        // A boxed value cannot silently become a reference handle.
+        let mut values = ir::ValueBuilder::default();
+        values.allocate(erased_type, None);
+        values.allocate(view_reference, None);
+        function.values = values.finish();
+        function.signature.parameters = vec![erased_type];
+        assert!(
+            verify(&function, environment)
+                .unwrap_err()
+                .message
+                .contains("implicit erasure")
         );
     }
 }

@@ -3,17 +3,19 @@ use foster::vm::{self, Value};
 #[test]
 fn reordered_intersection_requirements_share_dispatch_identity() {
     let template = r#"
-type A = { pub first: Int }
-type B = { pub second: Int }
-type Item = { pub first: Int, pub second: Int }
-type First = { pub func apply(value: A & B) -> Int }
-type Second = { pub func apply(value: B & A) -> Int }
-type Implementation = & First & {}
+interface A { func first() -> Int [read self] }
+interface B { func second() -> Int [read self] }
+type Item implements A, B { pub first: Int, pub second: Int }
+impl Item { func first() -> Int { self.first }
+func second() -> Int { self.second } }
+interface First { pub func apply(value: &A & B) -> Int }
+interface Second { pub func apply(value: &B & A) -> Int }
+type Implementation implements Second, First {}
 impl Implementation {
-    func apply(value: ORDER) -> Int { value.first }
+    func apply(value: &ORDER) -> Int { value.first() }
 }
-func first(receiver: First, value: Item) -> Int { receiver.apply(value) }
-func second(receiver: Second, value: Item) -> Int { receiver.apply(value) }
+func first(receiver: &First, value: &Item) -> Int { receiver.apply(value) }
+func second(receiver: &Second, value: &Item) -> Int { receiver.apply(value) }
 func main() -> Int {
     let receiver = Implementation {}
     let value = Item { first: 21, second: 7 }
@@ -28,17 +30,19 @@ func main() -> Int {
 #[test]
 fn reordered_generic_intersections_preserve_later_parameter_relationships() {
     let template = r#"
-type A<T> = { pub first: T }
-type B<T> = { pub second: T }
-type Item = { pub first: Int, pub second: Bool }
-type First = { pub func apply<T, U>(value: A<T> & B<U>, marker: T) -> Int }
-type Second = { pub func apply<X, Y>(value: B<Y> & A<X>, marker: X) -> Int }
-type Implementation = & First & {}
+interface A<T> { func first() -> T [read self] }
+interface B<T> { func second() -> T [read self] }
+type Item implements A<Int>, B<Bool> { pub first: Int, pub second: Bool }
+impl Item { func first() -> Int { self.first }
+func second() -> Bool { self.second } }
+interface First { pub func apply<T, U>(value: &A<T> & B<U>, marker: &T) -> Int }
+interface Second { pub func apply<X, Y>(value: &B<Y> & A<X>, marker: &X) -> Int }
+type Implementation implements Second, First {}
 impl Implementation {
-    func apply<T, U>(value: ORDER, marker: T) -> Int { 21 }
+    func apply<T, U>(value: &ORDER, marker: &T) -> Int { 21 }
 }
-func first(receiver: First, value: Item) -> Int { receiver.apply(value, 5) }
-func second(receiver: Second, value: Item) -> Int { receiver.apply(value, 5) }
+func first(receiver: &First, value: &Item) -> Int { receiver.apply(value, 5) }
+func second(receiver: &Second, value: &Item) -> Int { receiver.apply(value, 5) }
 func main() -> Int {
     let receiver = Implementation {}
     let value = Item { first: 42, second: true }

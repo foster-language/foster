@@ -1,16 +1,16 @@
-type Bytes = {
+type Bytes {
     pub size: Int
 }
-type List<T> = {
+type List<T> {
     pub item: T
 }
-type String = {
+type String {
     pub size: Int
 }
-type Symbol = {
+type Symbol {
     pub size: Int
 }
-type ByteBuffer = {
+type ByteBuffer {
     pub size: Int
 }
 func identity<T>(value: T) -> T {

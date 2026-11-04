@@ -1,36 +1,36 @@
-pub type Item = {
+pub type Item {
     pub value: Int, pub text: String
 }
-pub type BorrowItem = {
-    pub func borrow() -> ref[self] Item
+pub interface BorrowItem {
+    pub func borrow() -> &[self] Item
 }
-pub enum Choice = Empty | Stored(Item) & BorrowItem
+pub enum Choice = Empty | Stored(Item) implements BorrowItem
 impl Choice {
-    pub func borrow() -> ref[self] Item {
+    pub func borrow() -> &[self] Item {
         branch self {
             Choice.Empty -> panic("empty choice")
-            Choice.Stored(item) -> ref item
+            Choice.Stored(item) -> & item
         }
     }
 }
-type Holder = {
+type Holder {
     item: Item
 }
 enum Outer = Empty | Stored(Holder)
-func field(value: Outer) -> ref[value] Item {
+func field(value: &Outer) -> &[value] Item {
     branch value {
         Outer.Empty -> panic("empty outer")
-        Outer.Stored(holder) -> ref holder.item
+        Outer.Stored(holder) -> & holder.item
     }
 }
 enum Wrapped = Empty | Wrap(Choice)
-func nested(value: Wrapped) -> ref[value] Item {
+func nested(value: &Wrapped) -> &[value] Item {
     branch value {
-        Wrapped.Wrap(Choice.Stored(item)) -> ref item
+        Wrapped.Wrap(Choice.Stored(item)) -> & item
         _ -> panic("empty nested choice")
     }
 }
-func classify(value: Wrapped) -> Int {
+func classify(value: &Wrapped) -> Int {
     branch value {
         Wrapped.Wrap(Choice.Stored({
             value: 42
@@ -39,41 +39,41 @@ func classify(value: Wrapped) -> Int {
     }
 }
 enum Number = Empty | Present(Int)
-func scalar(value: Number) -> ref[value] Int {
+func scalar(value: &Number) -> &[value] Int {
     branch value {
         Number.Empty -> panic("empty number")
-        Number.Present(number) -> ref number
+        Number.Present(number) -> & number
     }
 }
-func read_number(value: Int) -> Int {
+func read_number(value: &Int) -> Int {
     value
 }
-func increment(value: Int) -> () {
+func increment(value: &Int) -> () {
     value = value + 2
     ()
 }
-func selected_field(value: Choice) -> ref[value] Int {
+func selected_field(value: &Choice) -> &[value] Int {
     branch value {
         Choice.Stored({
             value: number
-        }) -> ref number
+        }) -> & number
         Choice.Empty -> panic("empty choice")
     }
 }
-func via_contract(value: BorrowItem) -> Int {
+func via_contract(value: &BorrowItem) -> Int {
     let item = value.borrow()
     item.value = item.value + 1
     item.value
 }
-func replace_item(value: Item) -> () {
+func replace_item(value: &Item) -> () {
     value.value = 42
     value.text = "replaced"
     ()
 }
 enum Carrier<T> = Empty | Stored(T)
-func existing_reference(value: Carrier<ref[value] Item>) -> ref[value] Item {
+func existing_reference(value: &Carrier<&[value] Item>) -> &[value] Item {
     branch value {
-        Carrier.Stored(item) -> ref item
+        Carrier.Stored(item) -> & item
         Carrier.Empty -> panic("empty carrier")
     }
 }
@@ -103,11 +103,11 @@ func main() -> Int {
     let nested_item = nested(wrapped)
     nested_item.value = nested_item.value + 2
     assert(nested(wrapped).value == 42)
-    assert(classify(ref wrapped) == 42)
+    assert(classify(& wrapped) == 42)
     let empty = Wrapped.Empty
     let inner_empty = Wrapped.Wrap(Choice.Empty)
-    assert(classify(ref empty) == 0)
-    assert(classify(ref inner_empty) == 0)
+    assert(classify(& empty) == 0)
+    assert(classify(& inner_empty) == 0)
     let number = Number.Present(40)
     let borrowed = scalar(number)
     increment(borrowed)
@@ -115,11 +115,11 @@ func main() -> Int {
     let original = Item {
         value: 40, text: "reference"
     }
-    let carrier = Carrier.Stored(ref original)
+    let carrier = Carrier.Stored(& original)
     let reference = existing_reference(carrier)
     reference.value = reference.value + 2
     assert(original.value == 42)
-    let captured = [ref choice] () -> {
+    let captured = [& choice] () -> {
         branch choice {
             Choice.Stored(item) -> item.value
             Choice.Empty -> 0

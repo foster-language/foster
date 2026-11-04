@@ -7,11 +7,11 @@
 //!
 //! ```foster
 //! import std.collections.set.Membership
-//! type Answers = {}
+//! type Answers implements Membership<Int> {}
 //! impl Answers {
-//!     func contains?(value: Int) -> Bool { value == 42 }
+//!     func contains?(value: &Int) -> Bool { value == 42 }
 //! }
-//! func accepts(provider: Membership<Int>) -> Bool { provider.contains?(42) }
+//! func accepts(provider: &Membership<Int>) -> Bool { provider.contains?(42) }
 //! func main() -> Int {
 //!     assert(accepts(Answers {}))
 //!     0
@@ -27,18 +27,18 @@ import core.functions.Predicate
 import core.copy.Copy
 
 /// Value membership without requiring sizing, traversal, or collection updates.
-pub type Membership<T> = {
+pub interface Membership<T> {
     /// Tests membership without consuming the set.
-    pub func contains?(value: T) -> Bool [read self, read value]
+    pub func contains?(value: &T) -> Bool [read self, read value]
 }
 
 /// A collection of unique values with implementation-defined iteration order.
 /// Membership borrows the set; updates mutate and preserve the concrete implementation.
-pub type Set<T> = & Collection<T> & Membership<T> & {
+pub interface Set<T> implements Collection<T>, Membership<T> {
     /// Moves value into the set; destroys a duplicate input.
     pub func insert(value: T) -> () [reshape self, consume value]
     /// Removes and transfers the equal stored value; None means absent.
-    pub func remove(value: T) -> Option<T> [reshape self, read value]
+    pub func remove(value: &T) -> Option<T> [reshape self, read value]
 }
 
 impl Set {
@@ -56,7 +56,7 @@ impl Set {
 /// Construct with ListSet.empty() or ListSet.from(values), which consumes the list.
 /// Equality determines membership. Repeated insertion retains the original position;
 /// insertion and removal mutate the set. Membership searches are linear.
-pub type ListSet<T> = & Set<T> & {
+pub type ListSet<T> implements Set<T> {
     values: List<T>
 }
 
@@ -86,12 +86,12 @@ impl ListSet<T> {
     }
 
     /// Borrows an iterator in insertion order.
-    pub func iterator() -> BorrowIterator<ref[self] T> {
+    pub func iterator() -> BorrowIterator<&[self] T> {
         self.values.iterator()
     }
 
     /// Returns whether `value` is present.
-    pub func contains?(value: T) -> Bool {
+    pub func contains?(value: &T) -> Bool {
         contains_value?(self.values, value)
     }
 
@@ -100,7 +100,7 @@ impl ListSet<T> {
         if !contains_value?(self.values, value) self.values.push(move value)
     }
     /// Removes and transfers the equal stored value, or None when absent.
-    pub func remove(value: T) -> Option<T> {
+    pub func remove(value: &T) -> Option<T> {
         let index = 0
         while index < self.values.length {
             return self.values.remove(index) if self.values[index] == value
@@ -129,7 +129,7 @@ test "sets preserve insertion order while removing duplicates" {
 }
 
 /// Searches the remaining backing values for `expected`.
-func contains_value?<T>(values: List<T>, expected: T) -> Bool {
+func contains_value?<T>(values: &List<T>, expected: &T) -> Bool {
     let index = 0
     while index < values.length {
         return true if values[index] == expected
@@ -149,26 +149,26 @@ func unique<T>(remaining: List<T>, result: List<T>) -> List<T> [consume remainin
 
 impl ListSet<T> {
     /// Borrows elements in iteration order while transferring the accumulator.
-    pub func fold<U>(initial: U, combine: func(consume U, T) -> U) -> U [read self.values, consume initial] {
+    pub func fold<U>(initial: U, combine: &func(U, &T) -> U) -> U [read self.values, consume initial] {
         self.values.fold(move initial, combine)
     }
 }
 
 impl ListSet<T> {
     /// Borrows the first element, or None when empty.
-    pub func first() -> Option<ref[self] T> {
+    pub func first() -> Option<&[self] T> {
         self.values.first()
     }
     /// Borrows the last element, or None when empty.
-    pub func last() -> Option<ref[self] T> {
+    pub func last() -> Option<&[self] T> {
         self.values.last()
     }
     /// Borrows the first matching element without copying it.
-    pub func find(predicate: Predicate<T>) -> Option<ref[self] T> {
+    pub func find(predicate: &Predicate<T>) -> Option<&[self] T> {
         self.values.find(predicate)
     }
     /// Borrows elements and constructs fresh results in iteration order.
-    pub func map<U>(transform: func(T) -> U) -> List<U> {
+    pub func map<U>(transform: &func(&T) -> U) -> List<U> {
         self.values.map(transform)
     }
 }

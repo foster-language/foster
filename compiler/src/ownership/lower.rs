@@ -1778,7 +1778,7 @@ impl<'a> Builder<'a> {
                 // Virtual methods can return borrowers already stored in their
                 // receiver (for example a borrowing cursor's element reference).
                 // Preserve those contents without inventing a loan of the cursor
-                // binding itself; explicit ref[self] results are handled below.
+                // binding itself; explicit &[self] results are handled below.
                 BorrowValue::Merge(vec![
                     self.borrow_value(callee),
                     self.borrow_pointee_contents(object),

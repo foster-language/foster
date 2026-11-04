@@ -8,7 +8,7 @@ import core.functions.Predicate
 import core.copy.Copy
 
 /// A first-in, first-out collection. Updates preserve its binding and invalidate element loans.
-pub type Queue<T> = & Collection<T> & {
+pub interface Queue<T> implements Collection<T> {
     /// Moves value into the collection. Invalidates element loans.
     pub func push(value: T) -> () [reshape self, consume value]
     /// Removes and transfers an endpoint value; None means empty.
@@ -21,7 +21,7 @@ impl Queue {
     }
 }
 /// List-backed first-in, first-out storage. Endpoint removal takes O(n).
-pub type ListQueue<T> = & Queue<T> & {
+pub type ListQueue<T> implements Queue<T> {
     values: List<T>
 }
 impl ListQueue<T> {
@@ -40,7 +40,7 @@ impl ListQueue<T> {
         self.values.empty?
     }
     /// Borrows elements in removal order; results retain this collection's lifetime.
-    pub func iterator() -> BorrowIterator<ref[self] T> {
+    pub func iterator() -> BorrowIterator<&[self] T> {
         self.values.iterator()
     }
     /// Consumes storage and transfers elements in removal order.
@@ -75,26 +75,26 @@ test "queue updates preserve the collection binding" {
 
 impl ListQueue<T> {
     /// Borrows elements in iteration order while transferring the accumulator.
-    pub func fold<U>(initial: U, combine: func(consume U, T) -> U) -> U [read self.values, consume initial] {
+    pub func fold<U>(initial: U, combine: &func(U, &T) -> U) -> U [read self.values, consume initial] {
         self.values.fold(move initial, combine)
     }
 }
 
 impl ListQueue<T> {
     /// Borrows the first element, or None when empty.
-    pub func first() -> Option<ref[self] T> {
+    pub func first() -> Option<&[self] T> {
         self.values.first()
     }
     /// Borrows the last element, or None when empty.
-    pub func last() -> Option<ref[self] T> {
+    pub func last() -> Option<&[self] T> {
         self.values.last()
     }
     /// Borrows the first matching element without copying it.
-    pub func find(predicate: Predicate<T>) -> Option<ref[self] T> {
+    pub func find(predicate: &Predicate<T>) -> Option<&[self] T> {
         self.values.find(predicate)
     }
     /// Borrows elements and constructs fresh results in iteration order.
-    pub func map<U>(transform: func(T) -> U) -> List<U> {
+    pub func map<U>(transform: &func(&T) -> U) -> List<U> {
         self.values.map(transform)
     }
 }

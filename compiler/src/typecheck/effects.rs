@@ -124,7 +124,22 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
             latent: HashMap::new(),
             result_effects: Vec::new(),
             contract,
-            derived: Vec::new(),
+            derived: definition
+                .parameters
+                .iter()
+                .enumerate()
+                .filter(|(_, parameter)| {
+                    definition.receiver != Some(parameter.local)
+                        && parameter.mode == crate::ast::ParameterMode::Consume
+                })
+                .map(|(_, parameter)| crate::ast::Effect {
+                    capture: false,
+                    kind: crate::ast::EffectKind::Consume,
+                    target: crate::ast::GroupPath::root(
+                        checker.hir.locals[parameter.local].name.clone(),
+                    ),
+                })
+                .collect(),
             suspends: false,
             summaries: None,
             dependencies: HashSet::new(),
@@ -158,11 +173,29 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
         self.derived.clone()
     }
 
-    fn add(&mut self, kind: crate::ast::EffectKind, group: crate::ast::GroupPath) {
+    fn add(&mut self, mut kind: crate::ast::EffectKind, group: crate::ast::GroupPath) {
         if group.root == FRAME_GROUP || !self.contract.contains(&group.root) {
             return;
         }
         let definition = &self.checker.hir.functions[self.function];
+        if kind == crate::ast::EffectKind::Consume
+            && group.children.is_empty()
+            && definition
+                .parameters
+                .iter()
+                .enumerate()
+                .any(|(index, parameter)| {
+                    definition.receiver != Some(parameter.local)
+                        && self.checker.hir.locals[parameter.local].name == group.root
+                        && self.checker.functions[&self.function].parameters[index].mode
+                            == crate::ast::ParameterMode::Borrow
+                        && self.checker.is_copy_type(
+                            &self.checker.functions[&self.function].parameters[index].ty,
+                        )
+                })
+        {
+            kind = crate::ast::EffectKind::Read;
+        }
         // Ordinary borrowed arguments already permit reads. An explicit row
         // must still account for every mutation, even when it omits that input.
         if matches!(
@@ -412,7 +445,7 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
                     match mode {
                         hir::CaptureMode::Move => self.add(
                             crate::ast::EffectKind::Consume,
-                            self.local_group(capture.local),
+                            self.consumed_binding_group(capture.local),
                         ),
                         hir::CaptureMode::Copy => self.add(
                             crate::ast::EffectKind::Read,
@@ -674,7 +707,7 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
                                     == Some(effect.target.root.as_str())
                             })
                             .and_then(|index| arguments.get(index))
-                            .and_then(|argument| self.argument_group(*argument))
+                            .and_then(|argument| self.effect_argument_group(*argument, &effect))
                             .unwrap_or_else(|| {
                                 crate::ast::GroupPath::root(effect.target.root.clone())
                             })
@@ -724,7 +757,7 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
                                         == Some(effect.target.root.as_str())
                                 })
                                 .and_then(|index| arguments.get(index))
-                                .and_then(|argument| self.argument_group(*argument))
+                                .and_then(|argument| self.effect_argument_group(*argument, &effect))
                                 .unwrap_or_else(|| {
                                     crate::ast::GroupPath::root(effect.target.root.clone())
                                 })
@@ -785,7 +818,7 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
                     let group = match parameter {
                         Some((index, _)) => arguments
                             .get(index.saturating_sub(offset))
-                            .and_then(|argument| self.argument_group(*argument))
+                            .and_then(|argument| self.effect_argument_group(*argument, &effect))
                             .unwrap_or_else(|| crate::ast::GroupPath::root(FRAME_GROUP)),
                         None => crate::ast::GroupPath::root(effect.target.root.clone()),
                     };
@@ -939,6 +972,21 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
         }
     }
 
+    fn effect_argument_group(
+        &self,
+        expression: ExprId,
+        effect: &crate::ast::Effect,
+    ) -> Option<crate::ast::GroupPath> {
+        if effect.kind == crate::ast::EffectKind::Consume
+            && effect.target.children.is_empty()
+            && let hir::Expr::MoveOut(place) = self.checker.hir.expressions[expression]
+            && let hir::Expr::Name(ResolvedName::Local(local)) = self.checker.hir.expressions[place]
+        {
+            return Some(self.consumed_binding_group(local));
+        }
+        self.argument_group(expression)
+    }
+
     fn argument_group(&self, expression: ExprId) -> Option<crate::ast::GroupPath> {
         match self.checker.hir.expressions[expression] {
             hir::Expr::Reference(place) | hir::Expr::MoveOut(place) => {
@@ -997,17 +1045,9 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
 
     fn consumed_binding_group(&self, local: LocalId) -> crate::ast::GroupPath {
         let definition = &self.checker.hir.locals[local];
-        if definition.function == self.function
-            && definition.kind == hir::LocalKind::Binding
-            && self
-                .checker
-                .locals
-                .get(&local)
-                .is_some_and(|ty| !matches!(self.checker.resolved(ty.clone()), Ty::Reference(..)))
-        {
-            // Moving an owned wrapper transfers its loans, not their pointees.
-            // Keep its payload provenance for pattern access without attributing
-            // destruction of the local wrapper to the caller's source storage.
+        if definition.function == self.function && definition.kind == hir::LocalKind::Binding {
+            // Moving a local owner or reference transfers the local value and its
+            // loans. It does not consume the storage reached through those loans.
             crate::ast::GroupPath::root(FRAME_GROUP)
         } else {
             self.local_group(local)
@@ -1083,8 +1123,8 @@ mod tests {
         let error = crate::compile(&invalidated).unwrap_err();
         assert_eq!(error.code.as_deref(), Some("E0401"), "{error:?}");
         let readonly = CONTRACT_EFFECTS.replace(
-            "func reset_item(item: View) -> () {",
-            "func reset_item(item: View) -> () [read item] {",
+            "func reset_item(item: &View) -> () {",
+            "func reset_item(item: &View) -> () [read item] {",
         );
         let error = crate::compile(&readonly).unwrap_err();
         assert!(error.message.contains("reshape item"), "{error:?}");
@@ -1093,22 +1133,24 @@ mod tests {
     #[test]
     fn contract_method_effects_substitute_argument_groups_and_keep_suspension() {
         let mutation = r#"
-pub type View = { pub func update(value: Int) -> () [mut value] }
-impl View { pub func update(other: Int) -> () { () } }
-func invoke(item: View, target: Int) -> () [read target] { item.update(target) }
+pub interface View { pub func update(value: &Int) -> () [mut value] }
+pub type Item implements View {}
+impl Item { pub func update(other: &Int) -> () { () } }
+func invoke(item: &View, target: &Int) -> () [read target] { item.update(target) }
 func main() -> Int {
     let value = 0
-    invoke(View {}, value)
+    invoke(Item {}, value)
     42
 }
 "#;
         let error = crate::compile(mutation).unwrap_err();
         assert!(error.message.contains("mut target"), "{error:?}");
         let suspension = r#"
-pub type View = { pub func answer() -> Int [suspend] }
-impl View { pub func answer() -> Int { 42 } }
-func invoke(item: View) -> Int { item.answer() }
-func main() -> Int { invoke(View {}) }
+pub interface View { pub func answer() -> Int [suspend] }
+pub type Item implements View {}
+impl Item { pub func answer() -> Int { 42 } }
+func invoke(item: &View) -> Int { item.answer() }
+func main() -> Int { invoke(Item {}) }
 "#;
         let compilation = crate::compile(suspension).unwrap();
         let (_, helper) = compilation
@@ -1119,8 +1161,8 @@ func main() -> Int { invoke(View {}) }
             .unwrap();
         assert!(helper.suspends);
         let error = crate::compile(&suspension.replace(
-            "func invoke(item: View) -> Int {",
-            "func invoke(item: View) -> Int [read item] {",
+            "func invoke(item: &View) -> Int {",
+            "func invoke(item: &View) -> Int [read item] {",
         ))
         .unwrap_err();
         assert!(error.message.contains("may suspend"), "{error:?}");
@@ -1129,8 +1171,8 @@ func main() -> Int { invoke(View {}) }
     #[test]
     fn referenced_outer_groups_match_eager_derivation() {
         let source = r#"
-func make(value: Int) -> func() -> Int [mut value] {
-    [ref value] () -> [mut value] {
+func make(value: &Int) -> func() -> Int [mut value] {
+    [& value] () -> [mut value] {
         value = value + 1
         value
     }
@@ -1138,7 +1180,7 @@ func make(value: Int) -> func() -> Int [mut value] {
 func main() -> Int {
     let unrelated = 100
     let count = 0
-    let increment = [ref count] () -> {
+    let increment = [& count] () -> {
         count = count + 1
         count
     }

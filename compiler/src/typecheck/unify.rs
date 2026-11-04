@@ -83,7 +83,7 @@ impl Checker<'_> {
         if right == Ty::Never && !matches!(left, Ty::Variable(_)) {
             return Ok(());
         }
-        self.unify_exact(left, right, function)
+        self.unify_exact(left, right, function, false)
     }
 
     fn unify_exact(
@@ -91,6 +91,7 @@ impl Checker<'_> {
         left: Ty,
         right: Ty,
         function: FunctionId,
+        invariant: bool,
     ) -> Result<(), FosterError> {
         let left = self.resolved(left);
         let right = self.resolved(right);
@@ -125,16 +126,16 @@ impl Checker<'_> {
                 Ok(())
             }
             (Ty::RawList(a), Ty::RawList(b)) | (Ty::Sequence(a), Ty::Sequence(b)) => {
-                self.unify_exact(*a, *b, function)
+                self.unify_exact(*a, *b, function, true)
             }
             (Ty::Remote(a), Ty::Remote(b)) | (Ty::Future(a), Ty::Future(b)) => {
-                self.unify_exact(*a, *b, function)
+                self.unify_exact(*a, *b, function, true)
             }
             (Ty::Record(a_record, a_arguments), Ty::Record(b_record, b_arguments))
                 if a_record == b_record =>
             {
                 for (a, b) in a_arguments.into_iter().zip(b_arguments) {
-                    self.unify_exact(a, b, function)?;
+                    self.unify_exact(a, b, function, true)?;
                 }
                 Ok(())
             }
@@ -153,7 +154,7 @@ impl Checker<'_> {
                 }),
             (Ty::Variant(a, aa), Ty::Variant(b, ba)) if a == b => {
                 for (x, y) in aa.into_iter().zip(ba) {
-                    self.unify_exact(x, y, function)?;
+                    self.unify_exact(x, y, function, true)?;
                 }
                 Ok(())
             }
@@ -171,7 +172,7 @@ impl Checker<'_> {
                 for (a, b) in a_params.into_iter().zip(b_params) {
                     self.coerce(a, b, function)?;
                 }
-                self.unify_exact(*a_result, *b_result, function)
+                self.unify_exact(*a_result, *b_result, function, invariant)
             }
             (
                 Ty::Callable {
@@ -205,7 +206,15 @@ impl Checker<'_> {
                             )
                         )
                     });
+                let invariant_permissions = !invariant
+                    || (a_params
+                        .iter()
+                        .map(|p| p.mode)
+                        .eq(b_params.iter().map(|p| p.mode))
+                        && a_suspends == b_suspends
+                        && callable_effects_are_subset(&a_effects, &b_effects, &a_params));
                 if !modes_compatible
+                    || !invariant_permissions
                     || !callable_effects_are_subset(&b_effects, &a_effects, &b_params)
                     || (!a_erased && b_erased)
                     || (!a_suspends && b_suspends)
@@ -216,9 +225,9 @@ impl Checker<'_> {
                     ));
                 }
                 for (a, b) in a_params.into_iter().zip(b_params) {
-                    self.unify_exact(a.ty, b.ty, function)?;
+                    self.unify_exact(a.ty, b.ty, function, invariant)?;
                 }
-                self.unify_exact(*a_result, *b_result, function)
+                self.unify_exact(*a_result, *b_result, function, invariant)
             }
             (
                 Ty::Callable {
@@ -234,7 +243,7 @@ impl Checker<'_> {
                 for (a, b) in a_params.into_iter().zip(b_params) {
                     self.coerce(a.ty, b, function)?;
                 }
-                self.unify_exact(*a_result, *b_result, function)
+                self.unify_exact(*a_result, *b_result, function, invariant)
             }
             (
                 Ty::Function(a_params, a_result),
@@ -248,9 +257,9 @@ impl Checker<'_> {
                     return Err(self.error(function, "function arity mismatch"));
                 }
                 for (a, b) in a_params.into_iter().zip(b_params) {
-                    self.unify_exact(a, b.ty, function)?;
+                    self.unify_exact(a, b.ty, function, invariant)?;
                 }
-                self.unify_exact(*a_result, *b_result, function)
+                self.unify_exact(*a_result, *b_result, function, invariant)
             }
             (Ty::Reference(a_group, a), Ty::Reference(b_group, b))
                 if a_group == b_group
@@ -259,7 +268,7 @@ impl Checker<'_> {
                     || a_group == FRAME_GROUP
                     || b_group == FRAME_GROUP =>
             {
-                self.unify_exact(*a, *b, function)
+                self.unify_exact(*a, *b, function, invariant)
             }
             (a, b) if a == b => Ok(()),
             (a, b) => Err(self.error(
@@ -445,19 +454,19 @@ mod receiver_tests {
     #[test]
     fn named_groups_match_specialized_and_overloaded_receivers() {
         let source = r#"
-type Item = { value: Int }
-type View<S> = { source: S }
-impl<> View<ref[self] Item> {
+type Item { value: Int }
+type View<S> { source: S }
+impl<> View<&[self] Item> {
     func size() -> Int { self.source.value }
-    func pick(index: Int) -> Int { self.source.value }
-    func pick(flag: Bool) -> Int { self.source.value }
+    func pick(index: &Int) -> Int { self.source.value }
+    func pick(flag: &Bool) -> Int { self.source.value }
 }
-func inspect(owner: Item, view: View<ref[owner] Item>) -> Int {
+func inspect(owner: &Item, view: &View<&[owner] Item>) -> Int {
     view.size() + view.pick(0) + view.pick(false)
 }
-func relay(source: Item, window: View<ref[source] Item>) -> Int { inspect(source, window) }
+func relay(source: &Item, window: &View<&[source] Item>) -> Int { inspect(source, window) }
 func main() -> Int { let owner = Item { value: 14 }
-    relay(owner, View { source: ref owner }) }
+    relay(owner, View { source: & owner }) }
 "#;
         assert_eq!(crate::run(source).unwrap(), crate::vm::Value::Integer(42));
     }
@@ -465,14 +474,16 @@ func main() -> Int { let owner = Item { value: 14 }
     #[test]
     fn named_receiver_groups_preserve_implementation_constraints() {
         let source = r#"
-type Item = { value: Int }
-type View<S, T> = { source: S, extra: T }
-impl<T & Item> View<ref[self] Item, T> {
-    func read() -> Int { self.source.value + self.extra.value }
+interface Readable { func read() -> Int [read self] }
+type Item implements Readable { value: Int }
+impl Item { func read() -> Int { self.value } }
+type View<S, T> { source: S, extra: T }
+impl<T & Readable> View<&[self] Item, T> {
+    func read() -> Int { self.source.value + self.extra.read() }
 }
-func inspect(owner: Item, view: View<ref[owner] Item, Item>) -> Int { view.read() }
+func inspect(owner: &Item, view: &View<&[owner] Item, Item>) -> Int { view.read() }
 func main() -> Int { let owner = Item { value: 20 }
-    inspect(owner, View { source: ref owner, extra: Item { value: 22 } }) }
+    inspect(owner, View { source: & owner, extra: Item { value: 22 } }) }
 "#;
         assert_eq!(crate::run(source).unwrap(), crate::vm::Value::Integer(42));
     }
@@ -481,12 +492,12 @@ func main() -> Int { let owner = Item { value: 20 }
     fn receiver_group_matching_keeps_repeated_group_relationships() {
         let error = crate::compile(
             r#"
-type Item = { value: Int }
-type Pair<A, B> = { left: A, right: B }
-impl<> Pair<ref[self] Item, ref[self] Item> {
+type Item { value: Int }
+type Pair<A, B> { left: A, right: B }
+impl<> Pair<&[self] Item, &[self] Item> {
     func read() -> Int { self.left.value + self.right.value }
 }
-func read(left: Item, right: Item, pair: Pair<ref[left] Item, ref[right] Item>) -> Int {
+func read(left: &Item, right: &Item, pair: &Pair<&[left] Item, &[right] Item>) -> Int {
     pair.read()
 }
 func main() -> Int { 42 }
@@ -494,7 +505,7 @@ func main() -> Int { 42 }
         )
         .unwrap_err();
         assert!(
-            error.message.contains("ref[left]") && error.message.contains("ref[right]"),
+            error.message.contains("&[left]") && error.message.contains("&[right]"),
             "{error}"
         );
     }
@@ -503,11 +514,11 @@ func main() -> Int { 42 }
     fn receiver_matching_does_not_relax_argument_groups() {
         let error = crate::compile(
             r#"
-type Item = { value: Int }
-type View<S> = { source: S }
-impl<> View<ref[self] Item> { func size() -> Int { self.source.value } }
-func inspect(owner: Item, view: View<ref[owner] Item>) -> Int { view.size() }
-func wrong(owner: Item, other: Item, view: View<ref[other] Item>) -> Int {
+type Item { value: Int }
+type View<S> { source: S }
+impl<> View<&[self] Item> { func size() -> Int { self.source.value } }
+func inspect(owner: &Item, view: &View<&[owner] Item>) -> Int { view.size() }
+func wrong(owner: &Item, other: &Item, view: &View<&[other] Item>) -> Int {
     inspect(owner, view)
 }
 func main() -> Int { 42 }
@@ -515,7 +526,7 @@ func main() -> Int { 42 }
         )
         .unwrap_err();
         assert!(
-            error.message.contains("ref[owner]") && error.message.contains("ref[other]"),
+            error.message.contains("&[owner]") && error.message.contains("&[other]"),
             "{error}"
         );
     }

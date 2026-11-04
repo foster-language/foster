@@ -5,7 +5,7 @@ the compiler derives their contract from typed HIR and stores it on the function
 are useful for callable contracts and for APIs that intentionally publish an upper bound.
 
 ```foster
-func set(value: Int, next: Int) -> Int [mut value] {
+func set(value: &Int, next: &Int) -> Int [mut value] {
     value = next
     value
 }
@@ -14,7 +14,7 @@ func set(value: Int, next: Int) -> Int [mut value] {
 A callable type fragment can publish the same contract without a body:
 
 ```foster
-func(Event) -> () [mut application, suspend]
+func(&Event) -> () [mut application, suspend]
 ```
 
 Effect clauses follow the result type or, for an anonymous closure, the arrow. They are bracketed
@@ -95,12 +95,12 @@ The entry-point `main` may await without publishing `suspend`, because Foster co
 References carry the group they borrow:
 
 ```foster
-ref[people] Person
+&[people] Person
 ```
 
 The type checker tracks an owner group for each relevant local:
 
-- a `ref[g] T` parameter belongs to `g`;
+- a `&[g] T` parameter belongs to `g`;
 - a local initialized from a reference retains that reference group;
 - ordinary parameters expose their incoming storage under their parameter names, including `self`;
 - owned locals belong to their lexical group; internal frame effects stay out of public contracts.
@@ -113,7 +113,7 @@ implicit. Do not declare `self` in the parameter list:
 
 ```foster
 impl Counter {
-    func increment(amount: Int) -> Int [mut self] {
+    func increment(amount: &Int) -> Int [mut self] {
         self.value = self.value + amount
         self.value
     }
@@ -160,9 +160,9 @@ argument. Child path components survive substitution. A method's
 | Receiver | Meaning of the callee's `self` effect |
 | --- | --- |
 | Frame-owned local record | Internal frame group; filtered from the caller contract |
-| Borrowed record from `ref[g]` | Delegated to `g` |
+| Borrowed record from `&[g]` | Delegated to `g` |
 | Owned `Remote<T>` | Cut at the actor boundary |
-| `Remote<ref[g] T>` | Only `read self` is permitted and maps back to `g` |
+| `Remote<&[g] T>` | Only `read self` is permitted and maps back to `g` |
 
 A remote method call enqueues work and returns a future; it does not itself suspend the caller.
 Evaluating `await` derives suspension. Owned remote arguments cross as messages. Borrow-mode remote
@@ -171,13 +171,13 @@ arguments are call-scoped read-only loans whose read effects map back to the cal
 ## Closure effects
 
 Lowered closures retain the storage origins of their captures. Capture seeding records the
-provenance of captured `LocalId`s before walking the closure body. `[ref value]` captures contribute
+provenance of captured `LocalId`s before walking the closure body. `[& value]` captures contribute
 their external group; owned environment mutation remains frame-internal.
 
 Anonymous closures may state a latent contract after the arrow:
 
 ```foster
-let update = [ref value] (next: Int) -> [mut state] {
+let update = [& value] (next: &Int) -> [mut state] {
     value = next
 }
 ```
@@ -186,7 +186,7 @@ The compiler combines capture-derived requirements with this explicit row and ch
 against the result. Function types preserve effects, suspension, and positional consuming modes:
 
 ```foster
-func(consume Job) -> () [mut queue, suspend]
+func(Job) -> () [mut queue, suspend]
 ```
 
 Erasure and indirect calls therefore do not discard ownership behavior.

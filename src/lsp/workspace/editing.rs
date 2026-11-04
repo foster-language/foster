@@ -35,7 +35,12 @@ fn parameters(items: &mut Items, parameters: &[ast::Parameter]) {
         binding(
             items,
             &parameter.name,
-            parameter.ty.as_ref().map(display_type_expr),
+            parameter.ty.as_ref().map(|ty| match ty {
+                ast::TypeExpr::Reference { group, value } if group == &parameter.name => {
+                    display_type_expr(value)
+                }
+                ty => display_type_expr(ty),
+            }),
         );
     }
 }
@@ -715,7 +720,7 @@ mod tests {
     #[test]
     fn completion_uses_current_locals_in_unfinished_functions() {
         let items = complete(
-            "func other(secret: Int) -> Int { secret }\nfunc edit(input: Int) -> Int {\nlet current = input\ncur|",
+            "func other(secret: &Int) -> Int { secret }\nfunc edit(input: &Int) -> Int {\nlet current = input\ncur|",
         );
         assert!(items.contains_key("current"));
         assert_eq!(items["input"].detail.as_deref(), Some("Int"));
@@ -729,7 +734,7 @@ mod tests {
     #[test]
     fn completion_respects_initializer_and_nested_scopes() {
         let items = complete(
-            "func edit(input: Int) {\nloop { let hidden = 1\nbreak }\nlet outer = 1\nlet future = out|\nlet later = 2\n}",
+            "func edit(input: &Int) {\nloop { let hidden = 1\nbreak }\nlet outer = 1\nlet future = out|\nlet later = 2\n}",
         );
         for name in ["input", "outer"] {
             assert!(items.contains_key(name), "{name}");
@@ -738,7 +743,7 @@ mod tests {
             assert!(!items.contains_key(name), "{name}");
         }
         let items = complete(
-            "func edit(input: Int) {\nlet action = (input: String) -> {\nlet nested = 1\nin|\n}\n}",
+            "func edit(input: &Int) {\nlet action = (input: &String) -> {\nlet nested = 1\nin|\n}\n}",
         );
         assert_eq!(items["input"].detail.as_deref(), Some("String"));
         assert!(items.contains_key("nested"));
@@ -747,11 +752,11 @@ mod tests {
 
     #[test]
     fn completion_respects_named_scopes() {
-        let items = complete("func edit(outer: Int) {\n:request {\nlet inside = 1\nins|\n}\n}");
+        let items = complete("func edit(outer: &Int) {\n:request {\nlet inside = 1\nins|\n}\n}");
         assert!(items.contains_key("inside"));
         assert!(items.contains_key("outer"));
         assert!(!items.contains_key("request"));
-        let items = complete("func edit(outer: Int) {\n:request { let inside = 1 }\nout|\n}");
+        let items = complete("func edit(outer: &Int) {\n:request { let inside = 1 }\nout|\n}");
         assert!(items.contains_key("outer"));
         assert!(!items.contains_key("inside"));
     }
@@ -759,13 +764,13 @@ mod tests {
     #[test]
     fn completion_handles_destructuring_branches_and_iteration() {
         let items = complete(
-            "func edit(input: Int) {\nlet { value: renamed, nested: { child } } = input\nren|\n}",
+            "func edit(input: &Int) {\nlet { value: renamed, nested: { child } } = input\nren|\n}",
         );
         assert!(items.contains_key("renamed"));
         assert!(items.contains_key("child"));
         assert!(!items.contains_key("value"));
         let items = complete(
-            "func edit(input: Int) {\nbranch input {\nResult.Ok(found) -> { fou| }\n_ -> 0\n}\n}",
+            "func edit(input: &Int) {\nbranch input {\nResult.Ok(found) -> { fou| }\n_ -> 0\n}\n}",
         );
         assert!(items.contains_key("found"));
         let items = complete("func edit() {\nfor item in [1, 2] {\nite|\n}\n}");
@@ -903,7 +908,7 @@ mod tests {
 
     #[test]
     fn spelling_fix_uses_real_diagnostics_and_utf16_ranges() {
-        let source = "func main() -> Int {\nlet total = 42\nchoose(\"😀\", toatl)\n}\nfunc choose(text: String, value: Int) -> Int { value }\n";
+        let source = "func main() -> Int {\nlet total = 42\nchoose(\"😀\", toatl)\n}\nfunc choose(text: &String, value: &Int) -> Int { value }\n";
         let (workspace, params) = actions(source);
         let actions = workspace.code_actions(&params).unwrap();
         let action = actions.iter().find(|action| matches!(action, CodeActionOrCommand::CodeAction(action) if action.title == "Change `toatl` to `total`")).unwrap_or_else(|| panic!("spelling fix: {:?}; actions: {:?}", params.context.diagnostics, actions));
@@ -917,7 +922,7 @@ mod tests {
 
     #[test]
     fn missing_import_fix_preserves_documentation_and_line_endings() {
-        let source = "//! Module documentation\r\n\r\n/// Entry documentation\r\nfunc main(arguments: Arguments) -> Int { 0 }\r\n";
+        let source = "//! Module documentation\r\n\r\n/// Entry documentation\r\nfunc main(arguments: &Arguments) -> Int { 0 }\r\n";
         let (workspace, params) = actions(source);
         let fixes = workspace.code_actions(&params).unwrap();
         let action = fixes.iter().find(|action| matches!(action, CodeActionOrCommand::CodeAction(action) if action.title == "Import `Arguments` from `std.process`")).expect("import fix");
@@ -928,7 +933,7 @@ mod tests {
 
     #[test]
     fn type_spelling_fixes_exclude_value_names_and_compile() {
-        let source = "type Parcel = { value: Int }\nfunc take(value: Pacrel) -> Int { value.value }\nfunc main() -> Int { 0 }\n";
+        let source = "type Parcel { value: Int }\nfunc take(value: &Pacrel) -> Int { value.value }\nfunc main() -> Int { 0 }\n";
         let (workspace, params) = actions(source);
         let fixes = workspace.code_actions(&params).unwrap();
         let action = fixes.iter().find(|action| matches!(action, CodeActionOrCommand::CodeAction(action) if action.title == "Change `Pacrel` to `Parcel`")).expect("type spelling fix");

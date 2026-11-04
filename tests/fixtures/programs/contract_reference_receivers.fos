@@ -1,18 +1,18 @@
-pub type Item = {
+pub type Item {
     value: Int
 }
-pub type BorrowItem = {
-    pub func borrow() -> ref[self] Item
+pub interface BorrowItem {
+    pub func borrow() -> &[self] Item
 }
-pub type Holder = & BorrowItem & {
+pub type Holder implements BorrowItem {
     item: Item
 }
 impl Holder {
-    pub func borrow() -> ref[self] Item {
-        ref self.item
+    pub func borrow() -> &[self] Item {
+        & self.item
     }
 }
-func update(value: BorrowItem) -> () {
+func update(value: &BorrowItem) -> () {
     let item = value.borrow()
     item.value = item.value + 2
     ()

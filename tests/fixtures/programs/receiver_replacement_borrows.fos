@@ -1,13 +1,13 @@
-type Reset = {
-    func reset(value: Int) -> () [reshape self]
+interface Reset {
+    func reset(value: &Int) -> () [reshape self]
 }
 
-type Item = & Reset & {
+type Item implements Reset {
     value: Int
 }
 
 impl Item {
-    func reset(value: Int) -> () [reshape self] {
+    func reset(value: &Int) -> () [reshape self] {
         self = Item {
             value
         }
@@ -18,11 +18,11 @@ impl Item {
     }
 }
 
-type Pair = {
+type Pair {
     left: Item, right: Item
 }
 
-func update(item: Reset, value: Int) -> () {
+func update(item: &Reset, value: &Int) -> () {
     item.reset(value)
 }
 
@@ -34,23 +34,23 @@ func main() -> Int {
             value: 42
         }
     }
-    let view = ref pair
-    let saved = ref pair.right.value
+    let view = & pair
+    let saved = & pair.right.value
     update(view.left, 10)
     assert(saved == 42)
-    let before = ref pair.left.value
+    let before = & pair.left.value
     assert(before == 10)
     update(pair.left, 20)
-    let after = ref pair.left.value
+    let after = & pair.left.value
     assert(after == 20)
     let values = [1]
-    let list = ref values
+    let list = & values
     list.push(2)
     assert(list.length == 2)
     let append = branch true {
         _ -> {
-            let borrowed = ref values
-            [move borrowed] (value: Int) -> borrowed.push(value)
+            let borrowed = & values
+            [move borrowed] (value: &Int) -> borrowed.push(value)
         }
     }
     append(3)
@@ -61,8 +61,8 @@ func main() -> Int {
     }, Item {
         value: 42
     }]
-    let item_view = ref items
-    let unaffected = ref items[1].value
+    let item_view = & items
+    let unaffected = & items[1].value
     update(item_view[0], 7)
     assert(unaffected == 42)
     item_view[1].increment()

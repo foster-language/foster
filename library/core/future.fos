@@ -7,7 +7,7 @@
 //! to a remote owner, which must remain alive until completion.
 
 /// A consuming, potentially suspending computation. Composes with other contracts.
-pub type Future<T> = {
+pub interface Future<T> {
     /// Consumes this computation and returns its completed result.
     pub func resolve() -> T [consume self, suspend]
 }
@@ -15,7 +15,7 @@ pub type Future<T> = {
 intrinsic type RawFuture<T>
 
 /// An outstanding remote request. Its remote owner must outlive completion.
-pub type RemoteFuture<T> = & Future<T> & {
+pub type RemoteFuture<T> implements Future<T> {
     value: RawFuture<T>
 }
 

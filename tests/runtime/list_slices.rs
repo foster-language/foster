@@ -16,7 +16,7 @@ fn borrowed_slices_iterate_map_stored_noncopyable_elements() {
 #[test]
 fn copy_slice_requires_copy_even_for_empty_ranges() {
     let error = foster::compile(
-        "import core.list.List\ntype Item = { value: Int }\nfunc main() -> Int {\nlet values = [Item { value: 42 }]\nvalues.copy_slice(0, 0).length\n}",
+        "import core.list.List\ntype Item { value: Int }\nfunc main() -> Int {\nlet values = [Item { value: 42 }]\nvalues.copy_slice(0, 0).length\n}",
     )
     .unwrap_err();
     assert!(error.message.contains("constraint"), "{error}");
@@ -31,7 +31,7 @@ fn slices_and_their_cursors_cannot_escape_or_survive_source_reshaping() {
         "let values = [Item { value: 42 }]\nlet view = values.slice(0, 1)\nlet cursor = view.iterator()\nvalues.push(Item { value: 1 })\nbranch cursor.next() { Option.Some(item) -> item.value\nOption.None -> 0 }",
     ] {
         let source = format!(
-            "import core.list.List\nimport core.option.Option\ntype Item = {{ value: Int }}\nfunc main() -> Int {{\n{body}\n}}"
+            "import core.list.List\nimport core.option.Option\ntype Item {{ value: Int }}\nfunc main() -> Int {{\n{body}\n}}"
         );
         let error = foster::compile(&source).unwrap_err();
         assert!(

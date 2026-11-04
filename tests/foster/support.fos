@@ -2,11 +2,11 @@
 
 pub const EXPORTED = 40
 
-pub type Box = {
+pub type Box {
     pub value: Int
 }
 
-pub func increment(value: Int) -> Int {
+pub func increment(value: &Int) -> Int {
     value + 1
 }
 

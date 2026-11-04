@@ -20,22 +20,22 @@ import core.int as integers
 import core.int.Int
 
 enum CopyError = NotCopyable
-type Item = {
+type Item {
     value: Int
 }
-impl Item {
+impl Item implements Copy {
     func copy() -> Self {
         Item {
             value: self.value
         }
     }
 }
-type Resource = {
+type Resource {
     value: Int
 }
 enum Status = Ready | Done
 
-func attempt<T>(value: T) -> Result<T, CopyError> [read value] {
+func attempt<T>(value: &T) -> Result<T, CopyError> [read value] {
     return branch value {
         is Copy -> Result.Ok(value.copy())
         _ -> Result.Error(CopyError.NotCopyable)
@@ -66,7 +66,7 @@ func main() -> Int {
     }) == 42)
     assert(classify(Resource {
         value: 41
-    }) == 42, "structural fields")
+    }) == 0, "concrete identity")
     assert(classify(()) == 3, "unit narrowing")
     assert(classify("hello") == 5, "String narrowing")
     assert(classify(:hello) == 6, "Symbol narrowing")
@@ -76,7 +76,7 @@ func main() -> Int {
     42
 }
 
-func classify<T>(value: T) -> Int [read value] {
+func classify<T>(value: &T) -> Int [read value] {
     branch value {
         is integers::Int -> value + 2
         is Bool -> branch {

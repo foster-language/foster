@@ -1,6 +1,6 @@
 # Foster compiled bytecode format
 
-Format version 42; encoding and decoding use `foster::vm::{encode_program, decode_program}`.
+Format version 45; encoding and decoding use `foster::vm::{encode_program, decode_program}`.
 
 The Foster bytecode format (`.fbc`) is a deterministic, portable representation of the register
 VM `Program` produced after shared-SSA sealing, de-SSA lowering, optimization, drop insertion, and
@@ -30,7 +30,7 @@ tags, truncation and trailing data, and invokes the VM verifier before returning
 | Field | Encoding | Meaning |
 | --- | --- | --- |
 | magic | 8 bytes | ASCII `FOSTERBC` |
-| version | `u16` | `27` |
+| version | `u16` | `45` |
 | flags | `u16` | `0`; reserved |
 | constants | `vector<Constant>` | global constant pool |
 | functions | `vector<(FunctionId, Function)>` | sorted by ID |
@@ -188,7 +188,7 @@ Each starts with its opcode. `R` is a register, `F` a function ID, and `regs` a 
 
 ## Compatibility and canonical form
 
-Version 42 readers accept only version 42 with zero flags. C bridge packet intrinsics
+Version 45 readers accept only version 45 with zero flags. C bridge packet intrinsics
 (tags 65, 66, 68 through 71, 76, 78, and 79) use `Bytes` for packet inputs and results;
 paths, schemas, and callback signature identifiers remain `String`. Rebuild older bytecode
 and compiled libraries with the current compiler. Intrinsics include binary64
@@ -208,3 +208,7 @@ must be rebuilt. Changing any existing tag, opcode, field, or meaning requires a
 canonical encoder emits sorted maps, exact lengths, no
 duplicates, and no trailing data. Thus identical programs produce identical bytes independent of
 `HashMap` iteration order.
+
+Record metadata distinguishes concrete types from interfaces. Interface entries have no stored fields;
+construction instructions may only target concrete types. Concrete identities survive erasure even
+when storage is empty. Source interface proofs and conformance witnesses are produced under language version 30.

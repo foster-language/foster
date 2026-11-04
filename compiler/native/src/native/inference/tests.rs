@@ -235,8 +235,8 @@ fn unavailable_arguments_in_unreachable_blocks_use_the_callee_abi() {
 fn inference_is_independent_of_storage_hints_and_block_order() {
     let compilation = crate::compile(
         r#"
-func first(value: Int) -> Int { value + 1 }
-func second(value: Int) -> Int { value + 2 }
+func first(value: &Int) -> Int { value + 1 }
+func second(value: &Int) -> Int { value + 2 }
 func main() -> Int {
     let count = 0
     loop { count = count + 1

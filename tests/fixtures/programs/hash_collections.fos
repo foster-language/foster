@@ -15,14 +15,14 @@ import std.collections.hashing
 
 import std.iter
 
-type Key = {
+type Key {
     id: Int, name: String
 }
-type Payload = {
+type Payload {
     values: List<Int>
 }
 
-func count(values: Sized) -> Int {
+func count(values: &Sized) -> Int {
     values.length()
 }
 
@@ -72,7 +72,7 @@ func main() -> Int {
     strings.put("λ", 12)
     assert(strings.contains_key?("λ"), "hash collection check 41")
     assert((move strings).values().length == 3, "hash collection check 42")
-    let collided = HashMap.empty((key: Int) -> -9223372036854775807 - 1)
+    let collided = HashMap.empty((key: &Int) -> -9223372036854775807 - 1)
     collided.put(1, 10)
     collided.put(2, 20)
     collided.put(3, 30)
@@ -84,7 +84,7 @@ func main() -> Int {
         Option.Some(value) -> value == 42
         Option.None -> false
     }, "hash collection check 46")
-    let set = HashSet.from([1, 2, 1, 3], (value: Int) -> -1)
+    let set = HashSet.from([1, 2, 1, 3], (value: &Int) -> -1)
     let before = set.copy_iterator()
     set.remove(2)
     set.insert(4)
@@ -105,7 +105,7 @@ func main() -> Int {
     assert(total == 6, "hash collection check 60")
     assert((move set).values().length == 3, "hash collection check 61")
     let salt = 17
-    let records = HashMap.empty((key: Key) -> key.id + salt)
+    let records = HashMap.empty((key: &Key) -> key.id + salt)
     records.put(Key {
         id: 1, name: "Ada"
     }, Payload {

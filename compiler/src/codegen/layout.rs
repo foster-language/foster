@@ -917,6 +917,7 @@ mod tests {
             record,
             RuntimeRecord::new(
                 "Pair".into(),
+                false,
                 vec![],
                 vec![
                     RecordField {
@@ -989,6 +990,7 @@ mod tests {
         let runtime = |name: &str| {
             RuntimeRecord::new(
                 name.into(),
+                false,
                 vec![],
                 vec![RecordField {
                     name: "value".into(),
@@ -1014,7 +1016,7 @@ mod tests {
     fn generic_schemas_are_not_executable_layouts() {
         let compilation = crate::compile(
             r#"
-type Boxed<T> = { value: T }
+type Boxed<T> { value: T }
 func main() -> Int { Boxed { value: 42 }.value }
 "#,
         )

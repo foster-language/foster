@@ -13,7 +13,7 @@ import bindings
 import bindings.*
 import static bindings.*
 
-func mentions(tree: Contract, node: Int, names: List<String>) -> Bool {
+func mentions(tree: &Contract, node: &Int, names: &List<String>) -> Bool {
     return false if node < 0
     let record = tree.member(node, "record")
     return true if record >= 0 && names.contains?(tree.nodes[record].text)
@@ -25,7 +25,7 @@ func mentions(tree: Contract, node: Int, names: List<String>) -> Bool {
 
 /// Merges reviewed operations and owners; unreviewed operations involving owned
 /// value types are removed instead of exposing a second, copyable ownership API.
-pub func apply(manifest: String, report: String, declarations: String, source: String) -> Generated {
+pub func apply(manifest: &String, report: &String, declarations: &String, source: &String) -> Generated {
     let base = bridge::decode_json(manifest)
     let contracts = bridge::decode_json(source)
     assert(contracts.nodes[0].kind == "object", "contracts must be an object")
@@ -40,7 +40,7 @@ pub func apply(manifest: String, report: String, declarations: String, source: S
         if fields.length >= 3 && fields[0] == "T"declared_types.push(fields[1].copy())
     }
     let replaced = []
-    let reviewed = contracts.array(0, "operations", false).into_iterator().map([ref contracts, ref declared, ref replaced] (operation: Int) -> {
+    let reviewed = contracts.array(0, "operations", false).into_iterator().map([& contracts, & declared, & replaced] (operation: &Int) -> {
         let name = contracts.string(operation, "name", true)
         let symbol = contracts.string(operation, "symbol", true)
         assert(declared.contains?(symbol), """contract symbol was not discovered in the selected header: %symbol%""")

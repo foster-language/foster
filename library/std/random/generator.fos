@@ -27,13 +27,13 @@ const LEHMER_MAXIMUM = 2147483645
 /// The same seed and sequence of calls produce the same values on every Foster target. This
 /// generator is suitable for tests, procedural generation, and modest simulations, but not for
 /// cryptographic or adversarial use.
-pub type LehmerRandom = & SeedableRandom & SplittableRandom & {
+pub type LehmerRandom implements SeedableRandom, SplittableRandom {
     state: Int
 }
 
 impl LehmerRandom {
     /// Constructs the portable generator from any integer seed.
-    pub static func from_seed(seed: Int) -> LehmerRandom {
+    pub static func from_seed(seed: &Int) -> LehmerRandom {
         LehmerRandom {
             state: normalized_seed(seed)
         }
@@ -51,7 +51,7 @@ impl LehmerRandom {
     }
 
     /// Resets the portable sequence from any integer seed.
-    pub func reseed(seed: Int) -> () [mut self.state] {
+    pub func reseed(seed: &Int) -> () [mut self.state] {
         self.state = normalized_seed(seed)
         ()
     }
@@ -67,13 +67,13 @@ impl LehmerRandom {
 ///
 /// Its algorithm may change between Foster releases. Use `LehmerRandom` when a serialized seed
 /// must reproduce the same sequence across releases.
-pub type FastRandom = & SeedableRandom & SplittableRandom & {
+pub type FastRandom implements SeedableRandom, SplittableRandom {
     state: Int
 }
 
 impl FastRandom {
     /// Constructs the default fast generator from a deterministic seed.
-    pub static func from_seed(seed: Int) -> FastRandom {
+    pub static func from_seed(seed: &Int) -> FastRandom {
         FastRandom {
             state: normalized_seed(seed)
         }
@@ -97,7 +97,7 @@ impl FastRandom {
     }
 
     /// Resets the default generator from any integer seed.
-    pub func reseed(seed: Int) -> () [mut self.state] {
+    pub func reseed(seed: &Int) -> () [mut self.state] {
         self.state = normalized_seed(seed)
         ()
     }
@@ -110,12 +110,12 @@ impl FastRandom {
 }
 
 /// Advances one Lehmer state without overflowing Foster's checked `Int` arithmetic.
-func lehmer_step(state: Int) -> Int {
+func lehmer_step(state: &Int) -> Int {
     (state * LEHMER_MULTIPLIER).modulo(LEHMER_MODULUS)
 }
 
 /// Maps every signed Foster integer into the valid nonzero Lehmer state range.
-func normalized_seed(seed: Int) -> Int {
+func normalized_seed(seed: &Int) -> Int {
     let remainder = seed.modulo(LEHMER_MODULUS)
     let normalized = branch {
         remainder < 0 -> remainder + LEHMER_MODULUS _ -> remainder
@@ -126,20 +126,20 @@ func normalized_seed(seed: Int) -> Int {
 }
 
 /// Extracts a successful deterministic value for tests.
-func generated(outcome: Result<Int, RandomError>) -> Int {
+func generated(outcome: &Result<Int, RandomError>) -> Int {
     branch outcome {
         Result.Ok(value) -> value Result.Error(_) -> -1
     }
 }
 
 /// Exercises the seedable contract and returns its first reset value.
-func seeded_value(source: SeedableRandom, seed: Int) -> Int [mut source] {
+func seeded_value(source: &SeedableRandom, seed: &Int) -> Int [mut source] {
     source.reseed(seed)
     generated(source.next())
 }
 
 /// Exercises the splittable contract and returns one value from the child stream.
-func split_value(source: SplittableRandom) -> Int [mut source] {
+func split_value(source: &SplittableRandom) -> Int [mut source] {
     let child = source.split()
     generated(child.next())
 }

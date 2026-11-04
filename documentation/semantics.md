@@ -1,7 +1,7 @@
 # Foster semantic specification
 
-Status: **draft normative specification**, revision 12, 2026-10-26.
-Baseline: **language version 25, ownership-model version 10**.
+Status: **draft normative specification**, revision 17, 2026-11-04.
+Baseline: **language version 30, ownership-model version 12**.
 
 This specification states the observable meaning of Foster programs independently of the VM,
 Cranelift, reference counting, or physical layouts. It consolidates existing contracts; publishing
@@ -66,11 +66,11 @@ Selecting a library entry does not execute its declarations or imply an initiali
 
 Methods and associated functions are declared in module-scope `impl Type { ... }` blocks.
 The block supplies the member owner and optional shared type parameters. Ordinary
-members and structural method requirements have an implicit receiver named `self`;
+members and interface method requirements have an implicit receiver named `self`;
 explicit `self` parameters are rejected. `static func` declares an associated
 function without a receiver. Module functions have no receiver and do not use
 `static`. `Self` denotes the implemented value type, including in associated-function
-returns. Ordinary receivers borrow by default, and borrowed results use `ref[self] T`.
+returns. Ordinary receivers borrow by default, and borrowed results use `&[self] T`.
 Ordinary methods can replace the caller's whole binding with `self = value`.
 Replacement retains caller storage, requires `reshape self` (inferred when effects
 are omitted), and invalidates overlapping borrows.
@@ -82,9 +82,9 @@ public by default. Implementation functions are private by default; `pub` expose
 them. A public type's public requirement requires a public implementation. Fields
 retain their independent visibility. Module functions remain at module scope.
 
-A nested `ref[self]` in an implementation target matches the actual reference's
-storage group. For example, methods on `BufferView<ref[self] Buffer<T>>` also apply
-to `BufferView<ref[owner] Buffer<Int>>`, retaining `owner` as the stored origin and
+A nested `&[self]` in an implementation target matches the actual reference's
+storage group. For example, methods on `BufferView<&[self] Buffer<T>>` also apply
+to `BufferView<&[owner] Buffer<Int>>`, retaining `owner` as the stored origin and
 inferring `T` as `Int`. Repeated occurrences retain their group relationship;
 ordinary argument, result, and ownership checks still apply.
 Groups used by another input type are bound at calls as well, so forwarding a view
@@ -95,7 +95,7 @@ constraint without inspecting private fields. This proves identity rather than
 granting field access; nested groups and method `Self` results retain their checks.
 
 An implementation header may constrain a generic parameter, as in `impl Box<T & Copy>`.
-Each member requires structural conformance of its bound arguments and may use those
+Each member requires structural interface conformance of its bound arguments and may use those
 requirements in its body. The argument's concrete identity and ownership remain intact.
 All intersection requirements must hold; their order gives no dispatch priority.
 Constraints do not distinguish otherwise duplicate signatures or justify an unconditional
@@ -103,17 +103,20 @@ required method. Compiled interfaces preserve and validate the same requirements
 Runtime `is` against contracts with conditional method implementations, and conditional
 `copy`/`deinit` runtime hooks, are rejected until runtime generic evidence is available.
 
-**S-04 — Conformance.** Structural conformance requires compatible accessible fields and methods,
-including their ownership modes, effects, and suspension requirements. It does not require nominal
-inheritance. Stored fields are writable, so their types must match in both directions,
-including nested types and callable permissions. Structural conformance of values or method
-results does not authorize weakening a stored field's write contract.
-Adapting a value to a narrower contract must preserve its ownership and loan origins;
-the adaptation does not manufacture an independent owner. An intersection requires every component
-contract. Type definitions do not admit alternatives; a transparent alias names one target type.
-An enum has distinct cases and zero or more positional payload values per case, constructed explicitly.
-Construction and branch patterns must match the declared number and types of parameters.
-Nested patterns and exhaustiveness checking account for all payload positions together.
+**S-04 — Types and interfaces.** A concrete type defines storage and nominal identity.
+Storage and interface declarations omit `=`: `type Name { ... }`,
+`interface Name { ... }`, and `type Name implements Interface { ... }`.
+Type aliases retain `=`, as in `type Identifier = Int`; enums retain their case separator syntax.
+An interface defines public functions, including ownership modes, results, effects, and suspension;
+it has no fields and cannot be constructed. Concrete parameters and results require the same
+identity and generic arguments. Matching storage or methods on another type does not suffice.
+Compatible public methods satisfy an interface without an explicit declaration. A type or enum
+can assert that promise through a declaration-side `implements` list or an `impl Type implements Interface` clause. An interface can extend other interfaces. All requirements must have compatible implementations,
+including on unused declarations. Conditional implementation clauses require their bounds.
+An intersection or generic bound names interfaces, not concrete storage types.
+Interface abstraction preserves the original owner, storage, cleanup, and loan origins.
+A transparent alias names one target; an enum has distinct explicit cases and positional payloads.
+Construction and exhaustive patterns check all declared payload positions.
 
 **S-05 — Generic and callable identity.** Generic substitution must preserve type relationships,
 parameter modes, effect substitutions, and borrower provenance. Specialization and representation
@@ -202,7 +205,7 @@ The following are library contracts, not new syntax:
   selected element out. An absent removal returns `None`, leaving the collection usable.
 - Copying collection methods include `copy` in their names and require the relevant element
   capabilities at compile time. `List.copy_at` returns `Option<T>`; `None` means out of bounds.
-- `values[index]` can designate a projected place, and `ref values[index]` borrows that place.
+- `values[index]` can designate a projected place, and `& values[index]` borrows that place.
 - `String.bytes` produces byte data without consuming the string. An ordinary stored field named
   `bytes` does not acquire that behavior merely from its spelling.
 - `List.slice` checks half-open bounds and returns a borrowed view whose cursor yields references;
@@ -342,7 +345,7 @@ must have a unit result on normal completion. Postfix guards evaluate once and
 transfer only when true. Bare `break` and `continue` still select the nearest loop.
 Nested scopes and repeated labels are permitted.
 
-`is Type` checks type conformance, including accessible structural fields,
+`is Type` checks exact concrete identity or structural interface conformance, including
 method signatures, receiver results, and effects. The matching arm retains the
 original type and adds the tested contract. `Copy` follows this same rule:
 `.copy()` returns the concrete receiver type, and testing never invokes it.
@@ -370,7 +373,7 @@ non-suspending read of the receiver that returns an independent value of its con
 Implementing it enables explicit `.copy()` and statically bounded collection `copy_*` methods; assignment and capture
 classification remain unchanged. Shared runtime storage does not confer copy permission.
 
-**S-12 — Calls.** Parameters borrow by default. A consuming parameter receives ownership; callers
+**S-12 — Calls.** A parameter `T` receives ownership; a parameter `&T` borrows. Callers
 must use `move` when transferring an existing ownership-bearing place. Copy values and fresh owned
 temporaries do not need that marker. Borrowed parameters with mutation effects access the caller's
 place rather than an independently detached callee copy. Consuming an adapted structural view
@@ -383,13 +386,13 @@ result are checked; inference must not replace the item's type or storage with t
 Required method calls use the original item's implementation, including through read-only inputs
 and owned or borrowed results. A contract's own implementation does not override the item's method.
 
-Each parameter implicitly names its incoming storage group. Its outer type must
-not redundantly repeat that group. Explicit reference groups remain available in
+Each borrowing parameter implicitly names its incoming storage group. An explicit
+`&[name] T` may name that same group. Explicit reference groups remain available in
 results, nested types, and parameters tied to another parameter's group.
 Copyable values still use their caller's place when a borrowed call mutates them;
 pass an explicit copy to mutate an independent temporary instead.
 
-Callable types preserve consumption positionally, for example `func(consume String) -> ()`.
+Callable types preserve consumption positionally, for example `func(String) -> ()`.
 Direct calls, methods, closures, and indirect calls must respect the same parameter contract.
 
 **S-12a — Deferred construction.** A record initializer may mark a required field with `??`.
@@ -409,20 +412,16 @@ not been invalidated. A reference observes its live place, not a snapshot; it mu
 retarget to replacement storage. A derived loan cannot outlive any possible parent loan.
 Validity does not itself grant mutation permission.
 
-A borrowed structural contract parameter retains the argument's original place
+A borrowed interface parameter retains the argument's original place
 and storage layout. Its annotation constrains the operations available to the
 body; conformance is checked at calls. Passing the reference must not copy the
 value into a temporary with the contract's declared layout. Independent parameters
 may refer to different layouts satisfying the same contract.
-This also applies to private fields accessible within their defining module.
-Field visibility controls access, not storage layout; a private-field contract does
-not authorize replacing a wider incoming item with a newly constructed narrower one.
-The same restriction applies to an implementation method that can replace its
-whole receiver. A field-only contract cannot authorize that method on an unknown
-incoming shape. Declare a required replacement method to dispatch to the original
-item's implementation, even when the contract also has its own implementation.
-Borrowed results and reborrows must not expose a narrowing receiver replacement
-through a different contract either.
+Concrete parameters require the exact declared storage type. Field visibility controls access;
+matching private or public fields on another type never establishes conformance. An interface
+exposes functions rather than fields. Receiver replacement through an interface must dispatch
+to an implementation that preserves the original concrete type and invalidate overlapping loans.
+Borrowed results and reborrows preserve the same obligations.
 
 Return annotations validate conformance without choosing a replacement storage layout.
 A conforming owned result transfers the original item and its cleanup obligation;
@@ -435,7 +434,7 @@ borrowed place, and cleanup obligation; it must not rebuild the contract's shape
 Storage groups constrain origins independently of the referenced value's shape.
 Default implementations do not change these input or output obligations.
 Readonly and consuming call arguments retain these obligations even when their
-contract is field-only or fieldless; contract adaptation does not reconstruct storage.
+interface has no required methods; abstraction does not reconstruct storage.
 
 Borrower provenance must survive aggregates, indexing, pattern extraction, branches, closure
 capture, generic substitution, and structural or callable adaptation. Returning a borrower must
@@ -473,7 +472,7 @@ effects; over-declaration may warn, while missing permission is an error. Calls 
 groups and preserve child paths. Representation erasure must preserve these upper bounds.
 
 **S-16 — Capture and invocation.** An implicit read capture copies a built-in copy value and
-moves an ownership-bearing value. Explicit `[copy ...]`, `[move ...]`, and `[ref ...]` select the
+moves an ownership-bearing value. Explicit `[copy ...]`, `[move ...]`, and `[& ...]` select the
 corresponding operation; explicit copy is invalid for non-copy data. Escape does not independently
 change capture mode. A borrowed escaping closure must expose its input-group dependencies.
 
@@ -538,7 +537,7 @@ reclamation timing are not specified.
 
 ## 9. Remote execution
 
-`core.future.Future<T>` is a structural contract requiring a zero-argument
+`core.future.Future<T>` is an interface requiring a zero-argument
 `resolve() -> T [consume self, suspend]` method. It composes with other
 contracts and supports generic constraints. `await value` consumes the value and
 dispatches `resolve()`; implementations that complete immediately may omit the
@@ -572,7 +571,7 @@ this baseline. Borrow-mode arguments instead use call-scoped read-only capabilit
 retains the capability; shared access covers the invocation and ends when the invocation returns,
 not when its future is awaited. Borrowed arguments cannot be mutated or retained as owned actor data.
 
-`remote ref value` is a persistent read-only capability over live owner storage. Owner method
+`remote & value` is a persistent read-only capability over live owner storage. Owner method
 mutation uses exclusive access and commits atomically with respect to those remote reads. This
 is not a blanket guarantee for unsynchronized mutation of arbitrary shared state. Loans across
 suspension must remain live and valid. Cancellation must preserve storage needed by executing code
@@ -645,10 +644,8 @@ Remaining work is organized in the [roadmap](roadmap.md). The main semantic limi
 - Loan analysis remains conservative beyond its bounded callable-target sets, symbolic borrower
   summaries, and supported integer/Boolean predicates. General arithmetic equivalence and opaque
   callable relationships are not proved. See [analysis precision](analysis-precision.md).
-- Generic sequence head/rest adapters can copy tails; structural conformance and slicing do not
+- Generic sequence head/rest adapters can copy tails; structural interface conformance and slicing do not
   promise zero-copy traversal.
-- Native compilation still rejects some returned contracts combining stored fields and required
-  methods. The VM supports these programs; native field access through such results remains incomplete.
 
 Resolving an open decision requires a documented rule, implementation, and conformance tests.
 Fixing an implementation violation should restore the contract without redefining the violating

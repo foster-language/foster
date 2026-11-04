@@ -68,9 +68,8 @@ fn symbolic_identity_survives_arena_parameter_and_generic_renaming() {
 
 #[test]
 fn groups_and_reference_result_dependencies_are_retained() {
-    let first =
-        compile("pub func first(left: Int, right: ref[left] Int) -> ref[left] Int { ref left }");
-    let renamed = compile("pub func first(a: Int, b: ref[a] Int) -> ref[a] Int { ref a }");
+    let first = compile("pub func first(left: &Int, right: &[left] Int) -> &[left] Int { & left }");
+    let renamed = compile("pub func first(a: &Int, b: &[a] Int) -> &[a] Int { & a }");
     let descriptor = &definition(&first, "first").descriptor;
     assert_eq!(descriptor, &definition(&renamed, "first").descriptor);
     assert_eq!(descriptor.result_dependencies, vec![0]);
@@ -79,7 +78,7 @@ fn groups_and_reference_result_dependencies_are_retained() {
 
 #[test]
 fn effects_and_return_types_are_checked_after_identity_lookup() {
-    let program = compile("pub func identity(value: Int) -> Int { value }");
+    let program = compile("pub func identity(value: &Int) -> Int { value }");
     let definition = definition(&program, "identity");
     let mut required = definition.descriptor.clone();
     required.effects.push(Effect {
@@ -271,7 +270,7 @@ fn duplicate_definitions_missing_imports_and_unknown_versions_are_rejected() {
 
 #[test]
 fn forged_descriptor_types_are_rejected_even_when_the_symbol_key_agrees() {
-    let mut program = compile("pub func identity(value: Int) -> Int { value }");
+    let mut program = compile("pub func identity(value: &Int) -> Int { value }");
     let module = program
         .metadata
         .symbols
@@ -309,7 +308,7 @@ fn symbol_container_order_does_not_change_the_binary() {
 #[test]
 fn overloads_and_multiple_closures_have_distinct_symbols() {
     let program = compile(
-        "pub func value(x: Int) -> Int { x }\npub func value(x: Bool) -> Bool { x }\nfunc main() -> Int { let a = (x: Int) -> x\nlet b = (x: Int) -> x + 1\na(b(41)) }",
+        "pub func value(x: &Int) -> Int { x }\npub func value(x: &Bool) -> Bool { x }\nfunc main() -> Int { let a = (x: &Int) -> x\nlet b = (x: &Int) -> x + 1\na(b(41)) }",
     );
     assert_eq!(
         Machine::new(&program.clone().into_verified().unwrap())

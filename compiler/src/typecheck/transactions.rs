@@ -321,8 +321,8 @@ mod tests {
     #[test]
     fn failed_bodies_restore_the_same_checker_as_full_cloning() {
         let source = r#"
-func choose(value: Int) -> Int { value }
-func choose(value: Bool) -> Bool { value }
+func choose(value: &Int) -> Int { value }
+func choose(value: &Bool) -> Bool { value }
 func healthy() -> Int { choose(1) }
 func bad_overload() -> Int {
     let selected = choose(true)
@@ -330,7 +330,7 @@ func bad_overload() -> Int {
 }
 func bad_capture() -> Int {
     let count = 0
-    let increment = [ref count] () -> {
+    let increment = [& count] () -> {
         count = count + 1
         count
     }

@@ -22,18 +22,18 @@ import std.time.zone.OffsetDateTime
 import std.time.zone.ZonedDateTime
 
 /// Describes invalid portable date-time text.
-pub type FormatError = {
+pub type FormatError {
     pub value: String
     pub message: String
 }
 
 /// Formats an ISO civil date.
-pub func date(value: Date) -> String {
+pub func date(value: &Date) -> String {
     format_year(value.year()) + "-" + pad(value.month(), 2) + "-" + pad(value.day(), 2)
 }
 
 /// Formats an ISO civil clock time, omitting insignificant fractional zeros.
-pub func time(value: TimeOfDay) -> String {
+pub func time(value: &TimeOfDay) -> String {
     let base = pad(value.hour(), 2) + ":" + pad(value.minute(), 2) + ":" + pad(value.second(), 2)
     branch {
         value.nanosecond() == 0 -> base
@@ -42,12 +42,12 @@ pub func time(value: TimeOfDay) -> String {
 }
 
 /// Formats an ISO civil date-time without an offset.
-pub func date_time(value: DateTime) -> String {
+pub func date_time(value: &DateTime) -> String {
     date(value.date()) + "T" + time(value.time())
 }
 
 /// Formats an ISO UTC offset, using `Z` for zero.
-pub func offset(value: Offset) -> String {
+pub func offset(value: &Offset) -> String {
     let seconds = value.seconds()
     return "Z" if seconds == 0
     let sign = branch {
@@ -65,17 +65,17 @@ pub func offset(value: Offset) -> String {
 }
 
 /// Formats an exact instant as an RFC-3339 UTC timestamp.
-pub func instant(value: Instant) -> String {
+pub func instant(value: &Instant) -> String {
     date_time(DateTime.from_epoch_parts(value.epoch_seconds(), value.nanosecond())) + "Z"
 }
 
 /// Formats a fixed-offset date-time with its numeric offset.
-pub func offset_date_time(value: OffsetDateTime) -> String {
+pub func offset_date_time(value: &OffsetDateTime) -> String {
     date_time(value.local()) + offset(value.offset())
 }
 
 /// Formats a zoned date-time losslessly with its numeric offset and zone identifier.
-pub func zoned_date_time(value: ZonedDateTime) -> String {
+pub func zoned_date_time(value: &ZonedDateTime) -> String {
     date_time(value.local()) + offset(value.offset()) + "[" + value.zone_id() + "]"
 }
 
@@ -147,12 +147,12 @@ pub func parse_instant(source: String) -> Result<Instant, FormatError> {
 }
 
 /// Returns whether the indexed character begins a numeric UTC offset.
-func offset_sign_at?(source: String, index: Int) -> Bool {
+func offset_sign_at?(source: &String, index: &Int) -> Bool {
     source.scalar_slice(index, index + 1) == "+" || source.scalar_slice(index, index + 1) == "-"
 }
 
 /// Converts validated date fields into a typed date result.
-func parsed_date(source: String, year: Int, month: Int, day: Int) -> Result<Date, FormatError> {
+func parsed_date(source: String, year: &Int, month: &Int, day: &Int) -> Result<Date, FormatError> {
     return invalid_date(move source, "date contains a non-decimal field") if year < 0 || month < 0 || day < 0
     branch Date.from(year, month, day) {
         Result.Ok(value) -> Result.Ok(value)
@@ -161,7 +161,7 @@ func parsed_date(source: String, year: Int, month: Int, day: Int) -> Result<Date
 }
 
 /// Converts validated time fields into a typed clock result.
-func parsed_time(source: String, hour: Int, minute: Int, second: Int, nanosecond: Int) -> Result<TimeOfDay, FormatError> {
+func parsed_time(source: String, hour: &Int, minute: &Int, second: &Int, nanosecond: &Int) -> Result<TimeOfDay, FormatError> {
     return invalid_time(move source, "time contains a non-decimal field") if hour < 0 || minute < 0 || second < 0 || nanosecond < 0
     branch TimeOfDay.from(hour, minute, second, nanosecond) {
         Result.Ok(value) -> Result.Ok(value)
@@ -170,14 +170,14 @@ func parsed_time(source: String, hour: Int, minute: Int, second: Int, nanosecond
 }
 
 /// Combines independently parsed date and time results.
-func combine_date_time(source: String, parsed_date: Result<Date, FormatError>, parsed_time: Result<TimeOfDay, FormatError>) -> Result<DateTime, FormatError> [consume parsed_date, consume parsed_time] {
+func combine_date_time(source: &String, parsed_date: Result<Date, FormatError>, parsed_time: Result<TimeOfDay, FormatError>) -> Result<DateTime, FormatError> [consume parsed_date, consume parsed_time] {
     let date = try move parsed_date
     let time = try move parsed_time
     Result.Ok(DateTime.from(move date, move time))
 }
 
 /// Converts validated offset fields into a typed offset result.
-func parsed_offset(source: String, hour: Int, minute: Int, second: Int) -> Result<Offset, FormatError> {
+func parsed_offset(source: String, hour: &Int, minute: &Int, second: &Int) -> Result<Offset, FormatError> {
     return invalid_offset(move source, "offset contains a non-decimal field") if hour < 0 || minute < 0 || second < 0
     return invalid_offset(move source, "offset minute and second fields must be below 60") if minute > 59 || second > 59
     let magnitude = hour * 3600 + minute * 60 + second
@@ -191,19 +191,19 @@ func parsed_offset(source: String, hour: Int, minute: Int, second: Int) -> Resul
 }
 
 /// Combines a parsed civil value and offset into an exact instant.
-func instant_from_parts(local_source: String, offset_source: String, source: String) -> Result<Instant, FormatError> {
+func instant_from_parts(local_source: String, offset_source: String, source: &String) -> Result<Instant, FormatError> {
     let local = try parse_date_time(move local_source)
     let offset = try parse_offset(move offset_source)
     Result.Ok(OffsetDateTime.from_local(local, move offset).instant())
 }
 
 /// Parses decimal digits in one half-open source range, returning -1 on failure.
-func parse_digits(source: String, start: Int, end: Int) -> Int {
+func parse_digits(source: &String, start: &Int, end: &Int) -> Int {
     parse_digits_into(source, start, end, 0)
 }
 
 /// Accumulates decimal digits in one source range.
-func parse_digits_into(source: String, index: Int, end: Int, value: Int) -> Int {
+func parse_digits_into(source: &String, index: &Int, end: &Int, value: &Int) -> Int {
     return value if index >= end
     let character = source.scalar_slice(index, index + 1)
     return -1 if character.empty?
@@ -213,7 +213,7 @@ func parse_digits_into(source: String, index: Int, end: Int, value: Int) -> Int 
 }
 
 /// Scales one to nine decimal fraction digits to nanoseconds.
-func fractional_nanoseconds(source: String, start: Int, end: Int) -> Int {
+func fractional_nanoseconds(source: &String, start: &Int, end: &Int) -> Int {
     let parsed = parse_digits(source, start, end)
     branch {
         parsed < 0 -> -1
@@ -222,19 +222,19 @@ func fractional_nanoseconds(source: String, start: Int, end: Int) -> Int {
 }
 
 /// Pads a nonnegative number to a minimum decimal width.
-func pad(value: Int, width: Int) -> String {
+func pad(value: &Int, width: &Int) -> String {
     pad_text(value.as_string(), width)
 }
 
 /// Prepends zeroes until text reaches a minimum width.
-func pad_text(value: String, width: Int) -> String {
+func pad_text(value: String, width: &Int) -> String {
     branch {
         value.length >= width -> value _ -> pad_text("0" + value, width)
     }
 }
 
 /// Formats an ISO year with at least four digits.
-func format_year(year: Int) -> String {
+func format_year(year: &Int) -> String {
     branch {
         year < 0 -> "-" + pad((-year), 4) _ -> pad(year, 4)
     }

@@ -1,13 +1,13 @@
 enum Outcome<T> = Match(T) | Failed(Int) | End
 enum Answer<T> = Done(T) | End | Failed(Int)
-func source(mode: Int) -> Outcome<Int> {
+func source(mode: &Int) -> Outcome<Int> {
     branch {
         mode == 0 -> Outcome.Match(20)
         mode == 1 -> Outcome.Failed(7)
         _ -> Outcome.End
     }
 }
-func convert(mode: Int) -> Answer<Int> {
+func convert(mode: &Int) -> Answer<Int> {
     let value = try<Match> source(mode)
     Answer.Done(value + 22)
 }

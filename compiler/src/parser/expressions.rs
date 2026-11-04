@@ -412,7 +412,7 @@ impl Parser {
                             token.kind,
                             TokenKind::Ident(_)
                                 | TokenKind::Move
-                                | TokenKind::Ref
+                                | TokenKind::Ampersand
                                 | TokenKind::Read
                                 | TokenKind::Mut
                                 | TokenKind::Reshape
@@ -420,10 +420,13 @@ impl Parser {
                                 | TokenKind::Suspend
                                 | TokenKind::Pub
                                 | TokenKind::Type
+                                | TokenKind::Interface
                                 | TokenKind::Enum
                         )
                     });
-                if copy_capture || matches!(self.peek().kind, TokenKind::Move | TokenKind::Ref) {
+                if copy_capture
+                    || matches!(self.peek().kind, TokenKind::Move | TokenKind::Ampersand)
+                {
                     self.captured_closure()?
                 } else {
                     let mut items = Vec::new();
@@ -440,7 +443,7 @@ impl Parser {
                 }
             }
             TokenKind::Branch => self.branch()?,
-            TokenKind::Ref => Expr::Reference(Box::new(self.postfix()?)),
+            TokenKind::Ampersand => Expr::Reference(Box::new(self.postfix()?)),
             TokenKind::Remote => Expr::Remote(Box::new(self.postfix()?)),
             TokenKind::Await => Expr::Await(Box::new(self.unary()?)),
             TokenKind::Panic => {
@@ -535,8 +538,8 @@ impl Parser {
             let mode = match &self.advance().kind {
                 TokenKind::Ident(name) if name == "copy" => CaptureMode::Copy,
                 TokenKind::Move => CaptureMode::Move,
-                TokenKind::Ref => CaptureMode::Ref,
-                _ => return Err(self.error("expected `copy`, `move`, or `ref`")),
+                TokenKind::Ampersand => CaptureMode::Ref,
+                _ => return Err(self.error("expected `copy`, `move`, or `&`")),
             };
             let name = self.expect_ident("expected captured name")?;
             captures.push(CaptureSpec { mode, name });

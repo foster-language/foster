@@ -68,7 +68,7 @@ mod tests {
 
     #[test]
     fn generic_projection_chains_specialize_from_shared_logical_operands() {
-        let compilation = crate::compile("type Holder<T> = { items: List<T> }\nfunc count<T>(holder: Holder<T>) -> Int { let items = holder.items\nitems.length }\nfunc main() -> Int { count(Holder { items: [42] }) + 41 }").unwrap();
+        let compilation = crate::compile("type Holder<T> { items: List<T> }\nfunc count<T>(holder: &Holder<T>) -> Int { let items = holder.items\nitems.length }\nfunc main() -> Int { count(Holder { items: [42] }) + 41 }").unwrap();
         let module = compilation.hir.module_named("main").unwrap();
         let function = compilation.hir.function_named(module, "count").unwrap();
         for optimize in [false, true] {
@@ -225,7 +225,7 @@ mod tests {
                     .contains("computed properties")
             );
         }
-        let data = crate::compile("type Data = { head: Int }\nfunc main() -> Int { let data = Data { head: 42 }\ndata.head }").unwrap();
+        let data = crate::compile("type Data { head: Int }\nfunc main() -> Int { let data = Data { head: 42 }\ndata.head }").unwrap();
         let data = data.shared_program(false).unwrap();
         let stored = data
             .projections(data.metadata().main.unwrap())

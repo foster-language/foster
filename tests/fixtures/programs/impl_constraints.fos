@@ -2,11 +2,11 @@ import core.copy
 import core.copy.Copy
 import static core.copy.*
 
-pub type Item = {
+pub type Item {
     value: Int
 }
 
-impl Item {
+impl Item implements Copy {
     pub func copy() -> Self [read self] {
         Item {
             value: self.value
@@ -14,7 +14,7 @@ impl Item {
     }
 }
 
-type Box<T> = {
+type Box<T> {
     value: T
 }
 

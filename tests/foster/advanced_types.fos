@@ -1,39 +1,39 @@
-//! Enums, shared contracts, intersections, and structural record adaptation.
+//! Enums, shared contracts, intersections, and explicit interfaces.
 
 enum Scalar = Text(String) | Number(Int)
 
-type Named = {
-    pub name: String
+interface Named {
+    func name() -> &[self] String [read self]
 }
 
-type Located = {
-    pub location: String
+interface Located {
+    func location() -> &[self] String [read self]
 }
 
-type Profile = {
+type Profile implements Named, Located {
     pub name: String
     pub location: String
     pub email: String
 }
 
-type Scored = {
+interface Scored {
     pub func score() -> Int
 }
 
 enum ScoredChoice = Number(Int)
     | Empty
-    & Scored
+    implements Scored
 
-func scalar_size(value: Scalar) -> Int {
+func scalar_size(value: &Scalar) -> Int {
     1
 }
 
-func label_size(value: Named & Located) -> Int {
-    value.name.length + value.location.length
+func label_size(value: &Named & Located) -> Int {
+    value.name().length + value.location().length
 }
 
-func name_size(value: Named) -> Int {
-    value.name.length
+func name_size(value: &Named) -> Int {
+    value.name().length
 }
 
 impl ScoredChoice {
@@ -45,7 +45,7 @@ impl ScoredChoice {
     }
 }
 
-func score_of(value: Scored) -> Int {
+func score_of(value: &Scored) -> Int {
     value.score()
 }
 
@@ -53,7 +53,7 @@ test "enum alternatives use explicit case construction" {
     assert(scalar_size(Scalar.Text("Foster")) + scalar_size(Scalar.Number(42)) == 2)
 }
 
-test "records adapt structurally to public field contracts" {
+test "records explicitly implement function interfaces" {
     let profile = Profile {
         name: "Jason", location: "Boston", email: "jason@example.com"
     }
@@ -63,4 +63,13 @@ test "records adapt structurally to public field contracts" {
 test "enum shared contracts dispatch instance methods" {
     assert(score_of(ScoredChoice.Number(42)) == 42)
     assert(score_of(ScoredChoice.Empty) == 0)
+}
+
+impl Profile {
+    func name() -> &[self] String {
+        & self.name
+    }
+    func location() -> &[self] String {
+        & self.location
+    }
 }

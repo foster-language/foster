@@ -1,8 +1,15 @@
 import base
 import base.*
 import static base.*
-type Concrete = & Base & {}
-func helper(value: Int) -> Int {
+type Concrete implements Base {
+    value: Int
+}
+impl Concrete {
+    func value() -> Int {
+        self.value
+    }
+}
+func helper(value: &Int) -> Int {
     999
 }
 func main() -> Int {

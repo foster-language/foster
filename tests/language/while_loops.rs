@@ -28,16 +28,7 @@ fn loop_body_bindings_stay_in_the_loop() {
 
 #[test]
 fn while_headers_allow_records_in_delimited_expressions() {
-    let source = "type Flag = { active: Bool }
-        type Index = { value: Int }
-        func active(flag: Flag) -> Bool { flag.active }
-        func main() -> Int {
-            while active(Flag { active: false }) { assert(false) }
-            while (Flag { active: false }).active { assert(false) }
-            while [Flag { active: false }][0].active { assert(false) }
-            while [false][Index { value: 0 }.value] { assert(false) }
-            42
-        }";
+    let source = "type Flag { active: Bool }\n        type Index { value: Int }\n        func active(flag: &Flag) -> Bool { flag.active }\n        func main() -> Int {\n            while active(Flag { active: false }) { assert(false) }\n            while (Flag { active: false }).active { assert(false) }\n            while [Flag { active: false }][0].active { assert(false) }\n            while [false][Index { value: 0 }.value] { assert(false) }\n            42\n        }";
     assert_eq!(foster::run(source).unwrap(), Value::Integer(42));
     assert!(
         foster::parse_recovering(source)
@@ -130,6 +121,6 @@ fn while_requires_a_boolean_condition_and_a_body() {
 
 #[test]
 fn while_condition_effects_are_checked_like_loop_body_effects() {
-    let error = foster::compile("type Counter = { value: Int }\nfunc next(c: Counter) -> Bool { c.value = c.value + 1\nc.value < 3 }\nfunc run(c: Counter) -> () [read c] { while next(c) {} }").unwrap_err();
+    let error = foster::compile("type Counter { value: Int }\nfunc next(c: &Counter) -> Bool { c.value = c.value + 1\nc.value < 3 }\nfunc run(c: &Counter) -> () [read c] { while next(c) {} }").unwrap_err();
     assert!(error.message.contains("undeclared effect"), "{error:?}");
 }

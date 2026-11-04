@@ -24,14 +24,14 @@ import core.byte
 import core.int
 import core.int.Int
 
-func must_parse(source: String) -> JsonValue {
+func must_parse(source: &String) -> JsonValue {
     branch json::parse(source) {
         Result.Ok(tree) -> move tree
         Result.Error(error) -> panic(error.message)
     }
 }
 
-func must_write(tree: JsonValue) -> String {
+func must_write(tree: &JsonValue) -> String {
     branch json::stringify(tree) {
         Result.Ok(text) -> move text
         Result.Error(error) -> panic(error.message)

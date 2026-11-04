@@ -10,8 +10,8 @@
 //! import core.option.Option
 //! import std.collections.map.Map
 //! import std.collections.map.MapLookup
-//! type Item = { value: Int }
-//! func update(provider: MapLookup<String, Item>) -> () {
+//! type Item { value: Int }
+//! func update(provider: &MapLookup<String, Item>) -> () {
 //!     branch provider.borrow("answer") {
 //!         Option.Some(item) -> { item.value = item.value + 2 }
 //!         Option.None -> { panic("missing entry") }
@@ -42,33 +42,33 @@ import std.iter.Iterator
 import std.iter.BorrowIterator
 
 /// A key-value pair yielded while iterating a map.
-pub type Entry<K, V> = {
+pub type Entry<K, V> {
     pub key: K
     pub value: V
 }
 
 /// Keyed access to stored values without requiring iteration or collection updates.
 /// Borrowed values may be mutated; their references remain tied to the provider's storage.
-pub type MapLookup<K, V> = {
+pub interface MapLookup<K, V> {
     /// Borrows the stored value; absent keys return `None`. No `Copy` is required.
     /// The reference permits mutation and cannot outlive or survive reshaping its backing storage.
-    pub func borrow(key: K) -> Option<ref[self] V> [read self, read key]
+    pub func borrow(key: &K) -> Option<&[self] V> [read self, read key]
 }
 
 /// Key membership without requiring a value type, traversal, or collection updates.
-pub type KeyMembership<K> = {
+pub interface KeyMembership<K> {
     /// Tests whether a key is present without consuming or changing the provider.
-    pub func contains_key?(key: K) -> Bool [read self, read key]
+    pub func contains_key?(key: &K) -> Bool [read self, read key]
 }
 
 /// An associative collection with unique keys and implementation-defined iteration order.
 /// Lookup borrows the stored value. Removal mutates the map and transfers the selected value.
 /// put mutates storage and transfers the inserted key and value; membership checks borrow it.
-pub type Map<K, V> = & Collection<Entry<K, V>> & MapLookup<K, V> & KeyMembership<K> & {
+pub interface Map<K, V> implements Collection<Entry<K, V>>, MapLookup<K, V>, KeyMembership<K> {
     /// Removes and returns the owned value, preserving all other entries; absent keys return `None`.
-    pub func remove(key: K) -> Option<V> [read key, reshape self]
+    pub func remove(key: &K) -> Option<V> [read key, reshape self]
     /// Removes and transfers both the stored key and value, or None when absent.
-    pub func remove_entry(key: K) -> Option<Entry<K, V>> [read key, reshape self]
+    pub func remove_entry(key: &K) -> Option<Entry<K, V>> [read key, reshape self]
     /// Moves `key` and `value` into the existing map, preserving its binding.
     /// Replaces an equal key and releases its previous entry; iteration order depends on the implementation.
     pub func put(key: K, value: V) -> () [reshape self, consume key, consume value]
@@ -89,7 +89,7 @@ impl Map {
 /// Construct with ListMap.empty() or Map.empty(). Keys compare by equality;
 /// replacing a key preserves its position. Lookup is linear in the entry count.
 /// borrow does not copy values; put mutates the map, while remove mutates it in place.
-pub type ListMap<K, V> = & Map<K, V> & {
+pub type ListMap<K, V> implements Map<K, V> {
     entries: List<Entry<K, V>>
 }
 
@@ -103,29 +103,29 @@ impl ListMap<K, V> {
 
     /// Borrows the stored value; absent keys return `None`. No `Copy` is required.
     /// The reference permits mutation and cannot outlive or survive reshaping the map.
-    pub func borrow(key: K) -> Option<ref[self] V> [read self.entries, read key] {
+    pub func borrow(key: &K) -> Option<&[self] V> [read self.entries, read key] {
         let index = find_index(self.entries, key)
         branch {
             index < 0 -> Option.None
-            _ -> Option.Some(ref self.entries[index].value)
+            _ -> Option.Some(& self.entries[index].value)
         }
     }
 
     /// Removes and returns the owned value, preserving the map and remaining insertion order.
     /// An absent key returns `None` and leaves the map unchanged.
-    pub func remove(key: K) -> Option<V> {
+    pub func remove(key: &K) -> Option<V> {
         branch self.remove_entry(key) {
             Option.None -> Option.None Option.Some(entry) -> Option.Some(move entry.value)
         }
     }
     /// Removes and transfers the complete stored entry; preserves insertion order.
-    pub func remove_entry(key: K) -> Option<Entry<K, V>> {
+    pub func remove_entry(key: &K) -> Option<Entry<K, V>> {
         let index = find_index(self.entries, key)
         self.entries.remove(index)
     }
 
     /// Returns whether the map contains `key` without consuming the map.
-    pub func contains_key?(key: K) -> Bool {
+    pub func contains_key?(key: &K) -> Bool {
         find_index(self.entries, key) >= 0
     }
 
@@ -156,7 +156,7 @@ impl ListMap<K, V> {
 
     /// Borrows an iterator in insertion order.
     /// Replacing an existing key does not move its entry to the end.
-    pub func iterator() -> BorrowIterator<ref[self] Entry<K, V>> {
+    pub func iterator() -> BorrowIterator<&[self] Entry<K, V>> {
         self.entries.iterator()
     }
 
@@ -185,7 +185,7 @@ impl ListMap<K, V> {
 }
 
 /// Finds a key without extracting owned entries or growing the call stack.
-func find_index<K, V>(entries: List<Entry<K, V>>, key: K) -> Int {
+func find_index<K, V>(entries: &List<Entry<K, V>>, key: &K) -> Int {
     let index = 0
     while index < entries.length {
         return index if entries[index].key == key
@@ -233,7 +233,7 @@ test "maps replace values without duplicating keys" {
 impl ListMap<K & Copy, V & Copy> {
     /// Copies keys and values into an independent entry iterator.
     pub func copy_iterator() -> Iterator<Entry<K, V>> {
-        self.entries.map((entry: Entry<K, V>) -> Entry {
+        self.entries.map((entry: &Entry<K, V>) -> Entry {
             key: entry.key.copy(), value: entry.value.copy()
         }).into_iterator()
     }
@@ -241,7 +241,7 @@ impl ListMap<K & Copy, V & Copy> {
 
 impl ListMap<K, V> {
     /// Borrows elements in iteration order while transferring the accumulator.
-    pub func fold<U>(initial: U, combine: func(consume U, Entry<K, V>) -> U) -> U [read self.entries, consume initial] {
+    pub func fold<U>(initial: U, combine: &func(U, &Entry<K, V>) -> U) -> U [read self.entries, consume initial] {
         self.entries.fold(move initial, combine)
     }
 }
@@ -269,19 +269,19 @@ impl ListMap<K, V & Copy> {
 
 impl ListMap<K, V> {
     /// Borrows the first element, or None when empty.
-    pub func first() -> Option<ref[self] Entry<K, V>> {
+    pub func first() -> Option<&[self] Entry<K, V>> {
         self.entries.first()
     }
     /// Borrows the last element, or None when empty.
-    pub func last() -> Option<ref[self] Entry<K, V>> {
+    pub func last() -> Option<&[self] Entry<K, V>> {
         self.entries.last()
     }
     /// Borrows the first matching element without copying it.
-    pub func find(predicate: Predicate<Entry<K, V>>) -> Option<ref[self] Entry<K, V>> {
+    pub func find(predicate: &Predicate<Entry<K, V>>) -> Option<&[self] Entry<K, V>> {
         self.entries.find(predicate)
     }
     /// Borrows elements and constructs fresh results in iteration order.
-    pub func map<U>(transform: func(Entry<K, V>) -> U) -> List<U> {
+    pub func map<U>(transform: &func(&Entry<K, V>) -> U) -> List<U> {
         self.entries.map(transform)
     }
 }

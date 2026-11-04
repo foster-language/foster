@@ -21,32 +21,32 @@ import bindings
 import bindings.*
 import static bindings.*
 
-pub type Extracted = {
+pub type Extracted {
     pub values: String, pub report: String
 }
-type Context = {
+type Context {
     shim: String, output: String, compiler: String, includes: List<String>, rows: List<String>, records: Contract, accepted: List<String>, documentation: List<Documentation>
 }
 
-type Constant = {
+type Constant {
     name: String, kind: String
 }
 
-type Documentation = {
+type Documentation {
     name: String, text: String
 }
 
-type Macro = {
+type Macro {
     name: String, definition: String
 }
 
-func text(tree: Contract, node: Int, key: String) -> String {
+func text(tree: &Contract, node: &Int, key: &String) -> String {
     let field = tree.member(node, key)
     branch {
         field < 0 -> "" _ -> tree.nodes[field].text.copy()
     }
 }
-func arguments(context: Context) -> List<String> {
+func arguments(context: &Context) -> List<String> {
     let args = ["--target=x86_64-pc-windows-msvc", "-x", "c", "-std=c11"]
     for include in context.includes {
         args.push("-I")
@@ -54,7 +54,7 @@ func arguments(context: Context) -> List<String> {
     }
     move args
 }
-func attempt(context: Context, args: List<String>) -> ProcessOutput {
+func attempt(context: &Context, args: &List<String>) -> ProcessOutput {
     let child = branch process::spawn_with(context.compiler, args, SpawnOptions {
         directory: "", output_limit: 67108864
     }) {
@@ -67,14 +67,14 @@ func attempt(context: Context, args: List<String>) -> ProcessOutput {
     }
 }
 // Only literal string decay/parentheses are safe to copy without pointer contracts.
-func literal_string(tree: Contract, node: Int) -> Bool {
+func literal_string(tree: &Contract, node: &Int) -> Bool {
     let kind = text(tree, node, "kind")
     return text(tree, tree.member(node, "type"), "qualType").starts_with?("char[") if kind == "StringLiteral"
     return false if !["VarDecl", "ImplicitCastExpr", "ParenExpr"].contains?(kind)
     let children = tree.array(node, "inner", false)
     children.length == 1 && literal_string(tree, children[0])
 }
-func type_json(tree: Contract, node: Int) -> String {
+func type_json(tree: &Contract, node: &Int) -> String {
     return bindings::quoted(tree.nodes[node].text) if tree.nodes[node].kind == "string"
     if tree.member(node, "array") >= 0 {
         return "{\"array\":" + type_json(tree, tree.member(node, "array")) + ",\"length\":" + tree.nodes[tree.member(node, "length")].text + "}"
@@ -85,7 +85,7 @@ func type_json(tree: Contract, node: Int) -> String {
     }
     "{" + bindings::quoted(key) + ":" + bindings::quoted(tree.string(node, key, true)) + "}"
 }
-func print_value(context: Context, ty: String, place: String) -> String {
+func print_value(context: &Context, ty: &String, place: &String) -> String {
     branch {
         ty.starts_with?("{") -> {
             let record_type = bridge::decode_json(ty)
@@ -131,7 +131,7 @@ func print_value(context: Context, ty: String, place: String) -> String {
     }
 }
 // A failed batch is bisected so one declaration-shaped macro cannot hide valid constants.
-func probe(context: Context, names: List<String>, values: List<String>, reports: List<String>) {
+func probe(context: &Context, names: &List<String>, values: &List<String>, reports: &List<String>) {
     return () if names.empty?
     let file = bridge::artifact(context.output, ".constants.c")
     let prefix = "#include " + bindings::quoted(context.shim) + "\n"
@@ -166,7 +166,7 @@ func probe(context: Context, names: List<String>, values: List<String>, reports:
                 let name = text(tree, variable, "name").strip_prefix("foster_cbind_")
                 let node = tree.member(variable, "type")
                 let spelling = text(tree, node, "desugaredQualType")
-                .if_empty([ref tree] () -> text(tree, node, "qualType"))
+                .if_empty([& tree] () -> text(tree, node, "qualType"))
                 spelling = spelling.strip_prefix("const ")
                 let kind = bindings::binding_type(spelling, context.rows, context.accepted)
                 kind = branch {
@@ -225,7 +225,7 @@ func probe(context: Context, names: List<String>, values: List<String>, reports:
 
 /// Extracts active object macros and enum values from selected headers. Unsupported
 /// macros are reported; empty preprocessing markers do not declare values.
-pub func discover(rows: String, manifest: String, shim: String, output: String, compiler: String, headers: List<String>, includes: List<String>) -> Extracted {
+pub func discover(rows: &String, manifest: &String, shim: &String, output: &String, compiler: &String, headers: &List<String>, includes: &List<String>) -> Extracted {
     let records = bridge::decode_json(manifest)
     let accepted = []
     for node in records.array(0, "records", false) {

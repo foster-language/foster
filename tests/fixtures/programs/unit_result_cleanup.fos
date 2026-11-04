@@ -1,7 +1,7 @@
 import core.drop
 import core.drop.Drop
 
-type Resource = & Drop & {
+type Resource implements Drop {
     id: Int
 }
 impl Resource {
@@ -25,7 +25,7 @@ func moved() -> () {
     }
     move item
 }
-func borrowed(item: Resource) -> () {
+func borrowed(item: &Resource) -> () {
     item
 }
 func make() -> Resource {

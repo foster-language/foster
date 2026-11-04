@@ -6,13 +6,13 @@ fn never_arms_do_not_constrain_branch_values() {
 func die() -> Never { panic("stop") }
 func assertion() -> Never { assert(false, "stop") }
 func spin() -> Never { loop { continue } }
-func answer(flag: Bool) -> Int {
+func answer(flag: &Bool) -> Int {
     branch {
         flag -> 42
         _ -> die()
     }
 }
-func early(flag: Bool) -> Int {
+func early(flag: &Bool) -> Int {
     branch {
         flag -> { return 42 }
         _ -> { assert(false, "stop") }
@@ -38,11 +38,11 @@ fn never_cannot_be_constructed_or_claimed_by_returning_functions() {
         "func bad() -> Never { () }",
         "func bad() -> Never { 42 }",
         "func bad() -> Never { return 42 }",
-        "func bad(flag: Bool) -> Never { assert(flag) }",
+        "func bad(flag: &Bool) -> Never { assert(flag) }",
         "func bad() -> Never { loop { break } }",
         "func bad() -> Never { loop { loop { break }\nbreak } }",
         "func bad() -> Never { panic(42) }",
-        "func bad(values: List<Never>) -> List<Int> { values }",
+        "func bad(values: &List<Never>) -> List<Int> { values }",
         "func bad() -> Never { loop { return branch { true -> { break } _ -> panic(\"stop\") } } }",
     ] {
         assert!(foster::compile(source).is_err(), "accepted {source}");
@@ -64,7 +64,7 @@ fn nested_transfers_and_eager_arguments_diverge() {
         "func fail() -> Never { loop { loop { continue } } }",
         "func fail() -> Never { panic(\"stop\") + 1 }",
         "func fail() -> Never { [panic(\"stop\"), 42] }",
-        "func take(value: Int) -> Int { value }\nfunc fail() -> Never { take(panic(\"stop\")) }",
+        "func take(value: &Int) -> Int { value }\nfunc fail() -> Never { take(panic(\"stop\")) }",
         "func fail() -> Never { loop { branch { true -> { continue } _ -> { break } } } }",
         "func message() -> String { \"stop\" }\nfunc fail() -> Never { assert(false, message()) }",
     ] {

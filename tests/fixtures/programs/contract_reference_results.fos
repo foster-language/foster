@@ -1,63 +1,60 @@
-pub type Value = {
+pub interface Value {
+    func read() -> Int [read self]
+    func increment() -> () [mut self]
+}
+type Item implements Value {
     pub value: Int
-    pub func read() -> Int [read self]
-}
-impl Value {
-    pub func read() -> Int {
-        self.value
-    }
-}
-type Item = & Value & {
     pub extra: String
 }
-type Other = & Value & {
+type Other implements Value {
+    pub value: Int
     pub marker: Int, pub tail: String
 }
-pub func borrowed(item: Value) -> ref[item] Value {
-    ref item
+pub func borrowed(item: &Value) -> &[item] Value {
+    & item
 }
-pub func forwarded(item: Value) -> ref[item] Value {
+pub func forwarded(item: &Value) -> &[item] Value {
     borrowed(item)
 }
-pub func ordinary(item: Value) -> ref[item] Value {
-    ref item
+pub func ordinary(item: &Value) -> &[item] Value {
+    & item
 }
-pub func existing(item: Value) -> ref[item] Value {
-    let saved = ref item
-    ref saved
+pub func existing(item: &Value) -> &[item] Value {
+    let saved = & item
+    & saved
 }
-func increase(item: Value) -> () {
-    item.value = item.value + 1
+func increase(item: &Value) -> () {
+    item.increment()
 }
-func increase_generic<T & Value>(item: T) -> () {
-    item.value = item.value + 1
+func increase_generic<T & Value>(item: &T) -> () {
+    item.increment()
 }
-pub type NumberBorrow = {
-    pub func borrow() -> ref[self] Int
+pub interface NumberBorrow {
+    pub func borrow() -> &[self] Int
 }
-pub enum Number = Stored(Int) & NumberBorrow
+pub enum Number = Stored(Int) implements NumberBorrow
 impl Number {
-    pub func borrow() -> ref[self] Int {
+    pub func borrow() -> &[self] Int {
         branch self {
-            Number.Stored(value) -> ref value
+            Number.Stored(value) -> & value
         }
     }
 }
-func number(value: NumberBorrow) -> ref[value] Int {
+func number(value: &NumberBorrow) -> &[value] Int {
     value.borrow()
 }
-func read_number(value: Int) -> Int {
+func read_number(value: &Int) -> Int {
     value
 }
-func early(item: Value) -> ref[item] Value {
-    return forwarded(item) if item.value < 30
-    ref item
+func early(item: &Value) -> &[item] Value {
+    return forwarded(item) if item.read() < 30
+    & item
 }
-type Holder = {
+type Holder {
     item: Item
 }
-func child(holder: Holder) -> ref[holder] Value {
-    ref holder.item
+func child(holder: &Holder) -> &[holder] Value {
+    & holder.item
 }
 func main() -> Int {
     let first = Item {
@@ -78,10 +75,28 @@ func main() -> Int {
         }
     }
     let nested = child(holder)
-    nested.value = nested.value + 1
+    nested.increment()
     assert(holder.item.value == 42 && holder.item.extra == "nested")
     assert(first.extra == "first" && second.marker == 9 && second.tail == "second")
     let stored = Number.Stored(42)
     assert(read_number(number(stored)) == 42)
     first.value + second.value
+}
+
+impl Item {
+    func read() -> Int {
+        self.value
+    }
+    func increment() -> () {
+        self.value = self.value + 1
+    }
+}
+
+impl Other {
+    func read() -> Int {
+        self.value
+    }
+    func increment() -> () {
+        self.value = self.value + 1
+    }
 }

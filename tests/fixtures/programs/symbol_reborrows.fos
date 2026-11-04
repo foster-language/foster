@@ -1,37 +1,37 @@
 import core.string
 
-func replace(value: Symbol) -> Symbol {
+func replace(value: &Symbol) -> Symbol {
     value = :after
     :before
 }
 
-func compare(value: Symbol) -> Bool {
+func compare(value: &Symbol) -> Bool {
     value == replace(value)
 }
 
-func borrowed(value: Symbol) -> ref[value] Symbol {
-    ref value
+func borrowed(value: &Symbol) -> &[value] Symbol {
+    & value
 }
-func forwarded(value: Symbol) -> ref[value] Symbol {
+func forwarded(value: &Symbol) -> &[value] Symbol {
     borrowed(value)
 }
 
-func assign<T>(value: T, replacement: T) -> () [reshape value, consume replacement] {
+func assign<T>(value: &T, replacement: T) -> () [reshape value, consume replacement] {
     value = move replacement
 }
 
-type Holder<T> = {
+type Holder<T> {
     value: T
 }
-func update_holder<T>(holder: Holder<T>, replacement: T) -> () [reshape holder.value, consume replacement] {
+func update_holder<T>(holder: &Holder<T>, replacement: T) -> () [reshape holder.value, consume replacement] {
     holder.value = move replacement
 }
 
-func borrow_field<T>(holder: Holder<T>) -> ref[holder] T {
-    ref holder.value
+func borrow_field<T>(holder: &Holder<T>) -> &[holder] T {
+    & holder.value
 }
 
-func is_symbol<T>(value: T) -> Bool {
+func is_symbol<T>(value: &T) -> Bool {
     branch value {
         is Symbol -> true _ -> false
     }

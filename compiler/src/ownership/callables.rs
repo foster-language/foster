@@ -158,12 +158,13 @@ pub(super) fn parameter_origins(types: &TypeInformation, signature: &FunctionTyp
 mod tests {
     #[test]
     fn structural_views_keep_hidden_reference_and_callback_origins() {
-        for fields in ["", "pub marker: Int"] {
-            for payload in ["ref local", "[ref local] () -> local"] {
+        for fields in ["", "func marker() -> Int [read self]"] {
+            for payload in ["& local", "[& local] () -> local"] {
                 let source = format!(
                     r#"
-pub type View = {{ {fields} }}
-type Hidden<T> = {{ pub marker: Int, payload: T }}
+pub interface View {{ {fields} }}
+type Hidden<T> implements View {{ pub marker: Int, payload: T }}
+impl<T> Hidden<T> {{ func marker() -> Int {{ self.marker }} }}
 func hide(item: View) -> View [consume item] {{ move item }}
 func make() -> View {{
     let local = 42
@@ -184,10 +185,11 @@ func main() -> Int {{ make()
     }
 
     const HIDDEN_CLEANUP: &str = r#"
-pub type View = { FIELDS }
-pub type Target = { pub value: Int }
-type Watcher = { pub marker: Int, target: ref[self] Target }
+pub interface View { FIELDS }
+pub type Target { pub value: Int }
+type Watcher implements View { pub marker: Int, target: &[self] Target }
 impl Watcher {
+    func marker() -> Int { self.marker }
     func deinit() -> () { assert(self.target.value == 42) }
 }
 func hide(item: View) -> View [consume item] { move item }
@@ -196,14 +198,14 @@ func wrap(item: View) -> View [consume item] {
 }
 func main() -> Int {
     let target = Target { value: 42 }
-    let view = wrap(Watcher { marker: 7, target: ref target })
+    let view = wrap(Watcher { marker: 7, target: & target })
     42
 }
 "#;
 
     #[test]
     fn structural_views_preserve_hidden_cleanup_borrows_across_helpers() {
-        for fields in ["", "pub marker: Int"] {
+        for fields in ["", "func marker() -> Int [read self]"] {
             let source = HIDDEN_CLEANUP.replace("FIELDS", fields);
             let compilation = crate::compile(&source).unwrap();
             for optimize in [false, true] {
@@ -228,7 +230,7 @@ func main() -> Int {
     fn reference_results_exclude_plain_scalars_but_keep_aggregate_dependencies() {
         for (other, expected) in [("Int", vec![0]), ("Closed", vec![0, 1])] {
             let source = format!(
-                "type Closed = {{ value: Int }}\nfunc select(left: Int, other: {other}) -> ref[left] Int {{ ref left }}"
+                "type Closed {{ value: Int }}\nfunc select(left: &Int, other: &{other}) -> &[left] Int {{ & left }}"
             );
             let compilation = crate::compile(&source).unwrap();
             let module = compilation.hir.module_named("main").unwrap();

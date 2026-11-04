@@ -51,3 +51,8 @@ for (const operator of ["!", "&&", "||"]) {
   assert.match(operator, new RegExp(`^(?:${logicalOperator.match})$`));
 }
 assert.match("not", new RegExp(`^(?:${logicalKeyword.match})$`));
+
+const declarationKeyword = grammar.repository.keywords.patterns.find(
+  (item) => item.name === "keyword.declaration.foster",
+);
+assert.match("implements", new RegExp(`^(?:${declarationKeyword.match})$`));

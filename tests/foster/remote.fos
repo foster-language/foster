@@ -2,14 +2,14 @@
 
 import core.result
 
-type Counter = {
+type Counter {
     value: Int
 }
 
-type Inspector = {}
+type Inspector {}
 
 impl Counter {
-    func increment(amount: Int) -> Int [mut self] {
+    func increment(amount: &Int) -> Int [mut self] {
         self.value = self.value + amount
         self.value
     }
@@ -18,14 +18,14 @@ impl Counter {
         self.value
     }
 
-    func assign(value: Int) -> Int [mut self] {
+    func assign(value: &Int) -> Int [mut self] {
         self.value = value
         self.value
     }
 }
 
 impl Inspector {
-    func inspect(counter: Counter) -> Int [read counter.value] {
+    func inspect(counter: &Counter) -> Int [read counter.value] {
         counter.value
     }
 }
@@ -43,7 +43,7 @@ test "persistent remote read loans observe owner mutation" {
     let counter = Counter {
         value: 0
     }
-    let reader = remote ref counter
+    let reader = remote & counter
     let before = (await reader.snapshot()).unwrap_or(0)
     counter.assign(42)
     let after = (await reader.snapshot()).unwrap_or(0)

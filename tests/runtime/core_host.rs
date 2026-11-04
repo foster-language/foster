@@ -19,7 +19,7 @@ import std.time
 import std.time.*
 import static std.time.*
 
-func clock_read<T>(clock: Clock<T>) -> T { clock.now() }
+func clock_read<T>(clock: &Clock<T>) -> T { clock.now() }
 
 func main() -> List<Int> {
     let wall = clock_read(SystemClock.new())
@@ -65,7 +65,7 @@ import std.random.secure
 import std.random.secure.*
 import static std.random.secure.*
 
-func draw(source: RandomSource) -> Result<Int, RandomError> [mut source] {
+func draw(source: &RandomSource) -> Result<Int, RandomError> [mut source] {
     random::below_with(source, 20)
 }
 
@@ -207,14 +207,14 @@ import std.io
 import std.io.*
 import static std.io.*
 
-func unit(outcome: Result<(), IoError>) -> () {{
+func unit(outcome: &Result<(), IoError>) -> () {{
     let succeeded = branch outcome {{
         Result.Ok(_) -> true
         Result.Error(_) -> false
     }}
     assert(succeeded)
 }}
-func count(outcome: Result<Int, IoError>) -> Int {{
+func count(outcome: &Result<Int, IoError>) -> Int {{
     branch outcome {{
         Result.Ok(value) -> value
         Result.Error(_) -> 0
@@ -261,14 +261,14 @@ import core.result
 import core.result.*
 import static core.result.*
 
-func read_after_write(path: String, outcome: Result<(), IoError>) -> String {{
+func read_after_write(path: &String, outcome: &Result<(), IoError>) -> String {{
     branch outcome {{
         Result.Error(error) -> error.message
         Result.Ok(_) -> read_result(read_text(path))
     }}
 }}
 
-func read_result(outcome: Result<String, IoError>) -> String {{
+func read_result(outcome: &Result<String, IoError>) -> String {{
     branch outcome {{
         Result.Error(error) -> error.message
         Result.Ok(text) -> text
@@ -313,21 +313,21 @@ import core.result
 import core.result.*
 import static core.result.*
 
-func bytes_or_empty(outcome: Result<Bytes, HexError>) -> Bytes {{
+func bytes_or_empty(outcome: &Result<Bytes, HexError>) -> Bytes {{
     branch outcome {{
         Result.Error(_) -> Bytes.empty()
         Result.Ok(contents) -> contents
     }}
 }}
 
-func read_after_write(path: String, outcome: Result<(), IoError>) -> String {{
+func read_after_write(path: &String, outcome: &Result<(), IoError>) -> String {{
     branch outcome {{
         Result.Error(error) -> error.message
         Result.Ok(_) -> render(read_bytes(path))
     }}
 }}
 
-func render(outcome: Result<Bytes, IoError>) -> String {{
+func render(outcome: &Result<Bytes, IoError>) -> String {{
     branch outcome {{
         Result.Error(error) -> error.message
         Result.Ok(contents) -> contents.hex()
@@ -372,21 +372,21 @@ import std.io
 import std.io.*
 import static std.io.*
 
-func decoded(value: String) -> Bytes {{
+func decoded(value: &String) -> Bytes {{
     branch Bytes.from_hex(value) {{
         Result.Ok(contents) -> contents
         Result.Error(_) -> Bytes.empty()
     }}
 }}
 
-func count(outcome: Result<Int, IoError>) -> Int {{
+func count(outcome: &Result<Int, IoError>) -> Int {{
     branch outcome {{
         Result.Ok(value) -> value
         Result.Error(_) -> -1
     }}
 }}
 
-func chunk(outcome: Result<Bytes, IoError>) -> String {{
+func chunk(outcome: &Result<Bytes, IoError>) -> String {{
     branch outcome {{
         Result.Ok(value) -> value.hex()
         Result.Error(error) -> error.message
@@ -424,7 +424,7 @@ import std.env as environment
 import std.env.*
 import static std.env.*
 
-func text(outcome: Result<String, IoError>) -> String {
+func text(outcome: &Result<String, IoError>) -> String {
     branch outcome {
         Result.Error(error) -> error.message
         Result.Ok(value) -> value
@@ -478,25 +478,25 @@ import std.resource
 import std.resource.*
 import static std.resource.*
 
-func identifier_text(value: ResourceIdentifier) -> String {{ value.resource_id() }}
+func identifier_text(value: &ResourceIdentifier) -> String {{ value.resource_id() }}
 
-func resource_location_text(value: Resource<paths::Path>) -> String {{ value.location.as_string() }}
+func resource_location_text(value: &Resource<paths::Path>) -> String {{ value.resource_location().as_string() }}
 
-func require_read_write(value: ReadWrite<IoError>) {{ () }}
+func require_read_write(value: &ReadWrite<IoError>) {{ () }}
 
-func require_streaming(positioned: PositionedReadable<IoError>, appendable: Appendable<IoError>, sized: Sized<IoError>) {{
+func require_streaming(positioned: &PositionedReadable<IoError>, appendable: &Appendable<IoError>, sized: &Sized<IoError>) {{
     ()
 }}
 
-func replace(value: Writable<IoError>, contents: Bytes) -> Result<Int, IoError> [mut value] {{
+func replace(value: &Writable<IoError>, contents: &Bytes) -> Result<Int, IoError> [mut value] {{
     value.write(contents)
 }}
 
-func load(value: Readable<IoError>) -> Result<Bytes, IoError> [mut value] {{
+func load(value: &Readable<IoError>) -> Result<Bytes, IoError> [mut value] {{
     value.read()
 }}
 
-func render(file: File, outcome: Result<Int, IoError>) -> String [mut file, consume outcome] {{
+func render(file: &File, outcome: Result<Int, IoError>) -> String [mut file, consume outcome] {{
     require_read_write(file)
     require_streaming(file, file, file)
     branch move outcome {{
@@ -543,7 +543,7 @@ import std.uri
 import std.uri.*
 import static std.uri.*
 
-func identifier_text(value: ResourceIdentifier) -> String { value.resource_id() }
+func identifier_text(value: &ResourceIdentifier) -> String { value.resource_id() }
 
 func render(outcome: Result<Uri, UriError>) -> String [consume outcome] {
     branch move outcome {
@@ -609,7 +609,7 @@ import std.resource
 import std.resource.*
 import static std.resource.*
 
-func identify(value: ResourceIdentifier) -> String { value.resource_id() }
+func identify(value: &ResourceIdentifier) -> String { value.resource_id() }
 func main() -> String { identify(42) }
 "#;
     let error = foster::compile(displayable_integer).unwrap_err();
@@ -636,7 +636,7 @@ import std.uri
 import std.uri.*
 import static std.uri.*
 
-func identifier_text(value: ResourceIdentifier) -> String { value.resource_id() }
+func identifier_text(value: &ResourceIdentifier) -> String { value.resource_id() }
 
 func endpoint_text(outcome: Result<TcpEndpoint, NetworkError>) -> String [consume outcome] {
     branch move outcome {
@@ -701,13 +701,13 @@ func open(outcome: Result<Uri, UriError>) -> String [consume outcome] {{
     }}
 }}
 
-func connection_location(value: Resource<TcpEndpoint>) -> String {{
-    value.location.as_string()
+func connection_location(value: &Resource<TcpEndpoint>) -> String {{
+    value.resource_location().as_string()
 }}
 
-func require_closeable(value: Closable<NetworkError>) {{ () }}
+func require_closeable(value: &Closable<NetworkError>) {{ () }}
 
-func start(outcome: Result<Connection, NetworkError>) -> String {{
+func start(outcome: &Result<Connection, NetworkError>) -> String {{
     branch outcome {{
         Result.Error(error) -> error.message
         Result.Ok(connection) -> {{

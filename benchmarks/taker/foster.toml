@@ -1,0 +1,7 @@
+[package]
+name = "taker_benchmark"
+source = "."
+entry = "main.fos"
+
+[dependencies]
+taker = { path = "../../../taker_foster" }

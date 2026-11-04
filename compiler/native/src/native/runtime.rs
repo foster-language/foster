@@ -546,10 +546,11 @@ check_reclamation();
     fn contract_view_arguments_keep_callable_item_storage() {
         check_contract_result_allocations(
             r#"
-type View = { pub value: Int }
-type Item = { pub extra: String, pub value: Int }
-impl Item { func deinit() -> () { println(self.extra) } }
-func inspect(item: View) -> Int { item.value }
+interface View { func value() -> Int [read self] }
+type Item implements View { pub extra: String, pub value: Int }
+impl Item { func value() -> Int { self.value }
+func deinit() -> () { println(self.extra) } }
+func inspect(item: &View) -> Int { item.value() }
 func main() -> Int {
     let callback = inspect
     callback(Item { extra: "original", value: 42 })
@@ -800,9 +801,10 @@ import static std.path.*
 import std.iter
 import std.iter.*
 import static std.iter.*
-pub type Box = { text: String }
-impl Box { pub func copy() -> Self { Box { text: self.text.copy() } } }
-func crash(kind: String, text: String) -> String {
+import core.copy.Copy
+pub type Box { text: String }
+impl Box implements Copy { pub func copy() -> Self { Box { text: self.text.copy() } } }
+func crash(kind: &String, text: &String) -> String {
     let keep = [Box { text: text + "nested" }]
     branch kind {
         "bounds" -> keep[9].text
@@ -814,23 +816,23 @@ func crash(kind: String, text: String) -> String {
         }
     }
 }
-func reference(box: Box, kind: String) -> String {
+func reference(box: &Box, kind: &String) -> String {
     crash(kind, box.text)
 }
-func nested(items: List<Box>, text: String) -> String [reshape items] {
+func nested(items: &List<Box>, text: &String) -> String [reshape items] {
     items[0].text = text + "replacement"
     crash("assert", text)
 }
-func combine(box: Box, text: String) -> String { box.text + text }
+func combine(box: &Box, text: &String) -> String { box.text + text }
 func boxed(box: Box) -> Result<Box, String> { Result.Ok(box) }
-func invoke(action: func() -> String) -> String { action() }
-func discard(text: String, box: Box) -> String [consume box] { "discarded" }
-func recursive(text: String, depth: Int) -> String {
+func invoke(action: &func() -> String) -> String { action() }
+func discard(text: &String, box: Box) -> String [consume box] { "discarded" }
+func recursive(text: &String, depth: &Int) -> String {
     let held = Box { text: text + "recursive" }
     return crash("assert", held.text) if depth == 0
     recursive(held.text, depth - 1)
 }
-func fail(kind: String, borrowed: String, owned: Box) -> String [consume owned, suspend] {
+func fail(kind: &String, borrowed: &String, owned: Box) -> String [consume owned, suspend] {
     let local = [owned, Box { text: borrowed + "local" }]
     branch kind {
         "closure" -> {
@@ -840,7 +842,7 @@ func fail(kind: String, borrowed: String, owned: Box) -> String [consume owned, 
         }
         "refclosure" -> {
             let held = Box { text: borrowed + "reference capture" }
-            let action = [ref held] () -> crash("assert", held.text)
+            let action = [& held] () -> crash("assert", held.text)
             action()
             "unreachable"
         }
@@ -852,11 +854,11 @@ func fail(kind: String, borrowed: String, owned: Box) -> String [consume owned, 
         }
         "nested-reference" -> {
             let snapshot = local.copy_iterator()
-            let outcome_text = nested(ref local, borrowed)
+            let outcome_text = nested(& local, borrowed)
             snapshot.next()
             outcome_text
         }
-        "reference" -> reference(ref (Box { text: borrowed + "temporary" }), kind)
+        "reference" -> reference(& (Box { text: borrowed + "temporary" }), kind)
         "pending" -> {
             let peer = remote Worker { text: borrowed + "peer" }
             let pending = peer.echo(borrowed + "pending result")
@@ -875,14 +877,14 @@ func fail(kind: String, borrowed: String, owned: Box) -> String [consume owned, 
         _ -> crash(kind, local[1].text)
     }
 }
-type Worker = { text: String }
+type Worker { text: String }
 impl Worker {
-    func fail(kind: String, owned: Box) -> String [read self.text, consume owned, suspend] {
+    func fail(kind: &String, owned: Box) -> String [read self.text, consume owned, suspend] {
         fail(kind, self.text, move owned)
     }
     func echo(text: String) -> String [consume text] { text }
 }
-func main(args: Arguments) -> String {
+func main(args: &Arguments) -> String {
     let kind = args.values[1].copy()
     let text = "live caller"
     assert(discard(text, Box { text: "unused parameter" }) == "discarded")
@@ -1131,15 +1133,15 @@ import static std.process.*
 import std.iter
 import std.iter.*
 import static std.iter.*
-type Box = { text: String }
+type Box { text: String }
 impl Box { func deinit() -> () { assert(self.text.length >= 0, "nonnegative length in destructor") } }
-type Token = { symbol: Symbol }
-type Echo = { text: String }
-func identity(text: String) -> String { String.from_utf8(text.bytes).unwrap_or("invalid") }
+type Token { symbol: Symbol }
+type Echo { text: String }
+func identity(text: &String) -> String { String.from_utf8(text.bytes).unwrap_or("invalid") }
 impl Echo {
     func read() -> String { identity(self.text) }
 }
-func main(args: Arguments) -> String {
+func main(args: &Arguments) -> String {
     return "" if args.values.empty?
     assert(String.from_utf8(Bytes.from([Byte.unchecked(255)])).error?())
     let tokens = [Token { symbol: :ready }]

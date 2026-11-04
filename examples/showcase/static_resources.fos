@@ -1,29 +1,29 @@
 //! Transport-independent static-resource handling with owned, deterministic data.
 
-type File = {
+type File {
     path: String
     media_type: String
     body: String
 }
 
-type Response = {
+type Response {
     status: Int
     reason: String
     media_type: String
     body: String
 }
 
-type FileServer = {
+type FileServer {
     files: List<File>
 }
 
-func response(status: Int, reason: String, media_type: String, body: String) -> Response {
+func response(status: &Int, reason: String, media_type: String, body: String) -> Response {
     Response {
         status, reason, media_type, body
     }
 }
 
-func find_file(files: List<File>, path: String) -> Response {
+func find_file(files: &List<File>, path: &String) -> Response {
     for file in files {
         return response(200, "OK", "text/plain", "stored file") if file.path == path
     }
@@ -31,7 +31,7 @@ func find_file(files: List<File>, path: String) -> Response {
 }
 
 impl FileServer {
-    func handle(method: String, target: String) -> Response {
+    func handle(method: &String, target: &String) -> Response {
         branch {
             method != "GET" -> response(405, "Method Not Allowed", "text/plain", "method not allowed")
             target == "/../private.txt" -> response(403, "Forbidden", "text/plain", "path escapes document root")

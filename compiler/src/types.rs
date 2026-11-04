@@ -343,6 +343,17 @@ impl TypeInformation {
         self.resolved_call(callee).and_then(ResolvedCall::function)
     }
 
+    pub fn display_parameter(&self, parameter: &Parameter) -> String {
+        let ty = self.display(parameter.ty);
+        if parameter.mode == ast::ParameterMode::Borrow
+            && !matches!(self.types[parameter.ty], Type::Reference { .. })
+        {
+            format!("&{ty}")
+        } else {
+            ty
+        }
+    }
+
     pub fn display(&self, ty: TypeId) -> String {
         match &self.types[ty] {
             Type::Generic(name) => self
@@ -361,7 +372,7 @@ impl TypeInformation {
             Type::RawBytes => "RawBytes".into(),
             Type::RawByteBuffer => "RawByteBuffer".into(),
             Type::Reference { group, value } => {
-                format!("ref[{group}] {}", self.display(*value))
+                format!("&[{group}] {}", self.display(*value))
             }
             Type::RawList(element) => format!("RawList<{}>", self.display(*element)),
             Type::Sequence(element) => format!("Sequence<{}>", self.display(*element)),
@@ -374,12 +385,7 @@ impl TypeInformation {
                     function
                         .parameters
                         .iter()
-                        .map(|parameter| match parameter.mode {
-                            ast::ParameterMode::Borrow => self.display(parameter.ty),
-                            ast::ParameterMode::Consume => {
-                                format!("consume {}", self.display(parameter.ty))
-                            }
-                        })
+                        .map(|parameter| self.display_parameter(parameter))
                         .collect::<Vec<_>>()
                         .join(", "),
                     self.display(function.result),

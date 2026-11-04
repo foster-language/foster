@@ -6,16 +6,27 @@ forms; [language design](language-design.md) is the full syntax reference and
 complete program that returns `42`, checked by
 [agent documentation tests](../tests/tooling/agent_documentation.rs).
 
+## Declarations and aliases
+
+Declare storage with `type Name { ... }` and public function requirements with
+`interface Name { ... }`. Use `type Name implements Interface { ... }` for an explicit interface promise.
+List multiple interfaces with commas: `type Name implements First, Second { ... }`.
+Interfaces and enums use the same `implements` list; an implementation block can
+assert a promise with `impl Name implements Interface { ... }`.
+Use `&` for interface intersections and generic bounds, such as `T & Copy`.
+Use `=` only when a `type` declaration names an existing type, such as
+`type UserId = Int`. The old `= { ... }` and `= & ...` declaration forms are rejected.
+
 ## Constrained implementation parameters
 
-Requirements on implementation parameters are structural. Here `T` must provide the
-method required by `Copy`; the copied result still has the original concrete type `T`.
+Implementation parameters name interfaces. Here `T` must satisfy
+`Copy`; the copied result still has the original concrete type `T`.
 Import the requirement's type, and join multiple requirements with `&`.
 
 ```foster
 import core.copy.Copy
 
-type Box<T> = { value: T }
+type Box<T> { value: T }
 
 impl Box<T & Copy> {
     func copied() -> T [read self] { self.value.copy() }
@@ -24,31 +35,31 @@ impl Box<T & Copy> {
 func main() -> Int { Box { value: 42 }.copied() }
 ```
 
-Generic functions can also declare structural bounds while retaining the concrete
+Generic functions can also declare interface bounds while retaining the concrete
 argument type:
 
 ```foster
 import core.copy.Copy
 
-func duplicate<T & Copy>(value: T) -> T [read value] { value.copy() }
+func duplicate<T & Copy>(value: &T) -> T [read value] { value.copy() }
 func main() -> Int { duplicate(42) }
 ```
 
-A borrowed parameter can name a structural contract directly. Its name already
-defines its incoming storage group; write `item: Replace` without repeating that
+A borrowed parameter can name an interface directly. Its name already
+defines its incoming storage group; write `item: &Replace` without repeating that
 group in its parameter type. The argument must
-satisfy that contract; the body can use the fields, methods, and effects it
+provide compatible accessible methods; the body can use the public functions and effects it
 guarantees. The reference still reaches the original argument's storage. Passing
 it does not copy the item or change its layout to the contract's declaration.
 The compiler retains the argument's layout when specializing the helper.
 
 ```foster
-type Replace = { func replace(value: Int) -> () [reshape self] }
-type Item = & Replace & { value: Int }
+interface Replace { func replace(value: Int) -> () [reshape self] }
+type Item { value: Int }
 impl Item {
     func replace(value: Int) -> () [reshape self] { self = Item { value } }
 }
-func update(item: Replace) -> () { item.replace(42) }
+func update(item: &Replace) -> () { item.replace(42) }
 func main() -> Int {
     let item = Item { value: 1 }
     update(item)
@@ -59,17 +70,17 @@ func main() -> Int {
 Use a named constrained parameter such as `T & Replace` when other parts of the
 signature need to refer to the same argument type. Separate borrowed parameters
 with the same contract may receive arguments with different layouts.
-Fields in the contract can be updated individually. Replacing the entire item
+An interface exposes functions rather than stored fields. Replacing the entire item
 requires an operation supplied by its contract, since the caller may have
 additional fields that the helper cannot construct.
 
-Function declarations inside a type or enum are public by default. Methods added
+Function declarations inside a type, interface, or enum are public by default. Methods added
 in an `impl` block are private by default; use `pub func` (or `pub static func`)
 when implementing a public requirement on a public type or exposing an additional
 method. Fields remain private unless declared `pub`.
 
 A return annotation is also a contract: the returned item must satisfy its
-declared fields, methods, and effects. An owned result transfers the original item,
+declared identity or interface, including method effects. An owned result transfers the original item,
 including its nested containers and destructor; a borrowed result keeps the original
 item's storage and layout. Callers can use the declared return contract; extra
 fields do not become accessible through that annotation. Its group describes
@@ -77,17 +88,71 @@ where the reference can originate, and does not require the input and output to
 have the same shape. Default implementations do not change these obligations.
 
 ```foster
-type Value = { pub value: Int }
-type Item = { pub extra: Int, pub value: Int }
-func borrowed(item: Value) -> ref[item] Value { ref item }
+interface Value {
+    func get() -> Int [read self]
+    func set(value: Int) -> () [mut self]
+}
+type Item implements Value { extra: Int, value: Int }
+impl Item {
+    func get() -> Int { self.value }
+    func set(value: Int) -> () { self.value = value }
+}
+func borrowed(item: &Value) -> &[item] Value { & item }
 func main() -> Int {
     let item = Item { extra: 9, value: 40 }
     let result = borrowed(item)
-    result.value = result.value + 2
+    result.set(result.get() + 2)
     assert(item.extra == 9)
     item.value
 }
 ```
+
+## Capability interfaces and shared algorithms
+
+Define a small interface for the operations an algorithm needs. Put reusable instance
+methods in an `impl` for that interface, and keep each concrete type's storage private
+unless fields are intentionally part of a data record's API. The explicit `implements Accumulator`
+composition below checks the promise and inherits `add_all`. Matching public methods
+also satisfy interface parameters without a declaration; structural matching alone does
+not install default methods on the concrete type.
+
+```foster
+import core.list.List
+
+pub interface Accumulator {
+    func add(amount: Int) -> () [mut self]
+    func total() -> Int [read self]
+}
+
+impl Accumulator {
+    pub func add_all(values: &List<Int>) -> () [mut self] {
+        for value in values { self.add(value) }
+    }
+}
+
+pub type RunningTotal implements Accumulator { value: Int }
+impl RunningTotal {
+    pub func add(amount: Int) -> () { self.value = self.value + amount }
+    pub func total() -> Int { self.value }
+}
+
+func read_total(value: &Accumulator) -> Int { value.total() }
+
+func main() -> Int {
+    let total = RunningTotal { value: 0 }
+    total.add_all([20, 22])
+    read_total(total)
+}
+```
+
+Use module functions for algorithms that combine independent capabilities, such as
+`std.io.copy` taking a reader and a writer. A constrained generic such as `T & Copy`
+is useful when the signature must preserve the concrete `T` in its result or containers.
+Public interfaces declare intentional effect bounds; implementation helpers can infer
+their effects. Read-only scalar inputs normally use `Int`, `Float`, or `Bool` by value.
+Borrow non-Copy data for inspection, and use explicit reference groups for provenance.
+The complete [PCM sink example](../examples/interface_algorithms.fos) demonstrates a
+generic error type, a shared default algorithm, and private implementation state.
 
 ## Record destructuring
 
@@ -98,7 +163,7 @@ ordinary field-binding ownership: scalar fields copy and managed fields move;
 omitted fields remain available. It does not call `copy()` implicitly.
 
 ```foster
-type Parsed = { value: Int, input: Int, ignored: Int }
+type Parsed { value: Int, input: Int, ignored: Int }
 enum Outcome = Match(Parsed) | Failed
 
 func main() -> Int {
@@ -143,7 +208,7 @@ constants. Aliases change the local name, while keeping the original declaration
 import std.path.Path as FilePath
 import static std.path.Path.from as path
 
-func classify(value: FilePath) -> Int {
+func classify(value: &FilePath) -> Int {
     branch {
         value.as_string() == "answer" -> 42
         _ -> 0
@@ -213,26 +278,26 @@ A function or method explicitly declared `-> ()` evaluates and discards its impl
 result, so an assignment or call needs no trailing `()`. Explicit early returns still use
 `return ()`. Without a result annotation, keep a final `()` when unit is intended.
 
-Records use `type Name = { ... }`, construction uses `Name { field: value }`,
+Records use `type Name { ... }`, construction uses `Name { field: value }`,
 and implementations use `impl Name { ... }`. Use `pub` on declarations and fields
 that other modules must access. Instance methods have an implicit `self`; do not
 write it in the parameter list. Use `static func` for associated functions called
 through the type. Put shared generic parameters on the `impl` header. `Self` denotes
 the implemented value type and can also appear in associated-function returns and
-nested results. Use `ref[self] T` for a borrowed result; ordinary receivers already
+nested results. Use `&[self] T` for a borrowed result; ordinary receivers already
 borrow by default. Ordinary methods can replace the caller's whole binding with
 `self = value`. Replacement requires `reshape self`, inferred when effects are
 omitted, and invalidates overlapping borrows.
 Specialized implementations declare their parameters before the
-target, such as `impl<T> List<List<T>>` or `impl<> List<String>`. Structural
-contracts match accessible members; there is no nominal `implements` requirement.
+target, such as `impl<T> List<List<T>>` or `impl<> List<String>`.
+Interfaces match structurally through their public methods and contracts; concrete type annotations require the same type identity.
 
 Use field shorthand when a field and its source variable have the same name:
 `Frame { rule, position }` means `Frame { rule: rule, position: position }`.
 Keep explicit initializers for expressions and ownership markers such as `move`.
 
 ```foster
-type Counter = { value: Int }
+type Counter { value: Int }
 
 impl Counter {
     static func new(value: Int) -> Self { Counter { value } }
@@ -322,7 +387,7 @@ Initialization is checked on every control-flow path. Incomplete records cannot 
 ordinary functions, captured, moved, borrowed as a whole, or placed in containers.
 
 ```foster
-type Answer = { base: Int, extra: Int }
+type Answer { base: Int, extra: Int }
 
 func main() -> Int {
     let answer = Answer { base: 40, extra: ?? }
@@ -370,7 +435,7 @@ when named fields or a reusable data type are preferable.
 ```foster
 enum Event = Created(String, Int) | Finished
 
-func size(event: Event) -> Int {
+func size(event: &Event) -> Int {
     branch event {
         Event.Created(_, bytes) -> bytes
         Event.Finished -> 0
@@ -451,11 +516,40 @@ func main() -> Int {
 
 ## Ownership, references, and closures
 
-Ordinary call arguments borrow by default. `[consume name]` declares that a
-function takes ownership of a parameter. Pass an existing owned place with
+A parameter `item: T` takes ownership; `item: &T` borrows automatically at the call.
+The body cannot turn a borrowing annotation into an ownership-taking parameter.
+The same distinction applies to results: `T` transfers ownership and `&[owner] T`
+returns borrowed storage. Use `&item` to create an explicit reference and `[&item]`
+to capture a borrow. Ordinary method receivers continue borrowing unless their
+contract consumes `self`. Pass an existing owned place to an owned parameter with
 `move`; it cannot be used again unless reinitialized. Copy scalars such as `Int`
 and fresh temporaries do not need that marker. Explicit `.copy()` preserves the
 source when its type supports copying; do not assume every type supports it.
+
+Callable types keep the same parameter ownership distinction. A borrowed function
+parameter (`action: &BorrowLength`) borrows the callable itself, while the alias says
+whether invoking it borrows or owns its string input:
+
+```foster
+import core.string.String
+
+type BorrowLength = func(&String) -> Int
+type OwnedLength = func(String) -> Int
+
+func length(text: &String) -> Int { text.length }
+func take_length(text: String) -> Int { text.length }
+func read_with(action: &BorrowLength, text: &String) -> Int { action(text) }
+func take_with(action: &OwnedLength, text: String) -> Int { action(move text) }
+
+func main() -> Int {
+    let text = "Foster"
+    assert(read_with(length, text) == 6)
+    take_with(take_length, move text) * 7
+}
+```
+
+`take_length` owns its input even though its body only reads it. This ownership mode
+is stable when the function is stored, forwarded, or called indirectly.
 
 Effects describe permitted access: `read` observes, `mut` changes values, and
 `reshape` permits structural changes that may invalidate references into storage.
@@ -468,9 +562,9 @@ import core.string
 import core.string.String
 
 
-type Counter = { value: Int }
+type Counter { value: Int }
 
-func bump(counter: Counter) -> () [mut counter] {
+func bump(counter: &Counter) -> () [mut counter] {
     counter.value = counter.value + 1
 }
 
@@ -484,17 +578,17 @@ func main() -> Int {
     let size = consume_length(move text)
     assert(saved.length == 5)
     let counter = Counter { value: 0 }
-    bump(ref counter)
+    bump(& counter)
     let factor = 7
     let scale = [copy factor] (value: Int) -> value * factor
     scale(size + counter.value)
 }
 ```
 
-`ref[name] T` describes a reference associated with a parameter storage group; `ref value`
+`&[name] T` describes a reference associated with a parameter storage group; `& value`
 borrows a place. This is not Rust's `&mut T` or lifetime syntax. Closure syntax is
 `(argument: Type) -> expression` or `-> { statements }`; explicit captures include
-`[copy name]`, `[move name]`, and `[ref name]`. Captures and call arguments have
+`[copy name]`, `[move name]`, and `[& name]`. Captures and call arguments have
 different ownership rules: read [closures](closures.md) before returning a closure
 that captures local state. Remote objects and suspension have additional rules in
 [remote semantics](remote-semantics.md); do not assume JavaScript async semantics.
@@ -512,7 +606,7 @@ import core.result.Result
 
 enum CopyError = NotCopyable
 
-func attempt<T>(value: T) -> Result<T, CopyError> [read value] {
+func attempt<T>(value: &T) -> Result<T, CopyError> [read value] {
     branch value {
         is Copy -> Result.Ok(value.copy())
         _ -> Result.Error(CopyError.NotCopyable)
@@ -528,7 +622,7 @@ func main() -> Int {
 ```
 
 `is Type` checks whether the value satisfies that type, including user-defined
-structural contracts. The matching arm keeps its original type and gains access
+interfaces. The matching arm keeps its original type and gains access
 to the established contract. `Copy` uses the same rule; it is not a separate
 pattern operation. A `_` fallback is required. Parameterized test targets are not
 yet supported.
@@ -629,7 +723,7 @@ A `-> Never` function cannot return a value; a branch arm that panics or transfe
 needs no dummy result.
 
 ```foster
-func fail(message: String) -> Never { panic(message) }
+func fail(message: &String) -> Never { panic(message) }
 
 func positive(value: Int) -> Int {
     branch {
@@ -643,9 +737,9 @@ func main() -> Int { positive(42) }
 
 ## Parameter storage groups
 
-Every parameter name is available in `ref[name]`; `self` follows the same rule.
+Every parameter name is available in `&[name]`; `self` follows the same rule.
 Use explicit groups in returns, nested types, and relationships to another
-parameter, such as `view: ref[owner] T`. Repeating a parameter's own group on its
+parameter, such as `view: &[owner] T`. Repeating a parameter's own group on its
 outer type is rejected.
 A returned borrow can name an ordinary argument without a separate group declaration.
 Named blocks define lexical groups for local storage. Incoming parameters retain dependencies
@@ -653,9 +747,9 @@ on caller storage; their borrows cannot outlive its owner. An inner block does n
 change an outer borrow's origin.
 
 ```foster
-type Item = { value: Int }
+type Item { value: Int }
 
-func borrow(item: Item) -> ref[item] Item { ref item }
+func borrow(item: &Item) -> &[item] Item { & item }
 
 func main() -> Int {
     let item = Item { value: 42 }

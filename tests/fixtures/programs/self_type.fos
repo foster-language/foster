@@ -1,7 +1,7 @@
 import core.option.Option
 import core.int
 
-pub type Box<T> = {
+pub type Box<T> {
     pub value: T
 }
 impl Box<T> {
@@ -13,16 +13,16 @@ impl Box<T> {
     func identity() -> Self [consume self] {
         move self
     }
-    func borrow() -> ref[self] Self {
-        ref self
+    func borrow() -> &[self] Self {
+        & self
     }
 }
 
-type Counter = {
+type Counter {
     value: Int
 }
 impl Counter {
-    static func new(value: Int) -> Self {
+    static func new(value: &Int) -> Self {
         Counter {
             value
         }
@@ -34,7 +34,7 @@ impl Counter {
     }
 }
 
-pub type Wrapped = {
+pub interface Wrapped {
     pub func wrap() -> Option<Self> [consume self]
     pub func wrap_twice() -> Option<Option<Self>> [consume self]
     pub func boxed() -> Box<Self> [consume self]
@@ -52,7 +52,7 @@ impl Wrapped {
         }
     }
 }
-pub type Item = & Wrapped & {
+pub type Item implements Wrapped {
     pub value: Int
 }
 

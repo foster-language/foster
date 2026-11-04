@@ -75,7 +75,7 @@ fn copied_pointers_outputs_and_value_resources_work_on_vm_and_native() {
     let source = fs::read_to_string(output.with_extension("fos")).unwrap()
         + "\n"
         + &fs::read_to_string(fixture.join("pointers.fos")).unwrap();
-    assert!(source.contains("pub type Result_parse_outputs ="));
+    assert!(source.contains("pub type Result_parse_outputs {"));
     assert!(!source.contains("pub type CResult_"));
     let compiled = foster::compile(&source).unwrap();
     assert_eq!(

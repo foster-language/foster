@@ -1,8 +1,8 @@
-pub type View = {
-    pub value: Int
+pub interface View {
+    func set(value: &Int) -> () [mut self]
     pub func answer() -> Int
     pub func shifted() -> Int
-    pub func shifted(offset: Int) -> Int
+    pub func shifted(offset: &Int) -> Int
 }
 impl View {
     pub func answer() -> Int {
@@ -11,15 +11,15 @@ impl View {
     pub func shifted() -> Int {
         1
     }
-    pub func shifted(offset: Int) -> Int {
+    pub func shifted(offset: &Int) -> Int {
         1 + offset
     }
 }
-pub type Item = {
+pub type Item implements View {
     pub extra: String, pub value: Int
     pub func answer() -> Int
     pub func shifted() -> Int
-    pub func shifted(offset: Int) -> Int
+    pub func shifted(offset: &Int) -> Int
 }
 impl Item {
     pub func answer() -> Int {
@@ -28,29 +28,29 @@ impl Item {
     pub func shifted() -> Int {
         self.value
     }
-    pub func shifted(offset: Int) -> Int {
+    pub func shifted(offset: &Int) -> Int {
         self.value + offset
     }
 }
-func through(item: View) -> Int {
+func through(item: &View) -> Int {
     item.answer()
 }
-func shifted(item: View, offset: Int) -> Int {
+func shifted(item: &View, offset: &Int) -> Int {
     item.shifted(offset)
 }
-func borrowed(item: View) -> ref[item] View {
-    ref item
+func borrowed(item: &View) -> &[item] View {
+    & item
 }
 func result() -> View {
     Item {
         extra: "original", value: 42
     }
 }
-func second<T>(first: T, next: T) -> T [consume next] {
+func second(first: &View, next: View) -> View [consume next] {
     move next
 }
 func main() -> Int {
-    let plain = View {
+    let plain = Plain {
         value: 0
     }
     let item = Item {
@@ -60,7 +60,7 @@ func main() -> Int {
     assert(through(item) == 40)
     assert(shifted(item, 2) == 42)
     let view = borrowed(item)
-    view.value = 41
+    view.set(41)
     assert(view.answer() == 41)
     assert(view.shifted() == 41)
     assert(item.extra == "original" && item.value == 41)
@@ -70,4 +70,18 @@ func main() -> Int {
     }
     assert(second(plain, move next).answer() == 42)
     42
+}
+
+pub type Plain implements View {
+    value: Int
+}
+impl Plain {
+    pub func set(value: &Int) -> () {
+        self.value = value
+    }
+}
+impl Item {
+    pub func set(value: &Int) -> () {
+        self.value = value
+    }
 }

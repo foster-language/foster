@@ -30,7 +30,7 @@ fn compile_tool() {
     let mut source = fs::read_to_string(&path).expect("embedded tool source must exist");
     if name == "c-bridge" {
         source = format!(
-            "{source}\nfunc main(args: Arguments) -> List<String> {{\nbranch args.values[0] {{\n\"build\" -> [build(args.values[1], args.values[2], args.values[3], args.values[4])]\n_ -> generate_bridge(args.values[1], args.values[2])\n}}\n}}\n"
+            "{source}\nfunc main(args: &Arguments) -> List<String> {{\nbranch args.values[0] {{\n\"build\" -> [build(args.values[1], args.values[2], args.values[3], args.values[4])]\n_ -> generate_bridge(args.values[1], args.values[2])\n}}\n}}\n"
         );
     }
     let compilation = foster_compiler_core::compile(&source)

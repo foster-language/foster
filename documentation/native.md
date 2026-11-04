@@ -1,7 +1,7 @@
 # Native compilation
 
 The host-native AOT backend uses Cranelift; scalar, aggregate, concrete and erased
-callable, list, string/bytes, erased-value, local-reference, closed-world structural-contract,
+callable, list, string/bytes, erased-value, local-reference, closed-world interface,
 local remote-actor, and stackful virtual-thread execution is supported. Filesystem, path, environment,
 clock, entropy, and TCP host services are executable. Actors use the same May coroutine scheduler
 as the VM.
@@ -82,10 +82,15 @@ The `Bytecode` and `Native` policies explicitly preserve these backend differenc
 | --- | --- | --- |
 | Intersections | Erase to `Erased` | Retain unordered requirements in `Intersection` |
 | Alias argument metadata | Erase to `Erased` | Retain alias identity and positional arguments in `AliasArguments` |
-| Record erasure | Erase fieldless records without copy/deinit capabilities | Erase nested structural dispatch contracts; preserve root nominal identity |
-| Empty remote receiver | Preserve nominal identity for dispatch | Apply ordinary nested conversion |
+| Record erasure | Erase interfaces without copy/deinit capabilities; retain concrete identities | Erase nested interface dispatch contracts; preserve root nominal identity |
+| Borrowed interfaces | Apply bytecode record erasure to the pointee | Retain an interface view of the original concrete storage |
+| Remote receiver | Apply ordinary type conversion | Apply ordinary type conversion |
 | Nesting at depth 64 | Return `Unknown` | Report the native specialization nesting error |
 | Builtin list arguments | Use the first argument, or `Unknown` if absent | Recognize the builtin only with exactly one argument |
+
+Borrowed interface results keep the original storage address. Their native reference views
+are distinct from owned erased-value boxes: copying or reborrowing the reference must not
+box its handle or interpret its pointee as a newly allocated interface value.
 
 `Alternatives` describes control-flow possibilities and uses any-member matching for expected
 types. Native `Intersection` and `AliasArguments` retain metadata behind opaque representations
@@ -136,7 +141,7 @@ use the target pointer type. It supports:
 - owned erased boxes for dynamic contract ABI boundaries, with scalar-or-pointer
   payloads and type-specific release thunks;
 - receiver-dependent pop results for `Queue`, `Deque`, and `Stack`, including owned payloads
-  and concrete remainders viewed through the corresponding structural contract. Native dispatch
+  and concrete remainders viewed through the corresponding interface. Native dispatch
   preserves the original returned record/enum containers. Contract views use their original
   descriptors for field and pattern access and cleanup, including containers with custom
   destructors or borrowed fields;
@@ -496,7 +501,7 @@ materialized physical layout. Generic schemas retain stable internal IDs but rec
 or destructor until instantiated. Descriptor version 2 includes common-header offsets,
 kind-specific offsets, record/variant/field names, scalar semantic tags, pointee identities,
 mutability, capture ownership, and destruction metadata. Record, variant, buffer, generic
-formatting, and structural-contract dispatch address these symbols directly. Lowering initializes
+formatting, and interface dispatch address these symbols directly. Lowering initializes
 the common header, emits typed field/tag loads and stores, and follows the descriptor-derived drop
 plan. Copy-on-write is explicit in shared IR: unique record and buffer storage is reused, while
 shared storage detaches before mutation. Native buffers reuse capacity and grow geometrically with
@@ -632,6 +637,6 @@ while explicit ownership drops still clear their storage. Copying a reference in
 branch result loads the pointee before releasing its origin.
 
 Native value-returning functions read indexed references before releasing local origins. For
-example, `let selected = ref items[0].left[0]` followed by `selected` as an `Int` function's
+example, `let selected = & items[0].left[0]` followed by `selected` as an `Int` function's
 result returns the selected integer directly. Both explicit and implicit returns support this
 conversion. Ownership checking still rejects escaping borrows of local managed storage (`E0402`).

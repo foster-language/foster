@@ -41,6 +41,14 @@ impl PackageHir {
                 continue;
             };
             let module = hir.modules_by_name[module_name];
+            hir.interface_impls.extend(
+                program
+                    .implementations
+                    .iter()
+                    .filter(|implementation| !implementation.interfaces.is_empty())
+                    .cloned()
+                    .map(|implementation| (module, implementation)),
+            );
             for source in &program.constants {
                 if hir.modules[module].constants.contains_key(&source.name)
                     || hir.modules[module].functions.contains_key(&source.name)
@@ -198,6 +206,7 @@ impl PackageHir {
                     name: source_record.name.clone(),
                     public: source_record.public,
                     intrinsic: source_record.intrinsic,
+                    interface: source_record.interface,
                     parameters: source_record.parameters.clone(),
                     compositions: source_record.compositions.clone(),
                     fields: source_record
@@ -414,6 +423,35 @@ impl PackageHir {
         }
 
         composition::materialize(&mut hir, package, &source_functions)?;
+        for (_, function) in hir.functions.iter_mut() {
+            for parameter in &function.parameters {
+                if function.receiver == Some(parameter.local) {
+                    continue;
+                }
+                let name = &hir.locals[parameter.local].name;
+                if parameter.mode == ast::ParameterMode::Borrow && parameter.ty.is_some() {
+                    if function.effects.iter().any(|effect| {
+                        effect.kind == ast::EffectKind::Consume
+                            && effect.target == ast::GroupPath::root(name.clone())
+                    }) {
+                        return Err(FosterError::runtime(format!(
+                            "borrowed parameter `{name}` cannot declare a consume effect; use an owned parameter type"
+                        )));
+                    }
+                } else if parameter.ty.is_some()
+                    && !function.effects.iter().any(|effect| {
+                        effect.kind == ast::EffectKind::Consume
+                            && effect.target == ast::GroupPath::root(name.clone())
+                    })
+                {
+                    function.effects.push(ast::Effect {
+                        capture: false,
+                        kind: ast::EffectKind::Consume,
+                        target: ast::GroupPath::root(name.clone()),
+                    });
+                }
+            }
+        }
         Ok(hir)
     }
 
@@ -465,7 +503,7 @@ fn variant_member_name(member: &ast::TypeExpr) -> String {
             .collect::<Vec<_>>()
             .join(" & "),
         ast::TypeExpr::Reference { group, value } => {
-            format!("ref[{group}] {}", variant_member_name(value))
+            format!("&[{group}] {}", variant_member_name(value))
         }
         ast::TypeExpr::Function { .. } => "func".into(),
     }

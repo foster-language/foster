@@ -1,7 +1,7 @@
-type Counter = {
+type Counter {
     value: Int
 }
-func next(counter: Counter) -> Bool {
+func next(counter: &Counter) -> Bool {
     counter.value = counter.value + 1
     counter.value <= 3
 }
@@ -22,7 +22,7 @@ func main() -> Int {
         value: 0
     }
     let visits = 0
-    while next(ref counter) {
+    while next(& counter) {
         visits = visits + 1
         assert(visits <= 3, "continue did not recheck the condition")
         assert(counter.value < 4)

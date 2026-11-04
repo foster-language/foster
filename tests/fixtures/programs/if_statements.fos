@@ -1,26 +1,26 @@
-type Counter = {
+type Counter {
     value: Int
 }
 
-func mark(counter: Counter, digit: Int) -> Int {
+func mark(counter: &Counter, digit: &Int) -> Int {
     counter.value = counter.value * 10 + digit
     0
 }
 
-func condition(counter: Counter, flag: Bool) -> Bool {
+func condition(counter: &Counter, flag: &Bool) -> Bool {
     mark(counter, 1)
     flag
 }
 
-func action(counter: Counter) -> () {
+func action(counter: &Counter) -> () {
     if true mark(counter, 4)
 }
 
-func assignment(counter: Counter, flag: Bool) -> () {
+func assignment(counter: &Counter, flag: &Bool) -> () {
     if flag counter.value = 42
 }
 
-func block_value(flag: Bool) -> () {
+func block_value(flag: &Bool) -> () {
     if flag {
         99
     }

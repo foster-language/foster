@@ -136,6 +136,14 @@ pub(super) fn materialize(
                 .skip(1)
                 .map(|parameter| {
                     parameter.ty.as_ref().map(|ty| {
+                        let ty = match ty {
+                            ast::TypeExpr::Reference { group, value }
+                                if group == &parameter.name =>
+                            {
+                                value.as_ref()
+                            }
+                            ty => ty,
+                        };
                         let ty = substitute(&substitute(ty, &candidate.substitutions), &canonical);
                         qualify(hir, candidate.module, &ty)
                     })
@@ -164,7 +172,15 @@ pub(super) fn materialize(
                         .iter_mut()
                         .zip(&candidate.source.parameters)
                     {
-                        parameter.ty = source.ty.clone();
+                        parameter.ty = match source.ty.clone() {
+                            Some(ast::TypeExpr::Reference { group, value })
+                                if parameter.mode == ast::ParameterMode::Borrow
+                                    && group == source.name =>
+                            {
+                                Some(*value)
+                            }
+                            annotation => annotation,
+                        };
                         parameter.type_span = source.type_span.clone();
                     }
                     definition.return_type = candidate.source.return_type.clone();
@@ -286,7 +302,7 @@ fn collect(
     // A concrete implementation's private representation is not part of its
     // composable contract. Its methods remain implementations of that concrete
     // type, rather than default bodies transplanted onto a storage-free view.
-    if !definition.fields.iter().any(|field| !field.public)
+    if definition.interface
         && let Some(program) = &package.modules[&hir.modules[definition.module].name].program
     {
         for (index, source) in program.functions.iter().enumerate() {
@@ -311,14 +327,20 @@ fn collect(
             if let Some(ast::TypeExpr::Named(_, parameters)) =
                 source.parameters.first().and_then(|p| p.ty.as_ref())
             {
-                for (parameter, argument) in parameters.iter().zip(arguments) {
-                    if let ast::TypeExpr::Named(name, nested) = parameter
-                        && nested.is_empty()
-                        && source.type_parameters.contains(name)
-                    {
-                        method_substitutions.insert(name.clone(), argument.clone());
-                    }
+                let mut bindings = HashMap::new();
+                if parameters.len() != arguments.len()
+                    || !parameters.iter().zip(arguments).all(|(pattern, actual)| {
+                        match_default_argument(
+                            pattern,
+                            actual,
+                            &source.type_parameters,
+                            &mut bindings,
+                        )
+                    })
+                {
+                    continue;
                 }
+                method_substitutions.extend(bindings);
             }
             candidates.push(Candidate {
                 module: definition.module,
@@ -462,5 +484,36 @@ fn substitute(ty: &ast::TypeExpr, substitutions: &HashMap<String, ast::TypeExpr>
             suspends: *suspends,
         },
         TypeExpr::Unit => TypeExpr::Unit,
+    }
+}
+
+/// Specialized defaults apply only when the declared interface arguments match.
+fn match_default_argument(
+    pattern: &ast::TypeExpr,
+    actual: &ast::TypeExpr,
+    parameters: &[String],
+    bindings: &mut HashMap<String, ast::TypeExpr>,
+) -> bool {
+    use ast::TypeExpr as T;
+    match (pattern, actual) {
+        (T::Named(name, nested), actual) if nested.is_empty() && parameters.contains(name) => {
+            if let Some(bound) = bindings.get(name) {
+                bound == actual
+            } else {
+                bindings.insert(name.clone(), actual.clone());
+                true
+            }
+        }
+        (T::Named(left, a), T::Named(right, b)) => {
+            left == right
+                && a.len() == b.len()
+                && a.iter()
+                    .zip(b)
+                    .all(|(a, b)| match_default_argument(a, b, parameters, bindings))
+        }
+        (T::Reference { value: a, .. }, T::Reference { value: b, .. }) => {
+            match_default_argument(a, b, parameters, bindings)
+        }
+        _ => pattern == actual,
     }
 }

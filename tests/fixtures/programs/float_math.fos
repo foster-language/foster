@@ -2,23 +2,23 @@ import core.float
 
 import core.bytes
 
-func close(actual: Float, expected: Float) -> () {
+func close(actual: &Float, expected: &Float) -> () {
     assert((actual - expected).absolute() < 1e-14)
 }
 
-func nan(value: Float) -> () {
+func nan(value: &Float) -> () {
     assert(value != value)
 }
 
-func positive_zero(value: Float) -> () {
+func positive_zero(value: &Float) -> () {
     assert(value.bytes.hex() == "0000000000000000")
 }
 
-func negative_zero(value: Float) -> () {
+func negative_zero(value: &Float) -> () {
     assert(value.bytes.hex() == "0000000000000080")
 }
 
-func exercise(value: Float) -> () {
+func exercise(value: &Float) -> () {
     assert(value.sqrt() == 3.0)
     assert(value == 9.0)
 }

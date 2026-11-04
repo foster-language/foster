@@ -31,9 +31,46 @@ impl FunctionLowerer<'_> {
             });
             self.locals.insert(parameter.name.clone(), local);
             let previous = self.hir.functions[self.function].parameters.get(index);
+            let annotation = previous.map_or_else(|| parameter.ty.clone(), |p| p.ty.clone());
+            let borrowed = self.hir.external_functions.get(&self.function).map_or_else(
+                || {
+                    previous.map_or_else(
+                        || {
+                            if source.receiver && index == 0 {
+                                !source.effects.iter().any(|effect| {
+                                    effect.kind == ast::EffectKind::Consume
+                                        && effect.target
+                                            == ast::GroupPath::root(parameter.name.clone())
+                                })
+                            } else {
+                                annotation.is_none()
+                                    || matches!(annotation, Some(ast::TypeExpr::Reference { .. }))
+                            }
+                        },
+                        |previous| previous.mode == ast::ParameterMode::Borrow,
+                    )
+                },
+                |external| {
+                    external.definition.descriptor.parameters[index].mode
+                        == crate::symbols::Mode::Borrow
+                },
+            );
+            let annotation = match annotation {
+                Some(ast::TypeExpr::Reference { group, value })
+                    if previous.is_none() && borrowed && group == parameter.name =>
+                {
+                    Some(*value)
+                }
+                annotation => annotation,
+            };
             parameters.push(Parameter {
                 local,
-                ty: previous.map_or_else(|| parameter.ty.clone(), |p| p.ty.clone()),
+                mode: if borrowed {
+                    ast::ParameterMode::Borrow
+                } else {
+                    ast::ParameterMode::Consume
+                },
+                ty: annotation,
                 type_span: previous
                     .map_or_else(|| parameter.type_span.clone(), |p| p.type_span.clone()),
             });

@@ -3,6 +3,7 @@ use super::*;
 
 /// Source conformance has already been checked. This checks the native operations
 /// needed to read a result through its contract, without selecting new storage.
+/// These internal representation views do not establish source type compatibility.
 pub(super) fn matches(
     actual: NativeType,
     expected: NativeType,

@@ -146,21 +146,49 @@ impl Checker<'_> {
                 .parameters
                 .iter()
                 .cloned()
-                .map(|ty| ty.map(|ty| canonical(self, earlier, ty)))
+                .enumerate()
+                .map(|(index, ty)| {
+                    ty.map(|ty| {
+                        let ty = if index == 0 {
+                            match ty {
+                                Ty::Reference(_, value) => *value,
+                                ty => ty,
+                            }
+                        } else {
+                            ty
+                        };
+                        canonical(self, earlier, ty)
+                    })
+                })
                 .collect::<Vec<_>>();
             let right_parameters = right
                 .parameters
                 .iter()
                 .cloned()
-                .map(|ty| ty.map(|ty| canonical(self, later, ty)))
+                .enumerate()
+                .map(|(index, ty)| {
+                    ty.map(|ty| {
+                        let ty = if index == 0 {
+                            match ty {
+                                Ty::Reference(_, value) => *value,
+                                ty => ty,
+                            }
+                        } else {
+                            ty
+                        };
+                        canonical(self, later, ty)
+                    })
+                })
                 .collect::<Vec<_>>();
             let compatible = left_parameters == right_parameters
                 && canonical(self, earlier, left.result) == canonical(self, later, right.result);
             // A declared requirement is the public bound; a default body may use
             // fewer effects without narrowing that requirement for later defaults.
             let contract_checked = if let Ty::Record(owner, arguments) =
-                self.resolved(right.parameters[0].ty.clone())
-            {
+                match self.resolved(right.parameters[0].ty.clone()) {
+                    Ty::Reference(_, value) => *value,
+                    value => value,
+                } {
                 let name = self.hir.functions[later]
                     .name
                     .rsplit('.')
@@ -252,6 +280,7 @@ impl Checker<'_> {
             let mut methods = Vec::new();
             for composition in &definition.compositions {
                 let contract = self.annotation_type(definition.module, composition, &generics)?;
+                self.require_interface(&contract)?;
                 if definition.public
                     && let Some(private) = self.private_type_in(&contract)
                 {
@@ -513,6 +542,7 @@ impl Checker<'_> {
                 .collect::<HashMap<_, _>>();
             for composition in &definition.compositions {
                 let contract = self.annotation_type(definition.module, composition, &generics)?;
+                self.require_interface(&contract)?;
                 if definition.public
                     && let Some(private) = self.private_type_in(&contract)
                 {
@@ -584,6 +614,7 @@ impl Checker<'_> {
 
         for composition in &definition.compositions {
             let contract = self.annotation_type(definition.module, composition, &generics)?;
+            self.require_interface(&contract)?;
             self.collect_contract_fields(record, contract, visiting, &mut fields)?;
         }
         for field in &definition.fields {
@@ -646,6 +677,7 @@ impl Checker<'_> {
 
         for composition in &definition.compositions {
             let contract = self.annotation_type(definition.module, composition, &generics)?;
+            self.require_interface(&contract)?;
             self.collect_contract_methods(record, contract, visiting, &mut methods)?;
         }
         for (method_index, requirement) in definition.methods.iter().enumerate() {
@@ -776,21 +808,16 @@ impl Checker<'_> {
                         owner_name, requirement.name, parameter.name
                     ))
                 })?;
-                let ty = self.annotation_type(owner_module, annotation, &generics)?;
+                let ty = self.parameter_annotation_type(owner_module, &parameter.name, annotation, &generics)?;
                 if uses_self_type(annotation) {
                     return Err(FosterError::runtime(format!(
                         "required method `{owner_name}.{}` may use Self only for its receiver and result; other parameters need a concrete type or type parameter",
                         requirement.name
                     )));
                 }
-                let mode = if requirement.effects.iter().any(|effect| {
-                    effect.kind == crate::ast::EffectKind::Consume
-                        && effect.target.root == parameter.name
-                }) {
-                    crate::ast::ParameterMode::Consume
-                } else {
+                let mode = if matches!(annotation, crate::ast::TypeExpr::Reference { .. }) {
                     crate::ast::ParameterMode::Borrow
-                };
+                } else { crate::ast::ParameterMode::Consume };
                 let ty = if mode == crate::ast::ParameterMode::Borrow
                     && (crate::hir::queries::parameter_requires_storage(
                         &parameter.name,
@@ -852,7 +879,7 @@ impl Checker<'_> {
         })
     }
 
-    fn align_required_groups(
+    pub(super) fn align_required_groups(
         &self,
         required: &EffectiveMethod,
         actual: &Signature,
@@ -963,8 +990,8 @@ impl Checker<'_> {
                 .iter()
                 .map(|p| &p.ty)
                 .eq(parameters.iter().map(|p| &p.ty))
-            && required.result == *result
             && !required.returns_self
+            && self.coerce(required.result.clone(), *result, site).is_ok()
         {
             return Ok(());
         }

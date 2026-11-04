@@ -1,7 +1,7 @@
 import core.list.List
 import core.drop.Drop
 
-type Item = & Drop & {
+type Item implements Drop {
     id: Int
 }
 impl Item {

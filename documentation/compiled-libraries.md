@@ -1,6 +1,6 @@
 # Independently compiled libraries
 
-Symbol descriptors retain canonical structural implementation constraints alongside
+Symbol descriptors retain canonical interface implementation constraints alongside
 parameter types and ownership modes. Importing a constrained method preserves its
 requirements; clients cannot call it with a type that lacks the required accessible
 members. Interface declarations must match these constraints exactly.
@@ -65,13 +65,13 @@ The artifact contains declaration metadata, checked callable descriptors, and po
 register code. Public defaults on composable record surfaces also retain syntax-tree adaptation
 templates, separate from the declaration stubs. Function bodies are compiled when the library is
 built. At consumption, Foster
-checks callers against explicit signatures, structural declarations, constants, ownership modes,
+checks callers against explicit signatures, distinct type and interface declarations, constants, ownership modes,
 reference groups, effects, suspension contracts, and result-provenance summaries. It does not
 parse the original source or recheck ordinary compiled calls. Inheriting a default onto a new
 receiver instantiates its template and checks the resulting body for that receiver.
 
 The linker resolves package/module/name/descriptor bindings, relocates functions, nominal types,
-enum cases, constant pools and structural dispatch slots, and checks nominal layouts. Private
+enum cases, constant pools and interface dispatch slots, and checks nominal layouts. Private
 helpers and closures are retained as implementation details. Generic code is specialized by the
 normal application backend. Drop insertion and final optimization happen after linking, so `.flib`
 code is not a finalized executable. Both VM bytecode and native executables use the linked code.
@@ -119,11 +119,11 @@ All integers are little endian. The file contains:
 | Field | Representation |
 | --- | --- |
 | Magic | 8 bytes, `FOSTERLB` |
-| Library format version | `u16`, currently 5 |
+| Library format version | `u16`, currently 6 |
 | Interface length | `u32` |
 | Interface | UTF-8 JSON declaration and symbolic metadata |
 | Code length | `u32` |
-| Code | Bytecode version 42, without inserted drops |
+| Code | Bytecode version 45, without inserted drops |
 
 Each section is limited to 256 MiB. Unsupported versions, truncated sections, trailing bytes,
 incomplete bindings, inconsistent function declarations/descriptors, and invalid bytecode are

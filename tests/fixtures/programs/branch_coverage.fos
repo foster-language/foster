@@ -1,15 +1,15 @@
 enum Maybe<T> = Some(T) | None
-type Flags = {
+type Flags {
     first: Bool, second: Bool
 }
 
-func boolean(value: Bool) -> Int {
+func boolean(value: &Bool) -> Int {
     branch value {
         true -> 1
         false -> 2
     }
 }
-func nested(value: Maybe<Maybe<Bool>>) -> Int {
+func nested(value: &Maybe<Maybe<Bool>>) -> Int {
     branch value {
         Maybe.Some(Maybe.Some(true)) -> 3
         Maybe.Some(Maybe.Some(false)) -> 4
@@ -17,7 +17,7 @@ func nested(value: Maybe<Maybe<Bool>>) -> Int {
         Maybe.None -> 6
     }
 }
-func record(value: Flags) -> Int {
+func record(value: &Flags) -> Int {
     branch value {
         {
             first: true
@@ -30,14 +30,14 @@ func record(value: Flags) -> Int {
         } -> 9
     }
 }
-func borrowed(value: Maybe<Bool>) -> Int {
+func borrowed(value: &Maybe<Bool>) -> Int {
     branch value {
         Maybe.Some(true) -> 10
         Maybe.Some(false) -> 11
         Maybe.None -> 12
     }
 }
-func inferred(value: Maybe<Bool>) {
+func inferred(value: &Maybe<Bool>) {
     branch value {
         Maybe.Some(true) -> 13
         Maybe.Some(false) -> 14
@@ -63,11 +63,11 @@ func main() -> Int {
         first: false, second: false
     }) == 9)
     let value = Maybe.Some(true)
-    assert(borrowed(ref value) == 10)
+    assert(borrowed(& value) == 10)
     value = Maybe.Some(false)
-    assert(borrowed(ref value) == 11)
+    assert(borrowed(& value) == 11)
     value = Maybe.None
-    assert(borrowed(ref value) == 12)
+    assert(borrowed(& value) == 12)
     assert(inferred(Maybe.Some(true)) == 13)
     assert(inferred(Maybe.Some(false)) == 14)
     assert(inferred(Maybe.None) == 15)

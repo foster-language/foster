@@ -6,7 +6,7 @@ import lexer.*
 import static lexer.*
 import std.process.Arguments
 
-func main(args: Arguments) -> Scan {
+func main(args: &Arguments) -> Scan {
     assert(args.values.length == 1, "usage: lexer <source-text>")
     lexer::scan(args.values[0])
 }

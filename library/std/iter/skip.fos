@@ -8,7 +8,7 @@ import core.option.Option
 import std.iter.Iterator
 import std.iter.BorrowIterator
 
-type SkipIterator<T> = & Iterator<T> & {
+type SkipIterator<T> implements Iterator<T> {
     source: Iterator<T>
     remaining: Int
 }
@@ -34,7 +34,7 @@ impl SkipIterator<T> {
 impl Iterator<T> {
     /// Consumes this iterator and discards up to `amount` elements on the first pull.
     /// Nonpositive amounts discard nothing; construction does not advance the source.
-    pub func skip(amount: Int) -> Iterator<T> [consume self] {
+    pub func skip(amount: &Int) -> Iterator<T> [consume self] {
         SkipIterator {
             source: move self, remaining: amount
         }
@@ -48,7 +48,7 @@ test "skipping removes an iterator prefix" {
     ()
 }
 
-type BorrowSkipIterator<T> = {
+type BorrowSkipIterator<T> implements BorrowIterator<T> {
     source: BorrowIterator<T>
     remaining: Int
 }
@@ -74,7 +74,7 @@ impl BorrowSkipIterator<T> {
 impl BorrowIterator<T> {
     /// Consumes this iterator and discards up to `amount` elements on the first pull.
     /// Nonpositive amounts discard nothing; construction does not advance the source.
-    pub func skip(amount: Int) -> BorrowIterator<T> [consume self] {
+    pub func skip(amount: &Int) -> BorrowIterator<T> [consume self] {
         BorrowSkipIterator {
             source: move self, remaining: amount
         }

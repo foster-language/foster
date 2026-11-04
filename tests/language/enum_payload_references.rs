@@ -31,11 +31,11 @@ fn enum_payload_references_preserve_storage_and_bytecode_round_trips() {
 fn enum_payload_reference_cannot_escape_a_local_owner() {
     let error = foster::compile(
         r#"
-type Item = { value: Int }
+type Item { value: Int }
 enum Choice = Stored(Item)
 func invalid() {
     let choice = Choice.Stored(Item { value: 42 })
-    branch choice { Choice.Stored(item) -> ref item }
+    branch choice { Choice.Stored(item) -> & item }
 }
 "#,
     )
@@ -48,11 +48,11 @@ fn enum_payload_reference_cannot_outlive_replacement() {
     let error = foster::compile(
         r#"
 enum Choice = Empty | Stored(Int)
-func borrow(value: Choice) -> ref[value] Int {
-    branch value { Choice.Stored(item) -> ref item
+func borrow(value: &Choice) -> &[value] Int {
+    branch value { Choice.Stored(item) -> & item
         Choice.Empty -> panic("empty") }
 }
-func observe(value: Int) -> Int { value }
+func observe(value: &Int) -> Int { value }
 func main() -> Int {
     let choice = Choice.Stored(42)
     let item = borrow(choice)

@@ -13,17 +13,17 @@ func minimum() -> Int {
     -9223372036854775807 - 1
 }
 
-pub type Transition = {
+pub type Transition {
     pub at: Int, pub offset: Int
 }
-pub type Zone = {
+pub type Zone {
     pub initial: Int, pub transitions: List<Transition>, pub footer: String
 }
-type Block = {
+type Block {
     end: Int, initial: Int, transitions: List<Transition>
 }
 
-pub func integer(data: Bytes, position: Int, width: Int, signed: Bool) -> Int [read data] {
+pub func integer(data: &Bytes, position: &Int, width: &Int, signed: &Bool) -> Int [read data] {
     assert(width > 0 && width <= 8 && position >= 0 && position + width <= data.length, "truncated TZif integer")
     let value = data[position].int
     if signed && value >= 128 value = value - 256
@@ -35,7 +35,7 @@ pub func integer(data: Bytes, position: Int, width: Int, signed: Bool) -> Int [r
     value
 }
 
-func block(data: Bytes, start: Int, width: Int) -> Block [read data] {
+func block(data: &Bytes, start: &Int, width: &Int) -> Block [read data] {
     assert(start + 44 <= data.length, "truncated TZif header")
     assert(data[start].int == 84 && data[start + 1].int == 90 && data[start + 2].int == 105 && data[start + 3].int == 102, "invalid TZif magic")
     let gmt = integer(data, start + 20, 4, false)
@@ -77,7 +77,7 @@ func block(data: Bytes, start: Int, width: Int) -> Block [read data] {
     }
 }
 
-pub func parse(data: Bytes) -> Zone {
+pub func parse(data: &Bytes) -> Zone {
     let first = block(data, 0, 4)
     assert(data[4].int >= 50 && data[4].int <= 52, "unsupported TZif version")
     assert(data[first.end + 4].int == data[4].int, "inconsistent TZif version")
@@ -105,7 +105,7 @@ pub func parse(data: Bytes) -> Zone {
     }
 }
 
-type Cursor = {
+type Cursor {
     data: Bytes, position: Int
 }
 impl Cursor {
@@ -145,7 +145,7 @@ impl Cursor {
     }
 }
 
-func seconds(value: String) -> Int {
+func seconds(value: &String) -> Int {
     let sign = branch {
         value.starts_with?("-") -> -1 _ -> 1
     }
@@ -167,7 +167,7 @@ func seconds(value: String) -> Int {
     sign * result
 }
 
-pub func rule(value: String) -> List<Int> {
+pub func rule(value: &String) -> List<Int> {
     let parts = value.copy().split("/")
     assert(parts.length <= 2, "invalid recurring rule")
     let at = branch {
@@ -197,7 +197,7 @@ pub func rule(value: String) -> List<Int> {
     }
 }
 
-pub func footer(value: String, final: Int) -> List<Int> {
+pub func footer(value: &String, final: &Int) -> List<Int> {
     return [final, final, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] if value == ""
     let cursor = Cursor {
         data: value.bytes, position: 0
@@ -222,7 +222,7 @@ pub func footer(value: String, final: Int) -> List<Int> {
     result
 }
 
-pub func payload(zone: Zone) -> String {
+pub func payload(zone: &Zone) -> String {
     let final = branch {
         zone.transitions.length > 0 -> zone.transitions[zone.transitions.length - 1].offset _ -> zone.initial
     }

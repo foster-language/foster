@@ -1,15 +1,17 @@
-type Value = {
-    pub value: Int
+interface Value {
     func reset() -> () [reshape self]
 }
-impl Value {
+type Plain implements Value {
+    value: Int
+}
+impl Plain {
     func reset() -> () {
-        self = Value {
+        self = Plain {
             value: 42
         }
     }
 }
-type Item = {
+type Item implements Value {
     pub extra: String, pub value: Int
 }
 impl Item {
@@ -22,14 +24,14 @@ impl Item {
         println(self.extra)
     }
 }
-func reset_item(item: Value) -> () {
+func reset_item(item: &Value) -> () {
     item.reset()
 }
-func borrow_item(item: Value) -> ref[item] Value {
-    ref item
+func borrow_item(item: &Value) -> &[item] Value {
+    & item
 }
 func main() -> Int {
-    let plain = Value {
+    let plain = Plain {
         value: 1
     }
     reset_item(plain)
@@ -37,14 +39,14 @@ func main() -> Int {
     let item = Item {
         extra: "preserve", value: 1
     }
-    let borrowed = ref item.value
+    let borrowed = & item.value
     item.value = 2
     assert(borrowed == 2)
     reset_item(item)
     assert(item.extra == "preserve")
     borrow_item(item).reset()
     assert(item.extra == "preserve")
-    let current = ref item.value
+    let current = & item.value
     item.value = 42
     assert(current == 42)
     item.value

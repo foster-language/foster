@@ -296,7 +296,7 @@ mod recovery_tests {
     #[test]
     fn cached_effects_can_grow_and_shrink_through_callers() {
         let cache = Default::default();
-        let base = "import core.result.*\ntype Worker = {}\nimpl Worker { func value() -> Int { 1 } }\nfunc wait(worker: Remote<Worker>) -> Int { BODY }\nfunc caller(worker: Remote<Worker>) -> Int { wait(worker) }\nfunc unrelated() -> Int { 3 }";
+        let base = "import core.result.*\ntype Worker {}\nimpl Worker { func value() -> Int { 1 } }\nfunc wait(worker: &Remote<Worker>) -> Int { BODY }\nfunc caller(worker: &Remote<Worker>) -> Int { wait(worker) }\nfunc unrelated() -> Int { 3 }";
         for body in ["1", "(await worker.value()).unwrap_or(0)", "1"] {
             let source = base.replace("BODY", body);
             let incremental =
@@ -374,7 +374,7 @@ mod recovery_tests {
 
     #[test]
     fn independent_ownership_errors_are_collected_in_one_pipeline_pass() {
-        let source = "type Item = {}\nfunc first() -> Item {\nlet x = Item {}\nlet y = move x\nx\n}\nfunc second() -> Item {\nlet x = Item {}\nlet y = move x\nx\n}\nfunc healthy() -> Int { 42 }";
+        let source = "type Item {}\nfunc first() -> Item {\nlet x = Item {}\nlet y = move x\nx\n}\nfunc second() -> Item {\nlet x = Item {}\nlet y = move x\nx\n}\nfunc healthy() -> Int { 42 }";
         assert_eq!(
             pipeline::check_collecting(package(source), None)
                 .unwrap_err()

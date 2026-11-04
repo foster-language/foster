@@ -8,7 +8,7 @@ import core.option.Option
 import std.iter.Iterator
 import std.iter.BorrowIterator
 
-type TakeIterator<T> = & Iterator<T> & {
+type TakeIterator<T> implements Iterator<T> {
     source: Iterator<T>
     remaining: Int
 }
@@ -32,7 +32,7 @@ impl TakeIterator<T> {
 impl Iterator<T> {
     /// Consumes this iterator and lazily yields at most `amount` remaining elements.
     /// Nonpositive amounts never pull the source; reaching the limit makes no extra source call.
-    pub func take(amount: Int) -> Iterator<T> [consume self] {
+    pub func take(amount: &Int) -> Iterator<T> [consume self] {
         TakeIterator {
             source: move self, remaining: amount
         }
@@ -46,7 +46,7 @@ test "taking limits iterator output" {
     ()
 }
 
-type BorrowTakeIterator<T> = {
+type BorrowTakeIterator<T> implements BorrowIterator<T> {
     source: BorrowIterator<T>
     remaining: Int
 }
@@ -70,7 +70,7 @@ impl BorrowTakeIterator<T> {
 impl BorrowIterator<T> {
     /// Consumes this iterator and lazily yields at most `amount` remaining elements.
     /// Nonpositive amounts never pull the source; reaching the limit makes no extra source call.
-    pub func take(amount: Int) -> BorrowIterator<T> [consume self] {
+    pub func take(amount: &Int) -> BorrowIterator<T> [consume self] {
         BorrowTakeIterator {
             source: move self, remaining: amount
         }

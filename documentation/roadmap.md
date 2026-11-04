@@ -7,7 +7,7 @@ after the compiler, runtime, and tests agree on their behavior.
 
 ## Strengthen the existing model
 
-The immediate priority is to make the ownership, group, effect, and structural-contract model more
+The immediate priority is to make the ownership, group, effect, and interface model more
 general without weakening its current guarantees.
 
 - Generalize path-correlated loan states beyond structurally repeated integer addition,

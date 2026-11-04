@@ -9,7 +9,7 @@ import core.result.Result
 
 import core.bytes
 
-func converted(value: Float, expected: Int) -> () {
+func converted(value: &Float, expected: &Int) -> () {
     branch Int.from(value) {
         Result.Ok(actual) -> {
             assert(actual == expected)
@@ -20,7 +20,7 @@ func converted(value: Float, expected: Int) -> () {
     }
 }
 
-func rejected(value: Float, nonfinite: Bool) -> () {
+func rejected(value: &Float, nonfinite: &Bool) -> () {
     branch Int.from(value) {
         Result.Ok(_) -> {
             panic("invalid conversion succeeded")
@@ -36,7 +36,7 @@ func rejected(value: Float, nonfinite: Bool) -> () {
     }
 }
 
-func propagated(value: Float) -> Result<Int, IntConversionError> {
+func propagated(value: &Float) -> Result<Int, IntConversionError> {
     let integer = try int::Int.from(value)
     Result.Ok(integer)
 }

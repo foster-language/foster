@@ -110,7 +110,7 @@
           }
         },
         {
-          "match": "\\b(type)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "match": "\\b(type|interface|enum)\\s+([A-Za-z_][A-Za-z0-9_]*)",
           "captures": {
             "1": { "name": "storage.type.foster" },
             "2": { "name": "entity.name.type.foster" }
@@ -122,8 +122,8 @@
       "patterns": [
         { "name": "keyword.operator.logical.foster", "match": "\\bnot\\b" },
         { "name": "keyword.control.foster", "match": "\\b(?:panic|assert|branch|break|continue|if|is|loop|while|for|in|return|await|try)\\b" },
-        { "name": "keyword.declaration.foster", "match": "\\b(?:func|impl|type|pub|import|static|as|let)\\b" },
-        { "name": "keyword.other.foster", "match": "\\b(?:move|ref|remote|read|mut|reshape|consume|suspend)\\b" }
+        { "name": "keyword.declaration.foster", "match": "\\b(?:func|impl|implements|type|interface|enum|pub|import|static|as|let)\\b" },
+        { "name": "keyword.other.foster", "match": "\\b(?:move|remote|read|mut|reshape|consume|suspend)\\b" }
       ]
     },
     "types": {

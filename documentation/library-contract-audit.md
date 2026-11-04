@@ -41,19 +41,19 @@ an implementation of similarly named public methods.
 
 ## Public source inventory
 
-“None” means no explicit composition is needed for an additional supported named contract;
-it does not prohibit structural use. Alias targets retain their own contracts. Contract
+“None” means no interface implementation is declared. Matching accessible members alone
+does not imply interface conformance. Alias targets retain their own contracts. Contract
 definitions appear in this inventory too. The table lists direct compositions; inherited
 contracts are reachable through these links in generated documentation.
 
-The library exposes **159 public type declarations**.
+The library exposes **159 public type and interface declarations**.
 
 | Type | Direct contracts |
 | --- | --- |
 | [core.byte.ByteError](../library/core/byte.fos) | None |
 | [core.buffer.Buffer](../library/core/buffer.fos) | None; uniquely owned fixed-length scalar storage |
 | [core.buffer.BufferView](../library/core/buffer.fos) | None; borrowed bounded view |
-| [core.bytes.buffer.ByteBuffer](../library/core/bytes/buffer.fos) | None |
+| [core.bytes.buffer.ByteBuffer](../library/core/bytes/buffer.fos) | `Sized` |
 | [core.bytes.Bytes](../library/core/bytes.fos) | `Copy`, `Sequence<Byte>`, `Sized`, `Iterable<Byte>`, `Equality<Bytes>`, `Hashing` |
 | [core.bytes.Utf8Error](../library/core/bytes.fos) | None |
 | [core.bytes.HexError](../library/core/bytes.fos) | None |
@@ -101,8 +101,8 @@ The library exposes **159 public type declarations**.
 | [std.collections.set.ListSet](../library/std/collections/set.fos) | `Set<T>` |
 | [std.collections.stack.Stack](../library/std/collections/stack.fos) | `Collection<T>` |
 | [std.collections.stack.ListStack](../library/std/collections/stack.fos) | `Stack<T>` |
-| [std.cursor.Cursor](../library/std/cursor.fos) | `Iterator<T>` |
-| [std.cursor.ListCursor](../library/std/cursor.fos) | Borrowing cursor; explicit copying reads require Copy |
+| [std.cursor.Cursor](../library/std/cursor.fos) | `BorrowIterator<T>` |
+| [std.cursor.ListCursor](../library/std/cursor.fos) | `Cursor<&[self] T>` through its implementation clause; explicit copying reads require Copy |
 | [std.cursor.BytesCursor](../library/std/cursor.fos) | `Cursor<Byte>` |
 | [std.ffi.CError](../library/std/ffi.fos) | None |
 | [std.ffi.CArguments](../library/std/ffi.fos) | None |

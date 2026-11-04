@@ -1,27 +1,27 @@
-type Item = {
+type Item {
     value: Int
-    func replace(value: Int) -> () [reshape self]
+    func replace(value: &Int) -> () [reshape self]
 }
 impl Item {
-    func borrowed() -> ref[self] Self {
-        ref self
+    func borrowed() -> &[self] Self {
+        & self
     }
     func read() -> Int {
         self.value
     }
-    func replace(value: Int) -> () {
+    func replace(value: &Int) -> () {
         self = Item {
             value
         }
     }
 }
-func borrow(item: Int) -> ref[item] Int {
-    ref item
+func borrow(item: &Int) -> &[item] Int {
+    & item
 }
-func borrowed_item(item: Item) -> ref[item] Item {
-    ref item
+func borrowed_item(item: &Item) -> &[item] Item {
+    & item
 }
-func replace(value: Int) -> Int {
+func replace(value: &Int) -> Int {
     value = 42
     value
 }

@@ -6,7 +6,7 @@ import std.iter.map
 
 func main() -> Int {
     let seen = []
-    let values = [1, 2].into_iterator().map([ref seen] (value: Int) -> {
+    let values = [1, 2].into_iterator().map([& seen] (value: &Int) -> {
         let text = "hello"
         seen.push(text.copy())
         text.copy()

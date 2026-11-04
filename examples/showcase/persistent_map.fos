@@ -1,19 +1,22 @@
 //! Symbols and persistent map updates with immutable prior versions.
 
-type Entry = {
+import core.copy.Copy
+import core.list.List
+
+pub type Entry implements Copy {
     key: Symbol
     value: Int
 }
 
 impl Entry {
-    func copy() -> Self {
+    pub func copy() -> Self {
         Entry {
             key: self.key, value: self.value
         }
     }
 }
 
-pub type Map = {
+pub type Map {
     entries: List<Entry>
 }
 
@@ -28,7 +31,7 @@ impl Map {
     }
 }
 
-func lookup_entries(entries: List<Entry>, key: Symbol) -> Lookup {
+func lookup_entries(entries: &List<Entry>, key: &Symbol) -> Lookup {
     branch {
         entries.empty? -> Missing
         entries.copy_head().key == key -> Found(entries.copy_head().value)
@@ -37,12 +40,12 @@ func lookup_entries(entries: List<Entry>, key: Symbol) -> Lookup {
 }
 
 impl Map {
-    func lookup(key: Symbol) -> Lookup {
+    func lookup(key: &Symbol) -> Lookup {
         lookup_entries(self.entries, key)
     }
 }
 
-func put_entries(entries: List<Entry>, key: Symbol, value: Int) -> List<Entry> {
+func put_entries(entries: &List<Entry>, key: &Symbol, value: &Int) -> List<Entry> {
     branch {
         entries.empty? -> [Entry {
             key, value
@@ -55,14 +58,14 @@ func put_entries(entries: List<Entry>, key: Symbol, value: Int) -> List<Entry> {
 }
 
 impl Map {
-    func copy_put(key: Symbol, value: Int) -> Map {
+    func copy_put(key: &Symbol, value: &Int) -> Map {
         Map {
             entries: put_entries(self.entries, key, value)
         }
     }
 }
 
-func value_or_zero(value: Lookup) -> Int {
+func value_or_zero(value: &Lookup) -> Int {
     branch value {
         Found(number) -> number
         Missing -> 0

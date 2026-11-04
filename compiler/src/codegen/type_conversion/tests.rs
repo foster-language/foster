@@ -6,12 +6,14 @@ use crate::types::{DispatchSlot, FunctionType};
 fn fixture() -> Compilation {
     crate::compile(
         r#"
-type Empty = {}
-type Surface = { pub func read() -> Int }
-type StoredSurface = { pub value: Int, pub func read() -> Int }
-type PrivateSurface = { value: Int, pub func read() -> Int }
-type Ordinary<T> = { pub value: T }
-type Implemented = { pub func read() -> Int }
+type Empty {}
+interface Surface { pub func read() -> Int }
+type StoredSurface { pub value: Int, pub func read() -> Int }
+impl StoredSurface { func read() -> Int { self.value } }
+type PrivateSurface { value: Int, pub func read() -> Int }
+impl PrivateSurface { func read() -> Int { self.value } }
+type Ordinary<T> { pub value: T }
+interface Implemented { pub func read() -> Int }
 impl Implemented { func read() -> Int { 42 } }
 type Alias<T> = List<T>
 enum Choice<T> = Some(T) | None
@@ -126,9 +128,9 @@ fn scalar_and_nested_callable_conversions_agree() {
 fn structural_record_erasure_is_an_explicit_backend_policy() {
     let mut compilation = fixture();
     for (name, vm_erased, native_nested_erased) in [
-        ("Empty", true, false),
+        ("Empty", false, false),
         ("Surface", true, true),
-        ("StoredSurface", false, true),
+        ("StoredSurface", false, false),
         ("PrivateSurface", false, false),
         ("Ordinary", false, false),
     ] {
@@ -178,7 +180,7 @@ fn capabilities_inherited_methods_and_defaults_keep_their_erasure_rules() {
         .dispatch
         .insert((NominalTypeId::Record(record), DispatchSlot(17)), function);
     assert_eq!(bytecode(&compilation, ty, 0), V::Erased);
-    assert_eq!(native(&compilation, ty, 1), Ok(nominal.clone()));
+    assert_eq!(native(&compilation, ty, 1), Ok(V::Erased));
     compilation.hir.composition_owners.insert(function, module);
     assert_eq!(native(&compilation, ty, 1), Ok(V::Erased));
     compilation.hir.composition_owners.remove(&function);
@@ -218,13 +220,25 @@ fn views_aliases_and_remote_receivers_preserve_backend_metadata() {
             }
         ]))
     );
+    let borrowed = compilation.types.types.alloc(Type::Reference {
+        group: "owner".into(),
+        value: surface_ty,
+    });
+    assert_eq!(
+        bytecode(&compilation, borrowed, 0),
+        V::Reference(Box::new(V::Erased))
+    );
+    assert_eq!(
+        native(&compilation, borrowed, 0),
+        Ok(V::Reference(Box::new(V::Record {
+            record: surface,
+            arguments: vec![]
+        })))
+    );
     let remote = compilation.types.types.alloc(Type::Remote(surface_ty));
     assert_eq!(
         bytecode(&compilation, remote, 0),
-        V::Remote(Box::new(V::Record {
-            record: surface,
-            arguments: vec![]
-        }))
+        V::Remote(Box::new(V::Erased))
     );
     assert_eq!(
         native(&compilation, remote, 0),

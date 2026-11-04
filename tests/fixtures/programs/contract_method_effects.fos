@@ -1,5 +1,4 @@
-pub type View = {
-    pub value: Int
+pub interface View {
     pub func reset() -> () [reshape self]
 }
 impl View {
@@ -7,7 +6,7 @@ impl View {
         ()
     }
 }
-pub type Item = {
+pub type Item implements View {
     pub extra: String, pub value: Int
     pub func reset() -> () [reshape self]
 }
@@ -21,11 +20,11 @@ impl Item {
         println(self.extra)
     }
 }
-func reset_item(item: View) -> () {
+func reset_item(item: &View) -> () {
     item.reset()
 }
 func main() -> Int {
-    let plain = View {
+    let plain = Plain {
         value: 7
     }
     reset_item(plain)
@@ -33,9 +32,13 @@ func main() -> Int {
     let item = Item {
         extra: "original", value: 1
     }
-    let selected = ref item.value
+    let selected = & item.value
     assert(selected == 1)
     reset_item(item)
     assert(item.extra == "replacement")
     item.value
+}
+
+type Plain implements View {
+    value: Int
 }

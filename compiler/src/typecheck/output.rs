@@ -394,7 +394,7 @@ impl Checker<'_> {
         let ty = self.resolved(ty);
         if contains_variable(&ty) {
             Err(FosterError::runtime(format!(
-                "cannot infer the type of = {context}; add a type annotation"
+                "cannot infer the type of {context}; add a type annotation"
             )))
         } else {
             Ok(ty)
@@ -456,9 +456,16 @@ impl Checker<'_> {
                     parameters
                         .iter()
                         .map(|parameter| match parameter.mode {
-                            crate::ast::ParameterMode::Borrow => self.describe(&parameter.ty),
+                            crate::ast::ParameterMode::Borrow => {
+                                let ty = self.describe(&parameter.ty);
+                                if matches!(parameter.ty, Ty::Reference(..)) {
+                                    ty
+                                } else {
+                                    format!("&{ty}")
+                                }
+                            }
                             crate::ast::ParameterMode::Consume => {
-                                format!("consume {}", self.describe(&parameter.ty))
+                                self.describe(&parameter.ty)
                             }
                         })
                         .collect::<Vec<_>>()
@@ -466,7 +473,7 @@ impl Checker<'_> {
                     self.describe(&result),
                 )
             }
-            Ty::Reference(group, value) => format!("ref[{group}] {}", self.describe(&value)),
+            Ty::Reference(group, value) => format!("&[{group}] {}", self.describe(&value)),
             Ty::Record(record, arguments) => {
                 let name = &self.hir.records[record].name;
                 if arguments.is_empty() {

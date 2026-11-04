@@ -179,7 +179,7 @@ impl Drop for Client {
 #[test]
 fn source_breakpoints_stepping_locals_and_expired_handles() {
     let mut client = Client::new(
-        "func double(value: Int) -> Int {\n    let result = value * 2\n    result\n}\n\nfunc main() -> Int {\n    let input = 21\n    let answer = double(input)\n    answer\n}\n",
+        "func double(value: &Int) -> Int {\n    let result = value * 2\n    result\n}\n\nfunc main() -> Int {\n    let input = 21\n    let answer = double(input)\n    answer\n}\n",
     );
     client.initialize(true);
     assert_eq!(client.breakpoints(&[8])["breakpoints"][0]["line"], 8);

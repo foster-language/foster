@@ -327,6 +327,9 @@ impl Checker<'_> {
                 ),
             ));
         };
+        if self.resolved(rest.clone()) == self.resolved(actual) {
+            return Ok(());
+        }
         self.coerce(Ty::Sequence(Box::new(element)), rest, function)
     }
 
@@ -336,34 +339,27 @@ impl Checker<'_> {
         actual: &Ty,
         name: &str,
     ) -> Result<Option<Ty>, FosterError> {
-        if let Some(field) = self.structural_field_type(function, actual, name)? {
-            return Ok(Some(field));
+        let allowed = [crate::ast::Effect {
+            capture: false,
+            kind: crate::ast::EffectKind::Read,
+            target: crate::ast::GroupPath::root("self"),
+        }];
+        for method in self.interface_method_types(function, actual, name)? {
+            if let Ty::Callable {
+                parameters,
+                result,
+                effects,
+                suspends,
+                ..
+            } = self.resolved(method)
+                && parameters.is_empty()
+                && !suspends
+                && effects_are_subset(&effects, &allowed)
+            {
+                return Ok(Some(*result));
+            }
         }
-        let Ty::Record(record, arguments) = self.resolved(actual.clone()) else {
-            return Ok(None);
-        };
-        let method = match self
-            .effective_record_methods(record, &arguments)?
-            .into_iter()
-            .find(|method| method.name == name)
-        {
-            Some(method) => Some(Ty::Callable {
-                parameters: method.parameters,
-                result: Box::new(method.result),
-                erased: false,
-                effects: method.effects,
-                suspends: method.suspends,
-            }),
-            None => self
-                .record_method_type(function, record, arguments, name, false, false)
-                .ok(),
-        };
-        match method.map(|method| self.resolved(method)) {
-            Some(Ty::Callable {
-                parameters, result, ..
-            }) if parameters.is_empty() => Ok(Some(*result)),
-            _ => Ok(None),
-        }
+        Ok(None)
     }
 
     fn coerce_record_shape(
@@ -389,67 +385,31 @@ impl Checker<'_> {
             }).cloned().unwrap_or(pointee),
             _ => pointee,
         };
-        let expected_fields = if matches!(&pointee, Ty::Record(record, _) if *record == expected) {
-            // Identity proves private storage without exposing its fields. Keep
-            // `actual` intact below: Self results still refer to the original type.
-            self.unify(
+        if !expected_definition.interface
+            && !matches!(&pointee, Ty::Record(record, _) if *record == expected)
+        {
+            return Err(self.error(
+                function,
+                format!(
+                    "type mismatch: concrete type `{}` requires its own identity; `{}` is a different type",
+                    expected_definition.name,
+                    self.describe(&actual)
+                ),
+            ));
+        }
+        if !expected_definition.interface {
+            return self.unify(
                 Ty::Record(expected, expected_arguments.to_vec()),
                 pointee,
                 function,
-            )?;
-            Vec::new()
-        } else {
-            self.effective_record_fields(expected, expected_arguments)?
-        };
-
-        for field in &expected_fields {
-            if !field.public && expected_definition.module != caller_module {
-                return Err(self.error(
-                    function,
-                    format!(
-                        "type mismatch: expected `{}`, found `{}`; type `{}` cannot be structurally adapted because field `{}` is private",
-                        self.describe(&Ty::Record(expected, expected_arguments.to_vec())),
-                        self.describe(&actual),
-                        expected_definition.name, field.name
-                    ),
-                ));
-            }
-            let Some(actual_type) = self.structural_field_type(function, &actual, &field.name)?
-            else {
-                return Err(self.error(
-                    function,
-                    format!(
-                        "type `{}` cannot adapt to `{}`: missing accessible field `{}`",
-                        self.describe(&actual),
-                        expected_definition.name,
-                        field.name
-                    ),
-                ));
-            };
-            // A stored field can be both read and replaced through the contract.
-            // Value coercion would lose the original slot's write obligations.
-            self.unify(field.ty.clone(), actual_type.clone(), function)
-                .and_then(|()| self.unify(actual_type.clone(), field.ty.clone(), function))
-                .map_err(|mut error| {
-                    error.message = format!(
-                        "type `{}` cannot adapt to `{}`: writable field `{}` must have matching types; expected `{}`, found `{}`",
-                        self.describe(&actual),
-                        expected_definition.name,
-                        field.name,
-                        self.describe(&field.ty),
-                        self.describe(&actual_type),
-                    );
-                    error.notes.push("Stored fields permit both reads and writes. A narrower field type could allow a replacement that violates the original field's contract.".into());
-                    error.help = Some("Use a matching stored field type, or expose a narrower read result through a method.".into());
-                    error
-                })?;
+            );
         }
         let expected_methods = self.effective_record_methods(expected, expected_arguments)?;
         for method in expected_methods {
             if !method.public && expected_definition.module != caller_module {
                 continue;
             }
-            let actual_methods = self.structural_method_types(function, &actual, &method.name)?;
+            let actual_methods = self.interface_method_types(function, &actual, &method.name)?;
             if actual_methods.is_empty() {
                 return Err(self.error(
                     function,
@@ -461,12 +421,6 @@ impl Checker<'_> {
                     ),
                 ));
             }
-            let mut allowed_effects = method.effects.clone();
-            allowed_effects.push(crate::ast::Effect {
-                capture: false,
-                kind: crate::ast::EffectKind::Read,
-                target: crate::ast::GroupPath::root("self"),
-            });
             let initial_substitutions = self.substitutions.clone();
             let initial_next_variable = self.next_variable;
             let mut matched = None;
@@ -483,23 +437,39 @@ impl Checker<'_> {
                 else {
                     unreachable!("structural method lookup returns a callable")
                 };
-                if parameters.len() != method.parameters.len()
+                let signature = Signature {
+                    parameters: std::iter::once(crate::types::Parameter {
+                        ty: actual.clone(),
+                        mode: crate::ast::ParameterMode::Borrow,
+                    })
+                    .chain(parameters.iter().cloned())
+                    .collect(),
+                    result: (*result).clone(),
+                };
+                let Ok(required) = self.align_required_groups(&method, &signature, function) else {
+                    continue;
+                };
+                let mut allowed_effects = required.effects.clone();
+                allowed_effects.push(crate::ast::Effect {
+                    capture: false,
+                    kind: crate::ast::EffectKind::Read,
+                    target: crate::ast::GroupPath::root("self"),
+                });
+                if parameters.len() != required.parameters.len()
                     || !parameters
                         .iter()
                         .map(|p| p.mode)
-                        .eq(method.parameters.iter().map(|p| p.mode))
+                        .eq(required.parameters.iter().map(|p| p.mode))
                     || !effects_are_subset(&effects, &allowed_effects)
                     || (suspends && !method.suspends)
                 {
                     continue;
                 }
-                let parameters_match = method
-                    .parameters
-                    .iter()
-                    .cloned()
-                    .zip(parameters)
-                    .all(|(expected, actual)| self.unify(expected.ty, actual.ty, function).is_ok());
-                let required_result = self.method_result_for_receiver(&method, actual.clone());
+                let parameters_match =
+                    required.parameters.iter().cloned().zip(parameters).all(
+                        |(expected, actual)| self.unify(expected.ty, actual.ty, function).is_ok(),
+                    );
+                let required_result = self.method_result_for_receiver(&required, actual.clone());
                 if parameters_match && self.coerce(required_result, *result, function).is_ok() {
                     matched = Some((self.substitutions.clone(), self.next_variable));
                     break;
@@ -523,83 +493,21 @@ impl Checker<'_> {
         Ok(())
     }
 
-    fn structural_method_type(
+    fn interface_method_types(
         &mut self,
-        function: FunctionId,
-        actual: &Ty,
-        name: &str,
-    ) -> Result<Option<Ty>, FosterError> {
-        let actual = self.resolved(actual.clone());
-        if matches!(
-            actual,
-            Ty::Int | Ty::Bool | Ty::Float | Ty::Byte | Ty::CodePoint | Ty::Unit
-        ) {
-            return self
-                .infer_member(function, actual, name)
-                .map(|member| matches!(member, Ty::Callable { .. }).then_some(member))
-                .or(Ok(None));
-        }
-        if let Some(method) = self.builtin_collection_method(&actual, name) {
-            return Ok(Some(method));
-        }
-        if let Ty::Variant(variant, arguments) = actual.clone() {
-            return self
-                .variant_method_type(function, variant, arguments, name)
-                .map(Some)
-                .or(Ok(None));
-        }
-        let Ty::Record(record, arguments) = actual.clone() else {
-            return Ok(None);
-        };
-        if let Some(method) = self
-            .effective_record_methods(record, &arguments)?
-            .into_iter()
-            .find(|method| method.name == name)
-        {
-            return Ok(Some(Ty::Callable {
-                parameters: method.parameters,
-                result: Box::new(method.result),
-                erased: false,
-                effects: method.effects,
-                suspends: method.suspends,
-            }));
-        }
-        if let Ok(method) =
-            self.record_method_type(function, record, arguments.clone(), name, false, false)
-        {
-            return Ok(Some(method));
-        }
-        if let Some(field) = self.structural_field_type(function, &actual, name)? {
-            return Ok(Some(Ty::Callable {
-                parameters: Vec::new(),
-                result: Box::new(field),
-                erased: false,
-                effects: vec![crate::ast::Effect {
-                    capture: false,
-                    kind: crate::ast::EffectKind::Read,
-                    target: crate::ast::GroupPath::root("self"),
-                }],
-                suspends: false,
-            }));
-        }
-        Ok(None)
-    }
-
-    fn structural_method_types(
-        &mut self,
-        function: FunctionId,
+        caller: FunctionId,
         actual: &Ty,
         name: &str,
     ) -> Result<Vec<Ty>, FosterError> {
-        let resolved = self.resolved(actual.clone());
-        if let Ty::Reference(_, value) = &resolved {
-            return self.structural_method_types(function, value, name);
+        let actual = self.resolved(actual.clone());
+        if let Ty::Reference(_, value) = &actual {
+            return self.interface_method_types(caller, value, name);
         }
-        if matches!(resolved, Ty::Generic(_)) {
+        if matches!(actual, Ty::Generic(_)) {
             let mut methods = Vec::new();
-            for requirement in self.constraint_requirements(function, &resolved)? {
-                for method in self.contract_method_overloads(function, requirement, name)? {
-                    let result = self.method_result_for_receiver(&method, resolved.clone());
+            for requirement in self.constraint_requirements(caller, &actual)? {
+                for method in self.contract_method_overloads(caller, requirement, name)? {
+                    let result = self.method_result_for_receiver(&method, actual.clone());
                     methods.push(Ty::Callable {
                         parameters: method.parameters,
                         result: Box::new(result),
@@ -611,8 +519,10 @@ impl Checker<'_> {
             }
             return Ok(methods);
         }
-        if let Ty::Record(record, arguments) = &resolved {
-            let methods = self
+        if let Ty::Record(record, arguments) = &actual
+            && self.hir.records[*record].interface
+        {
+            return Ok(self
                 .effective_record_methods(*record, arguments)?
                 .into_iter()
                 .filter(|method| method.name == name)
@@ -623,15 +533,94 @@ impl Checker<'_> {
                     effects: method.effects,
                     suspends: method.suspends,
                 })
+                .collect());
+        }
+        let public = match &actual {
+            Ty::Record(record, _) => self.hir.records[*record].public,
+            Ty::Variant(variant, _) => self.hir.variant_types[*variant].public,
+            _ => true,
+        };
+        let mut methods = Vec::new();
+        for function in self.inherent_method_overloads(caller, &actual, name) {
+            let definition = &self.hir.functions[function];
+            if public && !definition.public {
+                continue;
+            }
+            let mut effects = callable_effects(self.hir, function);
+            effects.extend(
+                definition
+                    .effects
+                    .iter()
+                    .filter(|effect| {
+                        effect.kind == crate::ast::EffectKind::Consume
+                            && effect.target.root == "self"
+                    })
+                    .cloned(),
+            );
+            let suspends = definition.suspends;
+            let signature = self.functions[&function].clone();
+            let saved = self.substitutions.clone();
+            let mut generics = HashMap::new();
+            let mut parameters = signature
+                .parameters
+                .into_iter()
+                .map(|p| p.map(|ty| self.instantiate(ty, &mut generics)))
                 .collect::<Vec<_>>();
-            if !methods.is_empty() {
-                return Ok(methods);
+            let receiver = parameters.remove(0);
+            let (expected, found) = self.receiver_types(receiver.ty, actual.clone());
+            if self.unify(expected, found, caller).is_err()
+                || self
+                    .check_receiver_constraints(caller, function, &generics)
+                    .is_err()
+            {
+                self.substitutions = saved;
+                continue;
+            }
+            let result = self.instantiate(signature.result, &mut generics);
+            methods.push(Ty::Callable {
+                parameters,
+                result: Box::new(result),
+                erased: false,
+                effects,
+                suspends,
+            });
+        }
+        if methods.is_empty()
+            && let Ty::Record(record, arguments) = &actual
+            && (self.hir.records[*record].intrinsic
+                || self
+                    .hir
+                    .compiled_modules
+                    .contains(&self.hir.records[*record].module))
+        {
+            for method in self
+                .effective_record_methods(*record, arguments)?
+                .into_iter()
+                .filter(|method| method.name == name && method.public)
+            {
+                let result = self.method_result_for_receiver(&method, actual.clone());
+                methods.push(Ty::Callable {
+                    parameters: method.parameters,
+                    result: Box::new(result),
+                    erased: false,
+                    effects: method.effects,
+                    suspends: method.suspends,
+                });
             }
         }
-        Ok(self
-            .structural_method_type(function, &resolved, name)?
-            .into_iter()
-            .collect())
+        if methods.is_empty() {
+            if let Some(method) = self.builtin_collection_method(&actual, name) {
+                methods.push(method);
+            } else if matches!(
+                actual,
+                Ty::Int | Ty::Bool | Ty::Float | Ty::Byte | Ty::CodePoint | Ty::Unit
+            ) && let Ok(method @ Ty::Callable { .. }) =
+                self.infer_member(caller, actual, name)
+            {
+                methods.push(method);
+            }
+        }
+        Ok(methods)
     }
 
     pub(super) fn builtin_collection_method(&self, actual: &Ty, name: &str) -> Option<Ty> {
@@ -677,50 +666,6 @@ impl Checker<'_> {
         Some(Ty::Record(record, vec![argument]))
     }
 
-    fn structural_field_type(
-        &mut self,
-        function: FunctionId,
-        actual: &Ty,
-        name: &str,
-    ) -> Result<Option<Ty>, FosterError> {
-        let caller_module = self.hir.functions[function].module;
-        match self.resolved(actual.clone()) {
-            Ty::Reference(_, value) => self.structural_field_type(function, &value, name),
-            generic @ Ty::Generic(_) => {
-                for requirement in self.constraint_requirements(function, &generic)? {
-                    if let Some(field) = self.structural_field_type(function, &requirement, name)? {
-                        return Ok(Some(field));
-                    }
-                }
-                Ok(None)
-            }
-            Ty::Record(record, arguments) => {
-                let definition = self.hir.records[record].clone();
-                let fields = self.effective_record_fields(record, &arguments)?;
-                let Some(field) = fields.iter().find(|field| field.name == name).cloned() else {
-                    return Ok(None);
-                };
-                if !field.public && definition.module != caller_module {
-                    return Ok(None);
-                }
-                Ok(Some(field.ty))
-            }
-            Ty::Intersection(members) => {
-                let mut found: Option<Ty> = None;
-                for member in members {
-                    if let Some(candidate) = self.structural_field_type(function, &member, name)? {
-                        if let Some(previous) = &found {
-                            self.unify(previous.clone(), candidate.clone(), function)?;
-                        }
-                        found = Some(candidate);
-                    }
-                }
-                Ok(found)
-            }
-            _ => Ok(None),
-        }
-    }
-
     pub(super) fn infer_record(
         &mut self,
         function: FunctionId,
@@ -728,11 +673,31 @@ impl Checker<'_> {
         supplied: &[(String, ExprId)],
     ) -> Result<Ty, FosterError> {
         let definition = self.hir.records[record].clone();
+        if definition.interface {
+            return Err(self.error(
+                function,
+                format!(
+                    "interface `{}` cannot be constructed; construct an implementing type",
+                    definition.name
+                ),
+            ));
+        }
         let arguments = definition
             .parameters
             .iter()
             .map(|_| self.fresh())
             .collect::<Vec<_>>();
+        self.infer_record_as(function, record, supplied, arguments)
+    }
+
+    pub(super) fn infer_record_as(
+        &mut self,
+        function: FunctionId,
+        record: RecordId,
+        supplied: &[(String, ExprId)],
+        arguments: Vec<Ty>,
+    ) -> Result<Ty, FosterError> {
+        let definition = self.hir.records[record].clone();
         let fields = self.effective_record_fields(record, &arguments)?;
         if !self.can_access_module(function, definition.module)
             && fields.iter().any(|field| !field.public)

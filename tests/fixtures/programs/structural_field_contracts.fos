@@ -1,54 +1,58 @@
-pub type Small = {
+pub interface Small {
+    func get() -> Int [read self]
+    func set(value: &Int) -> () [mut self]
+}
+pub type PlainSmall implements Small {
     pub value: Int
 }
-pub type Large = {
+pub type Large implements Small {
     pub value: Int, pub extra: Int
 }
-pub type View = {
-    pub child: Small
+pub interface View {
+    func replace_child(child: Small) -> () [consume child, reshape self]
 }
-pub type Owner = {
+pub type Owner implements View {
     pub child: Small, pub extra: Int
 }
-pub type Slot<T> = {
+pub type Slot<T> {
     pub child: T
 }
 
-func replace(owner: View) -> () {
-    owner.child = Small {
+func replace(owner: &View) -> () {
+    owner.replace_child(PlainSmall {
         value: 42
-    }
+    })
 }
 
-pub type Reader = {
-    pub func view() -> ref[self] Small
+pub interface Reader {
+    pub func view() -> &[self] Small
 }
-pub type Source = {
+pub type Source implements Reader {
     pub child: Large
 }
 
 impl Source {
-    pub func view() -> ref[self] Small {
-        ref self.child
+    pub func view() -> &[self] Small {
+        & self.child
     }
 }
 
-func inspect(reader: Reader) -> Int {
-    reader.view().value
+func inspect(reader: &Reader) -> Int {
+    reader.view().get()
 }
 
-func assign<T>(owner: Slot<T>, value: T) -> () {
+func assign(owner: &Source, value: Large) -> () {
     owner.child = move value
 }
 
 func main() -> Int {
     let owner = Owner {
-        child: Small {
+        child: PlainSmall {
             value: 1
         }, extra: 7
     }
     replace(owner)
-    assert(owner.child.value == 42)
+    assert(owner.child.get() == 42)
     assert(owner.extra == 7)
     let source = Source {
         child: Large {
@@ -57,7 +61,7 @@ func main() -> Int {
     }
     assert(inspect(source) == 42)
     let view = source.view()
-    view.value = 41
+    view.set(41)
     assert(source.child.value == 41)
     assert(source.child.extra == 9)
     assign(source, Large {
@@ -65,12 +69,35 @@ func main() -> Int {
     })
     assert(source.child.value == 42)
     assert(source.child.extra == 13)
-    let constructed = View {
+    let constructed = Owner {
+        extra: 17,
         child: Large {
             value: 1, extra: 11
         }
     }
     replace(constructed)
-    assert(constructed.child.value == 42)
+    assert(constructed.child.get() == 42)
     42
+}
+
+impl PlainSmall {
+    pub func get() -> Int {
+        self.value
+    }
+    pub func set(value: &Int) -> () {
+        self.value = value
+    }
+}
+impl Large {
+    pub func get() -> Int {
+        self.value
+    }
+    pub func set(value: &Int) -> () {
+        self.value = value
+    }
+}
+impl Owner {
+    pub func replace_child(child: Small) -> () [consume child, reshape self] {
+        self.child = move child
+    }
 }

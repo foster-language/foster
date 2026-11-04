@@ -7,10 +7,10 @@ import std.collections.stack.Stack
 import std.collections.queue.Queue
 import std.collections.deque.Deque
 
-type Item = {
+type Item {
     pub id: Int
 }
-func reduce_right<T>(values: List<T>, combine: func(consume T, consume T) -> T) -> T [consume values] {
+func reduce_right<T>(values: List<T>, combine: &func(T, T) -> T) -> T [consume values] {
     let index = values.length - 1
     let total = branch values.remove(index) {
         Option.Some(value) -> value
@@ -41,8 +41,8 @@ func main() -> Int {
     }], subtract)
     assert(reduced.id == 6)
     let scalar_owner = [42]
-    let parent = ref scalar_owner[0]
-    let child = ref parent
+    let parent = & scalar_owner[0]
+    let child = & parent
     assert(child == 42)
 
     let values = [Item {
@@ -52,15 +52,15 @@ func main() -> Int {
     }, Item {
         id: 3
     }]
-    let total = values.fold(0, (total: Int, item: Item) -> total + item.id)
+    let total = values.fold(0, (total: &Int, item: &Item) -> total + item.id)
     assert(total == 6 && values.length == 3)
     for item in values {
         item.id = item.id + 10
     }
     assert(values[0].id == 11 && values[2].id == 13)
     let indices = [1]
-    let borrowed_index = ref indices[0]
-    let indexed_item = ref values[borrowed_index]
+    let borrowed_index = & indices[0]
+    let indexed_item = & values[borrowed_index]
     assert(indexed_item.id == 12)
     branch values.remove(1) {
         Option.Some(item) -> {
@@ -76,9 +76,9 @@ func main() -> Int {
     }].concat([Item {
         id: 2
     }])
-    let selected = (move combined).filter((item: Item) -> item.id == 2)
+    let selected = (move combined).filter((item: &Item) -> item.id == 2)
     assert(selected.length == 1 && selected[0].id == 2)
-    let flat = [1, 2].flat_map((id: Int) -> [Item {
+    let flat = [1, 2].flat_map((id: &Int) -> [Item {
         id
     }])
     assert(flat.length == 2)
@@ -103,7 +103,7 @@ func main() -> Int {
         Option.None -> panic("missing")
     }
     assert(map.empty?())
-    let table = HashMap.empty((key: Int) -> 0)
+    let table = HashMap.empty((key: &Int) -> 0)
     table.put(1, Item {
         id: 8
     })
@@ -183,7 +183,7 @@ func main() -> Int {
         }
         Option.None -> panic("missing")
     }
-    let hashed = HashSet.empty((item: Item) -> item.id)
+    let hashed = HashSet.empty((item: &Item) -> item.id)
     hashed.insert(Item {
         id: 6
     })

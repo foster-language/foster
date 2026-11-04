@@ -152,7 +152,7 @@ Lowering rejects unsupported HIR explicitly; it never interprets an unsupported 
 instruction or format change.
 
 Function and concrete-method overloads are selected during type checking and lower to their exact
-function IDs. A structural-contract call lowers to a program-local dispatch slot. Type checking
+function IDs. A interface call lowers to a program-local dispatch slot. Type checking
 builds one complete `(nominal type, slot) -> function` table for records and enums, so the VM performs one direct lookup
 and never repeats overload or generic-signature matching. Lowering consumes the resolved call kind
 directly; it does not search for methods or reclassify contract members from their receiver types.

@@ -16,6 +16,11 @@ and the standard library are written in `.fos` files.
 
 ## Rules that are easy to get wrong
 
+- Use `type Name { ... }` for concrete storage and identity, and `interface Name { ... }`
+  for public function requirements. Composition is `type Name implements Interface { ... }`;
+  reserve `=` for aliases such as `type Id = Int`.
+  Compatible public methods satisfy interfaces automatically. An `implements` list or `impl Type implements Interface`
+  checks an explicit promise; concrete fields do not form structural contracts.
 - Use `func`, mutable `let`, newline-separated statements, and `()` for unit.
 - Use `branch` to select a value. Use `if condition statement` or
   `if condition { ... }` for conditional execution; a completing `if` produces
@@ -28,10 +33,10 @@ and the standard library are written in `.fos` files.
   are private by default and need `pub` for public implementations.
   Use `static func` inside an `impl` for associated functions without a receiver.
   `Self` is the implemented value type; `self` is the value and storage group.
-  Borrowed results use `ref[self] T`; ordinary receivers borrow by default.
-  Parameters borrow by default: `item: Replace` names its own storage group
+  Borrowed results use `&[self] T`; ordinary receivers borrow by default.
+  Use `item: &Replace` to borrow; `item: Replace` takes ownership. A borrowed parameter names its storage group
   implicitly and keeps the argument's layout. Explicit groups remain for
-  relationships such as `view: ref[owner] T` and borrowed results.
+  relationships such as `view: &[owner] T` and borrowed results.
   Return annotations are contracts too: owned results transfer the original item;
   borrowed results keep their original storage. Groups describe provenance rather
   than shape. Nested containers and destructors retain their original identity.
@@ -39,7 +44,7 @@ and the standard library are written in `.fos` files.
   replacement requires `reshape self` (inferred when effects are omitted) and
   invalidates overlapping borrows.
   Specialized targets use `impl<T> List<List<T>>` or `impl<> List<String>`.
-- Ordinary call arguments borrow by default. Consuming parameters take an existing
+- Parameters of type `T` take ownership; `&T` borrows automatically at calls. Owned parameters take an existing
   owned binding with `move`. Explicit reference types use groups, not Rust lifetimes.
 - Read the actual API before choosing a collection operation: consuming a collection,
   borrowing it, and copying elements have different contracts.

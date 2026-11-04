@@ -1,17 +1,17 @@
 //! Record methods, routing guards, and response modeling.
 
-type FileResponse = {
+type FileResponse {
     status: Int
     reason: String
 }
 
-type StaticServer = {
+type StaticServer {
     home: String
     stylesheet: String
 }
 
 impl StaticServer {
-    func handle(method: String, target: String) -> FileResponse {
+    func handle(method: &String, target: &String) -> FileResponse {
         branch {
             method != "GET" -> FileResponse {
                 status: 405, reason: "Method Not Allowed"

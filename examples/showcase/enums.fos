@@ -3,19 +3,19 @@
 enum ScoreResult = Ok(String, Int)
     | Error(String)
 
-func describe(result: ScoreResult) -> Int {
+func describe(result: &ScoreResult) -> Int {
     branch result {
         Ok(name, value) -> describe_score(name, value)
         Error(message) -> describe_error(message)
     }
 }
 
-func describe_score(name: String, score: Int) -> Int {
+func describe_score(name: &String, score: &Int) -> Int {
     println(name, "scored", score)
     score
 }
 
-func describe_error(message: String) -> Int {
+func describe_error(message: &String) -> Int {
     println("Error:", message)
     0
 }
