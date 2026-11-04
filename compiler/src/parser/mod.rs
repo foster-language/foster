@@ -470,3 +470,14 @@ mod implements_list_tests {
         assert_eq!(program.implementations[0].parameters, ["T"]);
     }
 }
+
+#[cfg(test)]
+mod default_selection_tests {
+    #[test]
+    fn use_directives_belong_to_implementation_blocks() {
+        let program = crate::parse("type Item<T> {}\nimpl Item<T> { use module::Provider<T>.value\nfunc own() -> Int { 1 } }").unwrap();
+        assert_eq!(program.implementations[0].selections.len(), 1);
+        assert_eq!(program.implementations[0].selections[0].method, "value");
+        assert_eq!(program.functions.len(), 1);
+    }
+}

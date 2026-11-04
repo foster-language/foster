@@ -28,6 +28,12 @@ A `type Name implements Interface { ... }` declaration or `impl Name implements 
 checks an explicit promise; declaration-side composition also supplies defaults.
 Stored fields are not interface requirements.
 Interface arguments and results preserve the original value and its ownership.
+Interface-list order never selects a default. If distinct inherited defaults share a
+signature, define a local method or select one with `use Interface.method` inside an
+`impl` block. All interface calls then use that same selected method. Repeated inheritance
+of the same default through a diamond is unambiguous. See the
+[default selection example](../examples/default_selection.fos).
+
 
 ## Collection ownership
 

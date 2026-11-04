@@ -1,0 +1,15 @@
+pub interface First {}
+pub interface Second {}
+func donor() -> Int {
+    42
+}
+impl First {
+    pub func value() -> Int {
+        donor()
+    }
+}
+impl Second {
+    pub func value() -> Int {
+        0
+    }
+}

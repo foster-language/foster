@@ -21,6 +21,9 @@ and the standard library are written in `.fos` files.
   reserve `=` for aliases such as `type Id = Int`.
   Compatible public methods satisfy interfaces automatically. An `implements` list or `impl Type implements Interface`
   checks an explicit promise; concrete fields do not form structural contracts.
+  Interface-list order never chooses defaults. Resolve distinct inherited defaults with
+  `use Interface.method` inside an `impl` block, or define a local method. The same
+  inherited default reached through a diamond counts once; selections preserve all contracts.
 - Use `func`, mutable `let`, newline-separated statements, and `()` for unit.
 - Use `branch` to select a value. Use `if condition statement` or
   `if condition { ... }` for conditional execution; a completing `if` produces

@@ -127,7 +127,7 @@ impl Checker<'_> {
         self.hir.functions[caller].module == module
             || self.hir.composition_owners.get(&caller) == Some(&module)
     }
-    /// Ordering selects behavior, never permission to weaken an earlier contract.
+    /// Explicit selection chooses behavior, never permission to weaken another contract.
     pub(super) fn check_composed_implementations(&mut self) -> Result<(), FosterError> {
         for &(earlier, later) in &self.hir.composition_checks {
             let left = self.functions[&earlier].clone();

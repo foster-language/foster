@@ -22,6 +22,15 @@ pub struct Implementation {
     pub parameters: Vec<String>,
     pub constraints: Vec<TypeConstraint>,
     pub interfaces: Vec<TypeExpr>,
+    pub selections: Vec<DefaultSelection>,
+}
+
+/// An explicit choice of a public default, scoped to one implementation owner.
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq)]
+pub struct DefaultSelection {
+    pub span: std::ops::Range<usize>,
+    pub interface: TypeExpr,
+    pub method: String,
 }
 
 /// Structural requirements on a generic parameter; its identity remains unchanged.

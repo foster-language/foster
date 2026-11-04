@@ -1,0 +1,46 @@
+//! Explicitly select one shared default independently of interface-list order.
+import core.string.String
+
+pub interface Brief {
+    func describe() -> String [read self]
+    func name() -> &[self] String [read self]
+}
+impl Brief {
+    pub func describe() -> String {
+        self.name().copy()
+    }
+}
+pub interface Detailed {
+    func describe() -> String [read self]
+    func name() -> &[self] String [read self]
+}
+impl Detailed {
+    pub func describe() -> String {
+        "User: " + self.name().copy()
+    }
+}
+
+pub type User implements Brief, Detailed {
+    name: String
+}
+impl User {
+    use Detailed.describe
+    pub func name() -> &[self] String {
+        & self.name
+    }
+}
+func brief(value: &Brief) -> String {
+    value.describe()
+}
+func detailed(value: &Detailed) -> String {
+    value.describe()
+}
+func main() -> Int {
+    let user = User {
+        name: "Ada"
+    }
+    assert(user.describe() == "User: Ada")
+    assert(brief(user) == "User: Ada")
+    assert(detailed(user) == "User: Ada")
+    42
+}

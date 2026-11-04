@@ -456,6 +456,7 @@ fn add_keyword_completions(items: &mut std::collections::BTreeMap<String, Comple
         "func",
         "impl",
         "implements",
+        "use",
         "import",
         "let",
         "loop",

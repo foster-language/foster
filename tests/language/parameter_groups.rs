@@ -20,8 +20,8 @@ fn incoming_reference_groups_may_be_explicit() {
     for source in [
         "func borrow(foo: &[foo] Int) -> &[foo] Int { & foo }",
         "type Contract { pub func borrow(foo: &[foo] Int) -> &[foo] Int }",
-        "type Item {}\nimpl Item { func use(foo: &[foo] Int) -> () { () } }",
-        "type Item {}\nimpl Item { static func use(foo: &[foo] Int) -> () { () } }",
+        "type Item {}\nimpl Item { func inspect(foo: &[foo] Int) -> () { () } }",
+        "type Item {}\nimpl Item { static func inspect(foo: &[foo] Int) -> () { () } }",
         "func main() -> Int { let callback = (foo: &[foo] Int) -> foo\n42 }",
     ] {
         foster::parse(source).unwrap();
@@ -42,7 +42,7 @@ func main() -> Int {
     assert_eq!(foster::run(source).unwrap(), Value::Integer(42));
     let formatted = foster::formatter::format(source).unwrap();
     assert!(formatted.contains("view: &[owner] Int"));
-    let nested = "func use(items: &List<&[items] Int>, callback: &func(&[items] Int) -> &[items] Int) -> () { () }";
+    let nested = "func inspect(items: &List<&[items] Int>, callback: &func(&[items] Int) -> &[items] Int) -> () { () }";
     let formatted = foster::formatter::format(nested).unwrap();
     assert!(formatted.contains("items: &List<&[items] Int>"));
     assert!(formatted.contains("func(&[items] Int) -> &[items] Int"));

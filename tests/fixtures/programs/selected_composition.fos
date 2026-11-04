@@ -56,7 +56,7 @@ func main() -> Int {
     }.twice() == 24)
     assert(Reverse {
         value: 10
-    }.fighter() == 11)
+    }.fighter() == 12)
     assert(Local {
         value: 10
     }.twice() == 26)
@@ -70,12 +70,14 @@ func main() -> Int {
 }
 
 impl Foo {
+    use Monkey.fighter
     func value() -> Int {
         self.value
     }
 }
 
 impl Reverse {
+    use Monkey.fighter
     func value() -> Int {
         self.value
     }

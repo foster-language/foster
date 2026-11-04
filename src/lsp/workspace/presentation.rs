@@ -372,8 +372,35 @@ fn implementation_signature(implementation: &crate::ast::Implementation) -> Stri
         .map(display_type_expr)
         .collect::<Vec<_>>()
         .join(", ");
+    let interfaces = if interfaces.is_empty() {
+        String::new()
+    } else {
+        format!(" implements {interfaces}")
+    };
+    let selections = if implementation.selections.is_empty() {
+        String::new()
+    } else {
+        format!(
+            " {{\n{}\n}}",
+            implementation
+                .selections
+                .iter()
+                .map(|selection| format!(
+                    "    use {}.{}",
+                    display_type_expr(&selection.interface),
+                    selection.method
+                ))
+                .collect::<Vec<_>>()
+                .join("\n")
+        )
+    };
+    let parameters = if parameters.is_empty() && implementation.target.is_none() {
+        String::new()
+    } else {
+        format!("<{parameters}>")
+    };
     format!(
-        "impl<{parameters}> {} implements {interfaces}",
+        "impl{parameters} {}{interfaces}{selections}",
         display_type_expr(&target)
     )
 }
@@ -495,8 +522,17 @@ fn variant_signature(
     } else {
         "\n"
     };
+    let selections = compilation
+        .hir
+        .interface_impls
+        .iter()
+        .filter(|(module, implementation)| {
+            *module == variant.module && implementation.owner == variant.name
+        })
+        .map(|(_, implementation)| format!("\n{}", implementation_signature(implementation)))
+        .collect::<String>();
     format!(
-        "{}{} {}{parameters} ={first_case_separator}{alternatives}{contracts}{body}",
+        "{}{} {}{parameters} ={first_case_separator}{alternatives}{contracts}{body}{selections}",
         if variant.public { "pub " } else { "" },
         if variant.kind == crate::ast::VariantKind::Enum {
             "enum"

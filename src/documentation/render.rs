@@ -668,15 +668,33 @@ fn record_signature(
             }),
     );
     let members = members.join("\n");
+    let implementations =
+        implementation_signatures(compilation, record.module, &record.name, &links);
+    format!(
+        "{}{} {}{}{compositions} {{\n{members}\n}}{implementations}",
+        if record.public { "pub " } else { "" },
+        if record.interface {
+            "interface"
+        } else {
+            "type"
+        },
+        record.name,
+        escape(&angled(&record.parameters))
+    )
+}
+
+fn implementation_signatures(
+    compilation: &Compilation,
+    module_id: crate::hir::ModuleId,
+    name: &str,
+    links: &TypeLinks<'_>,
+) -> String {
     let mut implementations = String::new();
-    for (_, implementation) in
-        compilation
-            .hir
-            .interface_impls
-            .iter()
-            .filter(|(module, implementation)| {
-                *module == record.module && implementation.owner == record.name
-            })
+    for (_, implementation) in compilation
+        .hir
+        .interface_impls
+        .iter()
+        .filter(|(module, implementation)| *module == module_id && implementation.owner == name)
     {
         let scoped = links.scoped(&implementation.parameters);
         let parameters = implementation
@@ -712,22 +730,39 @@ fn record_signature(
             .map(|interface| scoped.source(interface))
             .collect::<Vec<_>>()
             .join(", ");
+        let interfaces = if interfaces.is_empty() {
+            String::new()
+        } else {
+            format!(" implements {interfaces}")
+        };
+        let selections = if implementation.selections.is_empty() {
+            String::new()
+        } else {
+            format!(
+                " {{\n{}\n}}",
+                implementation
+                    .selections
+                    .iter()
+                    .map(|selection| format!(
+                        "    use {}.{}",
+                        scoped.source(&selection.interface),
+                        escape(&selection.method)
+                    ))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            )
+        };
+        let parameters = if parameters.is_empty() && implementation.target.is_none() {
+            String::new()
+        } else {
+            format!("&lt;{parameters}&gt;")
+        };
         implementations.push_str(&format!(
-            "\nimpl&lt;{parameters}&gt; {} implements {interfaces}",
+            "\nimpl{parameters} {}{interfaces}{selections}",
             scoped.source(&target)
         ));
     }
-    format!(
-        "{}{} {}{}{compositions} {{\n{members}\n}}{implementations}",
-        if record.public { "pub " } else { "" },
-        if record.interface {
-            "interface"
-        } else {
-            "type"
-        },
-        record.name,
-        escape(&angled(&record.parameters))
-    )
+    implementations
 }
 
 fn variant_signature(
@@ -747,8 +782,10 @@ fn variant_signature(
     } else {
         alternatives.join(" | ")
     };
+    let implementations =
+        implementation_signatures(compilation, variant.module, &variant.name, &links);
     format!(
-        "{}{} {}{} = {alternatives}{}",
+        "{}{} {}{} = {alternatives}{}{implementations}",
         if variant.public { "pub " } else { "" },
         if variant.kind == crate::ast::VariantKind::Enum {
             "enum"

@@ -30,6 +30,9 @@ impl Other {
     }
 }
 type Concrete implements Middle<Int>, Other {}
+impl Concrete {
+    use Other.score
+}
 func main() -> Int {
     let value = Concrete {}
     assert(value.score(10) == 12)

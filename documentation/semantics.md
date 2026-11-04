@@ -1,7 +1,7 @@
 # Foster semantic specification
 
-Status: **draft normative specification**, revision 17, 2026-11-04.
-Baseline: **language version 30, ownership-model version 12**.
+Status: **draft normative specification**, revision 18, 2026-11-04.
+Baseline: **language version 31, ownership-model version 12**.
 
 This specification states the observable meaning of Foster programs independently of the VM,
 Cranelift, reference counting, or physical layouts. It consolidates existing contracts; publishing
@@ -115,6 +115,15 @@ can assert that promise through a declaration-side `implements` list or an `impl
 including on unused declarations. Conditional implementation clauses require their bounds.
 An intersection or generic bound names interfaces, not concrete storage types.
 Interface abstraction preserves the original owner, storage, cleanup, and loan origins.
+Interface-list order must not select default behavior. A local method overrides inherited
+defaults; identical origins with identical type arguments count once. Distinct inherited
+defaults for a signature require an explicit `use Interface.method` selection in an
+implementation block, or a local implementation. A selection chooses one shared method
+for concrete calls and required interface operations, and must satisfy all inherited
+contracts. Impl-only interface helpers remain interface algorithms rather than
+additional structural requirements. Interfaces,
+generic owners, and enums follow the same rules; compiled libraries preserve selections.
+
 A transparent alias names one target; an enum has distinct explicit cases and positional payloads.
 Construction and exhaustive patterns check all declared payload positions.
 

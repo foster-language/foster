@@ -31,7 +31,7 @@ pub struct PackageHir {
     pub compiled_modules: std::collections::HashSet<ModuleId>,
     /// Internal type identities used when specializing a default in its lexical module.
     pub composition_types: HashMap<String, crate::types::NominalTypeId>,
-    /// Earlier and later implementations whose contracts must remain compatible.
+    /// Unselected and selected implementations whose contracts must remain compatible.
     pub composition_checks: Vec<(FunctionId, FunctionId)>,
     pub composition_dispatch: std::collections::HashSet<FunctionId>,
     pub composition_owners: HashMap<FunctionId, ModuleId>,

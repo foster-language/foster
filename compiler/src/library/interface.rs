@@ -763,6 +763,11 @@ fn rewrite(program: &mut ast::Program, names: &BTreeMap<String, String>) {
                 .collect();
         }
     }
+    for implementation in &mut program.implementations {
+        for selection in &mut implementation.selections {
+            ty(&mut selection.interface, names);
+        }
+    }
     for r in &mut program.records {
         for f in &mut r.fields {
             ty(&mut f.ty, names);

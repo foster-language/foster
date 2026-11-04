@@ -94,7 +94,7 @@ impl Checker<'_> {
             }
         }
         for (module, implementation) in self.hir.interface_impls.clone() {
-            if self.hir.compiled_modules.contains(&module) {
+            if implementation.interfaces.is_empty() || self.hir.compiled_modules.contains(&module) {
                 continue;
             }
             let implementation_site = self

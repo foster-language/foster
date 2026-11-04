@@ -173,7 +173,7 @@ fn copying_collection_methods_require_copy_even_for_empty_inputs() {
     ] {
         for values in ["[]", "[Item { value: 1 }]"] {
             let source = format!(
-                "import core.list.List\ntype Item {{ value: Int }}\nfunc use(values: &List<Item>) {{ values.{operation} }}\nfunc main() {{ use({values}) }}"
+                "import core.list.List\ntype Item {{ value: Int }}\nfunc inspect(values: &List<Item>) {{ values.{operation} }}\nfunc main() {{ inspect({values}) }}"
             );
             assert!(
                 compile(&source).is_err(),

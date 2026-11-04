@@ -820,7 +820,7 @@ func foster_function_name(name: &String) -> String {
 }
 
 func foster_name(name: &String) -> String {
-    let reserved = "func function impl implements test const let pub type interface enum import static as return assert loop while for in break continue if branch else remote await try panic not true false move group read mut reshape consume suspend intrinsic self Self copy".split(" ")
+    let reserved = "func function impl implements use test const let pub type interface enum import static as return assert loop while for in break continue if branch else remote await try panic not true false move group read mut reshape consume suspend intrinsic self Self copy".split(" ")
     branch {
         name.ends_with?("_") || reserved.contains?(name) -> name + "_"
         _ -> name.copy()

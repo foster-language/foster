@@ -88,7 +88,9 @@ from the embedded standard library. Body checking still uses the donor's lexical
 A new consumer-defined composition can inherit defaults through the artifact's adaptation
 templates. These preserve the donor's lexical module, private helper calls, generic parameters,
 and nested closures. Explicit effects remain checked; inferred effects are recomputed for the new
-receiver. Local overrides and rightmost compatible defaults retain the source-composition rules.
+receiver. Local overrides and explicit `use Interface.method` selections retain the source rules.
+Selection declarations survive linking so new receivers inherit the same chosen defaults;
+interface-list order does not select an implementation.
 Private representation methods are not exported as adaptable defaults. Structural calls from
 libraries into consumer-defined implementations are supported.
 
@@ -119,7 +121,7 @@ All integers are little endian. The file contains:
 | Field | Representation |
 | --- | --- |
 | Magic | 8 bytes, `FOSTERLB` |
-| Library format version | `u16`, currently 6 |
+| Library format version | `u16`, currently 7 |
 | Interface length | `u32` |
 | Interface | UTF-8 JSON declaration and symbolic metadata |
 | Code length | `u32` |

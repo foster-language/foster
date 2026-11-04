@@ -109,3 +109,7 @@ escapes, and remote parsing workers. Branches over borrowed outcomes retain expl
 cargo run --bin foster -- run examples/json_parser
 cargo run --bin foster -- run examples/modules
 ```
+
+`default_selection.fos` resolves competing interface defaults with `use Detailed.describe`.
+Concrete and interface calls share the selected implementation; changing the `implements`
+list order has no effect. It returns `42`.

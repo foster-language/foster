@@ -154,6 +154,31 @@ Borrow non-Copy data for inspection, and use explicit reference groups for prove
 The complete [PCM sink example](../examples/interface_algorithms.fos) demonstrates a
 generic error type, a shared default algorithm, and private implementation state.
 
+## Conflicting defaults
+
+Interface-list order does not choose an implementation. A local method overrides
+inherited defaults; otherwise distinct defaults require an explicit selection in
+an `impl` block. The selected method is shared by concrete calls and required interface operations.
+The same original default inherited through a diamond is not a conflict.
+
+```foster
+pub interface First { func value() -> Int }
+pub interface Second { func value() -> Int }
+impl First { pub func value() -> Int { 1 } }
+impl Second { pub func value() -> Int { 42 } }
+type Answer implements First, Second {}
+impl Answer { use Second.value }
+func read_value(value: &First) -> Int { value.value() }
+func main() -> Int { read_value(Answer {}) }
+```
+
+`use Provider<T>.method` can select a generic provider. The provider must be inherited
+and must expose a public default body. A selection covers that provider's overloads;
+other overloads remain available. Duplicate or contradictory selections and selections
+shadowed by a local method are errors. Selection never weakens ownership or effects.
+See [default selection](language-design.md#default-methods-and-selection) and the
+[complete example](../examples/default_selection.fos).
+
 ## Record destructuring
 
 Select fields by name, use `field: local` to rename a binding, and omit fields you

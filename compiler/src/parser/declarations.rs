@@ -710,8 +710,25 @@ impl Parser {
         self.expect(&TokenKind::LBrace, "expected `{` after impl type")?;
         self.newlines();
         let mut functions = Vec::new();
+        let mut selections = Vec::new();
         while !self.at(&TokenKind::RBrace) && !self.at(&TokenKind::Eof) {
             let documentation = self.documentation();
+            if self.at(&TokenKind::Use) {
+                if documentation.is_some() {
+                    return Err(
+                        self.error("document the selected interface method, not the use directive")
+                    );
+                }
+                selections.push(self.default_selection()?);
+                if !self.at(&TokenKind::RBrace) {
+                    self.expect(
+                        &TokenKind::Newline,
+                        "expected newline after default selection",
+                    )?;
+                }
+                self.newlines();
+                continue;
+            }
             let mut function =
                 self.member_function(documentation, Some(&owner), &type_parameters)?;
             function.owner_type = target.clone();
@@ -739,9 +756,42 @@ impl Parser {
                 parameters: type_parameters,
                 constraints,
                 interfaces,
+                selections,
             },
             functions,
         ))
+    }
+
+    fn default_selection(&mut self) -> Result<DefaultSelection, FosterError> {
+        let start = self.peek().range.start;
+        self.expect(&TokenKind::Use, "expected `use`")?;
+        let mut name = self.expect_type_binding("expected interface name after `use`")?;
+        while self.take(&TokenKind::DoubleColon) {
+            name.push('.');
+            name.push_str(&self.expect_type_binding("expected interface name after `::`")?);
+        }
+        let mut arguments = Vec::new();
+        if self.take(&TokenKind::Less) {
+            self.newlines();
+            loop {
+                arguments.push(self.type_expr()?);
+                if !self.take(&TokenKind::Comma) {
+                    break;
+                }
+                self.newlines();
+            }
+            self.expect(
+                &TokenKind::Greater,
+                "expected `>` after interface arguments",
+            )?;
+        }
+        self.expect(&TokenKind::Dot, "expected `.` before selected method")?;
+        let method = self.expect_ident("expected method name after `.`")?;
+        Ok(DefaultSelection {
+            span: start..self.tokens[self.current.saturating_sub(1)].range.end,
+            interface: TypeExpr::Named(name, arguments),
+            method,
+        })
     }
 
     fn member_function(

@@ -69,7 +69,7 @@ modes:
 
 ```foster
 let counter = [& count] () -> count
-let consumer = [move resource] () -> use(resource)
+let consumer = [move resource] () -> process(resource)
 let snapshot = [copy scale] (value) -> scale * value
 let mixed = [move name, & person] () -> rename(person, name)
 ```

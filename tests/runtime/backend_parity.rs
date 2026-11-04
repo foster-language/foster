@@ -1354,15 +1354,15 @@ fn enum_payload_references_preserve_storage() {
 }
 
 #[test]
-fn ordered_composition_defaults_agree_in_both_backends() {
+fn selected_composition_defaults_agree_in_both_backends() {
     check(
-        "ordered-generics",
-        include_str!("../fixtures/programs/ordered_generic_defaults.fos"),
+        "selected-generics",
+        include_str!("../fixtures/programs/selected_generic_defaults.fos"),
         Ok("42"),
     );
     check(
-        "ordered-composition",
-        include_str!("../fixtures/programs/ordered_composition.fos"),
+        "selected-composition",
+        include_str!("../fixtures/programs/selected_composition.fos"),
         Ok("42"),
     );
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -4269,6 +4269,15 @@ func main() -> Int {
     reference.value
 }
 "#,
+        Ok("42"),
+    );
+}
+
+#[test]
+fn explicit_default_selection_agrees_in_both_backends() {
+    check(
+        "default-selection-example",
+        include_str!("../../examples/default_selection.fos"),
         Ok("42"),
     );
 }

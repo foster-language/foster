@@ -45,7 +45,10 @@ impl PackageHir {
                 program
                     .implementations
                     .iter()
-                    .filter(|implementation| !implementation.interfaces.is_empty())
+                    .filter(|implementation| {
+                        !implementation.interfaces.is_empty()
+                            || !implementation.selections.is_empty()
+                    })
                     .cloned()
                     .map(|implementation| (module, implementation)),
             );

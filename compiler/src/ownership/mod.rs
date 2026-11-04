@@ -22,7 +22,7 @@ pub use mir::{
 };
 
 /// Current source-language revision; does not select older semantics.
-pub const LANGUAGE_VERSION: u16 = 30;
+pub const LANGUAGE_VERSION: u16 = 31;
 
 /// Current ownership-contract revision; does not select older semantics.
 pub const MODEL_VERSION: u16 = 12;

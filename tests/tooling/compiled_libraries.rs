@@ -495,6 +495,7 @@ import static api.*
 pub type Local implements Sized { count: Int }
 impl Local { pub func length() -> Int { self.count } }
 pub type Ordered implements Sized, Other {}
+impl Ordered { use Other.score }
 impl Ordered { pub func length() -> Int { 100 } }
 pub type Override implements Sized, Other {}
 impl Override {
@@ -1091,4 +1092,60 @@ impl Base {
         .consumer("import api\nimport api.*\nimport static api.*\nimport api.tokens\nimport api.tokens.Token\nimport api.base.Base\ntype New implements Base { pub extra: Int, pub value: Int }\nimpl New { func value() -> Int { self.value } }\nfunc main() -> Int { assert(derived().score() == 42)\nlet value = New { extra: 99, value: 42 }\nassert(value.closure()(Token { value: 0 }) == 42)\nvalue.score() }")
         .unwrap();
     assert_eq!(run(&app), Value::Integer(42));
+}
+
+#[test]
+fn explicit_default_selections_survive_library_round_trips_and_new_receivers() {
+    let workspace = Workspace::new();
+    let library = workspace.library(
+        r#"
+pub interface First { func value() -> Int }
+pub interface Second { func value() -> Int }
+func donor() -> Int { 42 }
+impl First { pub func value() -> Int { 1 } }
+impl Second { pub func value() -> Int { donor() } }
+pub interface Selected implements First, Second {}
+impl Selected { use Second.value }
+pub type Existing implements Selected {}
+pub func existing() -> Int { Existing {}.value() }
+pub func first(item: &First) -> Int { item.value() }
+pub func second(item: &Second) -> Int { item.value() }
+"#,
+    );
+    assert!(
+        library
+            .interface
+            .modules
+            .iter()
+            .flat_map(|module| &module.declarations.implementations)
+            .any(|implementation| !implementation.selections.is_empty())
+    );
+    for interfaces in ["First, Second", "Second, First"] {
+        let source = format!(
+            r#"
+import api.*
+import api.Selected as Preferred
+import static api.existing
+import static api.first
+import static api.second
+type Local implements {interfaces} {{}}
+impl Local {{ use Second.value }}
+type Derived implements Preferred {{}}
+func donor() -> Int {{ 999 }}
+func main() -> Int {{ assert(existing() == 42)
+let local = Local {{}}
+let derived = Derived {{}}
+assert(local.value() == 42)
+assert(first(local) == 42)
+assert(second(local) == 42)
+assert(first(derived) == 42)
+assert(second(derived) == 42)
+derived.value() }}
+"#
+        );
+        assert_eq!(
+            run(&workspace.consumer(&source).unwrap()),
+            Value::Integer(42)
+        );
+    }
 }

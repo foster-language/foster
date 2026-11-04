@@ -833,6 +833,7 @@ impl Package {
                 .retain(|record| types.contains(&record.name.as_str()));
             for implementation in &mut program.implementations {
                 implementation.interfaces.clear();
+                implementation.selections.clear();
             }
             // The import-free bootstrap exposes only its selected implementations and
             // storage accessors. Full module imports retain the source contract verbatim.

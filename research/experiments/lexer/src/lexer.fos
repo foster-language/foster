@@ -515,6 +515,7 @@ func keyword(name: &String) -> String {
         "type" -> "Type"
         "interface" -> "Interface"
         "implements" -> "Implements"
+        "use" -> "Use"
         "enum" -> "Enum"
         "import" -> "Import"
         "static" -> "Static"
@@ -633,6 +634,8 @@ test "quoted escapes preserve decoded values" {
 }
 
 test "interfaces and ampersand references match the current lexer" {
+    let selection = scan("use")
+    assert(selection.tokens[0].kind == "Use")
     let promise = scan("implements")
     assert(promise.tokens[0].kind == "Implements")
     let result = scan("interface Named { func name(value: &String) } ref group")

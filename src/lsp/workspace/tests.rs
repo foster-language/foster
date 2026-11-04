@@ -2203,3 +2203,20 @@ fn renaming_record_shorthand_keeps_the_field_name() {
         );
     }
 }
+
+#[test]
+fn default_selections_appear_in_hover_and_resolve_to_the_provider_method() {
+    let source = "pub interface First {}\nimpl First { pub func value() -> Int { 42 } }\ntype Item implements First {}\nimpl Item { use First.value }\nfunc main() -> Int { Item {}.value() }";
+    let compilation: crate::compiler::RecoveryCompilation = crate::compile(source).unwrap().into();
+    let module = compilation.hir.module_named("main").unwrap();
+    let item = compilation.hir.record_named(module, "Item").unwrap();
+    let signature = record_signature(&compilation.hir, &compilation.hir.records[item]);
+    assert!(signature.contains("use First.value"), "{signature}");
+    let offset = source.find("use First.value").unwrap() + "use First.".len();
+    let symbol = super::semantic::symbol_at(&compilation, module, source, offset).unwrap();
+    let provider = compilation
+        .hir
+        .function_named(module, "First.value")
+        .unwrap();
+    assert_eq!(symbol, super::semantic::SymbolIdentity::Function(provider));
+}

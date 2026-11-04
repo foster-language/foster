@@ -1,0 +1,12 @@
+import base.First as Preferred
+import base.Second as Other
+type Item implements Preferred, Other {}
+impl Item {
+    use Preferred.value
+}
+func donor() -> Int {
+    999
+}
+func main() -> Int {
+    Item {}.value()
+}

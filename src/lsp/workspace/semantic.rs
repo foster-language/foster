@@ -43,6 +43,34 @@ pub(super) fn symbol_at(
     let (name, start) = identifier_at(source, offset)?;
     let module = &compilation.hir.modules[module_id];
     let qualifier = qualifier_before(source, start);
+    for (_, implementation) in compilation
+        .hir
+        .interface_impls
+        .iter()
+        .filter(|(module, _)| *module == module_id)
+    {
+        for selection in &implementation.selections {
+            if selection.span.contains(&offset) && selection.method == name {
+                let method_start = source
+                    .get(selection.span.clone())
+                    .and_then(|text| text.rfind(&selection.method))
+                    .map(|relative| selection.span.start + relative);
+                if method_start == Some(start) {
+                    if let crate::ast::TypeExpr::Named(provider, _) = &selection.interface {
+                        let visible = compilation.hir.visible_types(module_id, provider);
+                        if let [crate::types::NominalTypeId::Record(record)] = visible.as_slice() {
+                            return member_function_for_owner(
+                                compilation,
+                                NominalOwner::Record(*record),
+                                name,
+                            )
+                            .map(SymbolIdentity::Function);
+                        }
+                    }
+                }
+            }
+        }
+    }
     for import in &module.imports_with_spans {
         if import.span.contains(&offset)
             && let Some(item) = &import.item_name

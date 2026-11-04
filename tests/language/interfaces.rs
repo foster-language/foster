@@ -55,7 +55,7 @@ fn interfaces_have_no_storage_or_constructor() {
 fn concrete_types_cannot_be_interface_bounds_or_compositions() {
     for source in [
         "type Storage { pub value: Int }\ntype Other implements Storage {}",
-        "type Storage { pub value: Int }\nfunc use<T & Storage>(value: &T) -> () { () }",
+        "type Storage { pub value: Int }\nfunc inspect<T & Storage>(value: &T) -> () { () }",
         "type Storage {}\ninterface Invalid implements Storage {}",
     ] {
         assert!(
@@ -166,8 +166,8 @@ impl Printer implements Render {
     pub func render(value: &Int) -> Int { value }
     pub func render(value: &Bool) -> Int { 42 }
 }
-func use(printer: &Render) -> Int { printer.render(0) + printer.render(true) }
-func main() -> Int { use(Printer {}) }
+func inspect(printer: &Render) -> Int { printer.render(0) + printer.render(true) }
+func main() -> Int { inspect(Printer {}) }
 "#;
     assert_eq!(foster::run(source).unwrap(), Value::Integer(42));
     let private = source.replace("pub func render(value: &Bool)", "func render(value: &Bool)");

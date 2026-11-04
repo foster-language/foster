@@ -1,7 +1,10 @@
-//! Materialize ordered defaults before inference, preserving their lexical scope.
+//! Materialize explicitly resolved defaults before inference, preserving their lexical scope.
 use super::*;
 use crate::types::NominalTypeId;
 use std::collections::HashSet;
+
+mod selection;
+use selection::{resolve_candidates, selections_for};
 
 #[derive(Clone)]
 struct Candidate {
@@ -12,6 +15,7 @@ struct Candidate {
 }
 
 struct Owner {
+    span: std::ops::Range<usize>,
     nominal: NominalTypeId,
     module: ModuleId,
     name: String,
@@ -52,6 +56,7 @@ pub(super) fn materialize(
         .records
         .iter()
         .map(|(id, record)| Owner {
+            span: record.span.clone(),
             nominal: NominalTypeId::Record(id),
             module: record.module,
             name: record.name.clone(),
@@ -60,6 +65,7 @@ pub(super) fn materialize(
             compositions: record.compositions.clone(),
         })
         .chain(hir.variant_types.iter().map(|(id, variant)| Owner {
+            span: variant.span.clone(),
             nominal: NominalTypeId::Variant(id),
             module: variant.module,
             name: variant.name.clone(),
@@ -68,6 +74,33 @@ pub(super) fn materialize(
             compositions: variant.compositions.clone(),
         }))
         .collect::<Vec<_>>();
+    for (module_name, source) in &package.modules {
+        if let Some(program) = &source.program {
+            let module = hir.modules_by_name[module_name];
+            for implementation in program
+                .implementations
+                .iter()
+                .filter(|item| !item.selections.is_empty())
+            {
+                if !hir.modules[module]
+                    .records
+                    .contains_key(&implementation.owner)
+                    && !hir.modules[module]
+                        .variant_types
+                        .contains_key(&implementation.owner)
+                {
+                    return Err(FosterError::runtime(
+                        "default selections must be in the owner's declaring module",
+                    )
+                    .with_source_module(module_name.clone())
+                    .with_primary_label(
+                        implementation.span.clone(),
+                        "this implementation cannot select defaults for that owner",
+                    ));
+                }
+            }
+        }
+    }
     let mut pending = Vec::new();
     for record in owners {
         // Compiled modules already contain their materialized implementations.
@@ -78,14 +111,15 @@ pub(super) fn materialize(
         {
             continue;
         }
-        if record.compositions.is_empty() {
-            continue;
-        }
         let arguments = record
             .parameters
             .iter()
             .map(|name| ast::TypeExpr::Named(name.clone(), vec![]))
             .collect::<Vec<_>>();
+        let selections = selections_for(hir, package, &record, &arguments)?;
+        if record.compositions.is_empty() && selections.is_empty() {
+            continue;
+        }
         let mut candidates = Vec::new();
         for composition in &record.compositions {
             collect_type(
@@ -100,126 +134,135 @@ pub(super) fn materialize(
         }
         if let Some(program) = &package.modules[&hir.modules[record.module].name].program {
             for (index, source) in program.functions.iter().enumerate() {
-                if source.owner.as_deref() == Some(record.name.as_str()) && source.receiver {
+                if source.owner.as_deref() == Some(record.name.as_str())
+                    && source.receiver
+                    && source.constraints.is_empty()
+                {
+                    let Some(ast::TypeExpr::Named(_, patterns)) = source
+                        .parameters
+                        .first()
+                        .and_then(|parameter| parameter.ty.as_ref())
+                    else {
+                        continue;
+                    };
+                    let mut substitutions = HashMap::new();
+                    if patterns.len() != arguments.len()
+                        || !patterns.iter().zip(&arguments).all(|(pattern, actual)| {
+                            match_default_argument(
+                                pattern,
+                                actual,
+                                &source.type_parameters,
+                                &mut substitutions,
+                            )
+                        })
+                    {
+                        continue;
+                    }
                     candidates.push(Candidate {
                         module: record.module,
                         source: source.clone(),
                         original: source_functions[&(record.module, index)],
-                        substitutions: HashMap::new(),
+                        substitutions,
                     });
                 }
             }
         }
-        let mut selected = BTreeMap::<(String, String), FunctionId>::new();
-        for mut candidate in candidates {
-            let member = candidate.source.name.rsplit('.').next().unwrap().to_owned();
-            let mut generic_names = record.parameters.clone();
-            for name in &candidate.source.type_parameters {
-                if !candidate.substitutions.contains_key(name) && !generic_names.contains(name) {
-                    generic_names.push(name.clone());
+        let groups = resolve_candidates(
+            hir,
+            package,
+            source_functions,
+            &record,
+            &arguments,
+            candidates,
+            selections,
+            &mut HashSet::new(),
+        )?;
+        for group in groups {
+            let mut functions = Vec::new();
+            for mut candidate in group.candidates {
+                let member = candidate.source.name.rsplit('.').next().unwrap().to_owned();
+                let mut generic_names = record.parameters.clone();
+                for name in &candidate.source.type_parameters {
+                    if !candidate.substitutions.contains_key(name) && !generic_names.contains(name)
+                    {
+                        generic_names.push(name.clone());
+                    }
                 }
-            }
-            let canonical = generic_names
-                .iter()
-                .enumerate()
-                .map(|(index, name)| {
-                    (
-                        name.clone(),
-                        ast::TypeExpr::Named(format!("$generic{index}"), vec![]),
-                    )
-                })
-                .collect();
-            let parameters = candidate
-                .source
-                .parameters
-                .iter()
-                .skip(1)
-                .map(|parameter| {
-                    parameter.ty.as_ref().map(|ty| {
-                        let ty = match ty {
-                            ast::TypeExpr::Reference { group, value }
-                                if group == &parameter.name =>
-                            {
-                                value.as_ref()
-                            }
-                            ty => ty,
-                        };
-                        let ty = substitute(&substitute(ty, &candidate.substitutions), &canonical);
-                        qualify(hir, candidate.module, &ty)
-                    })
-                })
-                .collect::<Vec<_>>();
-            let key = (member.clone(), format!("{parameters:?}"));
-            let own = hir.functions[candidate.original].module == record.module
-                && candidate.source.owner.as_deref() == Some(record.name.as_str());
-            let function = if own {
-                candidate.original
-            } else {
-                // Keep donor methods in their original module: names, imports, and private
-                // helpers in a default body must not resolve in the recipient's scope.
-                let alias = type_identity(hir, record.nominal);
-                let mut definition = hir.functions[candidate.original].clone();
-                // A donor's inferred effects describe its old receiver. Re-infer them
-                // for the recipient, while preserving explicit template annotations,
-                // exactly as for a source-defined inherited body.
-                if hir.external_functions.contains_key(&candidate.original) {
-                    assert_eq!(
-                        definition.parameters.len(),
-                        candidate.source.parameters.len()
-                    );
-                    for (parameter, source) in definition
+                let own = hir.functions[candidate.original].module == record.module
+                    && candidate.source.owner.as_deref() == Some(record.name.as_str());
+                let function = if own {
+                    candidate.original
+                } else {
+                    // Keep donor methods in their original module: names, imports, and private
+                    // helpers in a default body must not resolve in the recipient's scope.
+                    let alias = type_identity(hir, record.nominal);
+                    let mut definition = hir.functions[candidate.original].clone();
+                    // A donor's inferred effects describe its old receiver. Re-infer them
+                    // for the recipient, while preserving explicit template annotations,
+                    // exactly as for a source-defined inherited body.
+                    if hir.external_functions.contains_key(&candidate.original) {
+                        assert_eq!(
+                            definition.parameters.len(),
+                            candidate.source.parameters.len()
+                        );
+                        for (parameter, source) in definition
+                            .parameters
+                            .iter_mut()
+                            .zip(&candidate.source.parameters)
+                        {
+                            parameter.ty = match source.ty.clone() {
+                                Some(ast::TypeExpr::Reference { group, value })
+                                    if parameter.mode == ast::ParameterMode::Borrow
+                                        && group == source.name =>
+                                {
+                                    Some(*value)
+                                }
+                                annotation => annotation,
+                            };
+                            parameter.type_span = source.type_span.clone();
+                        }
+                        definition.return_type = candidate.source.return_type.clone();
+                        definition.effects = candidate.source.effects.clone();
+                        definition.effects_explicit = candidate.source.effects_explicit;
+
+                        definition.suspends = candidate.source.suspends;
+                    }
+                    definition.public &= record.public;
+                    definition.name =
+                        format!("{}.{member}$default{}", record.name, hir.functions.len());
+                    definition.owner = Some(record.name.clone());
+                    definition.body = crate::block::Block::new();
+                    definition.receiver = None;
+                    definition.type_parameters = generic_names;
+                    for annotation in definition
                         .parameters
                         .iter_mut()
-                        .zip(&candidate.source.parameters)
+                        .filter_map(|p| p.ty.as_mut())
                     {
-                        parameter.ty = match source.ty.clone() {
-                            Some(ast::TypeExpr::Reference { group, value })
-                                if parameter.mode == ast::ParameterMode::Borrow
-                                    && group == source.name =>
-                            {
-                                Some(*value)
-                            }
-                            annotation => annotation,
-                        };
-                        parameter.type_span = source.type_span.clone();
+                        *annotation = substitute(annotation, &candidate.substitutions);
                     }
-                    definition.return_type = candidate.source.return_type.clone();
-                    definition.effects = candidate.source.effects.clone();
-                    definition.effects_explicit = candidate.source.effects_explicit;
-
-                    definition.suspends = candidate.source.suspends;
-                }
-                definition.public &= record.public;
-                definition.name =
-                    format!("{}.{member}$default{}", record.name, hir.functions.len());
-                definition.owner = Some(record.name.clone());
-                definition.body = crate::block::Block::new();
-                definition.receiver = None;
-                definition.type_parameters = generic_names;
-                for annotation in definition
-                    .parameters
-                    .iter_mut()
-                    .filter_map(|p| p.ty.as_mut())
-                {
-                    *annotation = substitute(annotation, &candidate.substitutions);
-                }
-                definition.parameters[0].ty = Some(ast::TypeExpr::Named(alias, arguments.clone()));
-                if let Some(result) = &mut definition.return_type {
-                    *result = substitute(result, &candidate.substitutions);
-                }
-                candidate.source.type_parameters = definition.type_parameters.clone();
-                let function = hir.functions.alloc(definition);
-                hir.composition_owners.insert(function, record.module);
-                hir.composition_dispatch.insert(candidate.original);
-                hir.composition_dispatch.insert(function);
-                pending.push((function, candidate));
-                function
-            };
-            if let Some(previous) = selected.insert(key, function) {
-                hir.composition_checks.push((previous, function));
+                    definition.parameters[0].ty =
+                        Some(ast::TypeExpr::Named(alias, arguments.clone()));
+                    if let Some(result) = &mut definition.return_type {
+                        *result = substitute(result, &candidate.substitutions);
+                    }
+                    candidate.source.type_parameters = definition.type_parameters.clone();
+                    let function = hir.functions.alloc(definition);
+                    hir.composition_owners.insert(function, record.module);
+                    hir.composition_dispatch.insert(candidate.original);
+                    hir.composition_dispatch.insert(function);
+                    pending.push((function, candidate));
+                    function
+                };
+                functions.push(function);
             }
-        }
-        for ((member, _), function) in selected {
+            let function = functions[group.winner];
+            for &other in &functions {
+                if other != function {
+                    hir.composition_checks.push((other, function));
+                }
+            }
+            let member = group.key.0;
             if hir.functions[function].name.contains("$default") {
                 let name = format!("{}.{member}", record.name);
                 hir.functions[function].name = name.clone();
@@ -350,8 +393,28 @@ fn collect(
             });
         }
     }
+    let owner = Owner {
+        span: definition.span.clone(),
+        nominal: NominalTypeId::Record(record),
+        module: definition.module,
+        name: definition.name.clone(),
+        public: definition.public,
+        parameters: definition.parameters.clone(),
+        compositions: definition
+            .compositions
+            .iter()
+            .map(|ty| substitute(ty, &substitutions))
+            .collect(),
+    };
+    let selections = selections_for(hir, package, &owner, arguments)?;
+    let groups = resolve_candidates(
+        hir, package, sources, &owner, arguments, candidates, selections, visiting,
+    )?;
     visiting.remove(&record);
-    Ok(candidates)
+    Ok(groups
+        .into_iter()
+        .map(|mut group| group.candidates.swap_remove(group.winner))
+        .collect())
 }
 
 fn collect_type(
@@ -363,6 +426,8 @@ fn collect_type(
     visiting: &mut HashSet<RecordId>,
     result: &mut Vec<Candidate>,
 ) -> Result<(), FosterError> {
+    let (module, expanded) = expand_interface_alias(hir, module, ty);
+    let ty = &expanded;
     match ty {
         ast::TypeExpr::Intersection(members) => {
             for member in members {
@@ -383,6 +448,46 @@ fn collect_type(
         _ => {}
     }
     Ok(())
+}
+
+fn expand_interface_alias(
+    hir: &mut PackageHir,
+    mut module: ModuleId,
+    ty: &ast::TypeExpr,
+) -> (ModuleId, ast::TypeExpr) {
+    let mut current = ty.clone();
+    let mut seen = HashSet::new();
+    loop {
+        let ast::TypeExpr::Named(name, arguments) = &current else {
+            break;
+        };
+        let Some(NominalTypeId::Variant(id)) = resolve(hir, module, name) else {
+            break;
+        };
+        let definition = hir.variant_types[id].clone();
+        if definition.kind != ast::VariantKind::Alias
+            || !seen.insert(id)
+            || definition.parameters.len() != arguments.len()
+        {
+            break;
+        }
+        let Some(target) = definition
+            .alternatives
+            .first()
+            .and_then(|id| hir.variants[*id].member.clone())
+        else {
+            break;
+        };
+        let bindings = definition
+            .parameters
+            .iter()
+            .cloned()
+            .zip(arguments.iter().map(|ty| qualify(hir, module, ty)))
+            .collect();
+        current = substitute(&target, &bindings);
+        module = definition.module;
+    }
+    (module, current)
 }
 
 fn resolve(hir: &PackageHir, module: ModuleId, name: &str) -> Option<NominalTypeId> {

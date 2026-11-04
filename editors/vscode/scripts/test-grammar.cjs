@@ -56,3 +56,5 @@ const declarationKeyword = grammar.repository.keywords.patterns.find(
   (item) => item.name === "keyword.declaration.foster",
 );
 assert.match("implements", new RegExp(`^(?:${declarationKeyword.match})$`));
+
+assert.match("use", new RegExp(`^(?:${declarationKeyword.match})$`));

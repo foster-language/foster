@@ -558,7 +558,7 @@ This is compile-time contract composition. The composed contract's accessible
 members become part of `Foo`'s effective contract, but behavioral requirements do not become stored
 fields. `Foo` therefore supplies compatible `empty?`, `length`, `head`, and `rest` instance
 functions. Implemented interfaces can also supply reusable default bodies, as described under
-[ordered default implementations](#ordered-default-implementations). Methods always use call
+[default methods and selection](#default-methods-and-selection). Methods always use call
 syntax, including zero-argument methods such as `value.head()`.
 This keeps method invocation distinct from stored-field access. `Foo` constructors only initialize
 fields written in its effective stored-field contract.
@@ -593,7 +593,7 @@ The declarations inside `interface` define what is required; the bodies inside `
 implemented. An additional public function written only in `impl` is available on that concrete
 type, but does not become a requirement when another type composes its contract. Associated
 constructors likewise remain in `impl`. Composition carries requirements and eligible public
-instance-method bodies under the [ordered default implementation rules](#ordered-default-implementations).
+instance-method bodies under the [default selection rules](#default-methods-and-selection).
 
 Required functions can introduce their own type parameters, independently of the enclosing type:
 
@@ -1168,40 +1168,55 @@ An interface grants access to its functions rather than exposing the implementin
 `&[owner] T` records where a borrow originates; `T` independently identifies its type or interface.
 `Sequence<T>` is a compiler-supported read interface with the same storage-preserving behavior.
 
-### Ordered default implementations
+### Default methods and selection
 
-An explicit `implements` list inherits public instance-method defaults from interfaces.
-Structural matching permits calls through an interface parameter without an explicit
-promise. It does not add default methods to an unrelated concrete type's member lookup;
-use an explicit `implements` list when those inherited methods should be available directly.
-See the executable [capability algorithm example](../examples/interface_algorithms.fos).
-Concrete types contribute no inherited storage or implementation bodies.
-Components are expanded from left to right, including their own composed defaults. For each
-overload, the rightmost compatible implementation wins. A method supplied by the resulting
-type's own `impl` block has final precedence:
+An `implements` list inherits public instance-method defaults. Its order never
+chooses behavior. Structural matching alone does not install defaults on a concrete
+type. Concrete types contribute no inherited storage or implementation bodies.
+
+An unconditional local instance method for the complete owner overrides inherited
+defaults of the same parameter signature.
+Without a local method, a single inherited default is used. Reaching the same original
+default with the same type arguments through a diamond counts once. Distinct defaults
+for the same signature are ambiguous, including on unused types and interfaces.
+Resolve them explicitly in an implementation block:
 
 ```foster
-pub interface Bar { pub func fighter() -> Int }
-pub interface Monkey { pub func fighter() -> Int }
-impl Bar { pub func fighter() -> Int { 1 } }
-impl Monkey { pub func fighter() -> Int { 2 } }
-type Foo implements Bar, Monkey {}
-
-func main() -> Int { Foo {}.fighter() } // 2
+pub interface First {}
+pub interface Second {}
+impl First { pub func value() -> Int { 1 } }
+impl Second { pub func value() -> Int { 42 } }
+type Answer implements First, Second {}
+impl Answer { use Second.value }
+func main() -> Int { Answer {}.value() } // 42, with either interface-list order
 ```
 
-An additional declaration such as `pub func fighter() -> Int` adds a requirement without
-replacing an existing body. Distinct overloads remain available; precedence selects between
-implementations with the same parameter signature. Overlapping fields must retain compatible
-types, and overlapping implementations must preserve return types, ownership modes, visibility,
-and effect/suspension contracts. A later implementation may require fewer effects. When a
-method has a declared requirement, that requirement supplies the bound even if an earlier
-default happens to use fewer effects. Conflicts are compile-time errors, including conflicts
-with a local implementation.
+`use Interface.method` selects that inherited interface's exported public default
+for the named method. Qualified names use `use module::Interface.method`; imports
+may alias the interface. Generic providers can be written as `use Interface<T>.method`.
+Omitted provider arguments are inferred only when exactly one instantiation of that
+interface is inherited. A provider may itself inherit the selected default.
+
+A selection applies to that provider's available overloads and preserves unrelated
+overloads. Overlapping selections, duplicate selections, a selection shadowed by a
+local method, non-inherited providers, private methods, and requirements without a
+default body are errors. Selection belongs to the complete nominal owner: constrained
+or partially specialized implementation blocks cannot change it for individual
+instantiations. Unconstrained generic implementation blocks can select defaults for
+their complete owner, and enums follow the same rules.
+
+There is one selected inherited instance method for each signature. Required
+interface operations dispatch to that same concrete implementation. Public helpers
+that exist only in an interface’s impl remain algorithms on that interface; they
+do not add structural requirements and keep their defining interface’s body.
+All result types, parameter ownership, effects, visibility, and suspension contracts
+remain checked;
+a selection cannot make incompatible contracts compatible. An additional required
+method adds a contract without discarding an inherited body.
 
 Default bodies keep their defining module's lexical scope for names and helpers. They are
 specialized and checked with the resulting type as `self`, so calls to another method on
-`self` observe the selected implementation. Contract-typed calls likewise dispatch to the
+`self` observe the selected implementation. Required contract operations likewise dispatch to the
 original concrete value's selected methods in both the VM and native backend. Composition
 does not copy private representation fields or private method bodies; inherited code must
 type-check against the resulting accessible structure. Associated factories are not defaults.
