@@ -5,7 +5,7 @@ Require Sized when an algorithm only counts elements. Iterable<T> describes
 sources that generate values, such as immutable strings and bytes.</p>
 <pre><code class="language-foster">import std.collections.Sized
 
-type CountOnly &amp; Sized { count: Int }
+type CountOnly implements Sized { count: Int }
 impl CountOnly {
     func length() -&gt; Int { self.count }
     func empty?() -&gt; Bool { self.count == 0 }
@@ -22,7 +22,7 @@ the collection and transfers each element once. Consumers needing only sizing re
 <h4>Contracts</h4><ul><li><code><a class="type-link" href="#Sized" title="std.collections.Sized">Sized</a></code></li></ul><h4>Required methods</h4><ul><li><code>iterator</code><br><small>Borrows stored elements; the cursor and its results cannot outlive this collection.</small></li><li><code>first</code><br><small>Borrows the first element in iteration order, or None when empty.</small></li><li><code>last</code><br><small>Borrows the last element in iteration order, or None when empty.</small></li><li><code>find</code><br><small>Borrows the first matching element, or None; predicates borrow their input.</small></li><li><code>map</code><br><small>Borrows elements and constructs one fresh result per input in iteration order.</small></li><li><code>fold</code><br><small>Borrows elements in iteration order while transferring an owned accumulator.</small></li><li><code>into_iterator</code><br><small>Consumes the collection and transfers each stored element once.</small></li></ul></article><article class="type-summary"><h3><a href="#Sized">Sized</a><span class="badge visibility-public">public</span></h3><p>A value with a known nonnegative number of elements.
 Sizing borrows the value; empty? must agree with length() == 0.
 No iteration, element type, or element copying capability is required.</p>
-<h4>Required methods</h4><ul><li><code>length</code><br><small>Returns the nonnegative number of elements without changing the value.</small></li><li><code>empty?</code><br><small>Returns whether length() is zero without changing the value.</small></li></ul></article></div></section></div><article id="Collection"><h2><a class="anchor" href="#Collection">Collection</a><span class="badge kind">interface</span><span class="badge visibility-public">public</span></h2><pre><code>pub interface Collection&lt;T&gt; &amp; <a class="type-link" href="#Sized" title="std.collections.Sized">Sized</a> {
+<h4>Required methods</h4><ul><li><code>length</code><br><small>Returns the nonnegative number of elements without changing the value.</small></li><li><code>empty?</code><br><small>Returns whether length() is zero without changing the value.</small></li></ul></article></div></section></div><article id="Collection"><h2><a class="anchor" href="#Collection">Collection</a><span class="badge kind">interface</span><span class="badge visibility-public">public</span></h2><pre><code>pub interface Collection&lt;T&gt; implements <a class="type-link" href="#Sized" title="std.collections.Sized">Sized</a> {
     pub func iterator() -&gt; <a class="type-link" href="std-iter.html#BorrowIterator" title="std.iter.BorrowIterator">BorrowIterator</a>&lt;&amp;[self] T&gt; [read self]
     pub func first() -&gt; <a class="type-link" href="core-option.html#Option" title="core.option.Option">Option</a>&lt;&amp;[self] T&gt; [read self]
     pub func last() -&gt; <a class="type-link" href="core-option.html#Option" title="core.option.Option">Option</a>&lt;&amp;[self] T&gt; [read self]

@@ -36,7 +36,7 @@ make it a resource identifier.</p>
 }</code></pre><p>A value supporting bounded binary reads at explicit offsets.</p>
 <p>Position belongs to the operation rather than the resource, so callers can share one stable
 identifier without manufacturing separate reader objects.</p>
-<a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="ReadWrite"><h2><a class="anchor" href="#ReadWrite">ReadWrite</a><span class="badge kind">interface</span><span class="badge visibility-public">public</span></h2><pre><code>pub interface ReadWrite&lt;E&gt; &amp; <a class="type-link" href="#Readable" title="std.resource.Readable">Readable</a>&lt;E&gt; &amp; <a class="type-link" href="#Writable" title="std.resource.Writable">Writable</a>&lt;E&gt; {
+<a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="ReadWrite"><h2><a class="anchor" href="#ReadWrite">ReadWrite</a><span class="badge kind">interface</span><span class="badge visibility-public">public</span></h2><pre><code>pub interface ReadWrite&lt;E&gt; implements <a class="type-link" href="#Readable" title="std.resource.Readable">Readable</a>&lt;E&gt;, <a class="type-link" href="#Writable" title="std.resource.Writable">Writable</a>&lt;E&gt; {
 
 }</code></pre><p>A value supporting both complete binary reads and writes.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="Readable"><h2><a class="anchor" href="#Readable">Readable</a><span class="badge kind">interface</span><span class="badge visibility-public">public</span></h2><pre><code>pub interface Readable&lt;E&gt; {

@@ -17,13 +17,12 @@ pub interface PcmSink<E> {
     func finish() -> Result<(), E> [reshape self]
 }
 
-impl<E> PcmSink<E> {
-    pub func write_blocks(blocks: &List<PcmBlock>) -> Result<(), E> [reshape self] {
-        for block in blocks {
-            try self.append(block.sample_rate, block.channels, block.samples)
-        }
-        self.finish()
+/// Appends each block, then finishes the sink.
+pub func write_blocks<E>(sink: &PcmSink<E>, blocks: &List<PcmBlock>) -> Result<(), E> [reshape sink] {
+    for block in blocks {
+        try sink.append(block.sample_rate, block.channels, block.samples)
     }
+    sink.finish()
 }
 
 pub type Meter implements PcmSink<String> {
@@ -67,7 +66,7 @@ func main() -> Int {
             sample_rate: 48000, channels: 1, samples: move samples
         }
     ]
-    branch sink.write_blocks(blocks) {
+    branch write_blocks(sink, blocks) {
         Result.Error(_) -> 0
         Result.Ok(_) -> {
             assert(blocks.length == 2)

@@ -965,7 +965,9 @@ impl Machine {
                     object,
                     value,
                 } => {
-                    let value = read(frame, value)?;
+                    // Insertion transfers the item itself, including an existing
+                    // reference handle. Reading through it would copy its pointee.
+                    let value = bind(frame, value);
                     frame.registers[object.0 as usize].reshape(|receiver| match receiver {
                         receiver if receiver.list_value().is_some() => {
                             let values = receiver.list_value_mut().unwrap();
@@ -974,6 +976,10 @@ impl Machine {
                         }
                         receiver if receiver.byte_buffer_value().is_some() => {
                             let values = receiver.byte_buffer_value_mut().unwrap();
+                            let mut value = value;
+                            while let Value::Reference(reference) = value {
+                                value = reference.read()?;
+                            }
                             let Value::Byte(value) = value else {
                                 return Err(RuntimeError::runtime(
                                     "ByteBuffer.push requires a Byte",
@@ -999,7 +1005,7 @@ impl Machine {
                             "List.append requires a List receiver",
                         ));
                     };
-                    values.push(read(frame, value)?);
+                    values.push(bind(frame, value));
                     write(frame, destination, list)?;
                 }
                 Instruction::Contains {

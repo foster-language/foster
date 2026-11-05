@@ -660,7 +660,7 @@ func main() -> Int {
 #[test]
 fn map_borrow_supports_noncopyable_values() {
     for (name, constructor) in [
-        ("list-map-borrow-owned", "Map.empty()"),
+        ("list-map-borrow-owned", "ListMap.empty()"),
         ("hash-map-borrow-owned", "HashMap.empty((key: &Int) -> 0)"),
     ] {
         let source = r#"
@@ -731,7 +731,7 @@ func exercise(values: &Map<Int, Item>) -> () [reshape values] {
     ()
 }
 func ordered() -> () {
-    let values = Map.empty()
+    let values = ListMap.empty()
     values.put(1, Item { id: 1 })
     values.put(2, Item { id: 2 })
     exercise(values)
@@ -2044,13 +2044,13 @@ func main() -> Bool {
     source.push(4)
     source[0] = 99
     assert(first.next() == Option.Some(1))
-    assert(second.collect() == [1, 2, 3])
-    assert(first.collect() == [2, 3])
+    assert(iter::collect(second) == [1, 2, 3])
+    assert(iter::collect(first) == [2, 3])
     assert(first.next() == Option.None)
     assert(first.next() == Option.None)
     assert(source == [99, 2, 3, 4])
-    assert(saved().collect() == ["first", "second"])
-    assert(empty_list().iterator().count() == 0)
+    assert(iter::collect(saved()) == ["first", "second"])
+    assert(iter::borrow_count(empty_list().iterator()) == 0)
     let text = "aλ€🦀"
     let letters = text.iterator()
     let other = text.iterator()
@@ -2061,14 +2061,14 @@ func main() -> Bool {
     assert(letters.next() == Option.Some("🦀"))
     assert(letters.next() == Option.None)
     assert(letters.next() == Option.None)
-    assert(other.collect() == ["a", "λ", "€", "🦀"])
-    assert("".iterator().count() == 0)
-    assert("aλ€🦀".iterator().map((value: String) -> value).take(3).collect() == ["a", "λ", "€"])
+    assert(iter::collect(other) == ["a", "λ", "€", "🦀"])
+    assert(iter::count("".iterator()) == 0)
+    assert(iter::collect(take::take(map::map("aλ€🦀".iterator(), (value: String) -> value), 3)) == ["a", "λ", "€"])
     let octets = "ab".bytes.iterator()
     assert(octets.next() == Option.Some(Byte.unchecked(97)))
     assert(octets.next() == Option.Some(Byte.unchecked(98)))
     assert(octets.next() == Option.None)
-    assert("".bytes.iterator().count() == 0)
+    assert(iter::count("".bytes.iterator()) == 0)
     true
 }
 "#,
@@ -2107,7 +2107,7 @@ import std.iter.take
 import std.iter.take.*
 import static std.iter.take.*
 func iterator<T & Copy>(values: Sequence<T>) -> Iterator<T> [consume values] {
-    Iterator.copy_from_sequence(move values)
+    iter::copy_from_sequence(move values)
 }
 func main() -> Bool {
     let numbers = [7, 8].into_iterator()
@@ -2120,7 +2120,7 @@ func main() -> Bool {
     assert(text.next() == Option.Some("🦀"))
     assert(text.next() == Option.None)
     let characters = ['λ', '🦀'].into_iterator()
-    assert(characters.collect() == ['λ', '🦀'])
+    assert(iter::collect(characters) == ['λ', '🦀'])
     let octets = iterator("ab".bytes)
     assert(octets.next() == Option.Some(Byte.unchecked(97)))
     assert(octets.next() == Option.Some(Byte.unchecked(98)))
@@ -2130,13 +2130,13 @@ func main() -> Bool {
     let second = values.copy_iterator()
     assert(first.next() == Option.Some(1))
     assert(second.next() == Option.Some(1))
-    assert(first.count() == 2)
-    assert(second.count() == 2)
+    assert(iter::count(first) == 2)
+    assert(iter::count(second) == 2)
     assert(values == [1, 2, 3])
     let words = ["one", "two"].into_iterator()
-    assert(words.collect() == ["one", "two"])
-    assert(iterator("").count() == 0)
-    let pipeline = [1, 2, 3, 4, 5].into_iterator().map((value: &Int) -> value * 2).filter((value: &Int) -> value > 4).skip(1).take(2).collect()
+    assert(iter::collect(words) == ["one", "two"])
+    assert(iter::count(iterator("")) == 0)
+    let pipeline = iter::collect(take::take(skip::skip(filter::filter(map::map([1, 2, 3, 4, 5].into_iterator(), (value: &Int) -> value * 2), (value: &Int) -> value > 4), 1), 2))
     assert(pipeline == [8, 10])
     true
 }
@@ -2168,8 +2168,8 @@ impl TextSlice {
     func rest() -> String { self.text.rest }
 }
 func letters(values: Sequence<String>) -> List<String> [consume values] {
-    let cursor = Iterator.copy_from_sequence(move values)
-    cursor.collect()
+    let cursor = iter::copy_from_sequence(move values)
+    iter::collect(cursor)
 }
 func measure<T>(values: &Sequence<T>) -> Int { values.length() }
 func main() -> Bool {
@@ -2205,11 +2205,11 @@ type Held implements Drop { text: String }
 impl Held { func deinit() -> () { println(self.text) } }
 func main() -> Int {
     let held = Held { text: "cleaned" }
-    let cursor = [1, 2, 3].into_iterator().map((value: &Int) -> {
+    let cursor = map::map([1, 2, 3].into_iterator(), (value: &Int) -> {
         assert(value < 2, "sequence failure")
         value
     })
-    cursor.collect()
+    iter::collect(cursor)
     0
 }
 "#,
@@ -4278,6 +4278,14 @@ fn explicit_default_selection_agrees_in_both_backends() {
     check(
         "default-selection-example",
         include_str!("../../examples/default_selection.fos"),
+        Ok("42"),
+    );
+}
+#[test]
+fn ordinary_iterator_algorithms_preserve_borrowed_storage_and_callbacks() {
+    check(
+        "interface-iterator-algorithms",
+        include_str!("../fixtures/programs/interface_iterator_algorithms.fos"),
         Ok("42"),
     );
 }

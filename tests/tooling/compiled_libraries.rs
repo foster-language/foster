@@ -170,11 +170,11 @@ pub func values() -> Iterator<Int> { Counter { remaining: 2 } }
         .modules
         .iter()
         .flat_map(|module| &module.definitions)
-        .find(|definition| definition.symbol.name.name == "Counter.all?")
+        .find(|definition| definition.symbol.name.name == "Counter.iterator")
         .unwrap();
     assert_eq!(definition.symbol.name.module.package, "example");
     let compilation = workspace
-        .consumer("import api\nfunc main() -> Int { assert(api::values().all?((value: &Int) -> value == 42))\n42 }")
+        .consumer("import api\nimport std.iter\nfunc main() -> Int { assert(iter::all?(api::values(), (value: &Int) -> value == 42))\n42 }")
         .unwrap();
     assert_eq!(run(&compilation), Value::Integer(42));
     foster::native::prepare(&compilation).unwrap();
@@ -418,7 +418,10 @@ fn named_scopes_survive_compiled_default_templates() {
     let w = Workspace::new();
     w.library(
         r#"
-pub interface Sized { pub func length() -> Int }
+pub interface Sized { pub func length() -> Int
+    pub func score() -> Int
+    pub func checked_score() -> Int
+}
 func adjustment(value: &Int) -> Int { value + 2 }
 impl Sized {
     pub func score() -> Int {
@@ -459,7 +462,11 @@ fn consumers_inherit_compiled_defaults_for_new_receivers() {
     let w = Workspace::new();
     w.library(
         r#"
-pub interface Sized { pub func length() -> Int }
+pub interface Sized { pub func length() -> Int
+    pub func score() -> Int
+    pub func twice() -> Int
+    pub func closure() -> func(&Int) -> Int
+}
 func adjustment(value: &Int) -> Int { value + 2 }
 impl Sized {
     pub func score() -> Int { adjustment(self.length()) }
@@ -469,7 +476,11 @@ impl Sized {
         (value: &Int) -> adjustment(value) + offset
     }
 }
-pub interface Provider<T> {}
+pub interface Provider<T> {
+    pub func echo(value: T) -> T [consume value]
+    pub func number(value: &Int) -> Int
+    pub func number(value: &String) -> Int
+}
 impl<T> Provider<T> {
     pub func echo(value: T) -> T [consume value] { value }
 }
@@ -482,7 +493,9 @@ impl<T> Provider<T> {
     pub func number(value: &String) -> Int { 9 }
 }
 pub interface Middle<U> implements Provider<U> {}
-pub interface Other {}
+pub interface Other {
+    pub func score() -> Int
+}
 impl Other { pub func score() -> Int { 21 } }
 "#,
     );
@@ -671,7 +684,9 @@ fn default_templates_preserve_explicit_ownership_and_reject_invalid_metadata() {
     let w = Workspace::new();
     let mut lib = w.library(
         r#"
-pub interface Provider {}
+pub interface Provider {
+    pub func take(value: String) -> String [consume value]
+}
 impl Provider { pub func take(value: String) -> String [consume value] { value } }
 "#,
     );
@@ -986,7 +1001,7 @@ fn libraries_can_bundle_compiled_dependencies() {
 #[test]
 fn composition_materialized_inside_a_library_is_retained() {
     let w = Workspace::new();
-    w.library("pub interface Base { func value() -> Int [read self] }\nimpl Base { pub func score() -> Int { self.value() } }\npub type Derived implements Base { pub value: Int }\nimpl Derived { pub func value() -> Int { self.value } }\npub func derived() -> Derived { Derived { value: 42 } }");
+    w.library("pub interface Base { func value() -> Int [read self] \n    pub func score() -> Int\n}\nimpl Base { pub func score() -> Int { self.value() } }\npub type Derived implements Base { pub value: Int }\nimpl Derived { pub func value() -> Int { self.value } }\npub func derived() -> Derived { Derived { value: 42 } }");
     let app = w
         .consumer("import api\nimport api.*\nimport static api.*\ntype New implements Base { pub extra: Int, pub value: Int }\nimpl New { func value() -> Int { self.value } }\nfunc main() -> Int { assert(derived().score() == 42)\nNew { extra: 99, value: 42 }.score() }")
         .unwrap();
@@ -1052,6 +1067,28 @@ fn private_helpers_are_not_importable() {
 }
 
 #[test]
+fn imported_interfaces_cannot_acquire_default_extensions() {
+    let workspace = Workspace::new();
+    workspace.library("pub interface Value { func value() -> Int }\nimpl Value { pub func value() -> Int { 42 } }");
+    for method in [
+        "pub func doubled() -> Int { self.value() * 2 }",
+        "pub func value() -> Int { 0 }",
+        "pub static func make() -> Int { 0 }",
+    ] {
+        let error = workspace
+            .consumer(&format!(
+                "import api.Value as Operation\nimpl Operation {{ {method} }}\nfunc main() {{}}"
+            ))
+            .unwrap_err();
+        assert!(
+            error.message.contains("declaring module")
+                || error.message.contains("associated function"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn materialized_methods_keep_cross_module_receiver_types() {
     let w = Workspace::new();
     let root = w.0.join("library");
@@ -1068,7 +1105,10 @@ fn materialized_methods_keep_cross_module_receiver_types() {
 import tokens
 import tokens.*
 import static tokens.*
-pub interface Base { func value() -> Int [read self] }
+pub interface Base { func value() -> Int [read self]
+    pub func score() -> Int
+    pub func closure() -> func(&tokens::Token) -> Int
+}
 impl Base {
     pub func score() -> Int { self.value() }
     pub func closure() -> func(&tokens::Token) -> Int {

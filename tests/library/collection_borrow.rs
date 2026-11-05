@@ -1,6 +1,55 @@
 use foster::compile;
 
 #[test]
+fn ordinary_algorithms_support_borrowed_and_owned_iteration() {
+    let source = include_str!("../fixtures/programs/interface_iterator_algorithms.fos");
+    let compilation = compile(source).unwrap();
+    for optimize in [false, true] {
+        assert_eq!(
+            foster::vm::run_with_options(&compilation, foster::vm::CompileOptions { optimize })
+                .unwrap()
+                .to_string(),
+            "42"
+        );
+    }
+}
+
+#[test]
+fn ordinary_borrowed_iterator_algorithms_retain_original_elements() {
+    let source = r#"
+import std.iter
+import std.iter.filter
+import std.iter.take
+type Item { value: Int }
+func main() -> Int {
+    let values = [Item { value: 20 }, Item { value: 2 }]
+    let cursor = filter::borrow_filter(values.iterator(), (item: &Item) -> item.value > 0)
+    let references = iter::borrow_collect(take::borrow_take(move cursor, 2))
+    let extended = (move references).append(&values[0])
+    extended[2].value = 40
+    extended[0].value + extended[1].value
+}
+"#;
+    let compilation = compile(source).unwrap();
+    for optimize in [false, true] {
+        assert_eq!(
+            foster::vm::run_with_options(&compilation, foster::vm::CompileOptions { optimize })
+                .unwrap()
+                .to_string(),
+            "42"
+        );
+    }
+    let invalid = source.replace(
+        "    extended[2].value = 40",
+        "    values.clear()\n    extended[2].value = 40",
+    );
+    let error = compile(&invalid)
+        .err()
+        .expect("appending reference elements must retain their source loans");
+    assert_eq!(error.code.as_deref(), Some("E0401"), "{error:?}");
+}
+
+#[test]
 fn reference_payload_assignment_updates_the_original_scalar() {
     let source = r#"
 import core.option
@@ -60,7 +109,7 @@ func main() {{ inspect([Item {{ value: 1 }}]) }}
 fn collection_borrows_cannot_survive_removal_or_escape_the_owner() {
     for constructor in [
         ":collection_update {
-    let updated_collection = Map.empty()
+    let updated_collection = ListMap.empty()
     updated_collection.put(0, Item { value: 42 })
     move updated_collection
 }",
@@ -296,6 +345,7 @@ func main() { invalid(Item { value: 42 }) }
 #[test]
 fn iterator_algorithms_work_for_explicit_implementations() {
     let source = r#"
+import std.iter as iter
 import std.iter.Iterator
 import core.option.Option
 type Counter implements Iterator<Int> { index: Int }
@@ -308,7 +358,7 @@ impl Counter {
 }
 func cursor() -> Iterator<Int> { Counter { index: 0 } }
 func main() -> Int {
-    let values = cursor().collect()
+    let values = iter::collect(cursor())
     assert(values == [1, 2, 3])
     42
 }
@@ -406,6 +456,7 @@ func main() -> Int {
 #[test]
 fn borrowed_lazy_pipelines_support_noncopyable_inputs() {
     let source = r#"
+import std.iter as iter
 import std.iter.map
 import std.iter.filter
 import std.iter.skip
@@ -413,8 +464,8 @@ import std.iter.take
 type Item { value: Int }
 func main() -> Int {
     let values = [Item { value: 1 }, Item { value: 20 }, Item { value: 22 }]
-    let cursor = values.iterator().filter((item: &Item) -> item.value > 1)
-    let numbers = (move cursor).map((item: &Item) -> item.value).skip(0).take(2).collect()
+    let cursor = filter::borrow_filter(values.iterator(), (item: &Item) -> item.value > 1)
+    let numbers = iter::borrow_collect(take::borrow_take(skip::borrow_skip(map::borrow_map((move cursor), (item: &Item) -> item.value), 0), 2))
     assert(values.length == 3 && values[0].value == 1)
     numbers[0] + numbers[1]
 }

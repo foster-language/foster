@@ -8,9 +8,7 @@ impl Bar {
     pub func fighter() -> Int {
         self.value() + 1
     }
-    pub func twice() -> Int {
-        self.fighter() * 2
-    }
+
 }
 impl Monkey {
     pub func fighter() -> Int {
@@ -37,7 +35,9 @@ impl Local {
         self.value() + 3
     }
 }
-pub interface NumberDefault {}
+pub interface NumberDefault {
+    func number() -> Int
+}
 impl NumberDefault {
     pub func number() -> Int {
         42
@@ -51,15 +51,15 @@ func main() -> Int {
     assert(Foo {
         value: 10
     }.fighter() == 12)
-    assert(Foo {
+    assert(twice(Foo {
         value: 10
-    }.twice() == 24)
+    }) == 24)
     assert(Reverse {
         value: 10
     }.fighter() == 12)
-    assert(Local {
+    assert(twice(Local {
         value: 10
-    }.twice() == 26)
+    }) == 26)
     assert(Required {
         value: 10
     }.fighter() == 11)
@@ -93,4 +93,8 @@ impl Local {
     pub func value() -> Int {
         self.value
     }
+}
+
+func twice(value: &Requirement) -> Int {
+    value.fighter() * 2
 }

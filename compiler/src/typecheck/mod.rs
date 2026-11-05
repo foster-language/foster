@@ -350,6 +350,7 @@ impl<'a> Checker<'a> {
                     let generics = definition
                         .type_parameters
                         .iter()
+                        .filter(|name| !crate::types::is_reference_parameter(name))
                         .enumerate()
                         .map(|(index, name)| (name.as_str(), index))
                         .collect::<HashMap<_, _>>();
@@ -367,7 +368,21 @@ impl<'a> Checker<'a> {
                         .map(|parameter| {
                             parameter.ty
                                 .as_ref()
-                                .map(|parameter| overload_type_key(parameter, &generics, &groups))
+                                .map(|parameter| {
+                                    // Layout-preserving borrowed parameters are lowered to
+                                    // hidden generics. Overload identity still uses their
+                                    // declared contract, rather than that internal generic.
+                                    let mut parameter = parameter.clone();
+                                    if let crate::ast::TypeExpr::Reference { value, .. } = &mut parameter
+                                        && let crate::ast::TypeExpr::Named(name, arguments) = value.as_ref()
+                                        && arguments.is_empty()
+                                        && crate::types::is_reference_parameter(name)
+                                        && let Some(constraint) = definition.constraints.iter().find(|constraint| constraint.parameter == *name)
+                                    {
+                                        **value = constraint.requirement.clone();
+                                    }
+                                    overload_type_key(&parameter, &generics, &groups)
+                                })
                                 .ok_or_else(|| {
                                     self.error(
                                         *function,

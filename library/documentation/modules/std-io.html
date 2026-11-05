@@ -34,7 +34,7 @@ of non-empty bytes must accept at least one byte. <code>flush</code> makes buffe
 destination.</p>
 <h4>Required methods</h4><ul><li><code>write</code><br><small>Writes a prefix of `contents` and returns its byte count.
 For nonempty input, success must report `1..contents.length`; empty input may report zero.
-Writing may replace internal storage and invalidate borrows into the writer.</small></li><li><code>flush</code><br><small>Makes buffered output visible to the destination.</small></li></ul></article></div></section></div><article id="Duplex"><h2><a class="anchor" href="#Duplex">Duplex</a><span class="badge kind">interface</span><span class="badge visibility-public">public</span></h2><pre><code>pub interface Duplex&lt;E&gt; &amp; <a class="type-link" href="#Reader" title="std.io.Reader">Reader</a>&lt;E&gt; &amp; <a class="type-link" href="#Writer" title="std.io.Writer">Writer</a>&lt;E&gt; {
+Writing may replace internal storage and invalidate borrows into the writer.</small></li><li><code>flush</code><br><small>Makes buffered output visible to the destination.</small></li></ul></article></div></section></div><article id="Duplex"><h2><a class="anchor" href="#Duplex">Duplex</a><span class="badge kind">interface</span><span class="badge visibility-public">public</span></h2><pre><code>pub interface Duplex&lt;E&gt; implements <a class="type-link" href="#Reader" title="std.io.Reader">Reader</a>&lt;E&gt;, <a class="type-link" href="#Writer" title="std.io.Writer">Writer</a>&lt;E&gt; {
 
 }</code></pre><p>A bidirectional binary stream combining the <code>Reader&lt;E&gt;</code> and <code>Writer&lt;E&gt;</code> contracts.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="IoError"><h2><a class="anchor" href="#IoError">IoError</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type IoError {
@@ -53,7 +53,7 @@ True includes EOF and pending I/O errors. Readiness is advisory when consumers r
 }</code></pre><p>A stateful source of binary data.</p>
 <p><code>read</code> returns at most <code>maximum</code> bytes. Empty bytes indicate clean end-of-stream.
 A successful read of a non-empty stream must return at least one byte.</p>
-<a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="Stdin"><h2><a class="anchor" href="#Stdin">Stdin</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type Stdin &amp; <a class="type-link" href="#Reader" title="std.io.Reader">Reader</a>&lt;<a class="type-link" href="#IoError" title="std.io.IoError">IoError</a>&gt; {
+<a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="Stdin"><h2><a class="anchor" href="#Stdin">Stdin</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type Stdin implements <a class="type-link" href="#Reader" title="std.io.Reader">Reader</a>&lt;<a class="type-link" href="#IoError" title="std.io.IoError">IoError</a>&gt; {
 
 }</code></pre><p>Blocking standard input implementing the binary <code>Reader&lt;IoError&gt;</code> contract.
 Construction performs no I/O. All instances share the host input cursor; avoid

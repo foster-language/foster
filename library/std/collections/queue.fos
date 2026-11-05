@@ -14,12 +14,7 @@ pub interface Queue<T> implements Collection<T> {
     /// Removes and transfers an endpoint value; None means empty.
     pub func pop() -> Option<T> [reshape self]
 }
-impl Queue {
-    /// Creates an empty list-backed collection.
-    pub static func empty<T>() -> ListQueue<T> {
-        ListQueue.empty()
-    }
-}
+
 /// List-backed first-in, first-out storage. Endpoint removal takes O(n).
 pub type ListQueue<T> implements Queue<T> {
     values: List<T>
@@ -64,7 +59,7 @@ impl ListQueue<T & Copy> {
 }
 
 test "queue updates preserve the collection binding" {
-    let values = Queue.empty()
+    let values = ListQueue.empty()
     values.push(1)
     values.push(2)
     assert(values.pop() == Option.Some(1))

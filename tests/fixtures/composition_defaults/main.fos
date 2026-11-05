@@ -13,7 +13,7 @@ func helper(value: &Int) -> Int {
     999
 }
 func main() -> Int {
-    Concrete {
+    base::doubled(Concrete {
         value: 20
-    }.doubled()
+    })
 }

@@ -23,7 +23,7 @@ Structural compatibility alone does not prove a semantic promise.
 | `ByteBuffer` → `Collection` | No independent iterator operation. Length and emptiness alone are insufficient. |
 | `List` / `StringBuilder` → resource `Appendable` | Their append parameter, result, and ownership behavior differ from fallible binary resource append. |
 | `String` → `EntropySource` / `SplittableRandom` | UTF-8 bytes and text splitting are not random operations; signatures also differ. |
-| Iterator `find` / list `find` → `TimeZoneDatabase` | Predicate search is not identifier-based lookup returning `Result<TimeZone, ZoneError>`. |
+| `iter::find` / list `find` → `TimeZoneDatabase` | Predicate search is not identifier-based lookup returning `Result<TimeZone, ZoneError>`. |
 | Random sources → `Iterator` | Their `next` returns a fallible random value, not `Option<T>` signalling exhaustion. |
 | `Int` / `Float` → `Ordered` | A `compare` helper is insufficient without `equal?`. In addition, float comparison deliberately lacks total-order semantics for NaN. Operator equality does not declare the named method contract. |
 | Public data records and payload-free enums → `Copy` | Stored fields, immutability, or lack of payload do not supply a public `copy` method. No new operation was invented to create a relationship. |

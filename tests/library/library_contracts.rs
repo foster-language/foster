@@ -293,7 +293,7 @@ func lookup(values: &Map<String, Int>) -> Option<&[values] Int> {
     values.borrow("answer")
 }
 func main() -> Int {
-    let values = Map.empty()
+    let values = ListMap.empty()
     values.put("answer", 42)
     let found = lookup(values)
     values.remove("answer")

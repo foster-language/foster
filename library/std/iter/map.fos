@@ -3,6 +3,7 @@
 //! map owns its input iterator and invokes the transform when an item is requested.
 //! Constructing the adaptor does not traverse the source or materialize a list.
 
+import std.iter as iter
 import core.option.Option
 
 import std.iter.Iterator
@@ -23,19 +24,17 @@ impl MapIterator<T, U> {
     }
 }
 
-impl Iterator<T> {
-    /// Consumes this iterator and `transform`; calls the transform once per yielded source item.
-    /// Each input is transferred to the callback. Construction does not evaluate the callback.
-    /// The callback may mutate borrowed captures; the iterator must not outlive those captures.
-    pub func map<U>(transform: func(T) -> U [reshape captures]) -> Iterator<U> [consume self, consume transform] {
-        MapIterator {
-            source: move self, transform: move transform
-        }
+/// Consumes this iterator and `transform`; calls the transform once per yielded source item.
+/// Each input is transferred to the callback. Construction does not evaluate the callback.
+/// The callback may mutate borrowed captures; the iterator must not outlive those captures.
+pub func map<T, U>(cursor: Iterator<T>, transform: func(T) -> U [reshape captures]) -> Iterator<U> [consume cursor, consume transform] {
+    MapIterator {
+        source: move cursor, transform: move transform
     }
 }
 
 test "mapped iterators transform lazily" {
-    let values = [1, 2, 3].into_iterator().map((value: &Int) -> value * 3).collect()
+    let values = iter::collect(map([1, 2, 3].into_iterator(), (value: &Int) -> value * 3))
     assert(values.length == 3)
     assert(values[2] == 9)
     ()
@@ -55,13 +54,11 @@ impl BorrowMapIterator<T, U> {
         }
     }
 }
-impl BorrowIterator<T> {
-    /// Consumes this cursor and transform, borrowing each yielded input lazily.
-    /// The callback cannot reshape captures; the original source remains borrowed.
-    pub func map<U>(transform: func(&T) -> U) -> BorrowIterator<U> [consume self, consume transform] {
-        BorrowMapIterator {
-            source: move self, transform: move transform
-        }
+/// Consumes this cursor and transform, borrowing each yielded input lazily.
+/// The callback cannot reshape captures; the original source remains borrowed.
+pub func borrow_map<T, U>(cursor: BorrowIterator<T>, transform: func(&T) -> U) -> BorrowIterator<U> [consume cursor, consume transform] {
+    BorrowMapIterator {
+        source: move cursor, transform: move transform
     }
 }
 
@@ -79,12 +76,17 @@ impl<T, U> BorrowReferenceMapIterator<T, U, BorrowIterator<&[self] T>> implement
         }
     }
 }
-impl<T> BorrowIterator<&[self] T> {
-    /// Consumes this cursor and transform, lazily borrowing each referenced element.
-    /// No pointee is copied or removed; callbacks preserve captured storage shape.
-    pub func map<U>(transform: func(&T) -> U) -> BorrowIterator<U> [consume self, consume transform] {
-        BorrowReferenceMapIterator {
-            source: move self, transform: move transform
-        }
+/// Consumes this cursor and transform, lazily borrowing each referenced element.
+/// No pointee is copied or removed; callbacks preserve captured storage shape.
+pub func borrow_map<T, U>(cursor: BorrowIterator<&[cursor] T>, transform: func(&T) -> U) -> BorrowIterator<U> [consume cursor, consume transform] {
+    BorrowReferenceMapIterator {
+        source: move cursor, transform: move transform
+    }
+}
+
+impl BorrowReferenceMapIterator<T, U, Storage> {
+    /// Borrows this cursor for a loop.
+    func iterator() -> &[self] Self {
+        &self
     }
 }

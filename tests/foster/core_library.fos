@@ -1,5 +1,6 @@
 //! Portable coverage for core library APIs.
 
+import std.iter as iter
 import core.option
 import core.option.Option
 
@@ -94,7 +95,7 @@ test "ranges expose borrowing and copying iteration" {
     }
     let copied = values.copy_iterator()
     assert(copied.next() == Option.Some(10))
-    assert(copied.count() == 2)
+    assert(iter::count(copied) == 2)
     let first = values.iterator()
     let second = values.iterator()
     assert(first.next() == second.next())

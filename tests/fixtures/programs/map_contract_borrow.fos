@@ -3,6 +3,7 @@ import core.option.Option
 
 import std.collections.map
 import std.collections.map.Map
+import std.collections.map.ListMap
 import std.collections.map.MapLookup
 
 import std.collections.hash_map
@@ -36,7 +37,7 @@ func exercise(values: &MapLookup<String, Item>) -> () {
 }
 
 func main() -> Int {
-    let ordered = Map.empty()
+    let ordered = ListMap.empty()
     ordered.put("answer", Item {
         value: 40, text: "kept alive"
     })

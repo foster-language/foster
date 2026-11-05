@@ -71,7 +71,7 @@ fn reserved_self_type_cannot_be_a_rename_target() {
 #[test]
 fn self_type_hover_and_definition_follow_the_enclosing_owner() {
     let (mut workspace, uri, _) = fixture_workspace();
-    let source = "interface Item { pub func identity() -> Self [consume self] }\nimpl Item { func identity() -> Self [consume self] { move self } }\n";
+    let source = "pub interface Item { pub func identity() -> Self [consume self] }\nimpl Item { pub func identity() -> Self [consume self] { move self } }\n";
     workspace.open(uri.clone(), source.into(), 1);
     for (offset, _) in source.match_indices("Self") {
         let params = TextDocumentPositionParams::new(
@@ -84,7 +84,7 @@ fn self_type_hover_and_definition_follow_the_enclosing_owner() {
         assert!(hover.value.contains("interface Item"), "{}", hover.value);
         let definition = workspace.definition(&params).unwrap();
         assert_eq!(definition.uri, uri);
-        assert_eq!(definition.range.start, Position::new(0, 10));
+        assert_eq!(definition.range.start, Position::new(0, 14));
     }
 }
 
@@ -2206,7 +2206,7 @@ fn renaming_record_shorthand_keeps_the_field_name() {
 
 #[test]
 fn default_selections_appear_in_hover_and_resolve_to_the_provider_method() {
-    let source = "pub interface First {}\nimpl First { pub func value() -> Int { 42 } }\ntype Item implements First {}\nimpl Item { use First.value }\nfunc main() -> Int { Item {}.value() }";
+    let source = "pub interface First { func value() -> Int }\nimpl First { pub func value() -> Int { 42 } }\ntype Item implements First {}\nimpl Item { use First.value }\nfunc main() -> Int { Item {}.value() }";
     let compilation: crate::compiler::RecoveryCompilation = crate::compile(source).unwrap().into();
     let module = compilation.hir.module_named("main").unwrap();
     let item = compilation.hir.record_named(module, "Item").unwrap();

@@ -1,6 +1,83 @@
 use foster::vm::Value;
 
 #[test]
+fn interface_implementations_cannot_add_algorithms_or_factories() {
+    for implementation in [
+        "pub func extra() -> Int { 42 }",
+        "func value() -> Int { 42 }",
+        "pub static func make() -> Int { 42 }",
+        "pub func value(text: &String) -> Int { text.length }",
+        "pub func value<T>() -> Int { 42 }",
+    ] {
+        let source = format!(
+            "pub interface Operation {{ func value() -> Int }}\nimpl Operation {{ {implementation} }}\nfunc main() {{}}"
+        );
+        let error = foster::compile(&source).unwrap_err();
+        assert!(error.message.contains("interface"), "{error}");
+    }
+    assert!(
+        foster::compile("interface Factory { static func make() -> Int }\nfunc main() {}").is_err()
+    );
+    assert!(foster::compile("pub interface Operation {}\ntype Alias = Operation\nimpl Alias { pub static func make() -> Int { 42 } }\nfunc main() {}").is_err());
+}
+
+#[test]
+fn ordinary_algorithms_use_overridden_operations_and_accept_structural_inputs() {
+    let source = r#"
+pub interface Value { func value() -> Int }
+impl Value { pub func value() -> Int { 1 } }
+func twice(value: &Value) -> Int { value.value() * 2 }
+type Explicit implements Value {}
+impl Explicit {
+    func value() -> Int { 21 }
+    func twice() -> Int { 999 }
+}
+type Structural {}
+impl Structural { func value() -> Int { 21 } }
+func main() -> Int {
+    assert(twice(Explicit {}) == 42)
+    assert(Explicit {}.twice() == 999)
+    twice(Structural {})
+}
+"#;
+    let compilation = foster::compile(source).unwrap();
+    for optimize in [false, true] {
+        assert_eq!(
+            foster::vm::run_with_options(&compilation, foster::vm::CompileOptions { optimize })
+                .unwrap(),
+            Value::Integer(42)
+        );
+    }
+    let removed = source.replace("twice(Structural {})", "Structural {}.twice()");
+    assert!(foster::compile(&removed).is_err());
+}
+
+#[test]
+fn interface_default_bodies_must_satisfy_declared_contracts_even_when_unused() {
+    for source in [
+        "pub interface Op { func value() -> Int }\nimpl Op { pub func value() -> String { \"wrong\" } }",
+        "pub interface Op { func value(input: &Int) -> Int }\nimpl Op { pub func value(input: Int) -> Int { input } }",
+        "pub interface Op { func value() -> Int [read self] }\nimpl Op { pub func value() -> Int [mut self] { 42 } }",
+    ] {
+        assert!(foster::compile(source).is_err(), "{source}");
+    }
+}
+
+#[test]
+fn interface_defaults_cannot_add_overloads_hidden_by_layout_parameters() {
+    for source in [
+        "pub interface Op<T> { func action(value: T) -> Int }\nimpl<T> Op<T> { pub func action(value: T) -> Int { 0 }\npub func action(value: String) -> Int { 1 } }",
+        "pub interface Argument { func tag() -> Int }\npub interface Other { func other() -> Int }\npub interface Op { func action(value: &Argument) -> Int }\nimpl Op { pub func action(value: &Argument) -> Int { 0 }\npub func action(value: &Other) -> Int { 1 } }",
+    ] {
+        let error = foster::compile(source).unwrap_err();
+        assert!(
+            error.message.contains("no matching declared operation"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn declared_interface_preserves_storage_and_dispatch() {
     let source = r#"
 interface Counter {

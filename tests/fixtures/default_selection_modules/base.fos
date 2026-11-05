@@ -1,5 +1,9 @@
-pub interface First {}
-pub interface Second {}
+pub interface First {
+    func value() -> Int
+}
+pub interface Second {
+    func value() -> Int
+}
 func donor() -> Int {
     42
 }

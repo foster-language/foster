@@ -1,7 +1,7 @@
 # Foster semantic specification
 
 Status: **draft normative specification**, revision 18, 2026-11-04.
-Baseline: **language version 31, ownership-model version 12**.
+Baseline: **language version 32, ownership-model version 12**.
 
 This specification states the observable meaning of Foster programs independently of the VM,
 Cranelift, reference counting, or physical layouts. It consolidates existing contracts; publishing
@@ -120,8 +120,11 @@ defaults; identical origins with identical type arguments count once. Distinct i
 defaults for a signature require an explicit `use Interface.method` selection in an
 implementation block, or a local implementation. A selection chooses one shared method
 for concrete calls and required interface operations, and must satisfy all inherited
-contracts. Impl-only interface helpers remain interface algorithms rather than
-additional structural requirements. Interfaces,
+contracts. Every interface implementation supplies a declared public instance operation,
+including inherited operations. Default bodies belong to the interface's declaring module.
+Shared algorithms are ordinary functions; factories belong to concrete storage types
+or ordinary functions. An interface cannot acquire
+undeclared helper methods or static operations. Interfaces,
 generic owners, and enums follow the same rules; compiled libraries preserve selections.
 
 A transparent alias names one target; an enum has distinct explicit cases and positional payloads.

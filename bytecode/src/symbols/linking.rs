@@ -299,6 +299,52 @@ fn wire_matches(
     generics: &mut BTreeMap<u32, String>,
 ) -> bool {
     use crate::codegen::types::ExecutableType as V;
+
+    #[test]
+    fn borrowed_contract_keys_preserve_shared_generic_identity() {
+        let borrowed = |index| Parameter {
+            ty: SymbolType::Reference("source".into(), Box::new(SymbolType::Generic(index))),
+            mode: Mode::Borrow,
+        };
+        let requirement = SymbolType::Nominal(
+            Name {
+                module: ModuleName {
+                    package: "example".into(),
+                    path: "api".into(),
+                },
+                name: "Readable".into(),
+            },
+            vec![],
+        );
+        let mut descriptor = Descriptor {
+            generics: 2,
+            constraints: vec![(0, requirement.clone()), (1, requirement.clone())],
+            receiver: false,
+            parameters: vec![borrowed(0), borrowed(0)],
+            result: SymbolType::Primitive("unit".into()),
+            effects: vec![],
+            suspends: false,
+            result_dependencies: vec![],
+            fresh_result: true,
+        };
+        let shared = descriptor.overload();
+        assert_eq!(
+            shared[0].ty,
+            SymbolType::Reference("_".into(), Box::new(SymbolType::Generic(0)))
+        );
+        descriptor.parameters[1] = borrowed(1);
+        let independent = descriptor.overload();
+        assert_ne!(shared, independent);
+        assert_eq!(
+            independent[0].ty,
+            SymbolType::Reference("_".into(), Box::new(requirement))
+        );
+        descriptor.constraints.push((
+            1,
+            SymbolType::Applied("Holder".into(), vec![SymbolType::Generic(0)]),
+        ));
+        assert_eq!(descriptor.overload()[0].ty, shared[0].ty);
+    }
     if *wire == V::Erased {
         return true;
     } // Structural conformance remains a front-end proof.

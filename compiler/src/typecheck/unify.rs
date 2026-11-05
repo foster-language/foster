@@ -409,7 +409,7 @@ impl Checker<'_> {
     }
 }
 
-fn receiver_group<'a>(expected: &Ty, actual: &'a Ty) -> Option<&'a str> {
+pub(super) fn receiver_group<'a>(expected: &Ty, actual: &'a Ty) -> Option<&'a str> {
     match (expected, actual) {
         (Ty::Reference(group, _), Ty::Reference(actual, _)) if group == "self" => Some(actual),
         (Ty::Reference(_, expected), Ty::Reference(_, actual))

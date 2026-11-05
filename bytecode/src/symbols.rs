@@ -14,7 +14,7 @@ use crate::{
     hir::FunctionId,
 };
 
-pub const FORMAT_VERSION: u16 = 3;
+pub const FORMAT_VERSION: u16 = 4;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -97,9 +97,45 @@ impl Descriptor {
     pub fn overload(&self) -> Vec<Parameter> {
         self.parameters
             .iter()
-            .map(|p| Parameter {
-                ty: p.ty.lookup_type(),
-                mode: p.mode,
+            .map(|p| {
+                let ty = if let (Mode::Borrow, SymbolType::Reference(_, value)) = (p.mode, &p.ty)
+                    && let SymbolType::Generic(parameter) = value.as_ref()
+                    && self
+                        .parameters
+                        .iter()
+                        .map(|p| p.ty.generic_uses(*parameter))
+                        .sum::<usize>()
+                        + self
+                            .constraints
+                            .iter()
+                            .map(|(_, requirement)| requirement.generic_uses(*parameter))
+                            .sum::<usize>()
+                        == 1
+                {
+                    // A borrowed contract's layout is represented by an anonymous
+                    // constrained generic. Its public contract distinguishes
+                    // overloads even though the implementation keeps that layout.
+                    let mut requirements = self
+                        .constraints
+                        .iter()
+                        .filter(|(index, _)| index == parameter)
+                        .map(|(_, requirement)| requirement.lookup_type())
+                        .collect::<Vec<_>>();
+                    requirements.sort();
+                    requirements.dedup();
+                    let contract = match requirements.as_slice() {
+                        [] => None,
+                        [requirement] => Some(requirement.clone()),
+                        _ => Some(SymbolType::Intersection(requirements)),
+                    };
+                    contract.map_or_else(
+                        || p.ty.lookup_type(),
+                        |contract| SymbolType::Reference("_".into(), Box::new(contract)),
+                    )
+                } else {
+                    p.ty.lookup_type()
+                };
+                Parameter { ty, mode: p.mode }
             })
             .collect()
     }
@@ -129,6 +165,33 @@ impl Descriptor {
 }
 
 impl SymbolType {
+    fn generic_uses(&self, parameter: u32) -> usize {
+        match self {
+            Self::Generic(index) => usize::from(*index == parameter),
+            Self::Reference(_, value) => value.generic_uses(parameter),
+            Self::Nominal(_, arguments)
+            | Self::Applied(_, arguments)
+            | Self::Intersection(arguments) => arguments
+                .iter()
+                .map(|argument| argument.generic_uses(parameter))
+                .sum(),
+            Self::Function(signature) => {
+                signature
+                    .parameters
+                    .iter()
+                    .map(|p| p.ty.generic_uses(parameter))
+                    .sum::<usize>()
+                    + signature.result.generic_uses(parameter)
+                    + signature
+                        .constraints
+                        .iter()
+                        .map(|(_, requirement)| requirement.generic_uses(parameter))
+                        .sum::<usize>()
+            }
+            Self::Primitive(_) | Self::Module(_) => 0,
+        }
+    }
+
     fn lookup_type(&self) -> Self {
         match self {
             Self::Reference(_, value) => Self::Reference("_".into(), Box::new(value.lookup_type())),

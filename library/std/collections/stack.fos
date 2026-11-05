@@ -14,12 +14,7 @@ pub interface Stack<T> implements Collection<T> {
     /// Removes and transfers an endpoint value; None means empty.
     pub func pop() -> Option<T> [reshape self]
 }
-impl Stack {
-    /// Creates an empty list-backed collection.
-    pub static func empty<T>() -> ListStack<T> {
-        ListStack.empty()
-    }
-}
+
 /// List-backed last-in, first-out storage. Endpoint removal takes O(n).
 pub type ListStack<T> implements Stack<T> {
     values: List<T>
@@ -78,7 +73,7 @@ impl<T> StackIterator<&[self] List<T>> implements BorrowIterator<&[self] T> {
 }
 
 test "stack updates preserve the collection binding" {
-    let values = Stack.empty()
+    let values = ListStack.empty()
     values.push(1)
     values.push(2)
     assert(values.pop() == Option.Some(2))
@@ -127,5 +122,12 @@ impl ListStack<T> {
             result.push(transform(self.values[index]))
         }
         result
+    }
+}
+
+impl StackIterator<Storage> {
+    /// Borrows this cursor for a loop.
+    func iterator() -> &[self] Self {
+        &self
     }
 }

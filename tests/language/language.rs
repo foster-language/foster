@@ -1978,14 +1978,14 @@ func option_or(value: &Option<Int>, fallback: &Int) -> Int {
 }
 
 func main() -> Int {
-    let total = [1, 2, 3, 4].into_iterator().fold(0, add)
-    let found = option_or([1, 2, 3, 4].into_iterator().find(two?), 0)
+    let total = iter::fold([1, 2, 3, 4].into_iterator(), 0, add)
+    let found = option_or(iter::find([1, 2, 3, 4].into_iterator(), two?), 0)
     let queried = [1, 2, 3, 4].into_iterator()
-    let any = branch { queried.any?(two?) -> 10 _ -> 0 }
+    let any = branch { iter::any?(queried, two?) -> 10 _ -> 0 }
     let remaining = option_or(queried.next(), 0)
-    let all = branch { [1, 2, 3].into_iterator().all?(positive?) -> 100 _ -> 0 }
-    let count = [1, 2, 3, 4].into_iterator().count()
-    [1, 2].into_iterator().for_each((value: &Int) -> {})
+    let all = branch { iter::all?([1, 2, 3].into_iterator(), positive?) -> 100 _ -> 0 }
+    let count = iter::count([1, 2, 3, 4].into_iterator())
+    iter::for_each([1, 2].into_iterator(), (value: &Int) -> {})
     total + found + any + all + count + remaining
 }
 "#;
@@ -2016,7 +2016,7 @@ func double(value: Int) -> Int [consume value] { value * 2 }
 func greater_than_four?(value: &Int) -> Bool { value > 4 }
 
 func main() -> Int {
-    let result = [1, 2, 3, 4, 5].into_iterator().map(double).filter(greater_than_four?).skip(1).take(2).collect()
+    let result = iter::collect(taking::take(skipping::skip(filtering::filter(mapping::map([1, 2, 3, 4, 5].into_iterator(), double), greater_than_four?), 1), 2))
     result.copy_head() + result.copy_rest().copy_head() + result.length
 }
 "#;
@@ -2080,7 +2080,7 @@ func first_value(candidate: &Option<Entry<String, Int>>) -> Int {
 }
 
 func main() -> Int {
-    let values = Map.empty()
+    let values = ListMap.empty()
     values.put("answer", 42)
     let cursor = values.copy_iterator()
     values.length() + first_value(cursor.next())
@@ -2108,7 +2108,7 @@ func size(values: &Sized) -> Int {
 }
 
 func main() -> Int {
-    let distinct = Set.from([1, 1, 2])
+    let distinct = ListSet.from([1, 1, 2])
     let span = Range.from([3, 4, 5])
     size(distinct) * 10 + size(span)
 }

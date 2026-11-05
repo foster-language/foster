@@ -1,3 +1,4 @@
+import std.iter as iter
 import std.iter.Iterator
 import std.iter.Iterable
 
@@ -64,8 +65,11 @@ func main() -> Int {
     let first = value_or(values.next(), -1)
     let second = value_or(values.next(), -1)
     let exhausted = value_or(values.next(), -1)
-    let pipeline_total = Range {
+    let doubled = mapping::map(Range {
         start: 1, end: 10
-    }.iterator().map(double).filter(greater_than_six?).take(2).fold(0, add)
+    }.iterator(), double)
+    let selected = filtering::filter(move doubled, greater_than_six?)
+    let limited = taking::take(move selected, 2)
+    let pipeline_total = iter::fold(limited, 0, add)
     first + second + exhausted + pipeline_total
 }

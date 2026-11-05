@@ -426,3 +426,17 @@ impl<K, V> BorrowedKeyIterator<&[self] HashMap<K, V>> implements BorrowIterator<
         Option.None
     }
 }
+
+impl BorrowedBucketIterator<Storage> {
+    /// Borrows this cursor for a loop.
+    func iterator() -> &[self] Self {
+        &self
+    }
+}
+
+impl BorrowedKeyIterator<Storage> {
+    /// Borrows this cursor for a loop.
+    func iterator() -> &[self] Self {
+        &self
+    }
+}

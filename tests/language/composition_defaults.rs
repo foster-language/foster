@@ -17,7 +17,7 @@ fn explicit_defaults_and_local_implementations_win() {
 fn concrete_composition_and_conflicting_interface_results_are_rejected() {
     for source in [
         "type A { pub value: Int } type B { pub value: String } interface C implements A, B {} func main() {}",
-        "pub interface A {} pub interface B {} impl A { pub func value() -> Int { 1 } } impl B { pub func value() -> String { \"bad\" } } type C implements A, B {} impl C { use B.value } func main() { C {}.value() }",
+        "pub interface A {\n    pub func value() -> Int\n} pub interface B {\n    pub func value() -> String\n} impl A { pub func value() -> Int { 1 } } impl B { pub func value() -> String { \"bad\" } } type C implements A, B {} impl C { use B.value } func main() { C {}.value() }",
     ] {
         let error = foster::compile(source).unwrap_err().to_string();
         assert!(
@@ -43,11 +43,14 @@ fn incompatible_effects_and_ownership_are_rejected() {
         "pub func action(value: &Int) -> Int [mut self] { self.write(value)\nself.value() }",
         "pub func action(value: Int) -> Int [consume value] { value }",
     ] {
+        let action_contract = implementation.split(" {").next().unwrap();
         let source = format!(
             r#"
-pub interface A {{ func value() -> Int [read self] }}
+pub interface A {{ func value() -> Int [read self]
+func action(value: &Int) -> Int [read self, read value] }}
 pub interface B {{ func value() -> Int [read self]
-func write(value: &Int) -> () [mut self] }}
+func write(value: &Int) -> () [mut self]
+{action_contract} }}
 impl A {{ pub func action(value: &Int) -> Int [read self, read value] {{ self.value() + value }} }}
 impl B {{ {implementation} }}
 type C implements A, B {{ value: Int }}
@@ -159,7 +162,7 @@ fn shared_diamond_defaults_are_not_ambiguous() {
         assert_result(
             &format!(
                 r#"
-pub interface Base {{}}
+pub interface Base {{ func value() -> Int }}
 impl Base {{ pub func value() -> Int {{ 42 }} }}
 pub interface Left implements Base {{}}
 pub interface Right implements Base {{}}
@@ -175,8 +178,13 @@ func main() -> Int {{ Item {{}}.value() }}"#
 fn selected_parent_defaults_propagate_and_keep_unrelated_overloads() {
     assert_result(
         r#"
-pub interface First {}
-pub interface Second {}
+pub interface First {
+    pub func value(n: Int) -> Int
+}
+pub interface Second {
+    pub func value(n: Int) -> Int
+    pub func value(text: &String) -> Int
+}
 impl First { pub func value(n: Int) -> Int { n } }
 impl Second {
  pub func value(n: Int) -> Int { 0 }
@@ -197,10 +205,14 @@ item.value(42) }
 fn inherited_provider_names_select_their_exported_default() {
     assert_result(
         r#"
-pub interface Base {}
+pub interface Base {
+    pub func value() -> Int
+}
 impl Base { pub func value() -> Int { 42 } }
 pub interface First implements Base {}
-pub interface Second {}
+pub interface Second {
+    pub func value() -> Int
+}
 impl Second { pub func value() -> Int { 0 } }
 type Item implements First, Second {}
 impl Item { use First.value }
@@ -216,8 +228,8 @@ fn generic_selections_preserve_arguments_and_diamond_identity() {
         assert_result(
             &format!(
                 r#"
-pub interface First<T> {{}}
-pub interface Second<T> {{}}
+pub interface First<T> {{ func echo(value: T) -> T }}
+pub interface Second<T> {{ func echo(value: T) -> T }}
 impl<T> First<T> {{ pub func echo(value: T) -> T {{ value }} }}
 impl<T> Second<T> {{ pub func echo(value: T) -> T {{ value }} }}
 type Item<U> implements First<U>, Second<U> {{ marker: U }}
@@ -230,7 +242,9 @@ func main() -> Int {{ Item {{ marker: 0 }}.echo(42) }}
     }
     assert_result(
         r#"
-pub interface Base<T> {}
+pub interface Base<T> {
+    pub func echo(value: T) -> T
+}
 impl<T> Base<T> { pub func echo(value: T) -> T { value } }
 pub interface Left<T> implements Base<T> {}
 pub interface Right<T> implements Base<T> {}
@@ -294,8 +308,12 @@ fn import_aliases_preserve_default_lexical_scope() {
 fn transparent_aliases_keep_interface_arguments_and_default_identity() {
     assert_result(
         r#"
-pub interface First<T> {}
-pub interface Second<T> {}
+pub interface First<T> {
+    pub func echo(value: T) -> T
+}
+pub interface Second<T> {
+    pub func echo(value: T) -> T
+}
 impl<T> First<T> { pub func echo(value: T) -> T { value } }
 impl<T> Second<T> { pub func echo(value: T) -> T { value } }
 type Preferred<T> = First<T>
@@ -334,7 +352,9 @@ item.tag()
 fn explicit_generic_provider_disambiguates_inherited_instantiations() {
     assert_result(
         r#"
-pub interface First<T> {}
+pub interface First<T> {
+    pub func value() -> Int
+}
 impl<T> First<T> { pub func value() -> Int { 42 } }
 type Item implements First<Int>, First<String> {}
 impl Item { use First<Int>.value }

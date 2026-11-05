@@ -1152,25 +1152,6 @@ impl Checker<'_> {
         let hir::Expr::Member { name, .. } = &self.hir.expressions[callee] else {
             return;
         };
-        // An impl-only algorithm belongs to the contract's implementation. It is
-        // not an extra required operation on every structurally conforming item.
-        // Concrete composed methods still dispatch through the item's descriptor.
-        if let hir::Expr::Member { object, .. } = self.hir.expressions[callee]
-            && let Some(receiver) = self.expressions.get(&object).cloned()
-        {
-            let receiver = self.resolved(receiver);
-            let receiver = match receiver {
-                Ty::Reference(_, value) => *value,
-                value => value,
-            };
-            if self.reference_parameter_contract(
-                &receiver,
-                &crate::types::CoreRecords::resolve(self.hir),
-            ) && self.contract_method_requirement(receiver, name).is_none()
-            {
-                return;
-            }
-        }
         let name = name.clone();
         let Ty::Callable { parameters, .. } = self.resolved(callable.clone()) else {
             return;

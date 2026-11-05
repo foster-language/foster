@@ -13,8 +13,8 @@ impl StoredSurface { func read() -> Int { self.value } }
 type PrivateSurface { value: Int, pub func read() -> Int }
 impl PrivateSurface { func read() -> Int { self.value } }
 type Ordinary<T> { pub value: T }
-interface Implemented { pub func read() -> Int }
-impl Implemented { func read() -> Int { 42 } }
+pub interface Implemented { pub func read() -> Int }
+impl Implemented { pub func read() -> Int { 42 } }
 type Alias<T> = List<T>
 enum Choice<T> = Some(T) | None
 func main() -> Int { 0 }

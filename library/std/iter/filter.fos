@@ -3,6 +3,7 @@
 //! Each next call advances until a predicate match or source exhaustion. Rejected
 //! items are consumed. A next call can therefore inspect several source items.
 
+import std.iter as iter
 import core.functions.Predicate
 
 import core.option.Option
@@ -33,18 +34,16 @@ impl FilterIterator<T> {
     }
 }
 
-impl Iterator<T> {
-    /// Consumes this iterator and `predicate`, retaining items that satisfy the predicate.
-    /// Each inspected item is tested once; one pull may discard several items before yielding.
-    pub func filter(predicate: Predicate<T>) -> Iterator<T> [consume self, consume predicate] {
-        FilterIterator {
-            source: move self, predicate: move predicate
-        }
+/// Consumes this iterator and `predicate`, retaining items that satisfy the predicate.
+/// Each inspected item is tested once; one pull may discard several items before yielding.
+pub func filter<T>(cursor: Iterator<T>, predicate: Predicate<T>) -> Iterator<T> [consume cursor, consume predicate] {
+    FilterIterator {
+        source: move cursor, predicate: move predicate
     }
 }
 
 test "filtered iterators retain matching values" {
-    let values = [1, 2, 3, 4].into_iterator().filter((value: &Int) -> value > 2).collect()
+    let values = iter::collect(filter([1, 2, 3, 4].into_iterator(), (value: &Int) -> value > 2))
     assert(values.length == 2)
     assert(values[0] == 3)
     ()
@@ -72,13 +71,11 @@ impl BorrowFilterIterator<T> {
         Option.None
     }
 }
-impl BorrowIterator<T> {
-    /// Consumes this cursor and predicate, lazily retaining matching items.
-    /// No element is removed from or copied out of the borrowed source.
-    pub func filter(predicate: Predicate<T>) -> BorrowIterator<T> [consume self, consume predicate] {
-        BorrowFilterIterator {
-            source: move self, predicate: move predicate
-        }
+/// Consumes this cursor and predicate, lazily retaining matching items.
+/// No element is removed from or copied out of the borrowed source.
+pub func borrow_filter<T>(cursor: BorrowIterator<T>, predicate: Predicate<T>) -> BorrowIterator<T> [consume cursor, consume predicate] {
+    BorrowFilterIterator {
+        source: move cursor, predicate: move predicate
     }
 }
 
@@ -104,12 +101,17 @@ impl<T> BorrowReferenceFilterIterator<T, BorrowIterator<&[self] T>> implements B
         Option.None
     }
 }
-impl<T> BorrowIterator<&[self] T> {
-    /// Consumes this cursor and predicate, selecting referenced elements lazily.
-    /// Selection preserves the source's lifetime and never copies its elements.
-    pub func filter(predicate: Predicate<T>) -> BorrowIterator<&[self] T> [consume self, consume predicate] {
-        BorrowReferenceFilterIterator {
-            source: move self, predicate: move predicate
-        }
+/// Consumes this cursor and predicate, selecting referenced elements lazily.
+/// Selection preserves the source's lifetime and never copies its elements.
+pub func borrow_filter<T>(cursor: BorrowIterator<&[cursor] T>, predicate: Predicate<T>) -> BorrowIterator<&[cursor] T> [consume cursor, consume predicate] {
+    BorrowReferenceFilterIterator {
+        source: move cursor, predicate: move predicate
+    }
+}
+
+impl BorrowReferenceFilterIterator<T, Storage> {
+    /// Borrows this cursor for a loop.
+    func iterator() -> &[self] Self {
+        &self
     }
 }

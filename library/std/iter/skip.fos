@@ -3,6 +3,7 @@
 //! skip owns its source and discards the requested prefix when iteration begins.
 //! Nonpositive counts discard nothing. Skipping beyond the source exhausts it.
 
+import std.iter as iter
 import core.option.Option
 
 import std.iter.Iterator
@@ -31,18 +32,16 @@ impl SkipIterator<T> {
     }
 }
 
-impl Iterator<T> {
-    /// Consumes this iterator and discards up to `amount` elements on the first pull.
-    /// Nonpositive amounts discard nothing; construction does not advance the source.
-    pub func skip(amount: &Int) -> Iterator<T> [consume self] {
-        SkipIterator {
-            source: move self, remaining: amount
-        }
+/// Consumes this iterator and discards up to `amount` elements on the first pull.
+/// Nonpositive amounts discard nothing; construction does not advance the source.
+pub func skip<T>(cursor: Iterator<T>, amount: &Int) -> Iterator<T> [consume cursor] {
+    SkipIterator {
+        source: move cursor, remaining: amount
     }
 }
 
 test "skipping removes an iterator prefix" {
-    let values = [1, 2, 3].into_iterator().skip(2).collect()
+    let values = iter::collect(skip([1, 2, 3].into_iterator(), 2))
     assert(values.length == 1)
     assert(values[0] == 3)
     ()
@@ -71,12 +70,10 @@ impl BorrowSkipIterator<T> {
     }
 }
 
-impl BorrowIterator<T> {
-    /// Consumes this iterator and discards up to `amount` elements on the first pull.
-    /// Nonpositive amounts discard nothing; construction does not advance the source.
-    pub func skip(amount: &Int) -> BorrowIterator<T> [consume self] {
-        BorrowSkipIterator {
-            source: move self, remaining: amount
-        }
+/// Consumes this iterator and discards up to `amount` elements on the first pull.
+/// Nonpositive amounts discard nothing; construction does not advance the source.
+pub func borrow_skip<T>(cursor: BorrowIterator<T>, amount: &Int) -> BorrowIterator<T> [consume cursor] {
+    BorrowSkipIterator {
+        source: move cursor, remaining: amount
     }
 }

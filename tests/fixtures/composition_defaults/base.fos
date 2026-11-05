@@ -9,7 +9,9 @@ impl Base {
     pub func fighter() -> Int {
         helper(self.value())
     }
-    pub func doubled() -> Int {
-        self.fighter() * 2
-    }
+
+}
+
+pub func doubled(value: &Base) -> Int {
+    value.fighter() * 2
 }

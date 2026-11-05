@@ -1,20 +1,21 @@
+import std.iter as iter
 import core.list
 
 import std.iter.map
 
 func main() -> Int {
     let visited = []
-    let pending = [20, 22].into_iterator().map([& visited] (value: &Int) -> {
+    let pending = map::map([20, 22].into_iterator(), [& visited] (value: &Int) -> {
         visited.push(value)
         value
     })
     assert(visited.empty?)
-    let values = pending.collect()
+    let values = iter::collect(pending)
     assert(visited.length == 2)
-    let empty = [].into_iterator().map([& visited] (value: &Int) -> {
+    let empty = iter::collect(map::map([].into_iterator(), [& visited] (value: &Int) -> {
         visited.push(value)
         value
-    }).collect()
+    }))
     assert(empty.empty? && visited.length == 2)
     values[0] + values[1]
 }

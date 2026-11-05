@@ -22,7 +22,7 @@ pub use mir::{
 };
 
 /// Current source-language revision; does not select older semantics.
-pub const LANGUAGE_VERSION: u16 = 31;
+pub const LANGUAGE_VERSION: u16 = 32;
 
 /// Current ownership-contract revision; does not select older semantics.
 pub const MODEL_VERSION: u16 = 12;
@@ -120,14 +120,19 @@ fn lower_and_infer(
         regions::infer_result_provenance(hir, &mut program)
     });
     for (id, definition) in hir.functions.iter() {
-        if definition.intrinsic.as_deref() == Some("list.move_at") {
-            program.functions.get_mut(&id).unwrap().result_provenance = ResultProvenance {
-                callable: None,
-                parameters: vec![0],
-                receiver: true,
-                fresh_owned: false,
-            };
-        }
+        let parameters = match definition.intrinsic.as_deref() {
+            Some("list.move_at") => vec![0],
+            // Extending an owned list preserves references carried by both the
+            // existing elements and the inserted item.
+            Some("list.append") => vec![0, 1],
+            _ => continue,
+        };
+        program.functions.get_mut(&id).unwrap().result_provenance = ResultProvenance {
+            callable: None,
+            parameters,
+            receiver: true,
+            fresh_owned: false,
+        };
     }
     for (id, external) in &hir.external_functions {
         if let Some(function) = program.functions.get_mut(id) {

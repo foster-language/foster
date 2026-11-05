@@ -54,14 +54,14 @@ test "built-in sequences adapt to collection and iterator contracts" {
 
 test "iterator consumers preserve state and exhaustion" {
     let cursor = [1, 2, 3, 4].into_iterator()
-    assert(cursor.fold(0, add) == 10)
-    assert(cursor.count() == 0)
-    assert([1, 2, 3].into_iterator().any?((value: &Int) -> value == 2))
-    assert([1, 2, 3].into_iterator().all?((value: &Int) -> value > 0))
+    assert(iter::fold(cursor, 0, add) == 10)
+    assert(iter::count(cursor) == 0)
+    assert(iter::any?([1, 2, 3].into_iterator(), (value: &Int) -> value == 2))
+    assert(iter::all?([1, 2, 3].into_iterator(), (value: &Int) -> value > 0))
 }
 
 test "lazy iterator adaptors compose" {
-    let result = [1, 2, 3, 4, 5].into_iterator().map(double).filter(greater_than_four?).skip(1).take(2).collect()
+    let result = iter::collect(taking::take(skipping::skip(filtering::filter(mapping::map([1, 2, 3, 4, 5].into_iterator(), double), greater_than_four?), 1), 2))
     assert(result.length == 2)
     assert(result[0] == 8)
     assert(result[1] == 10)

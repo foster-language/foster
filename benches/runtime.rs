@@ -104,12 +104,19 @@ fn runtime_benchmarks(criterion: &mut Criterion) {
                 (
                     "tail",
                     if kind == "list" {
-                        "(move values).into_iterator().count()"
+                        "iter::count((move values).into_iterator())"
                     } else {
-                        "Iterator.copy_from_sequence(move values).count()"
+                        "iter::count(iter::copy_from_sequence(move values))"
                     },
                 ),
-                ("cursor", "values.iterator().count()"),
+                (
+                    "cursor",
+                    if kind == "list" {
+                        "iter::borrow_count(values.iterator())"
+                    } else {
+                        "iter::count(values.iterator())"
+                    },
+                ),
             ] {
                 let source = format!(
                     r#"

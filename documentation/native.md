@@ -175,7 +175,7 @@ must remain alive and cannot be reshaped while yielded references remain live.
 `into_iterator()` consumes the collection and transfers its elements; `copy_iterator()` is
 available only with the required `Copy` bounds and explicitly copies elements. Both backends
 preserve these ownership contracts. String and byte iteration generates values from immutable
-storage. `Iterator.copy_from_sequence` explicitly copies values through the generic head/rest
+storage. `iter::copy_from_sequence` explicitly copies values through the generic head/rest
 adapter, whose cost depends on the source's `rest` implementation.
 
 Only functions statically reachable from `main` are compiled. An unused function may therefore use

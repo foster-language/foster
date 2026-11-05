@@ -519,7 +519,7 @@ test "list algorithms transform and aggregate values" {
     assert(values.borrow(3) == Option.None)
     assert(values.copy_last() == Option.Some(6))
     assert([[1, 2], [], [3]].flatten() == [1, 2, 3])
-    assert(["λ", "", "🙂"].join("|") == "λ||🙂")
+    assert(["ÃƒÅ½Ã‚Â»", "", "ÃƒÂ°Ã…Â¸Ã¢â€žÂ¢Ã¢â‚¬Å¡"].join("|") == "ÃƒÅ½Ã‚Â»||ÃƒÂ°Ã…Â¸Ã¢â€žÂ¢Ã¢â‚¬Å¡")
     ()
 }
 
@@ -543,4 +543,18 @@ test "remove replaces caller storage and preserves element order" {
     assert(values.remove(0) == Option.Some(10))
     assert(values.empty?)
     assert(values.remove(0) == Option.None)
+}
+
+impl SliceIterator<Storage> {
+    /// Borrows this cursor for a loop.
+    pub func iterator() -> &[self] Self {
+        &self
+    }
+}
+
+impl BorrowedListIterator<Storage> {
+    /// Borrows this cursor for a loop.
+    func iterator() -> &[self] Self {
+        &self
+    }
 }

@@ -32,15 +32,15 @@ func main() -> Int {{ {value}.accept("test") }}
 }
 
 #[test]
-fn impl_only_methods_do_not_become_requirements() {
+fn ordinary_algorithms_do_not_become_requirements() {
     let source = r#"
 interface Original { pub func required() -> Int }
-impl Original { func extra() -> Int { 100 } }
+func extra(value: &Original) -> Int { value.required() + 100 }
 type Combined implements Original { value: Int }
 impl Combined {
     func required() -> Int { self.value }
 }
-func main() -> Int { Combined { value: 42 }.required() }
+func main() -> Int { extra(Combined { value: 42 }) - 100 }
 "#;
     assert_eq!(foster::run(source).unwrap(), Value::Integer(42));
     let missing = source.replace("    func required() -> Int { self.value }", "");
@@ -138,7 +138,8 @@ fn library_contracts_match_their_implementations() {
             continue;
         };
         let definition = &compilation.hir.records[record];
-        // Capability contracts deliberately leave derived helpers in impl blocks.
+        // Concrete storage methods are audited here. Interface defaults are
+        // checked against their declared operations by the compiler itself.
         if !definition.public || definition.fields.is_empty() {
             continue;
         }

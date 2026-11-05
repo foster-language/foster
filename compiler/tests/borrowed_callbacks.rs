@@ -11,12 +11,13 @@ fn callbacks_stored_in_captured_containers_keep_their_effects() {
     let error = foster_compiler::compile(
         r#"
 import core.list
+import std.iter
 import std.iter.map
 func invalid(value: &Int) -> List<Int> [read value] {
     let actions = []
     actions.push([& value] () -> { value = value + 1
         value })
-    [1].iterator().map([& actions] (item: &Int) -> actions[0]() + item).collect()
+    iter::collect(map::map([1].into_iterator(), [& actions] (item: &Int) -> actions[0]() + item))
 }
 "#,
     )
@@ -46,13 +47,14 @@ fn borrowed_map_rejects_invalidated_capture_before_iteration() {
     let error = foster_compiler::compile(
         r#"
 import core.list
+import std.iter
 import std.iter.map
 func main() -> Int {
     let values = [1]
     let selected = & values[0]
-    let pending = [1].iterator().map([& selected] (value: &Int) -> selected + value)
+    let pending = map::map([1].into_iterator(), [& selected] (value: &Int) -> selected + value)
     values.push(2)
-    pending.collect()[0]
+    iter::collect(pending)[0]
 }
 "#,
     )
@@ -122,16 +124,17 @@ fn borrowed_callbacks_preserve_effects_through_aliases_and_branches() {
         let source = format!(
             r#"
 import core.list
+import std.iter
 import std.iter.map
 func invalid(visited: &List<Int>, flag: &Bool) -> List<Int> [read visited, read flag] {{
     let alias = & visited
-    let pending = [1].iterator().map([& alias] (value: &Int) -> {{
+    let pending = map::map([1].into_iterator(), [& alias] (value: &Int) -> {{
         alias.push(value)
         value
     }})
-    let other = [2].iterator()
+    let other = [2].into_iterator()
     let chosen = {selected}
-    chosen.collect()
+    iter::collect(chosen)
 }}
 "#
         );
@@ -145,9 +148,10 @@ fn borrowed_map_construction_is_lazy() {
     foster_compiler::compile(
         r#"
 import core.list
+import std.iter
 import std.iter.map
 func build(visited: &List<Int>) -> () [read visited] {
-    let pending = [1].iterator().map([& visited] (value: &Int) -> {
+    let pending = map::map([1].into_iterator(), [& visited] (value: &Int) -> {
         visited.push(value)
         value
     })
@@ -163,15 +167,16 @@ fn borrowed_map_keeps_named_iterator_captures_live() {
     foster_compiler::compile(
         r#"
 import core.list
+import std.iter
 import std.iter.map
 func main() -> Int {
     let visited = []
-    let pending = [20, 22].iterator().map([& visited] (value: &Int) -> {
+    let pending = map::map([20, 22].into_iterator(), [& visited] (value: &Int) -> {
         visited.push(value)
         value
     })
     assert(visited.empty?)
-    let values = pending.collect()
+    let values = iter::collect(pending)
     assert(visited.length == 2)
     values[0] + values[1]
 }
@@ -201,15 +206,16 @@ fn borrowed_map_returned_by_helper_preserves_effects() {
     let error = foster_compiler::compile(
         r#"
 import core.list
+import std.iter
 import std.iter.map
 func make(visited: &List<Int>) {
-    [1].iterator().map([& visited] (value: &Int) -> {
+    map::map([1].into_iterator(), [& visited] (value: &Int) -> {
         visited.push(value)
         value
     })
 }
 func invalid(visited: &List<Int>) -> List<Int> [read visited] {
-    make(visited).collect()
+    iter::collect(make(visited))
 }
 "#,
     )
@@ -221,10 +227,11 @@ fn borrowed_map_cannot_escape_its_origin() {
     let error = foster_compiler::compile(
         r#"
 import core.list
+import std.iter
 import std.iter.map
 func invalid() {
     let visited = []
-    [1].iterator().map([& visited] (value: &Int) -> {
+    map::map([1].into_iterator(), [& visited] (value: &Int) -> {
         visited.push(value)
         value
     })
@@ -240,12 +247,13 @@ fn borrowed_map_cannot_hide_mutation_from_read_contract() {
     let error = foster_compiler::compile(
         r#"
 import core.list
+import std.iter
 import std.iter.map
 func invalid(visited: &List<Int>) -> List<Int> [read visited] {
-    [1].iterator().map([& visited] (value: &Int) -> {
+    iter::collect(map::map([1].into_iterator(), [& visited] (value: &Int) -> {
         visited.push(value)
         value
-    }).collect()
+    }))
 }
 "#,
     )
@@ -258,14 +266,15 @@ fn borrowed_map_invalidates_element_borrows_when_collected() {
     let error = foster_compiler::compile(
         r#"
 import core.list
+import std.iter
 import std.iter.map
 func main() -> Int {
     let visited = [0]
     let selected = & visited[0]
-    let values = [1].iterator().map([& visited] (value: &Int) -> {
+    let values = iter::collect(map::map([1].into_iterator(), [& visited] (value: &Int) -> {
         visited.push(value)
         value
-    }).collect()
+    }))
     selected
 }
 "#,

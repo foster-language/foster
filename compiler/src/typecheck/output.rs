@@ -4,6 +4,7 @@ use super::*;
 
 impl Checker<'_> {
     pub(super) fn finish(mut self) -> Result<TypeInformation, FosterError> {
+        self.validate_interface_operations()?;
         let callable_type_arguments = self.validate_constraint_uses()?;
         let called = self
             .hir

@@ -1,9 +1,11 @@
 //! Lookup and membership providers need no collection or update operations.
 import core.option.Option
 import std.collections.map.Map
+import std.collections.map.ListMap
 import std.collections.map.MapLookup
 import std.collections.map.KeyMembership
 import std.collections.set.Set
+import std.collections.set.ListSet
 import std.collections.set.Membership
 import std.collections.hash_map.HashMap
 import std.collections.hash_set.HashSet
@@ -72,7 +74,7 @@ func main() -> Int {
     assert(lookup_only.item.value == 42 && lookup_only.item.text == "kept alive")
     assert(has_key(KeysOnly {}))
     assert(has_member(MembersOnly {}))
-    let ordered = Map.empty()
+    let ordered = ListMap.empty()
     ordered.put("answer", Item {
         value: 40, text: "ordered"
     })
@@ -84,7 +86,7 @@ func main() -> Int {
     exercise(hashed)
     assert(has_key(ordered) && has_key(hashed))
     assert(full_map(ordered) == 1 && full_map(hashed) == 1)
-    let members = Set.from([42])
+    let members = ListSet.from([42])
     let hash_members = HashSet.from([42], hashing::integer)
     assert(has_member(members) && has_member(hash_members))
     assert(full_set(members) == 1 && full_set(hash_members) == 1)

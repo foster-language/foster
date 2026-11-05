@@ -165,7 +165,7 @@ cursor. Advancing these cursors does not allocate suffix collections. List itera
 source; `copy_iterator` explicitly creates an independent owned snapshot, and `into_iterator`
 transfers the source elements. General `Sequence`
 head/rest adapters still inherit their source's tail-copy costs, including explicit
-`Iterator.copy_from_sequence` calls. The runtime benchmark group `vm/iterator` compares concrete cursors
+`iter::copy_from_sequence` calls. The runtime benchmark group `vm/iterator` compares concrete cursors
 with that adapter at 2,048 and 4,096 elements for lists and Unicode strings, using identical input
 construction. Run `cargo bench --bench runtime -- vm/iterator` to reproduce the comparison.
 

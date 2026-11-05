@@ -24,6 +24,9 @@ and the standard library are written in `.fos` files.
   Interface-list order never chooses defaults. Resolve distinct inherited defaults with
   `use Interface.method` inside an `impl` block, or define a local method. The same
   inherited default reached through a diamond counts once; selections preserve all contracts.
+  Every interface implementation must supply a declared public instance operation.
+  Define defaults in the interface's declaring module. Put shared algorithms in ordinary
+  functions taking interface parameters; put factories on concrete storage types.
 - Use `func`, mutable `let`, newline-separated statements, and `()` for unit.
 - Use `branch` to select a value. Use `if condition statement` or
   `if condition { ... }` for conditional execution; a completing `if` produces

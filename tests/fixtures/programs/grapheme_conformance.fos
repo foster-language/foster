@@ -40,7 +40,7 @@ func verify(row: &String) -> () {
     let clusters = text.graphemes()
     assert(clusters.length == boundaries.length - 1, row)
     assert(text.length == clusters.length, row)
-    assert(text.iterator().collect() == clusters, row)
+    assert(iter::collect(text.iterator()) == clusters, row)
     let index = 0
     loop {
         break if index == clusters.length

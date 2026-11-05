@@ -5,13 +5,14 @@ import core.option.Option
 import core.range.Range
 
 import std.collections.set.Set
+import std.collections.set.ListSet
 
 func size(values: &Sized) -> Int {
     values.length()
 }
 
 func main() -> Int {
-    let distinct = Set.from([2, 2, 4, 6])
+    let distinct = ListSet.from([2, 2, 4, 6])
     let values = Range.from([10, 20, 30])
     let cursor = values.iterator()
 

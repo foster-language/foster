@@ -1,3 +1,4 @@
+import std.iter as iter
 import core.option.Option
 import core.drop.Drop
 import core.functions.Predicate
@@ -127,7 +128,7 @@ impl Item {
     }
 }
 func main() -> Int {
-    let queue = Queue.empty()
+    let queue = ListQueue.empty()
     queue.push(1)
     queue_push(queue)
     assert(count(queue) == 2)
@@ -135,13 +136,13 @@ func main() -> Int {
     assert(queue_pop(queue) == Option.Some(2))
     assert(queue_pop(queue) == Option.None)
     assert(queue.empty?())
-    let stack = Stack.empty()
+    let stack = ListStack.empty()
     stack.push(1)
     stack.push(2)
     assert(stack.pop() == Option.Some(2))
     assert(stack.pop() == Option.Some(1))
     assert(stack.pop() == Option.None)
-    let deque = Deque.empty()
+    let deque = ListDeque.empty()
     deque.push_back(2)
     deque.push_front(1)
     deque.push_back(3)
@@ -168,7 +169,7 @@ func main() -> Int {
     assert(deque_pop(custom_deque) == Option.Some(3))
     assert(custom_deque.marker == 9 && custom_deque.length() == 1)
     assert(custom_deque.pop_front() == Option.Some(1))
-    let owned = Queue.empty()
+    let owned = ListQueue.empty()
     owned.push(Item {
         value: 40
     })
@@ -183,12 +184,12 @@ func main() -> Int {
     for item in (move owned).into_iterator() {
         assert(item.value > 0)
     }
-    let snapshot_source = Stack.empty()
+    let snapshot_source = ListStack.empty()
     snapshot_source.push(1)
     snapshot_source.push(2)
     let snapshot = snapshot_source.copy_iterator()
     snapshot_source.push(3)
-    assert(snapshot.collect() == [2, 1])
+    assert(iter::collect(snapshot) == [2, 1])
     42
 }
 

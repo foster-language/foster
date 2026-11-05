@@ -3,7 +3,7 @@
 import std.iter
 
 func main() -> () {
-    [1, 2, 3, 4, 5].into_iterator().for_each((value: &Int) -> {
+    iter::for_each([1, 2, 3, 4, 5].into_iterator(), (value: &Int) -> {
         println("number", value)
     })
 

@@ -1,6 +1,6 @@
 # Symbolic modules and callable descriptors
 
-Descriptor version 1, carried by bytecode version 27. Defined in `foster::symbols`.
+Descriptor version 4, carried by bytecode version 45. Defined in `foster::symbols`.
 
 Foster groups compiled functions and nominal type bindings by package and module. Symbol resolution
 happens before execution; the VM and native backend continue to use program-local function IDs.
@@ -32,6 +32,9 @@ The overload key includes parameter types and borrow/consume modes. It excludes 
 types, effects, group names, suspension, and result dependencies. Those are checked after lookup.
 Nested callable parameter types retain their argument/result shapes, but omit effect restrictions
 from the lookup key. No overload search is repeated at link time.
+Layout-preserving borrowed parameters use their declared interface contract in that
+key. The compiler's anonymous layout parameters do not collapse distinct contracts
+or hide reference item types from overload resolution.
 
 Compiler signatures use `types::Parameter { ty, mode }` for each parameter, including nested
 callables. Symbol lowering maps those entries directly to descriptor parameters. HIR uses

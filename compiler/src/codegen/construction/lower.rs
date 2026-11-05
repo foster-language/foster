@@ -216,6 +216,42 @@ impl FunctionCompiler<'_> {
         place: ExprId,
         span: std::ops::Range<usize>,
     ) -> Result<Slot, FosterError> {
+        // A projected reference carries its own pointee identity. Borrow that
+        // target, rather than the container slot which stores the handle.
+        // Moving the handle itself uses storage_reference_expression below.
+        if self
+            .types
+            .expression_type(place)
+            .is_some_and(|ty| matches!(self.types.types[ty], crate::types::Type::Reference { .. }))
+            && crate::semantics::expression_place(self.hir, &self.types.member_kinds, place)
+                .is_some_and(|place| !place.projections.is_empty())
+        {
+            let object = self.expression(place)?;
+            let ty = self.types.expression_type(place).unwrap();
+            let ExecutableType::Reference(pointee_type) =
+                verification_type(self.hir, self.types, ty, 0)
+            else {
+                unreachable!()
+            };
+            let destination = self.allocate();
+            self.emit(
+                Instruction::MakeWholeReference {
+                    destination,
+                    pointee_type: *pointee_type,
+                    object,
+                },
+                span,
+            );
+            return Ok(destination);
+        }
+        self.storage_reference_expression(place, span)
+    }
+
+    fn storage_reference_expression(
+        &mut self,
+        place: ExprId,
+        span: std::ops::Range<usize>,
+    ) -> Result<Slot, FosterError> {
         let Some(place) =
             crate::semantics::expression_place(self.hir, &self.types.member_kinds, place)
         else {
@@ -351,7 +387,7 @@ impl FunctionCompiler<'_> {
         }
         let by_reference = !place.projections.is_empty();
         let source = if by_reference {
-            self.reference_expression(expression, span.clone())?
+            self.storage_reference_expression(expression, span.clone())?
         } else {
             self.locals[&place.root]
         };
@@ -1445,7 +1481,7 @@ impl FunctionCompiler<'_> {
         let ty = self.types.expression_type(expression)?;
         match self.types.types[ty] {
             crate::types::Type::RawList(_) => None,
-            crate::types::Type::RawBytes => Some(("std.iter", "Iterator.from_bytes")),
+            crate::types::Type::RawBytes => Some(("std.iter", "from_bytes")),
             crate::types::Type::Sequence(_) => None,
             crate::types::Type::Record { record, .. } => {
                 match (
@@ -1455,7 +1491,7 @@ impl FunctionCompiler<'_> {
                     self.hir.records[record].name.as_str(),
                 ) {
                     ("core.list", "List") => None,
-                    ("core.bytes", "Bytes") => Some(("std.iter", "Iterator.from_bytes")),
+                    ("core.bytes", "Bytes") => Some(("std.iter", "from_bytes")),
                     ("core.string", "String") => Some(("core.string", "String.iterator")),
                     _ => None,
                 }

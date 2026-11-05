@@ -27,6 +27,10 @@ public functions. Compatible public methods satisfy an interface automatically.
 A `type Name implements Interface { ... }` declaration or `impl Name implements Interface` clause
 checks an explicit promise; declaration-side composition also supplies defaults.
 Stored fields are not interface requirements.
+Interface methods are declared operations and can be overridden.
+Shared algorithms are ordinary module functions taking the interfaces they need;
+they do not participate in default selection. Factories belong to concrete storage
+types, such as `ListMap.empty()` and `HashMap.empty(hash)`.
 Interface arguments and results preserve the original value and its ownership.
 Interface-list order never selects a default. If distinct inherited defaults share a
 signature, define a local method or select one with `use Interface.method` inside an
@@ -45,6 +49,12 @@ references tied to source storage. `push`, `put`, and `insert` consume inserted 
 elements. `copy_iterator()` creates an independent snapshot and requires Copy at compile
 time. Other copying methods use the same explicit naming and static constraints, such as
 `copy_at`, `copy_head`, `copy_rest`, `copy_filter`, and `copy_slice`. Borrowed aggregation needs no Copy capability.
+
+Iterator consumers and lazy adaptors are module functions, such as
+`iter::collect(cursor)` and `mapping::map(move cursor, transform)` after importing
+`std.iter` and `std.iter.map as mapping`. Their `borrow_` variants preserve a
+borrowing cursor's source loans and stricter mutation effects.
+
 
 ## Getting started
 
@@ -230,7 +240,7 @@ compose these capabilities with collection and update operations.
 For application networking, `std.host.Connector<C>` opens outgoing connections and
 `ListenerProvider<L>` binds listeners; `NetworkProvider<C, L>` composes both.
 
-`Map.empty()` and `Set.empty()` construct insertion-ordered list implementations with
+`ListMap.empty()` and `ListSet.empty()` construct insertion-ordered list implementations with
 linear membership searches. Hash collections use caller-supplied hashes and have
 expected constant-time bucket lookup, with a linear worst case. Equal keys must
 have equal hashes, and stored keys' hashes must remain stable. Hash iteration

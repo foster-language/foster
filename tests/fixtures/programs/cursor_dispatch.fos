@@ -5,6 +5,7 @@ import std.cursor
 import std.cursor.Cursor
 import std.cursor.ListCursor
 import std.cursor.BytesCursor
+import std.iter
 
 import core.option
 import core.option.Option
@@ -18,7 +19,7 @@ func rewind<T>(reader: &Cursor<T>) -> Int {
     reader.checkpoint()
 }
 func drain<T>(reader: &Cursor<T>) -> Int {
-    reader.count()
+    iter::borrow_count(reader)
 }
 
 func main() -> Int {

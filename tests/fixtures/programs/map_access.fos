@@ -9,6 +9,7 @@ import core.list.List
 
 import std.collections.map
 import std.collections.map.Map
+import std.collections.map.ListMap
 
 import std.collections.hash_map
 import std.collections.hash_map.HashMap
@@ -139,7 +140,7 @@ func main() -> Int {
     assert(items.length == 2, "list remove length")
     assert(items[0].value == 1, "list remove first")
     assert(items[1].value == 3, "list remove last")
-    let ordered = Map.empty()
+    let ordered = ListMap.empty()
     ordered.put(1, Payload {
         values: [42]
     })
@@ -156,7 +157,7 @@ func main() -> Int {
     })
     exercise(hashed)
     remove_owned(:collection_update {
-        let updated_collection = Map.empty()
+        let updated_collection = ListMap.empty()
         updated_collection.put(1, Owned {
             value: 42
         })

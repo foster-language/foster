@@ -18,7 +18,7 @@ it returns <code>Ordering.Equal</code> exactly when <code>equal?</code> returns 
     pub func hash() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a>
 }</code></pre><p>A interface that provides a stable integer hash for its semantic value.</p>
 <p>Values considered equal must return the same hash. Unequal values may collide.</p>
-<a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="Ordered"><h2><a class="anchor" href="#Ordered">Ordered</a><span class="badge kind">interface</span><span class="badge visibility-public">public</span></h2><pre><code>pub interface Ordered&lt;T&gt; &amp; <a class="type-link" href="#Equality" title="core.ordering.Equality">Equality</a>&lt;T&gt; {
+<a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="Ordered"><h2><a class="anchor" href="#Ordered">Ordered</a><span class="badge kind">interface</span><span class="badge visibility-public">public</span></h2><pre><code>pub interface Ordered&lt;T&gt; implements <a class="type-link" href="#Equality" title="core.ordering.Equality">Equality</a>&lt;T&gt; {
     pub func compare(other: &amp;T) -&gt; <a class="type-link" href="#Ordering" title="core.ordering.Ordering">Ordering</a>
 }</code></pre><p>A totally ordered type whose values can be compared with <code>T</code>.</p>
 <p><code>compare</code> must agree with the composed <code>Equality&lt;T&gt;</code> implementation:

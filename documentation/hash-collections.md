@@ -4,8 +4,8 @@
 storage-free `Map` and `Set` contracts, respectively. `ListMap` and `ListSet` provide insertion-ordered
 implementations of those same contracts. Hash collection iteration order is unspecified.
 
-`Map.empty()`, `Set.empty()`, and `Set.from(values)` remain available as factories returning
-`ListMap` and `ListSet`. A `Map<K, V>` or `Set<T>` annotation accepts either implementation;
+Construct insertion-ordered storage with `ListMap.empty()`, `ListSet.empty()`, or
+`ListSet.from(values)`. A `Map<K, V>` or `Set<T>` annotation accepts either implementation;
 mutating updates through these contracts preserve the collection binding. Use `ListMap`
 or `ListSet` annotations when callers specifically require the list-backed representation.
 

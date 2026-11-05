@@ -1,7 +1,8 @@
 //! Value, remote-operation, and control-edge transfer rules.
 use super::calls::verify_arguments;
 use super::state::{
-    FlowState, PendingPattern, assignment_binding, bound_type, read_type, take_type, write_type,
+    FlowState, PendingPattern, assignment_binding, bound_type, read_type, readable_type, take_type,
+    write_type,
 };
 use super::types::merge_types;
 use super::types::{
@@ -560,7 +561,7 @@ pub(super) fn transfer(
             object,
             value,
         } => {
-            let value = read_type(function, index, &state, *value)?;
+            let value = bound_type(function, index, &state, *value)?;
             let object_type = read_type(function, index, &state, *object)?;
             match object_type {
                 ExecutableType::List(element) => {
@@ -569,7 +570,7 @@ pub(super) fn transfer(
                 ExecutableType::ByteBuffer => require_type(
                     function,
                     index,
-                    &value,
+                    &readable_type(function, index, value.clone())?,
                     &ExecutableType::Byte,
                     "byte-buffer element",
                 )?,
@@ -577,7 +578,7 @@ pub(super) fn transfer(
                     require_type(
                         function,
                         index,
-                        &value,
+                        &readable_type(function, index, value.clone())?,
                         &ExecutableType::Byte,
                         "byte-buffer element",
                     )?
@@ -598,7 +599,9 @@ pub(super) fn transfer(
             object,
             value,
         } => {
-            let value = read_type(function, index, &state, *value)?;
+            // Insertion transfers a reference handle as an item; it does not
+            // read through that handle and change the list's element type.
+            let value = bound_type(function, index, &state, *value)?;
             let result = match read_type(function, index, &state, *object)? {
                 ExecutableType::List(element) => {
                     require_type(function, index, &value, &element, "list element")?;

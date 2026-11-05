@@ -109,12 +109,11 @@ func main() -> Int {
 
 ## Capability interfaces and shared algorithms
 
-Define a small interface for the operations an algorithm needs. Put reusable instance
-methods in an `impl` for that interface, and keep each concrete type's storage private
-unless fields are intentionally part of a data record's API. The explicit `implements Accumulator`
-composition below checks the promise and inherits `add_all`. Matching public methods
-also satisfy interface parameters without a declaration; structural matching alone does
-not install default methods on the concrete type.
+Define a small interface for the operations an algorithm needs. Declare every
+overridable operation in that interface; provide optional default bodies in its
+`impl`. Put shared algorithms in ordinary module functions that accept the interface.
+Matching public methods satisfy interface parameters without an `implements`
+declaration. Keep concrete storage private unless fields are intentionally public.
 
 ```foster
 import core.list.List
@@ -124,10 +123,8 @@ pub interface Accumulator {
     func total() -> Int [read self]
 }
 
-impl Accumulator {
-    pub func add_all(values: &List<Int>) -> () [mut self] {
-        for value in values { self.add(value) }
-    }
+pub func add_all(accumulator: &Accumulator, values: &List<Int>) -> () [mut accumulator] {
+    for value in values { accumulator.add(value) }
 }
 
 pub type RunningTotal implements Accumulator { value: Int }
@@ -140,7 +137,7 @@ func read_total(value: &Accumulator) -> Int { value.total() }
 
 func main() -> Int {
     let total = RunningTotal { value: 0 }
-    total.add_all([20, 22])
+    add_all(total, [20, 22])
     read_total(total)
 }
 ```
@@ -152,7 +149,23 @@ Public interfaces declare intentional effect bounds; implementation helpers can 
 their effects. Read-only scalar inputs normally use `Int`, `Float`, or `Bool` by value.
 Borrow non-Copy data for inspection, and use explicit reference groups for provenance.
 The complete [PCM sink example](../examples/interface_algorithms.fos) demonstrates a
-generic error type, a shared default algorithm, and private implementation state.
+generic error type, an ordinary shared algorithm, and private implementation state.
+
+Iterator algorithms follow the same rule. Use the `borrow_` functions for a
+collection's borrowing cursor; they preserve source storage and advance that cursor.
+General functions such as `iter::fold` operate on owning or generated iterators.
+
+```foster
+import std.iter
+
+func main() -> Int {
+    let values = [20, 22]
+    let cursor = values.iterator()
+    let total = iter::borrow_fold(cursor, 0, (sum: Int, value: &Int) -> sum + value)
+    assert(values.length == 2)
+    total
+}
+```
 
 ## Conflicting defaults
 

@@ -1,0 +1,47 @@
+//! Ordinary iterator algorithms preserve source loans and deferred callback effects.
+import std.iter
+import std.iter.map
+import std.iter.filter
+import std.iter.take
+import core.option.Option
+import core.string.StringCursor
+
+type Item {
+    value: Int
+}
+
+func main() -> Int {
+    let values = [Item {
+        value: 20
+    }, Item {
+        value: 22
+    }]
+    let selected = filter::borrow_filter(values.iterator(), (item: &Item) -> item.value > 0)
+    let references = iter::borrow_collect(take::borrow_take(move selected, 2))
+    references[0].value = 21
+    references[1].value = 21
+    assert(values[0].value == 21 && values[1].value == 21)
+
+    let borrowed = values.iterator()
+    assert(iter::borrow_fold(borrowed, 0, (total: Int, item: &Item) -> total + item.value) == 42)
+    assert(iter::borrow_count(borrowed) == 0)
+    iter::borrow_for_each(values.iterator(), (item: &Item) -> {
+        assert(item.value == 21)
+    })
+    let text = StringCursor.from("abc")
+    assert(iter::borrow_find(text, (value: &CodePoint) -> value == 'a') == Option.Some('a'))
+    assert(iter::borrow_any?(text, (value: &CodePoint) -> value == 'c'))
+    assert(iter::borrow_all?(text, (value: &CodePoint) -> false))
+
+    let visited = []
+    let general = (move values).into_iterator()
+    let selected_general = filter::filter(move general, (item: &Item) -> item.value > 0)
+    let cursor = map::map(move selected_general, [&visited] (item: Item) -> {
+        visited.push(item.value)
+        item.value
+    })
+    assert(visited.empty?)
+    let result = iter::collect(cursor)
+    assert(visited.length == 2)
+    result[0] + result[1]
+}

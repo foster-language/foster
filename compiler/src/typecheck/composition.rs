@@ -1356,3 +1356,7 @@ fn preserve_generics(ty: &Ty, generics: &mut HashMap<String, Ty>) {
         _ => {}
     }
 }
+
+pub(super) fn preserve_generics_for_operation(ty: &Ty, generics: &mut HashMap<String, Ty>) {
+    preserve_generics(ty, generics);
+}

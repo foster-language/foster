@@ -18,12 +18,7 @@ pub interface Deque<T> implements Collection<T> {
     /// Removes and transfers an endpoint value; None means empty.
     pub func pop_back() -> Option<T> [reshape self]
 }
-impl Deque {
-    /// Creates an empty list-backed collection.
-    pub static func empty<T>() -> ListDeque<T> {
-        ListDeque.empty()
-    }
-}
+
 /// List-backed double-ended storage. Endpoint removal takes O(n).
 pub type ListDeque<T> implements Deque<T> {
     values: List<T>
@@ -76,7 +71,7 @@ impl ListDeque<T & Copy> {
 }
 
 test "deque updates preserve the collection binding" {
-    let values = Deque.empty()
+    let values = ListDeque.empty()
     values.push_front(1)
     values.push_back(2)
     assert(values.pop_front() == Option.Some(1))

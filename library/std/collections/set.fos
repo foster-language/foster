@@ -1,6 +1,6 @@
 //! Unique-value contracts and insertion-ordered list sets.
 //!
-//! `Set` factories construct `ListSet`. `Equality` determines membership; adding an
+//! `ListSet` factories construct insertion-ordered sets. `Equality` determines membership; adding an
 //! existing value does not create a duplicate. Use std.collections.hash_set for
 //! hashed membership. Iteration follows insertion order for `ListSet`.
 //! Require Membership<T> when a consumer only tests whether a value is present.
@@ -39,17 +39,6 @@ pub interface Set<T> implements Collection<T>, Membership<T> {
     pub func insert(value: T) -> () [reshape self, consume value]
     /// Removes and transfers the equal stored value; None means absent.
     pub func remove(value: &T) -> Option<T> [reshape self, read value]
-}
-
-impl Set {
-    /// Creates an insertion-ordered list-backed set; use HashSet.empty for hashed storage.
-    pub static func empty<T>() -> ListSet<T> {
-        ListSet.empty()
-    }
-    /// Creates an insertion-ordered list-backed set containing each input value once.
-    pub static func from<T>(values: List<T>) -> ListSet<T> [consume values] {
-        ListSet.from(move values)
-    }
 }
 
 /// An insertion-ordered collection containing no duplicate values.
@@ -121,7 +110,7 @@ impl ListSet<T & Copy> {
 }
 
 test "sets preserve insertion order while removing duplicates" {
-    let values = Set.from([1, 2, 1])
+    let values = ListSet.from([1, 2, 1])
     assert(values.length() == 2)
     assert(values.contains?(1))
     assert(values.contains?(2))

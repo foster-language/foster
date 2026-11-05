@@ -344,7 +344,7 @@ impl Checker<'_> {
             kind: crate::ast::EffectKind::Read,
             target: crate::ast::GroupPath::root("self"),
         }];
-        for method in self.interface_method_types(function, actual, name)? {
+        for (method, _) in self.interface_method_types(function, actual, name)? {
             if let Ty::Callable {
                 parameters,
                 result,
@@ -424,7 +424,7 @@ impl Checker<'_> {
             let initial_substitutions = self.substitutions.clone();
             let initial_next_variable = self.next_variable;
             let mut matched = None;
-            for actual_method in actual_methods {
+            for (actual_method, receiver_groups) in actual_methods {
                 self.substitutions = initial_substitutions.clone();
                 self.next_variable = initial_next_variable;
                 let Ty::Callable {
@@ -446,6 +446,15 @@ impl Checker<'_> {
                     .collect(),
                     result: (*result).clone(),
                 };
+                // A specialized receiver can bind its nested `self` group to a
+                // caller's named source group. Instantiate that binding on both
+                // contracts, retaining all other provenance relationships.
+                let mut method = method.clone();
+                for parameter in &mut method.parameters {
+                    parameter.ty =
+                        super::calls::substitute_groups(parameter.ty.clone(), &receiver_groups);
+                }
+                method.result = super::calls::substitute_groups(method.result, &receiver_groups);
                 let Ok(required) = self.align_required_groups(&method, &signature, function) else {
                     continue;
                 };
@@ -498,7 +507,7 @@ impl Checker<'_> {
         caller: FunctionId,
         actual: &Ty,
         name: &str,
-    ) -> Result<Vec<Ty>, FosterError> {
+    ) -> Result<Vec<(Ty, HashMap<String, String>)>, FosterError> {
         let actual = self.resolved(actual.clone());
         if let Ty::Reference(_, value) = &actual {
             return self.interface_method_types(caller, value, name);
@@ -508,13 +517,16 @@ impl Checker<'_> {
             for requirement in self.constraint_requirements(caller, &actual)? {
                 for method in self.contract_method_overloads(caller, requirement, name)? {
                     let result = self.method_result_for_receiver(&method, actual.clone());
-                    methods.push(Ty::Callable {
-                        parameters: method.parameters,
-                        result: Box::new(result),
-                        erased: false,
-                        effects: method.effects,
-                        suspends: method.suspends,
-                    });
+                    methods.push((
+                        Ty::Callable {
+                            parameters: method.parameters,
+                            result: Box::new(result),
+                            erased: false,
+                            effects: method.effects,
+                            suspends: method.suspends,
+                        },
+                        HashMap::new(),
+                    ));
                 }
             }
             return Ok(methods);
@@ -526,12 +538,17 @@ impl Checker<'_> {
                 .effective_record_methods(*record, arguments)?
                 .into_iter()
                 .filter(|method| method.name == name)
-                .map(|method| Ty::Callable {
-                    parameters: method.parameters,
-                    result: Box::new(method.result),
-                    erased: false,
-                    effects: method.effects,
-                    suspends: method.suspends,
+                .map(|method| {
+                    (
+                        Ty::Callable {
+                            parameters: method.parameters,
+                            result: Box::new(method.result),
+                            erased: false,
+                            effects: method.effects,
+                            suspends: method.suspends,
+                        },
+                        HashMap::new(),
+                    )
                 })
                 .collect());
         }
@@ -567,6 +584,13 @@ impl Checker<'_> {
                 .map(|p| p.map(|ty| self.instantiate(ty, &mut generics)))
                 .collect::<Vec<_>>();
             let receiver = parameters.remove(0);
+            let receiver_value = match self.resolved(receiver.ty.clone()) {
+                Ty::Reference(_, value) => *value,
+                value => value,
+            };
+            let receiver_groups = super::unify::receiver_group(&receiver_value, &actual)
+                .map(|group| HashMap::from([("self".into(), group.to_owned())]))
+                .unwrap_or_default();
             let (expected, found) = self.receiver_types(receiver.ty, actual.clone());
             if self.unify(expected, found, caller).is_err()
                 || self
@@ -577,13 +601,21 @@ impl Checker<'_> {
                 continue;
             }
             let result = self.instantiate(signature.result, &mut generics);
-            methods.push(Ty::Callable {
-                parameters,
-                result: Box::new(result),
-                erased: false,
-                effects,
-                suspends,
-            });
+            let result = super::calls::substitute_groups(result, &receiver_groups);
+            for parameter in &mut parameters {
+                parameter.ty =
+                    super::calls::substitute_groups(parameter.ty.clone(), &receiver_groups);
+            }
+            methods.push((
+                Ty::Callable {
+                    parameters,
+                    result: Box::new(result),
+                    erased: false,
+                    effects,
+                    suspends,
+                },
+                receiver_groups,
+            ));
         }
         if methods.is_empty()
             && let Ty::Record(record, arguments) = &actual
@@ -599,25 +631,28 @@ impl Checker<'_> {
                 .filter(|method| method.name == name && method.public)
             {
                 let result = self.method_result_for_receiver(&method, actual.clone());
-                methods.push(Ty::Callable {
-                    parameters: method.parameters,
-                    result: Box::new(result),
-                    erased: false,
-                    effects: method.effects,
-                    suspends: method.suspends,
-                });
+                methods.push((
+                    Ty::Callable {
+                        parameters: method.parameters,
+                        result: Box::new(result),
+                        erased: false,
+                        effects: method.effects,
+                        suspends: method.suspends,
+                    },
+                    HashMap::new(),
+                ));
             }
         }
         if methods.is_empty() {
             if let Some(method) = self.builtin_collection_method(&actual, name) {
-                methods.push(method);
+                methods.push((method, HashMap::new()));
             } else if matches!(
                 actual,
                 Ty::Int | Ty::Bool | Ty::Float | Ty::Byte | Ty::CodePoint | Ty::Unit
             ) && let Ok(method @ Ty::Callable { .. }) =
                 self.infer_member(caller, actual, name)
             {
-                methods.push(method);
+                methods.push((method, HashMap::new()));
             }
         }
         Ok(methods)

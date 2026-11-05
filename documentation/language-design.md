@@ -1182,8 +1182,12 @@ for the same signature are ambiguous, including on unused types and interfaces.
 Resolve them explicitly in an implementation block:
 
 ```foster
-pub interface First {}
-pub interface Second {}
+pub interface First {
+    pub func value() -> Int
+}
+pub interface Second {
+    pub func value() -> Int
+}
 impl First { pub func value() -> Int { 1 } }
 impl Second { pub func value() -> Int { 42 } }
 type Answer implements First, Second {}
@@ -1206,9 +1210,12 @@ instantiations. Unconstrained generic implementation blocks can select defaults 
 their complete owner, and enums follow the same rules.
 
 There is one selected inherited instance method for each signature. Required
-interface operations dispatch to that same concrete implementation. Public helpers
-that exist only in an interface’s impl remain algorithms on that interface; they
-do not add structural requirements and keep their defining interface’s body.
+interface operations dispatch to that same concrete implementation. Every method in
+an interface's `impl` must implement a declared public instance operation, including
+inherited requirements. Default implementations belong to the interface's declaring
+module. Shared algorithms are ordinary module functions taking interface parameters;
+they are not inherited or overridable. Interfaces cannot define static factories or
+private helper methods. Concrete types can define their own associated factories.
 All result types, parameter ownership, effects, visibility, and suspension contracts
 remain checked;
 a selection cannot make incompatible contracts compatible. An additional required
@@ -1236,8 +1243,16 @@ authoritative declarations, effects, and usage examples in `.fos` source.
 collections return a `BorrowIterator` whose advancement preserves source storage;
 owned or generated values use `Iterator`. Stored collection iterator() borrows elements;
 into_iterator() consumes the collection and transfers elements. copy_iterator() explicitly
-copies elements and requires Copy. Iterator.copy_from_sequence explicitly copies from a
+copies elements and requires Copy. `iter::copy_from_sequence` explicitly copies from a
 head/rest sequence and requires Copy. String items are generated grapheme-cluster strings.
+
+`Iterator` and `BorrowIterator` declare `next` and `iterator` operations. The latter
+has an identity default for loops: general cursors transfer ownership, while borrowing
+cursors reborrow their existing position. Shared consumers are functions in `std.iter`, such
+as `iter::collect(cursor)` and `iter::fold(cursor, initial, combine)`. Lazy adaptors
+are functions in `std.iter.map`, `filter`, `skip`, and `take`; they consume their input
+cursor. The `borrow_` functions preserve the stricter `mut` contract of borrowing
+cursors and the provenance of yielded references. General consumers permit `reshape`.
 
 Interface checking requires declared implementation and compatible function signatures and effects.
 It does not establish behavioral promises such as total ordering, cryptographic

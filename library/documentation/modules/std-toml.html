@@ -20,7 +20,7 @@ Returns `None` for a missing key or a non-table value; dots in `key` are literal
     pub func render() -&gt; <a class="type-link" href="core-result.html#Result" title="core.result.Result">Result</a>&lt;<a class="type-link" href="core-string.html#String" title="core.string.String">String</a>, <a class="type-link" href="#TomlError" title="std.toml.TomlError">TomlError</a>&gt; [consume self]
     pub func get(key: <a class="type-link" href="core-string.html#String" title="core.string.String">String</a>) -&gt; <a class="type-link" href="core-option.html#Option" title="core.option.Option">Option</a>&lt;<a class="type-link" href="#TomlValue" title="std.toml.TomlValue">TomlValue</a>&gt; [consume key, consume self]
 }</code></pre><p>A complete TOML document whose root is a table.</p>
-<a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="TomlEntry"><h2><a class="anchor" href="#TomlEntry">TomlEntry</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type TomlEntry &amp; <a class="type-link" href="core-copy.html#Copy" title="core.copy.Copy">Copy</a> {
+<a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="TomlEntry"><h2><a class="anchor" href="#TomlEntry">TomlEntry</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type TomlEntry implements <a class="type-link" href="core-copy.html#Copy" title="core.copy.Copy">Copy</a> {
     pub key: <a class="type-link" href="core-string.html#String" title="core.string.String">String</a><span class="badge visibility-public">public</span>
     pub value: <a class="type-link" href="#TomlValue" title="std.toml.TomlValue">TomlValue</a><span class="badge visibility-public">public</span>
 }</code></pre><p>A key-value entry in a TOML table.</p>
@@ -38,7 +38,7 @@ Rendering errors use zero for both fields because values have no source position
     | DateTime(<a class="type-link" href="core-string.html#String" title="core.string.String">String</a>)
     | Array(<a class="type-link" href="core-list.html#List" title="core.list.List">List</a>&lt;<a class="type-link" href="#TomlValue" title="std.toml.TomlValue">TomlValue</a>&gt;)
     | Table(<a class="type-link" href="core-list.html#List" title="core.list.List">List</a>&lt;<a class="type-link" href="#TomlEntry" title="std.toml.TomlEntry">TomlEntry</a>&gt;)
-    &amp; <a class="type-link" href="core-copy.html#Copy" title="core.copy.Copy">Copy</a></code></pre><p>A scalar, date-time, list, or table value in the TOML data model.</p>
+    implements <a class="type-link" href="core-copy.html#Copy" title="core.copy.Copy">Copy</a></code></pre><p>A scalar, date-time, list, or table value in the TOML data model.</p>
 <p>Date, time, and date-time values retain their validated TOML text in the
 <code>DateTime</code> case so parsing does not depend on a platform clock library.
 A separating space becomes <code>T</code>; other accepted spellings are retained.</p>

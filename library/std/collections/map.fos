@@ -1,6 +1,6 @@
 //! Associative collection contracts and insertion-ordered list maps.
 //!
-//! `Map<K, V>` defines the shared API. `Map.empty` constructs `ListMap`, whose key searches
+//! `Map<K, V>` defines the shared API. `ListMap.empty()` constructs storage whose key searches
 //! are linear. Use std.collections.hash_map for hashed lookup. borrow returns a reference;
 //! remove transfers a value and preserves the map. put mutates the map and consumes the inserted key and value.
 //! Require MapLookup<K, V> for borrowing a value or KeyMembership<K> for testing keys
@@ -9,6 +9,7 @@
 //! ```foster
 //! import core.option.Option
 //! import std.collections.map.Map
+//! import std.collections.map.ListMap
 //! import std.collections.map.MapLookup
 //! type Item { value: Int }
 //! func update(provider: &MapLookup<String, Item>) -> () {
@@ -19,7 +20,7 @@
 //! }
 //! func main() -> Int {
 //!     let values = :collection_update {
-//!     let updated_collection = Map.empty()
+//!     let updated_collection = ListMap.empty()
 //!     updated_collection.put("answer", Item { value: 40 })
 //!     move updated_collection
 //! }
@@ -78,15 +79,8 @@ pub interface Map<K, V> implements Collection<Entry<K, V>>, MapLookup<K, V>, Key
     pub func values() -> List<V> [consume self]
 }
 
-impl Map {
-    /// Creates an insertion-ordered list-backed map; use HashMap.empty for hashed storage.
-    pub static func empty<K, V>() -> ListMap<K, V> {
-        ListMap.empty()
-    }
-}
-
 /// An insertion-ordered associative collection.
-/// Construct with ListMap.empty() or Map.empty(). Keys compare by equality;
+/// Construct with ListMap.empty(). Keys compare by equality;
 /// replacing a key preserves its position. Lookup is linear in the entry count.
 /// borrow does not copy values; put mutates the map, while remove mutates it in place.
 pub type ListMap<K, V> implements Map<K, V> {
@@ -196,7 +190,7 @@ func find_index<K, V>(entries: &List<Entry<K, V>>, key: &K) -> Int {
 
 test "maps replace values without duplicating keys" {
     let values = :collection_update {
-        let updated_collection = Map.empty()
+        let updated_collection = ListMap.empty()
         updated_collection.put("a", 1)
         updated_collection.put("a", 2)
         move updated_collection
@@ -211,7 +205,7 @@ test "maps replace values without duplicating keys" {
     }
     assert(found)
     let keys = :collection_update {
-        let updated_collection = Map.empty()
+        let updated_collection = ListMap.empty()
         updated_collection.put("a", 2)
         updated_collection.put("b", 3)
         move updated_collection
@@ -220,7 +214,7 @@ test "maps replace values without duplicating keys" {
     assert(keys[0] == "a")
     assert(keys[1] == "b")
     let stored = :collection_update {
-        let updated_collection = Map.empty()
+        let updated_collection = ListMap.empty()
         updated_collection.put("a", 2)
         updated_collection.put("b", 3)
         move updated_collection
