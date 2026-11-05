@@ -67,10 +67,10 @@ fn generated_arguments_reserve_fixed_packets_without_changing_schema() {
 #[test]
 fn c_resources_are_private_and_cannot_cross_remote_boundaries() {
     for source in [
-        "import std.ffi\nimport std.ffi.*\nimport static std.ffi.*\nfunc main() -> CResource { CResource { token: 1 } }",
-        "import std.ffi\nimport std.ffi.*\nimport static std.ffi.*\nfunc transfer(value: &CResource) { remote value }\nfunc main() {}",
-        "import std.ffi\nimport std.ffi.*\nimport static std.ffi.*\ntype Box<T> { value: T }\nfunc transfer(value: &Box<CResource>) { remote value }\nfunc main() {}",
-        "import std.ffi\nimport std.ffi.*\nimport static std.ffi.*\nimport core.result.*\ntype Box { value: Result<CResource, Int> }\nfunc transfer(value: &Box) { remote value }\nfunc main() {}",
+        "import std.ffi\nimport std.ffi.*\n\nfunc main() -> CResource { CResource { token: 1 } }",
+        "import std.ffi\nimport std.ffi.*\n\nfunc transfer(value: &CResource) { remote value }\nfunc main() {}",
+        "import std.ffi\nimport std.ffi.*\n\ntype Box<T> { value: T }\nfunc transfer(value: &Box<CResource>) { remote value }\nfunc main() {}",
+        "import std.ffi\nimport std.ffi.*\n\nimport core.result.*\ntype Box { value: Result<CResource, Int> }\nfunc transfer(value: &Box) { remote value }\nfunc main() {}",
     ] {
         let error = foster::compile(source)
             .expect_err("unsafe C ownership must be rejected")

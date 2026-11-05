@@ -211,4 +211,4 @@ duplicates, and no trailing data. Thus identical programs produce identical byte
 
 Record metadata distinguishes concrete types from interfaces. Interface entries have no stored fields;
 construction instructions may only target concrete types. Concrete identities survive erasure even
-when storage is empty. Source interface proofs and conformance witnesses are produced under language version 32.
+when storage is empty. Source interface proofs and conformance witnesses are produced under language version 33.

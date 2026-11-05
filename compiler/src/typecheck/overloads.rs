@@ -2,6 +2,45 @@ use super::calls::instantiate_call_groups;
 use super::composition::EffectiveMethod;
 use super::*;
 
+impl Checker<'_> {
+    pub(super) fn instance_method_representative(
+        &self,
+        caller: FunctionId,
+        module: hir::ModuleId,
+        name: &str,
+    ) -> Option<FunctionId> {
+        let functions = self.hir.functions_named(module, name);
+        let receiver = |id: &FunctionId| self.hir.functions[*id].receiver.is_some();
+        functions
+            .iter()
+            .copied()
+            .filter(receiver)
+            .find(|id| self.can_access_module(caller, module) || self.hir.functions[*id].public)
+            // Retain the appropriate visibility or receiver diagnostic when
+            // the requested operation is unavailable.
+            .or_else(|| functions.iter().copied().find(receiver))
+            .or_else(|| functions.first().copied())
+    }
+
+    pub(super) fn named_function_overloads(
+        &self,
+        caller: FunctionId,
+        representative: FunctionId,
+    ) -> Vec<FunctionId> {
+        let definition = &self.hir.functions[representative];
+        self.hir
+            .functions_named(definition.module, &definition.name)
+            .iter()
+            .copied()
+            .filter(|candidate| {
+                self.hir.functions[*candidate].receiver.is_some() == definition.receiver.is_some()
+                    && (self.can_access_module(caller, definition.module)
+                        || self.hir.functions[*candidate].public)
+            })
+            .collect()
+    }
+}
+
 struct Ranked<T> {
     conversions: usize,
     value: T,

@@ -16,7 +16,7 @@ import std.io.TextWriter
 
 import std.path as paths
 import std.path.Path
-import static std.path.*
+import std.path.*
 import std.resource.Resource
 import std.resource.PositionedReadable
 import std.resource.Appendable

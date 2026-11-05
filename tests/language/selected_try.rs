@@ -58,7 +58,7 @@ fn selected_try_consumes_owned_operands() {
     let source = r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 interface Item implements Drop {}
 impl Item { func deinit() -> () {} }
 enum Outcome = Match(Item) | Failed

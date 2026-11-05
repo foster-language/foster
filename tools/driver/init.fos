@@ -11,7 +11,7 @@ import core.string.String
 
 import std.fs as fs
 
-import static std.fs.*
+import std.fs.*
 import std.io.IoError
 
 import std.path as paths

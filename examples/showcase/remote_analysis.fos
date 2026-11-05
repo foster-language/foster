@@ -2,7 +2,7 @@
 
 import std.sequence
 
-import static std.sequence.*
+import std.sequence.*
 import core.string.String
 
 import core.result.Result

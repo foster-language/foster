@@ -20,16 +20,15 @@ import std.json.JsonValue
 
 import bridge
 import bridge.*
-import static bridge.*
+
 import bindings
 import bindings.*
-import static bindings.*
+
 import constants
 import constants.*
-import static constants.*
+
 import contracts
 import contracts.*
-import static contracts.*
 
 type Options {
     headers: List<String>, sources: List<String>, libraries: List<String>, includes: List<String>, functions: List<String>, strings: List<String>, output: String, module_path: String, compiler: String, manifest: String, contracts: String, skip: Bool, manifest_only: Bool

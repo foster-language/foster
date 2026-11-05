@@ -93,8 +93,9 @@ func main() -> Int {
 
 A module import binds its namespace: `import core.option` supports
 `option::Option`. Add `import core.option.Option` for the unqualified type name,
-or `import core.option.*` for public types. Use `import static core.option.*`
-for public module functions and constants.
+or use `import module.*` for all immediate public types, functions without `self`,
+and constants. A named function uses the same form, such as `import std.io.copy`.
+Named imports can use `as`; wildcards stay shallow and exclude instance methods and enum cases.
 Receiver methods serve operations such as `text.slice(0, 3)`; module functions
 serve algorithms such as `sha256::digest(bytes)` and `io::copy(reader, writer)`.
 

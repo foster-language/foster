@@ -17,10 +17,10 @@ import core.string.String
 
 import std.fs as fs
 
-import static std.fs.*
+import std.fs.*
 import std.path as paths
 
-import static std.path.*
+import std.path.*
 import std.process
 import std.process.Arguments
 

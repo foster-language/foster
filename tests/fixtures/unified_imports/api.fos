@@ -1,0 +1,42 @@
+pub type Counter {
+    pub value: Int
+}
+pub type Counter.Child {
+    pub value: Int
+}
+pub enum Counter.Choice = Value(Int) | Empty
+pub const ANSWER = 42
+pub const Counter.BASE = 40
+
+pub func answer() -> Int {
+    ANSWER
+}
+pub func adjust(value: Int) -> Int {
+    value + 2
+}
+pub func size(value: Int) -> Int {
+    value
+}
+pub func size(value: &String) -> Int {
+    value.length
+}
+
+impl Counter {
+    pub static func from(value: Int) -> Counter {
+        Counter {
+            value
+        }
+    }
+    pub func from() -> Int {
+        self.value
+    }
+    pub func read() -> Int {
+        self.value
+    }
+}
+
+type Hidden {}
+const SECRET = 1
+func hidden() -> Int {
+    SECRET
+}

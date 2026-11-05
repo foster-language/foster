@@ -200,9 +200,8 @@ fn add_arguments_auto_import_completion(
         return;
     }
     let imported = program.imports.iter().any(|import| {
-        !import.static_
-            && (import.path == ["std", "process", "Arguments"]
-                || (import.wildcard && import.path == ["std", "process"]))
+        import.path == ["std", "process", "Arguments"]
+            || (import.wildcard && import.path == ["std", "process"])
     });
     let additional_text_edits = (!imported)
         .then(|| arguments_import_edit(source, &program))

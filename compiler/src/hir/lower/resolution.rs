@@ -10,6 +10,16 @@ impl FunctionLowerer<'_> {
         }
         let member = path[path.len() - 1];
         let owner = path[..path.len() - 1].join(".");
+        let representative = |module, name: &str| {
+            let functions = self.hir.functions_named(module, name);
+            let visible = |id: &FunctionId| module == self.module || self.hir.functions[*id].public;
+            functions
+                .iter()
+                .copied()
+                .filter(visible)
+                .find(|id| self.hir.functions[*id].receiver.is_none())
+                .or_else(|| functions.iter().copied().find(visible))
+        };
         if path.len() == 2
             && matches!(
                 path[0],
@@ -19,13 +29,7 @@ impl FunctionLowerer<'_> {
             let name = format!("{owner}.{member}");
             let mut candidates = std::iter::once(self.module)
                 .chain(self.hir.scope_modules(self.module))
-                .filter_map(|module| {
-                    if module == self.module {
-                        self.hir.function_named(module, &name)
-                    } else {
-                        self.hir.public_function_named(module, &name)
-                    }
-                })
+                .filter_map(|module| representative(module, &name))
                 .collect::<Vec<_>>();
             candidates.sort();
             candidates.dedup();
@@ -41,10 +45,8 @@ impl FunctionLowerer<'_> {
         };
         let (module, actual_name) = self.hir.type_location(*ty);
         let name = format!("{actual_name}.{member}");
-        if module == self.module {
-            return Ok(self.hir.function_named(module, &name));
-        }
-        if let Some(function) = self.hir.public_function_named(module, &name) {
+        // An imported type alias can have a different local name.
+        if let Some(function) = representative(module, &name) {
             return Ok(Some(function));
         }
         if !self.hir.functions_named(module, &name).is_empty() {

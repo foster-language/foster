@@ -970,10 +970,10 @@ fn pack_writes_deterministic_runnable_archive_with_resources() {
         directory.join("main.fos"),
         r#"import core.result
 import core.result.*
-import static core.result.*
+
 import std.fs
 import std.fs.*
-import static std.fs.*
+
 
 func main() -> String {
     branch read_text("resources/config/message.txt") {

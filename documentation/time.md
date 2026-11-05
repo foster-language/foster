@@ -28,7 +28,7 @@ import std.time.Clock
 import std.time.SystemClock
 import std.time.MonotonicInstant
 import std.time.ContinuousClock
-import static std.time.*
+import std.time.*
 import std.time.civil
 import std.time.civil.CivilError
 import std.time.civil.Overflow
@@ -56,7 +56,7 @@ import std.time.zone.ZonedDateTime
 
 import std.time.format
 import std.time.format.FormatError
-import static std.time.format.*
+import std.time.format.*
 ```
 
 Imports expose public declarations directly. They also bind the final module component, so

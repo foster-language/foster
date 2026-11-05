@@ -583,8 +583,10 @@ impl Parser {
     pub(super) fn import(&mut self) -> Result<Import, FosterError> {
         let start = self.peek().range.start;
         self.expect(&TokenKind::Import, "expected `import`")?;
-        let static_ = self.take(&TokenKind::Static);
-        let mut path = vec![self.expect_ident("expected module name after `import`")?];
+        if self.at(&TokenKind::Static) {
+            return Err(self.error("imports use one form; remove `static` after `import`"));
+        }
+        let mut path = vec![self.expect_ident("expected import path after `import`")?];
         let mut wildcard = false;
         while self.take(&TokenKind::Dot) {
             if self.take(&TokenKind::Star) {
@@ -606,7 +608,6 @@ impl Parser {
             path,
             alias,
             wildcard,
-            static_,
         })
     }
 

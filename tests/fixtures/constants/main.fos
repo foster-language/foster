@@ -1,5 +1,5 @@
 import values
-import static values.EXPORTED
+import values.EXPORTED
 
 func main() -> Int {
     EXPORTED + values::OFFSET

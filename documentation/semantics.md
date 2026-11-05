@@ -1,7 +1,7 @@
 # Foster semantic specification
 
-Status: **draft normative specification**, revision 18, 2026-11-04.
-Baseline: **language version 32, ownership-model version 12**.
+Status: **draft normative specification**, revision 19, 2026-11-04.
+Baseline: **language version 33, ownership-model version 12**.
 
 This specification states the observable meaning of Foster programs independently of the VM,
 Cranelift, reference counting, or physical layouts. It consolidates existing contracts; publishing
@@ -54,8 +54,9 @@ decoding and boundary-line handling follow [the string syntax](language-design.m
 must be checked before ordinary execution. `let` introduces a local; assignment does not declare
 one. Declarations are private unless made public. Module qualification uses `::`; fields, methods,
 associated functions, and enum cases use `.`. Imports do not run application initialization code. Module imports bind namespaces only.
-Ordinary item imports expose public types; static imports expose public constants and functions
-without `self`. Wildcards select immediate members and preserve declaration identity.
+Item imports expose public types, constants, and functions without `self` through one form.
+Wildcards select immediate declarations together and preserve declaration identity; they do not
+recursively import child modules, enum cases, or instance methods.
 In comma-separated lists, newlines at opening, separator, and closing boundaries have the
 same meaning as spaces. Required commas remain separators, and newlines inside nested
 statement blocks retain their statement-separating meaning.

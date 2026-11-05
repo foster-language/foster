@@ -361,7 +361,7 @@ impl Workspace {
             else {
                 continue;
             };
-            let namespace = path == *target && !import.wildcard && !import.static_;
+            let namespace = path == *target && !import.wildcard;
             if namespace {
                 if qualifier.as_ref() == Some(local) {
                     items.extend(exported.clone());
@@ -376,18 +376,6 @@ impl Workspace {
             }
             let prefix = path.strip_prefix(&format!("{target}.")).unwrap_or("");
             for (name, item) in exported {
-                let is_type = matches!(
-                    item.kind,
-                    Some(
-                        CompletionItemKind::CLASS
-                            | CompletionItemKind::STRUCT
-                            | CompletionItemKind::ENUM
-                            | CompletionItemKind::INTERFACE
-                    )
-                );
-                if is_type == import.static_ {
-                    continue;
-                }
                 let (owner, member) = name.rsplit_once('.').unwrap_or(("", name));
                 if (import.wildcard && owner == prefix) || (!import.wildcard && name == prefix) {
                     let name = import.alias.as_deref().unwrap_or(member);
@@ -645,22 +633,14 @@ impl Workspace {
                 {
                     continue;
                 }
-                let item_is_type = members.get(name).is_some_and(type_candidate);
                 let path = format!("{module}.{name}");
                 if parsed.program.imports.iter().any(|import| {
                     (import.path.join(".") == path && !import.wildcard)
-                        || (import.wildcard
-                            && import.path.join(".") == *module
-                            && import.static_ != item_is_type)
+                        || (import.wildcard && import.path.join(".") == *module)
                 }) {
                     continue;
                 }
-                let declaration = if item_is_type {
-                    path
-                } else {
-                    format!("static {path}")
-                };
-                if let Some(edit) = import_edit(source, &parsed.program, &declaration) {
+                if let Some(edit) = import_edit(source, &parsed.program, &path) {
                     offer(format!("Import `{name}` from `{module}`"), edit);
                 }
             }
@@ -785,7 +765,7 @@ mod tests {
         assert!(!items.contains_key("options"));
         assert!(items.contains_key("later"));
         let items = complete(
-            "import core.option as options\nimport core.option.*\nimport static core.option.*\nfunc edit() { options::Op| }",
+            "import core.option as options\nimport core.option.*\n\nfunc edit() { options::Op| }",
         );
         assert!(items.contains_key("Option"));
         assert!(!items.contains_key("edit"));
@@ -793,15 +773,15 @@ mod tests {
     }
 
     #[test]
-    fn item_import_completion_respects_kinds_and_aliases() {
+    fn item_import_completion_uses_unified_imports_and_aliases() {
         let items = complete("import core.copy.Copy as Clonable\nfunc edit() { Cl| }");
         assert!(items.contains_key("Clonable"));
         assert!(!items.contains_key("Copy"));
-        let items = complete("import static core.copy.*\nfunc edit() { Co| }");
-        assert!(!items.contains_key("Copy"));
+        let items = complete("import core.copy.*\nfunc edit() { Co| }");
+        assert!(items.contains_key("Copy"));
         let items = complete("import std.fs.*\nfunc edit() { rea| }");
-        assert!(!items.contains_key("read_text"));
-        let items = complete("import static std.fs.read_text as read\nfunc edit() { rea| }");
+        assert!(items.contains_key("read_text"));
+        let items = complete("import std.fs.read_text as read\nfunc edit() { rea| }");
         assert!(items.contains_key("read"));
         assert!(!items.contains_key("read_text"));
     }

@@ -28,7 +28,7 @@
 //! ```
 
 import core.copy.Copy
-import static core.copy.*
+import core.copy.*
 import std.collections.Sized
 import std.iter.Iterable
 

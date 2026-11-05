@@ -5,7 +5,7 @@
 //! half-open ranges and materialize a new byte value. Hex decoding returns `HexError`.
 
 import core.copy.Copy
-import static core.copy.*
+import core.copy.*
 import core.ordering.Equality
 import core.ordering.Hashing
 

@@ -1,6 +1,6 @@
 import item.Item as ImportedItem
 import item.Box
-import static item.Item.new as new_item
+import item.Item.new as new_item
 
 func main() -> Int {
     assert(ImportedItem.new().value == 42)

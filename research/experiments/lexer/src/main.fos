@@ -3,7 +3,7 @@ import core.list
 
 import lexer
 import lexer.*
-import static lexer.*
+
 import std.process.Arguments
 
 func main(args: &Arguments) -> Scan {

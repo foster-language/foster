@@ -30,7 +30,7 @@ fn for_matches_an_explicit_iterator_and_option_loop() {
         ),
     ] {
         let source = format!(
-            "import core.option\nimport core.option.*\nimport static core.option.*\n            type Calls {{ count: Int }}\n            func values(calls: &Calls) -> List<Int> {{\n                calls.count = calls.count + 1\n                [1, 2, 3, 4, 5]\n            }}\n            func main() -> Int {{\n                let calls = Calls {{ count: 0 }}\n                let visits = 0\n                let total = 0\n                {iteration}\n                assert(calls.count == 1)\n                assert(visits == 4)\n                assert(total == 4)\n                42\n            }}"
+            "import core.option\nimport core.option.*\n\n            type Calls {{ count: Int }}\n            func values(calls: &Calls) -> List<Int> {{\n                calls.count = calls.count + 1\n                [1, 2, 3, 4, 5]\n            }}\n            func main() -> Int {{\n                let calls = Calls {{ count: 0 }}\n                let visits = 0\n                let total = 0\n                {iteration}\n                assert(calls.count == 1)\n                assert(visits == 4)\n                assert(total == 4)\n                42\n            }}"
         );
         let compilation = foster::compile(&source).unwrap();
         for optimize in [false, true] {

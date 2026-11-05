@@ -1,6 +1,5 @@
 import geometry
 import geometry.*
-import static geometry.*
 
 func origin() -> geometry::Point {
     geometry::Point {

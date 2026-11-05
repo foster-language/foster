@@ -85,14 +85,7 @@ impl Checker<'_> {
             let declared_overloads = self
                 .hir
                 .functions_named(definition.module, &definition.name);
-            let overloads = declared_overloads
-                .iter()
-                .copied()
-                .filter(|candidate| {
-                    self.can_access_module(function, definition.module)
-                        || self.hir.functions[*candidate].public
-                })
-                .collect::<Vec<_>>();
+            let overloads = self.named_function_overloads(function, representative);
             if declared_overloads.len() > 1 {
                 return self.infer_overloaded_function_call(
                     function,
@@ -1395,7 +1388,8 @@ impl Checker<'_> {
     ) -> Result<Ty, FosterError> {
         let module = self.hir.records[record].module;
         let qualified_name = format!("{}.{name}", self.hir.records[record].name);
-        let Some(method) = self.hir.function_named(module, &qualified_name) else {
+        let Some(method) = self.instance_method_representative(caller, module, &qualified_name)
+        else {
             return Err(self.error(
                 caller,
                 format!(
@@ -1500,7 +1494,9 @@ impl Checker<'_> {
     ) -> Result<Ty, FosterError> {
         let definition = self.hir.variant_types[variant].clone();
         let qualified_name = format!("{}.{name}", definition.name);
-        let Some(method) = self.hir.function_named(definition.module, &qualified_name) else {
+        let Some(method) =
+            self.instance_method_representative(caller, definition.module, &qualified_name)
+        else {
             return Err(self.error(
                 caller,
                 format!("type `{}` has no member `{name}`", definition.name),

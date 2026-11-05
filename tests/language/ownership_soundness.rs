@@ -58,7 +58,7 @@ func main() -> Int {
             r#"
 import core.result as outcomes
 import core.result.*
-import static core.result.*
+
 
 type Worker {}
 impl Worker {
@@ -583,7 +583,7 @@ func main() -> Int {
 
 #[test]
 fn ownership_revision_and_diagnostic_catalog_match_current_contract() {
-    assert_eq!(foster::ownership::LANGUAGE_VERSION, 32);
+    assert_eq!(foster::ownership::LANGUAGE_VERSION, 33);
     assert_eq!(foster::ownership::MODEL_VERSION, 12);
     assert_eq!(
         foster::ownership::diagnostics::CATALOG
@@ -659,7 +659,7 @@ fn language_version_five_reserves_try_for_result_propagation() {
     let propagation = r#"
 import core.result
 import core.result.*
-import static core.result.*
+
 
 func operation() -> Result<Int, String> { Result.Ok(1) }
 

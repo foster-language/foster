@@ -11,7 +11,6 @@ impl Parser {
                 path: vec!["core".into(), "option".into()],
                 alias: Some(ITERATION_OPTION_MODULE.into()),
                 wildcard: false,
-                static_: false,
             });
         }
     }

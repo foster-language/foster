@@ -23,7 +23,7 @@ import core.string.String
 
 import core.unicode as unicode
 
-import static core.unicode.*
+import core.unicode.*
 
 /// Unicode 17.0.0 General_Category values.
 pub enum GeneralCategory = Unassigned

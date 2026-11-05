@@ -1121,7 +1121,6 @@ impl Package {
                     // Rebasing a root file must preserve its source-level qualifier.
                     if count == import.path.len()
                         && !import.wildcard
-                        && !import.static_
                         && import.alias.is_none()
                         && import.path.last() != rewritten.last()
                     {
@@ -1210,9 +1209,6 @@ impl Package {
                     })
                     .or_else(|| {
                         program.imports.iter().find_map(|import| {
-                            if import.static_ {
-                                return None;
-                            }
                             let (count, imported) =
                                 (1..=import.path.len()).rev().find_map(|count| {
                                     self.modules

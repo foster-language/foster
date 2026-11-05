@@ -1,6 +1,6 @@
 import core.copy
 import core.copy.Copy
-import static core.copy.*
+import core.copy.*
 
 pub type Item {
     value: Int

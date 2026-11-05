@@ -171,7 +171,7 @@ fn every_standard_library_function_has_attached_documentation() {
         r#"
 import std.sequence
 import std.sequence.*
-import static std.sequence.*
+
 func main() -> Int { 0 }
 "#,
     )

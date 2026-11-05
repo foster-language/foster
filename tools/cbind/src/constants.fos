@@ -16,10 +16,9 @@ import std.process.SpawnOptions
 
 import bridge
 import bridge.*
-import static bridge.*
+
 import bindings
 import bindings.*
-import static bindings.*
 
 pub type Extracted {
     pub values: String, pub report: String

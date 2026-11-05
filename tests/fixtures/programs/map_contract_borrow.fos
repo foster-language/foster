@@ -11,7 +11,7 @@ import std.collections.hash_map.HashMap
 
 import std.collections.hashing
 
-import static std.collections.hashing.*
+import std.collections.hashing.*
 
 type Item {
     value: Int, text: String

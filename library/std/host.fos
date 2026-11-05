@@ -11,14 +11,14 @@
 import core.result.Result
 
 import std.fs.File
-import static std.fs.*
+import std.fs.*
 import std.io.IoError
 
 import std.net.tcp
 import std.net.tcp.NetworkError
 import std.net.tcp.Connection
 import std.net.tcp.Listener
-import static std.net.tcp.*
+import std.net.tcp.*
 import std.path as paths
 import std.path.Path
 

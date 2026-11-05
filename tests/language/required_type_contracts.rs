@@ -166,7 +166,7 @@ fn list_requirements_are_callable_through_a_composed_view() {
             r#"
 import core.result
 import core.result.*
-import static core.result.*
+
 import core.option.Option
 import core.list
 import std.collections.Collection

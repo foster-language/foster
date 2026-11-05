@@ -12,7 +12,7 @@ import std.net.tcp
 import std.net.tcp.NetworkError
 import std.net.tcp.Connection
 import std.net.tcp.Listener
-import static std.net.tcp.*
+import std.net.tcp.*
 
 func readable(socket: &ReadReady<NetworkError>, timeout: &Int) -> Bool {
     socket.wait_readable(timeout).unwrap_or(false)

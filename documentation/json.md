@@ -12,7 +12,7 @@ import std.json.JsonWriteOptions
 import std.json.JsonNumber
 import std.json.JsonMember
 import std.json.JsonValue
-import static std.json.*
+import std.json.*
 import core.result
 import core.result.Result
 

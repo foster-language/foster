@@ -28,7 +28,6 @@ import std.time.zone.FixedOffsetZone
 
 import tzdata
 import tzdata.*
-import static tzdata.*
 
 func require(outcome: Result<TimeZone, ZoneError>) -> TimeZone [consume outcome] {
     branch move outcome {

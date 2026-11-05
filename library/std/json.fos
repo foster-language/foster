@@ -8,7 +8,7 @@
 //! Both parsing and serialization default to at most 128 nested containers.
 
 import core.copy.Copy
-import static core.copy.*
+import core.copy.*
 import core.result.Result
 
 import core.option.Option

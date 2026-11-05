@@ -20,7 +20,7 @@ import std.process.ProcessStatus
 import std.process.ProcessOutput
 import std.process.SpawnOptions
 import std.process.Process
-import static std.process.*
+import std.process.*
 import core.result
 import core.result.Result
 

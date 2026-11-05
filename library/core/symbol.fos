@@ -4,7 +4,7 @@
 //! display; use symbol equality when comparing symbolic identities.
 
 import core.copy.Copy
-import static core.copy.*
+import core.copy.*
 
 /// An immutable symbolic identifier.
 ///

@@ -37,7 +37,7 @@ import std.random.RandomError
 import std.random.SeedableRandom
 import std.random.SplittableRandom
 import std.random.SystemRandom
-import static std.random.*
+import std.random.*
 
 func number_below_twenty() -> Result<Int, RandomError> {
     random::below(20)
@@ -80,7 +80,7 @@ import std.random.RandomError
 import std.random.SeedableRandom
 import std.random.SplittableRandom
 import std.random.SystemRandom
-import static std.random.*
+import std.random.*
 
 func roll_die(source: &RandomSource) -> Result<Int, RandomError> [mut source] {
     Result.Ok(1 + try random::below_with(source, 6))
@@ -120,7 +120,7 @@ import std.random.RandomError
 import std.random.SeedableRandom
 import std.random.SplittableRandom
 import std.random.SystemRandom
-import static std.random.*
+import std.random.*
 import std.random.generator
 import std.random.generator.LehmerRandom
 import std.random.generator.FastRandom
@@ -159,7 +159,7 @@ import std.random.RandomError
 import std.random.SeedableRandom
 import std.random.SplittableRandom
 import std.random.SystemRandom
-import static std.random.*
+import std.random.*
 import std.random.distribution
 import std.random.distribution.Distribution
 import std.random.distribution.UniformInt
@@ -202,11 +202,11 @@ import std.random.RandomError
 import std.random.SeedableRandom
 import std.random.SplittableRandom
 import std.random.SystemRandom
-import static std.random.*
+import std.random.*
 import std.random.secure
 import std.random.secure.EntropySource
 import std.random.secure.SecureRandom
-import static std.random.secure.*
+import std.random.secure.*
 
 func session_token() -> Result<String, RandomError> {
     token(32)
@@ -243,14 +243,14 @@ import std.random.RandomError
 import std.random.SeedableRandom
 import std.random.SplittableRandom
 import std.random.SystemRandom
-import static std.random.*
+import std.random.*
 import std.random.generator
 import std.random.generator.LehmerRandom
 import std.random.generator.FastRandom
 
 import std.random.sequence
 
-import static std.random.sequence.*
+import std.random.sequence.*
 
 func test_order() -> Result<List<Int>, RandomError> {
     shuffle_with(LehmerRandom.from_seed(7), [1, 2, 3, 4])

@@ -3,7 +3,7 @@ import core.option.Option
 
 import core.copy
 
-import static core.copy.*
+import core.copy.*
 import core.list
 import core.list.List
 

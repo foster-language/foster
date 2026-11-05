@@ -589,14 +589,7 @@ impl Checker<'_> {
                 self.list_type(element)
             }
             hir::Expr::Name(ResolvedName::Function(function_id))
-                if self
-                    .hir
-                    .functions_named(
-                        self.hir.functions[function_id].module,
-                        &self.hir.functions[function_id].name,
-                    )
-                    .len()
-                    > 1 =>
+                if self.named_function_overloads(function, function_id).len() > 1 =>
             {
                 return Err(self.error(
                     function,

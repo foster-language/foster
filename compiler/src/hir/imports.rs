@@ -114,7 +114,7 @@ impl PackageHir {
                     continue;
                 }
                 let path = import.path.join(".");
-                if !import.static_ && !import.wildcard && self.module_named(&path).is_some() {
+                if !import.wildcard && self.module_named(&path).is_some() {
                     continue;
                 }
                 let (target, prefix) = (1..=import.path.len())
@@ -138,110 +138,114 @@ impl PackageHir {
                             self.variant_type_named(target, owner)
                                 .map(NominalTypeId::Variant)
                         });
-                    if !ty.is_some_and(|ty| self.type_public(ty)) {
+                    // Builtin owners can expose associated functions without a
+                    // local storage declaration. An actual private declaration
+                    // still takes precedence over the builtin name.
+                    let public = ty.map_or_else(
+                        || {
+                            matches!(
+                                owner,
+                                "Int"
+                                    | "Float"
+                                    | "Byte"
+                                    | "Bytes"
+                                    | "ByteBuffer"
+                                    | "CodePoint"
+                                    | "String"
+                            )
+                        },
+                        |ty| self.type_public(ty),
+                    );
+                    if !public {
                         return Err(FosterError::runtime(format!(
                             "import `{path}` has no public parent type `{owner}`"
                         )));
                     }
                 }
                 let mut selected = 0;
-                if import.static_ {
-                    let matches = |name: &str| {
-                        if import.wildcard {
-                            let (owner, _) = name.rsplit_once('.').unwrap_or(("", name));
-                            owner == prefix
-                        } else {
-                            name == prefix
-                        }
-                    };
-                    let functions = self.modules[target].functions.clone();
-                    for (name, ids) in functions {
-                        if !matches(&name) {
+                let matches = |name: &str| {
+                    if import.wildcard {
+                        let (owner, _) = name.rsplit_once('.').unwrap_or(("", name));
+                        owner == prefix
+                    } else {
+                        name == prefix
+                    }
+                };
+                let functions = self.modules[target].functions.clone();
+                for (name, ids) in functions {
+                    if !matches(&name) {
+                        continue;
+                    }
+                    for id in ids {
+                        let function = &self.functions[id];
+                        let receiver = self.external_functions.get(&id).map_or_else(
+                            || {
+                                target_program
+                                    .and_then(|p| {
+                                        p.functions.iter().find(|f| f.span == function.span)
+                                    })
+                                    .is_some_and(|f| f.receiver)
+                            },
+                            |external| external.definition.descriptor.receiver,
+                        );
+                        if !function.public || receiver {
                             continue;
                         }
-                        for id in ids {
-                            let function = &self.functions[id];
-                            let receiver = self.external_functions.get(&id).map_or_else(
-                                || {
-                                    target_program
-                                        .and_then(|p| {
-                                            p.functions.iter().find(|f| f.span == function.span)
-                                        })
-                                        .is_some_and(|f| f.receiver)
-                                },
-                                |external| external.definition.descriptor.receiver,
-                            );
-                            if !function.public || receiver {
-                                continue;
-                            }
-                            let local = import
-                                .alias
-                                .clone()
-                                .unwrap_or_else(|| name.rsplit('.').next().unwrap().into());
-                            self.modules[module]
-                                .imported_values
-                                .entry(local)
-                                .or_default()
-                                .push(ResolvedName::Function(id));
-                            selected += 1;
-                        }
+                        let local = import
+                            .alias
+                            .clone()
+                            .unwrap_or_else(|| name.rsplit('.').next().unwrap().into());
+                        self.modules[module]
+                            .imported_values
+                            .entry(local)
+                            .or_default()
+                            .push(ResolvedName::Function(id));
+                        selected += 1;
                     }
-                    let constants = self.modules[target].constants.clone();
-                    for (name, id) in constants {
-                        if matches(&name) && self.constants[id].public {
-                            let local = import
-                                .alias
-                                .clone()
-                                .unwrap_or_else(|| name.rsplit('.').next().unwrap().into());
-                            self.modules[module]
-                                .imported_values
-                                .entry(local)
-                                .or_default()
-                                .push(ResolvedName::Constant(id));
-                            selected += 1;
-                        }
+                }
+                let constants = self.modules[target].constants.clone();
+                for (name, id) in constants {
+                    if matches(&name) && self.constants[id].public {
+                        let local = import
+                            .alias
+                            .clone()
+                            .unwrap_or_else(|| name.rsplit('.').next().unwrap().into());
+                        self.modules[module]
+                            .imported_values
+                            .entry(local)
+                            .or_default()
+                            .push(ResolvedName::Constant(id));
+                        selected += 1;
                     }
-                } else {
-                    let types = self.modules[target]
-                        .records
-                        .iter()
-                        .map(|(n, id)| (n.clone(), NominalTypeId::Record(*id)))
-                        .chain(
-                            self.modules[target]
-                                .variant_types
-                                .iter()
-                                .map(|(n, id)| (n.clone(), NominalTypeId::Variant(*id))),
-                        )
-                        .collect::<Vec<_>>();
-                    for (name, id) in types {
-                        let matches = if import.wildcard {
-                            name.rsplit_once('.')
-                                .map_or(prefix.is_empty(), |(owner, _)| owner == prefix)
-                        } else {
-                            name == prefix
-                        };
-                        if matches && self.type_public(id) {
-                            let local = import
-                                .alias
-                                .clone()
-                                .unwrap_or_else(|| name.rsplit('.').next().unwrap().into());
-                            self.modules[module]
-                                .imported_types
-                                .entry(local)
-                                .or_default()
-                                .push(id);
-                            selected += 1;
-                        }
+                }
+                let types = self.modules[target]
+                    .records
+                    .iter()
+                    .map(|(n, id)| (n.clone(), NominalTypeId::Record(*id)))
+                    .chain(
+                        self.modules[target]
+                            .variant_types
+                            .iter()
+                            .map(|(n, id)| (n.clone(), NominalTypeId::Variant(*id))),
+                    )
+                    .collect::<Vec<_>>();
+                for (name, id) in types {
+                    if matches(&name) && self.type_public(id) {
+                        let local = import
+                            .alias
+                            .clone()
+                            .unwrap_or_else(|| name.rsplit('.').next().unwrap().into());
+                        self.modules[module]
+                            .imported_types
+                            .entry(local)
+                            .or_default()
+                            .push(id);
+                        selected += 1;
                     }
                 }
                 if !import.wildcard && selected == 0 {
                     return Err(FosterError::runtime(format!(
-                        "import `{path}` does not name a public {}",
-                        if import.static_ {
-                            "function without self or constant"
-                        } else {
-                            "type"
-                        }
+                        "import `{path}` does not name a public type, function without self, or constant"
                     )));
                 }
                 if !import.wildcard || !prefix.is_empty() {
@@ -263,8 +267,17 @@ impl PackageHir {
                 types.dedup();
             }
             for values in module.imported_values.values_mut() {
-                values.sort_by_key(|value| format!("{value:?}"));
-                values.dedup();
+                let identity = |value: &ResolvedName| match value {
+                    ResolvedName::Function(id) => {
+                        let definition = &self.functions[*id];
+                        format!("function:{:?}:{}", definition.module, definition.name)
+                    }
+                    value => format!("{value:?}"),
+                };
+                // All public overloads of one declaration share an imported name.
+                // The type checker selects the accessible overload at each use.
+                values.sort_by_key(&identity);
+                values.dedup_by(|left, right| identity(left) == identity(right));
             }
         }
         Ok(())
@@ -345,25 +358,28 @@ mod tests {
     }
 
     #[test]
-    fn wildcard_kinds_are_disjoint() {
+    fn wildcards_import_public_types_functions_and_constants_together() {
         check("import items.*", "Foo.create().read()").unwrap();
-        assert!(
-            check("import items.*", "answer()")
-                .unwrap_err()
-                .message
-                .contains("unknown name")
-        );
-        assert!(check("import static items.*", "Foo { value: 42 }.value").is_err());
-        check("import static items.*", "answer() + ANSWER - 42").unwrap();
-        check("import static items.Foo.*", "create().read()").unwrap();
-        check("import static items.Foo.ANSWER as value", "value").unwrap();
-        let compilation = check("import static items.Foo.create as make", "make().read()").unwrap();
+        check("import items.*", "answer()").unwrap();
+        check("import items.*", "Foo { value: 42 }.value").unwrap();
+        check("import items.*", "answer() + ANSWER - 42").unwrap();
+        assert!(check("import items.*", "Child { value: 42 }.value").is_err());
+        check("import items.Foo.*", "create().read()").unwrap();
+        check("import items.Foo.ANSWER as value", "value").unwrap();
+        let compilation = check("import items.Foo.create as make", "make().read()").unwrap();
         assert_eq!(
             crate::vm::run(&compilation).unwrap(),
             crate::vm::Value::Integer(42)
         );
-        assert!(check("import static items.Foo.*", "Child { value: 42 }.value").is_err());
-        assert!(check("import static items.Foo.read", "42").is_err());
+        check("import items.Foo.*", "Child { value: 42 }.value").unwrap();
+        assert!(check("import items.Foo.*", "Value(42)").is_err());
+        assert!(check("import items.Foo.read", "42").is_err());
+    }
+
+    #[test]
+    fn static_import_syntax_is_rejected() {
+        let error = crate::parse("import static items.*").unwrap_err();
+        assert!(error.message.contains("remove `static`"), "{error}");
     }
 
     #[test]
@@ -373,6 +389,6 @@ mod tests {
         assert!(check("import items", "Foo { value: 42 }.value").is_err());
         assert!(check("import items.Hidden", "42").is_err());
         assert!(check("import items.Missing.*", "42").is_err());
-        check("import static items.answer as reply", "reply()").unwrap();
+        check("import items.answer as reply", "reply()").unwrap();
     }
 }

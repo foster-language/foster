@@ -11,7 +11,7 @@ import core.result.Result
 import core.ordering.Ordering
 
 import core.copy.Copy
-import static core.copy.*
+import core.copy.*
 import core.bytes.Bytes
 
 import core.byte

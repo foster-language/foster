@@ -6,7 +6,7 @@
 //! and original formatting.
 
 import core.copy.Copy
-import static core.copy.*
+import core.copy.*
 
 import core.code_point
 

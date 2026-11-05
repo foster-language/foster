@@ -43,7 +43,7 @@ fn nested_receiver_results_reject_an_unrelated_implementation() {
         r#"
 import core.option
 import core.option.*
-import static core.option.*
+
 interface Wrapped { pub func wrap() -> Option<Self> [consume self] }
 type Invalid implements Wrapped { value: Int }
 impl Invalid {
@@ -253,22 +253,22 @@ fn resource_and_entropy_types_support_their_explicit_contract_views() {
         r#"
 import std.fs
 import std.fs.*
-import static std.fs.*
+
 import std.io
 import std.io.*
-import static std.io.*
+
 import std.resource
 import std.resource.*
-import static std.resource.*
+
 import std.net.tcp
 import std.net.tcp.*
-import static std.net.tcp.*
+
 import std.random
 import std.random.*
-import static std.random.*
+
 import std.random.secure
 import std.random.secure.*
-import static std.random.secure.*
+
 func text<E>(value: &TextWriter<E>) -> () {}
 func binary<E>(value: &ReadWrite<E>) -> () {}
 func entropy(value: &EntropySource) -> () {}
@@ -324,10 +324,10 @@ fn map_contract_borrows_reject_invalidated_storage() {
         r#"
 import core.option
 import core.option.*
-import static core.option.*
+
 import std.collections.map
 import std.collections.map.*
-import static std.collections.map.*
+
 func lookup(values: &Map<String, Int>) -> Option<&[values] Int> {
     values.borrow("answer")
 }

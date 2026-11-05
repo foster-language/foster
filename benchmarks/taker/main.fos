@@ -1,12 +1,12 @@
 import taker.taker
 import taker.taker.Taker
-import static taker.taker.*
+import taker.taker.*
 import taker.lexical
-import static taker.lexical.*
+import taker.lexical.*
 import taker.numeric
-import static taker.numeric.*
+import taker.numeric.*
 import taker.chars
-import static taker.chars.*
+import taker.chars.*
 import std.time.ContinuousClock
 import core.int
 

@@ -121,28 +121,65 @@ pub func echo(values: List<Int>, remaining: &Int) -> List<Int> [consume values] 
 "#,
     );
     let compilation = workspace
-        .consumer("import api\nimport api.*\nimport static api.*\nimport core.list\nfunc main() -> Int { api::echo([42], 2).copy_head() }")
+        .consumer("import api\nimport api.*\n\nimport core.list\nfunc main() -> Int { api::echo([42], 2).copy_head() }")
         .unwrap();
     assert_eq!(run(&compilation), Value::Integer(42));
     foster::native::prepare(&compilation).unwrap();
 }
 
 #[test]
-fn static_import_uses_each_compiled_overloads_receiver_descriptor() {
+fn named_import_uses_each_compiled_overloads_receiver_descriptor() {
     let workspace = Workspace::new();
     workspace.library(
         r#"
 pub type Counter {}
 impl Counter {
     pub func step() -> Int { 1 }
-    pub static func step(amount: &Int) -> Int { amount }
+    pub static func step(amount: Int) -> Int { amount }
 }
 "#,
     );
     let compilation = workspace
-        .consumer("import static api.Counter.step\nfunc main() -> Int { step(42) }")
+        .consumer("import api.Counter\nimport api.Counter.step\nfunc main() -> Int { assert(Counter.step(42) == 42)\nlet action = step\naction(42) }")
         .unwrap();
     assert_eq!(run(&compilation), Value::Integer(42));
+    assert!(
+        workspace
+            .consumer("import api.Counter\nimport api.Counter.step\nfunc main() -> Int { step(Counter {}) }")
+            .is_err(),
+        "importing an associated overload must not expose receiver overloads"
+    );
+}
+
+#[test]
+fn unified_imports_preserve_compiled_overload_sets_and_constants() {
+    let workspace = Workspace::new();
+    workspace.library(
+        r#"
+pub const ANSWER = 42
+pub type Item { pub value: Int }
+pub func size(value: Int) -> Int { value }
+pub func size(value: &String) -> Int { value.length }
+func size(value: Bool) -> Int { 0 }
+"#,
+    );
+    for imports in [
+        "import api.*",
+        "import api.Item\nimport api.ANSWER\nimport api.size",
+    ] {
+        let compilation = workspace
+            .consumer(&format!(
+                "{imports}\nfunc main() -> Int {{ assert(size(\"ok\") == 2)\nsize(Item {{ value: ANSWER }}.value) }}"
+            ))
+            .unwrap();
+        assert_eq!(run(&compilation), Value::Integer(42));
+        foster::native::prepare(&compilation).unwrap();
+        assert!(
+            workspace
+                .consumer(&format!("{imports}\nfunc main() -> Int {{ size(true) }}"))
+                .is_err()
+        );
+    }
 }
 
 #[test]
@@ -187,7 +224,7 @@ fn receiver_borrows_survive_library_and_bytecode_round_trip() {
         r#"
 import core.option
 import core.option.*
-import static core.option.*
+
 pub type Box { pub value: Int }
 impl Box {
     pub func borrow() -> Option<&[self] Int> [read self] {
@@ -205,10 +242,10 @@ impl Box {
             r#"
 import api
 import api.*
-import static api.*
+
 import core.option
 import core.option.*
-import static core.option.*
+
 func main() -> Int {
     let owner = Box { value: 1 }
     branch owner.borrow() {
@@ -227,10 +264,10 @@ func main() -> Int {
             r#"
 import api
 import api.*
-import static api.*
+
 import core.option
 import core.option.*
-import static core.option.*
+
 func main() -> Int {
     let owner = Box { value: 1 }
     let borrowed = owner.borrow()
@@ -251,7 +288,7 @@ fn implementation_constraints_survive_library_round_trip() {
         r#"
 import core.copy
 import core.copy.*
-import static core.copy.*
+
 pub type Box<T> { pub value: T }
 impl Box<T & Copy> {
     pub func copied() -> T [read self] { self.value.copy() }
@@ -259,11 +296,11 @@ impl Box<T & Copy> {
 "#,
     );
     let good = workspace
-        .consumer("import api\nimport api.*\nimport static api.*\nfunc main() -> Int { Box { value: 42 }.copied() }")
+        .consumer("import api\nimport api.*\n\nfunc main() -> Int { Box { value: 42 }.copied() }")
         .unwrap();
     assert_eq!(run(&good), Value::Integer(42));
     foster::native::prepare(&good).unwrap();
-    let error = workspace.consumer("import api\nimport api.*\nimport static api.*\ntype Item { value: Int }\nfunc main() -> Int { Box { value: Item { value: 1 } }.copied().value }").err().unwrap();
+    let error = workspace.consumer("import api\nimport api.*\n\ntype Item { value: Int }\nfunc main() -> Int { Box { value: Item { value: 1 } }.copied().value }").err().unwrap();
     assert!(error.message.contains("constraint"), "{}", error.message);
     let declaration = compiled
         .interface
@@ -295,7 +332,7 @@ pub func invoke<T, U>(receiver: &Contract, value: &A<T> & B<U>, marker: &T) -> I
     let client = r#"
 import api
 import api.*
-import static api.*
+
 type Item implements A<Int>, B<Bool> { pub first: Int, pub second: Bool }
 impl Item { func first() -> Int { self.first }
 func second() -> Bool { self.second } }
@@ -349,7 +386,7 @@ fn discovered_library_runs_without_an_explicit_dependency() {
     .unwrap();
     fs::write(
         workspace.0.join("src/main.fos"),
-        "import example\nimport static example.*\nfunc main() -> Int { answer() }\n",
+        "import example\nimport example.*\nfunc main() -> Int { answer() }\n",
     )
     .unwrap();
     let compilation =
@@ -386,7 +423,7 @@ pub func wrap(keep: func() -> Int, discard: &func() -> Int) -> func() -> Int {
     let source = r#"
 import api
 import api.*
-import static api.*
+
 func main() -> Int {
     let left = [42]
     let right = [99]
@@ -443,7 +480,7 @@ impl Sized {
             r#"
 import api
 import api.*
-import static api.*
+
 pub type Local implements Sized { count: Int }
 impl Local { pub func length() -> Int { self.count } }
 func main() -> Int {
@@ -504,7 +541,7 @@ impl Other { pub func score() -> Int { 21 } }
             r#"
 import api
 import api.*
-import static api.*
+
 pub type Local implements Sized { count: Int }
 impl Local { pub func length() -> Int { self.count } }
 pub type Ordered implements Sized, Other {}
@@ -567,7 +604,7 @@ func main() -> Int {
         r#"
 import api
 import api.*
-import static api.*
+
 type Final implements Generic<Int> {}
 func main() -> Int { Final {}.echo(42) }
 "#,
@@ -596,7 +633,7 @@ pub func boxed(x: &Int) -> Box<Int> { Box { value: x } }
             .flat_map(|m| &m.declarations.functions)
             .all(|f| f.body.is_empty())
     );
-    let app=w.consumer("import api\nimport api.*\nimport static api.*\nfunc main() -> Int { let f = multiplier(2)\nlet b = identity(boxed(20))\nf(b.value) }").unwrap();
+    let app=w.consumer("import api\nimport api.*\n\nfunc main() -> Int { let f = multiplier(2)\nlet b = identity(boxed(20))\nf(b.value) }").unwrap();
     assert_eq!(run(&app), Value::Integer(42));
 }
 
@@ -614,7 +651,7 @@ pub func evaluate(value: &Scored) -> Int { value.score(40) }
             r#"
 import api
 import api.*
-import static api.*
+
 type Local implements Scored { pub func score(value: &Int) -> Int }
 impl Local { func score(value: &Int) -> Int { value + 2 } }
 func main() -> Int { evaluate(Local {}) }
@@ -643,7 +680,7 @@ pub func inspect<T>(value: &T) -> Int [read value] {
             r#"
 import api
 import api.*
-import static api.*
+
 pub type Local implements Numbered { value: Int }
 impl Local { pub func number() -> Int [read self] { self.value } }
 func main() -> Int { inspect(Local { value: 42 }) }
@@ -695,7 +732,7 @@ impl Provider { pub func take(value: String) -> String [consume value] { value }
             r#"
 import api
 import api.*
-import static api.*
+
 type Local implements Provider {}
 func main() -> String { let text = "owned"
     Local {}.take(text)
@@ -752,7 +789,7 @@ fn cli_builds_and_runs_after_library_source_is_removed() {
         String::from_utf8_lossy(&output.stderr)
     );
     fs::remove_file(&source).unwrap();
-    w.consumer("import api\nimport api.*\nimport static api.*\nfunc main() -> Int { twice(21) }")
+    w.consumer("import api\nimport api.*\n\nfunc main() -> Int { twice(21) }")
         .unwrap();
     cli(&["check"], &w.0);
     assert_eq!(
@@ -791,14 +828,14 @@ pub func observe(value: &Int) -> Int { value }
 pub func append(values: &List<Int>) -> () { values.push(30) }
 "#,
     );
-    let valid=w.consumer("import api\nimport api.*\nimport static api.*\nfunc main() -> Int { let values = [42]\nlet selected = preserve(values[0])\nobserve(selected) }").unwrap();
+    let valid=w.consumer("import api\nimport api.*\n\nfunc main() -> Int { let values = [42]\nlet selected = preserve(values[0])\nobserve(selected) }").unwrap();
     assert_eq!(run(&valid), Value::Integer(42));
-    let invalid=w.consumer("import api\nimport api.*\nimport static api.*\nfunc main() -> Int { let values = [42]\nlet selected = preserve(values[0])\nappend(values)\nobserve(selected) }");
+    let invalid=w.consumer("import api\nimport api.*\n\nfunc main() -> Int { let values = [42]\nlet selected = preserve(values[0])\nappend(values)\nobserve(selected) }");
     assert_eq!(
         invalid.unwrap_err().code.as_deref(),
         Some(foster::ownership::diagnostics::INVALIDATED_LOAN)
     );
-    let invalid=w.consumer("import api\nimport api.*\nimport static api.*\nfunc pure(values: &List<Int>) -> () [read values] { append(values) }\nfunc main() -> Int { 0 }");
+    let invalid=w.consumer("import api\nimport api.*\n\nfunc pure(values: &List<Int>) -> () [read values] { append(values) }\nfunc main() -> Int { 0 }");
     assert!(invalid.unwrap_err().message.contains("undeclared effect"));
 }
 
@@ -916,7 +953,7 @@ func main() -> Int {
 fn enum_payloads_are_relocated() {
     let w = Workspace::new();
     w.library("pub enum Choice<T> = Value(T) | Empty\npub func boxed(x: &Int) -> Choice<Int> { Choice.Value(x) }");
-    let app=w.consumer("import api\nimport api.*\nimport static api.*\nenum Earlier = A | B\nfunc main() -> Int { branch boxed(42) { Choice.Value(v) -> v\nChoice.Empty -> 0 } }").unwrap();
+    let app=w.consumer("import api\nimport api.*\n\nenum Earlier = A | B\nfunc main() -> Int { branch boxed(42) { Choice.Value(v) -> v\nChoice.Empty -> 0 } }").unwrap();
     assert_eq!(run(&app), Value::Integer(42));
 }
 
@@ -924,7 +961,7 @@ fn enum_payloads_are_relocated() {
 fn enum_parameters_are_relocated() {
     let w = Workspace::new();
     w.library("pub type Item { pub value: Int }\npub enum Choice<T> = Value(T, Item) | Empty\npub func boxed(x: &Int) -> Choice<Int> { Choice.Value(x, Item { value: 22 }) }");
-    let app = w.consumer("import api\nimport api.*\nimport static api.*\nenum Earlier = A | B\nfunc main() -> Int { branch boxed(20) { Choice.Value(a, { value: b }) -> a + b\nChoice.Empty -> 0 } }").unwrap();
+    let app = w.consumer("import api\nimport api.*\n\nenum Earlier = A | B\nfunc main() -> Int { branch boxed(20) { Choice.Value(a, { value: b }) -> a + b\nChoice.Empty -> 0 } }").unwrap();
     assert_eq!(run(&app), Value::Integer(42));
 }
 
@@ -932,7 +969,7 @@ fn enum_parameters_are_relocated() {
 fn list_constants_preserve_layouts_across_library_imports() {
     let w = Workspace::new();
     w.library("pub const ROWS = [\"abc\", \"def\"]\npub const GRID = [[20, 22], [1, 2]]");
-    let app = w.consumer("import api\nimport api.*\nimport static api.*\nfunc main() -> Int { let length = 0\nfor row in ROWS { length = length + row.length }\nassert(length == 6)\nlet values = GRID[0]\nvalues[0] + values[1] }").unwrap();
+    let app = w.consumer("import api\nimport api.*\n\nfunc main() -> Int { let length = 0\nfor row in ROWS { length = length + row.length }\nassert(length == 6)\nlet values = GRID[0]\nvalues[0] + values[1] }").unwrap();
     assert_eq!(run(&app), Value::Integer(42));
     foster::native::prepare(&app).unwrap();
 }
@@ -941,8 +978,10 @@ fn list_constants_preserve_layouts_across_library_imports() {
 fn imported_code_builds_as_native() {
     let w = Workspace::new();
     w.library("func bump(x: &Int) -> Int { x + 1 }\npub func identity<T>(x: T) -> T [consume x] { x }\npub func multiplier(factor: &Int) -> func(&Int) -> Int { (x: &Int) -> factor * bump(x) }");
-    w.consumer("import api\nimport api.*\nimport static api.*\nfunc main() -> Int { let f = multiplier(2)\nf(identity(20)) }")
-        .unwrap();
+    w.consumer(
+        "import api\nimport api.*\n\nfunc main() -> Int { let f = multiplier(2)\nf(identity(20)) }",
+    )
+    .unwrap();
     cli(&["build", "--native"], &w.0);
     let output = Command::new(w.0.join(if cfg!(windows) { "main.exe" } else { "main" }))
         .output()
@@ -962,7 +1001,7 @@ fn core_byte_encodings_survive_library_imports() {
         "import core.int.*\nimport core.float.*\nimport core.bytes.*\npub func integer(value: &Int) -> Bytes { value.bytes }\npub func vertex(value: &Float) -> Bytes { value.to_f32_le_bytes() }",
     );
     let app = w.consumer(
-        "import api\nimport api.*\nimport static api.*\nimport core.bytes.*\nfunc main() -> Int { assert(integer(42).hex() == \"2a00000000000000\")\nassert(vertex(1.0).hex() == \"0000803f\")\n42 }",
+        "import api\nimport api.*\n\nimport core.bytes.*\nfunc main() -> Int { assert(integer(42).hex() == \"2a00000000000000\")\nassert(vertex(1.0).hex() == \"0000803f\")\n42 }",
     ).unwrap();
     assert_eq!(run(&app), Value::Integer(42));
     foster::native::prepare(&app).unwrap();
@@ -975,7 +1014,7 @@ fn libraries_can_bundle_compiled_dependencies() {
         "pub type Box { pub value: Int }\npub func boxed(x: &Int) -> Box { Box { value: x } }",
     );
     let middle = w
-        .consumer("import api\nimport api.*\nimport static api.*\npub func answer() -> api::Box { boxed(42) }")
+        .consumer("import api\nimport api.*\n\npub func answer() -> api::Box { boxed(42) }")
         .unwrap();
     let artifact = library::build(&middle).unwrap();
     fs::write(
@@ -991,7 +1030,7 @@ fn libraries_can_bundle_compiled_dependencies() {
     .unwrap();
     fs::write(
         w.0.join("src/main.fos"),
-        "import api\nimport api.*\nimport static api.*\nfunc main() -> Int { answer().value }",
+        "import api\nimport api.*\n\nfunc main() -> Int { answer().value }",
     )
     .unwrap();
     let app = foster::check_project(&foster::project::Project::load(&w.0).unwrap()).unwrap();
@@ -1003,7 +1042,7 @@ fn composition_materialized_inside_a_library_is_retained() {
     let w = Workspace::new();
     w.library("pub interface Base { func value() -> Int [read self] \n    pub func score() -> Int\n}\nimpl Base { pub func score() -> Int { self.value() } }\npub type Derived implements Base { pub value: Int }\nimpl Derived { pub func value() -> Int { self.value } }\npub func derived() -> Derived { Derived { value: 42 } }");
     let app = w
-        .consumer("import api\nimport api.*\nimport static api.*\ntype New implements Base { pub extra: Int, pub value: Int }\nimpl New { func value() -> Int { self.value } }\nfunc main() -> Int { assert(derived().score() == 42)\nNew { extra: 99, value: 42 }.score() }")
+        .consumer("import api\nimport api.*\n\ntype New implements Base { pub extra: Int, pub value: Int }\nimpl New { func value() -> Int { self.value } }\nfunc main() -> Int { assert(derived().score() == 42)\nNew { extra: 99, value: 42 }.score() }")
         .unwrap();
     assert_eq!(run(&app), Value::Integer(42));
 }
@@ -1029,9 +1068,7 @@ fn nested_modules_and_constants_survive_rebasing() {
     .unwrap();
     fs::remove_dir_all(&root).unwrap();
     let app = w
-        .consumer(
-            "import api\nimport api.*\nimport static api.*\nfunc main() -> Int { boxed().value }",
-        )
+        .consumer("import api\nimport api.*\n\nfunc main() -> Int { boxed().value }")
         .unwrap();
     assert_eq!(run(&app), Value::Integer(42));
 }
@@ -1039,11 +1076,9 @@ fn nested_modules_and_constants_survive_rebasing() {
 #[test]
 fn embedded_dependencies_are_linked_with_checked_descriptors() {
     let w = Workspace::new();
-    w.library(
-        "import std.fs\nimport std.fs.*\nimport static std.fs.*\npub func answer() -> Int { 42 }",
-    );
+    w.library("import std.fs\nimport std.fs.*\n\npub func answer() -> Int { 42 }");
     let app = w
-        .consumer("import api\nimport api.*\nimport static api.*\nfunc main() -> Int { answer() }")
+        .consumer("import api\nimport api.*\n\nfunc main() -> Int { answer() }")
         .unwrap();
     assert_eq!(run(&app), Value::Integer(42));
 }
@@ -1053,16 +1088,12 @@ fn private_helpers_are_not_importable() {
     let w = Workspace::new();
     w.library("func secret() -> Int { 42 }\npub func answer() -> Int { secret() }");
     assert!(
-        w.consumer(
-            "import api\nimport api.*\nimport static api.*\nfunc main() -> Int { secret() }"
-        )
-        .is_err()
+        w.consumer("import api\nimport api.*\n\nfunc main() -> Int { secret() }")
+            .is_err()
     );
     assert!(
-        w.consumer(
-            "import api\nimport api.*\nimport static api.*\nfunc main() -> Int { api::secret() }"
-        )
-        .is_err()
+        w.consumer("import api\nimport api.*\n\nfunc main() -> Int { api::secret() }")
+            .is_err()
     );
 }
 
@@ -1104,7 +1135,7 @@ fn materialized_methods_keep_cross_module_receiver_types() {
         r#"
 import tokens
 import tokens.*
-import static tokens.*
+
 pub interface Base { func value() -> Int [read self]
     pub func score() -> Int
     pub func closure() -> func(&tokens::Token) -> Int
@@ -1129,7 +1160,7 @@ impl Base {
     .unwrap();
     fs::remove_dir_all(&root).unwrap();
     let app = w
-        .consumer("import api\nimport api.*\nimport static api.*\nimport api.tokens\nimport api.tokens.Token\nimport api.base.Base\ntype New implements Base { pub extra: Int, pub value: Int }\nimpl New { func value() -> Int { self.value } }\nfunc main() -> Int { assert(derived().score() == 42)\nlet value = New { extra: 99, value: 42 }\nassert(value.closure()(Token { value: 0 }) == 42)\nvalue.score() }")
+        .consumer("import api\nimport api.*\n\nimport api.tokens\nimport api.tokens.Token\nimport api.base.Base\ntype New implements Base { pub extra: Int, pub value: Int }\nimpl New { func value() -> Int { self.value } }\nfunc main() -> Int { assert(derived().score() == 42)\nlet value = New { extra: 99, value: 42 }\nassert(value.closure()(Token { value: 0 }) == 42)\nvalue.score() }")
         .unwrap();
     assert_eq!(run(&app), Value::Integer(42));
 }
@@ -1165,9 +1196,9 @@ pub func second(item: &Second) -> Int { item.value() }
             r#"
 import api.*
 import api.Selected as Preferred
-import static api.existing
-import static api.first
-import static api.second
+import api.existing
+import api.first
+import api.second
 type Local implements {interfaces} {{}}
 impl Local {{ use Second.value }}
 type Derived implements Preferred {{}}

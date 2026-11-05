@@ -87,33 +87,29 @@ Imports use canonical dotted names and may bind an alias:
 ```foster
 import json
 import json.*
-import static json.*
 import json.parser as parser
 import json.parser.*
-import static json.parser.*
-
 func decode(source: &String) {
     parser::parse(source)
 }
 ```
 
 A plain module import binds a namespace for qualified access; it does not expose names directly.
-Ordinary item imports select public types. Static item imports select public functions without
-`self` and constants. Both support named imports and wildcards:
+The same `import` form selects public types, functions without `self`, and constants.
+Named imports can use aliases; wildcards select public declarations together:
 
 ```foster
 import core.result.Result
 
-import static std.fs.read_text
-import static std.fs.*
+import std.fs.read_text
+import std.fs.*
 import shapes.Foo.Child
 import shapes.Foo.*
-import static shapes.Foo.create
-import static shapes.Foo.*
+import shapes.Foo.create
 ```
 
-A wildcard selects only immediate members. Type wildcards never select functions, constants,
-or enum cases; static wildcards never select types or instance methods. Named imports may use
+A wildcard selects only immediate declarations in the named module or type. It does not
+recursively import child modules, enum cases, or instance methods. Named imports may use
 `as`; wildcard imports cannot. Private members are excluded. Same-module declarations take
 precedence over wildcard names. Ambiguous imported names must be qualified or imported with
 an alias. Importing a type preserves its identity and makes its associated and instance methods
@@ -320,7 +316,7 @@ import std.process.Arguments
 import std.process.ProcessError
 import std.process.ProcessOutput
 import std.process.Process
-import static std.process.*
+import std.process.*
 
 func main(arguments: &Arguments) -> String {
     return arguments.executable if arguments.values.empty?
@@ -894,7 +890,7 @@ The operation still needs parentheses, and both arms need compatible results.
 ```foster
 import core.copy
 import core.copy.Copy
-import static core.copy.*
+import core.copy.*
 import core.result
 
 

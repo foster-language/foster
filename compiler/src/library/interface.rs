@@ -749,11 +749,7 @@ fn rewrite(program: &mut ast::Program, names: &BTreeMap<String, String>) {
                 .get(&import.path[..count].join("."))
                 .map(|name| (count, name))
         }) {
-            if count == import.path.len()
-                && !import.wildcard
-                && !import.static_
-                && import.alias.is_none()
-            {
+            if count == import.path.len() && !import.wildcard && import.alias.is_none() {
                 import.alias = import.path.last().cloned();
             }
             import.path = name

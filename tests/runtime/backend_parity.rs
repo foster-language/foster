@@ -2,6 +2,14 @@
 use foster::{native, vm};
 
 #[test]
+fn unified_imports_preserve_declarations_aliases_and_overloads() {
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/unified_imports");
+    let compilation = foster::check_package(path).unwrap();
+    check_compilation("unified-imports", &compilation, Ok("42"));
+}
+
+#[test]
 fn library_parameter_defaults_preserve_values_and_borrowed_callbacks() {
     check(
         "library-parameter-defaults",
@@ -391,7 +399,7 @@ fn string_if_empty_on_both_backends() {
         r#"
 import core.string
 import core.string.*
-import static core.string.*
+
 type Text { value: String }
 func main() -> Int {
     let source = Text { value: "fallback" }
@@ -418,7 +426,7 @@ fn string_strip_prefix_on_both_backends() {
         r#"
 import core.string
 import core.string.*
-import static core.string.*
+
 func main() -> Int {
     let text = "const const Int"
     let prefix = "const "
@@ -456,10 +464,10 @@ fn if_statements_cleanup_and_propagate_on_both_backends() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 import core.result
 import core.result.*
-import static core.result.*
+
 type Resource implements Drop { id: Int }
 impl Resource { func deinit() -> () { println(self.id) } }
 func take(value: Resource) -> () [consume value] { () }
@@ -523,7 +531,7 @@ fn deferred_initialization_failure_cleanup_on_both_backends() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 type Resource implements Drop { id: Int }
 impl Resource { func deinit() -> () { println(self.id) } }
 type Pair implements Drop { first: Resource, second: Resource }
@@ -583,7 +591,7 @@ fn named_scopes_cleanup_on_failure_on_both_backends() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 type Resource implements Drop { id: Int }
 impl Resource { func deinit() -> () { println(self.id) } }
 func main() {
@@ -632,10 +640,10 @@ fn type_branch_queries_borrow_without_copying_or_extra_cleanup() {
         r#"
 import core.copy
 import core.copy.*
-import static core.copy.*
+
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 type Item { value: Int }
 impl Item {
     func copy() -> Self { println(1)
@@ -675,13 +683,13 @@ fn map_borrow_supports_noncopyable_values() {
         let source = r#"
 import core.option
 import core.option.*
-import static core.option.*
+
 import std.collections.map
 import std.collections.map.*
-import static std.collections.map.*
+
 import std.collections.hash_map
 import std.collections.hash_map.*
-import static std.collections.hash_map.*
+
 type Resource { value: Int }
 func main() -> Int {
     let values = __MAP__
@@ -706,19 +714,19 @@ fn map_access_preserves_originals_and_releases_removed_values_once() {
         r#"
 import core.copy
 import core.copy.*
-import static core.copy.*
+
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 import core.option
 import core.option.*
-import static core.option.*
+
 import std.collections.map
 import std.collections.map.*
-import static std.collections.map.*
+
 import std.collections.hash_map
 import std.collections.hash_map.*
-import static std.collections.hash_map.*
+
 type Item implements Copy, Drop { id: Int }
 impl Item {
     func copy() -> Self { Item { id: self.id + 10 } }
@@ -916,7 +924,7 @@ fn concrete_intersection_arguments_preserve_borrow_and_consume_cleanup() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 interface A { pub func first() -> Int }
 interface B { pub func second() -> Int }
 type Item implements A, B, Drop { value: Int }
@@ -1056,7 +1064,7 @@ fn library_integer_storage_preserves_scalar_behavior() {
         r#"
 import core.int
 import core.int.*
-import static core.int.*
+
 type Pair { left: Int, right: Int }
 func identity<T>(value: T) -> T [consume value] { value }
 func copied(value: &int::Int) -> int::Int { value.copy() }
@@ -1209,16 +1217,16 @@ fn builtin_sequence_tail_calls_preserve_concrete_types() {
         r#"
 import core.string
 import core.string.*
-import static core.string.*
+
 import core.list
 import core.list.*
-import static core.list.*
+
 import core.bytes
 import core.bytes.*
-import static core.bytes.*
+
 import std.sequence
 import std.sequence.*
-import static std.sequence.*
+
 
 func tail<T>(values: &Sequence<T>) -> Sequence<T> { values.rest() }
 func main() -> Int {
@@ -1415,13 +1423,13 @@ fn explicit_list_copy_and_borrow_agree_in_both_backends() {
 import core.option.Option
 import core.list
 import core.list.*
-import static core.list.*
+
 import core.copy
 import core.copy.*
-import static core.copy.*
+
 import core.result
 import core.result.*
-import static core.result.*
+
 type Plain { value: Int }
 type Item implements Copy { value: Int }
 impl Item {
@@ -1457,10 +1465,10 @@ fn destructors_follow_ownership_and_run_before_fields() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 import core.copy
 import core.copy.*
-import static core.copy.*
+
 type Tracked implements Drop, Copy { id: Int }
 impl Tracked {
     func copy() -> Self { Tracked { id: self.id + 10 } }
@@ -1508,10 +1516,10 @@ fn checked_arithmetic_failures_clean_staged_arguments_without_invoking_callee() 
         let source = r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 import core.byte
 import core.byte.*
-import static core.byte.*
+
 type Item implements Drop { id: Int }
 impl Item {
     func deinit() -> () { println(self.id) }
@@ -1612,7 +1620,7 @@ fn destructors_handle_replacement_branches_and_loop_exits() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 type Item implements Drop { id: Int }
 impl Item { func deinit() -> () { println(self.id) } }
 func finish_value(value: Item) -> () [consume value] { println(60) }
@@ -1652,17 +1660,17 @@ fn list_at_copy_results_have_independent_cleanup() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 import core.copy
 import core.copy.*
-import static core.copy.*
+
 import core.option.Option
 import core.list
 import core.list.*
-import static core.list.*
+
 import core.result
 import core.result.*
-import static core.result.*
+
 type Item implements Drop, Copy { id: Int }
 impl Item {
     func copy() -> Self { Item { id: self.id + 10 } }
@@ -1697,7 +1705,7 @@ fn enum_destructors_observe_the_live_payload() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 enum Choice = Value(Int) | Empty implements Drop
 impl Choice {
     func deinit() -> () {
@@ -1754,10 +1762,10 @@ fn tcp_connections_close_on_return_try_failure_and_runtime_failure() {
         r#"
 import std.net.tcp
 import std.net.tcp.*
-import static std.net.tcp.*
+
 import core.result
 import core.result.*
-import static core.result.*
+
 type Worker {{}}
 func fail() -> Result<(), NetworkError> {{
     Result.Error(NetworkError {{ operation: "test", message: "expected" }})
@@ -1904,10 +1912,10 @@ fn tcp_listeners_release_the_port_and_borrows_preserve_the_owner() {
             r#"
 import std.net.tcp
 import std.net.tcp.*
-import static std.net.tcp.*
+
 import core.result
 import core.result.*
-import static core.result.*
+
 func borrowed(listener: &Listener) -> Bool {{
     assert(listener.location.port() == {port})
     tcp::listen("127.0.0.1", {port}).error?()
@@ -1993,13 +2001,13 @@ fn collection_cursors_release_visited_and_unvisited_values_on_failure() {
         r#"
 import std.iter
 import std.iter.*
-import static std.iter.*
+
 import core.option
 import core.option.*
-import static core.option.*
+
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 type Held implements Drop { id: Int }
 impl Held { func deinit() -> () { println(self.id) } }
 func main() -> Int {
@@ -2025,22 +2033,22 @@ fn collection_cursors_preserve_snapshots_and_decode_utf8() {
 import core.copy.Copy
 import std.iter
 import std.iter.*
-import static std.iter.*
+
 import std.iter.map
 import std.iter.map.*
-import static std.iter.map.*
+
 import std.iter.take
 import std.iter.take.*
-import static std.iter.take.*
+
 import core.option
 import core.option.*
-import static core.option.*
+
 import core.string
 import core.string.*
-import static core.string.*
+
 import core.byte
 import core.byte.*
-import static core.byte.*
+
 func saved() -> Iterator<String> {
     let source = ["first", "second"]
     source.copy_iterator()
@@ -2093,28 +2101,28 @@ fn generic_sequence_iterators_dispatch_all_builtin_representations() {
 import core.copy.Copy
 import std.iter
 import std.iter.*
-import static std.iter.*
+
 import core.option
 import core.option.*
-import static core.option.*
+
 import core.bytes
 import core.bytes.*
-import static core.bytes.*
+
 import core.byte
 import core.byte.*
-import static core.byte.*
+
 import std.iter.map
 import std.iter.map.*
-import static std.iter.map.*
+
 import std.iter.filter
 import std.iter.filter.*
-import static std.iter.filter.*
+
 import std.iter.skip
 import std.iter.skip.*
-import static std.iter.skip.*
+
 import std.iter.take
 import std.iter.take.*
-import static std.iter.take.*
+
 func iterator<T & Copy>(values: Sequence<T>) -> Iterator<T> [consume values] {
     iter::copy_from_sequence(move values)
 }
@@ -2162,13 +2170,13 @@ fn generic_sequence_user_accessors_can_change_tail_representation() {
 import core.copy.Copy
 import std.iter
 import std.iter.*
-import static std.iter.*
+
 import std.sequence
 import std.sequence.*
-import static std.sequence.*
+
 import core.string
 import core.string.*
-import static core.string.*
+
 type TextSlice implements Sequence<String> { text: String }
 impl TextSlice {
     func empty?() -> Bool { self.text.empty? }
@@ -2203,13 +2211,13 @@ fn generic_sequence_failure_releases_the_callers_values() {
         r#"
 import std.iter
 import std.iter.*
-import static std.iter.*
+
 import std.iter.map
 import std.iter.map.*
-import static std.iter.map.*
+
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 type Held implements Drop { text: String }
 impl Held { func deinit() -> () { println(self.text) } }
 func main() -> Int {
@@ -2234,7 +2242,7 @@ fn aggregates_compare_by_value() {
         r#"
 import core.list
 import core.list.*
-import static core.list.*
+
 type Point { x: Int, label: String }
 enum Choice = Number(Int) | Text(String) | Empty
 func empty() -> List<Int> { [] }
@@ -2492,7 +2500,7 @@ fn ownership_and_remote_ordering_agree() {
         r#"
 import core.result as outcomes
 import core.result.*
-import static core.result.*
+
 
 type Counter { value: Int }
 impl Counter {
@@ -2546,7 +2554,7 @@ fn generic_remote_calls_preserve_logical_types() {
         r#"
 import core.result as outcomes
 import core.result.*
-import static core.result.*
+
 
 type Echo {}
 impl Echo {
@@ -2606,10 +2614,10 @@ fn remote_failures_are_contained_sticky_and_typed() {
         r#"
 import core.result
 import core.result.*
-import static core.result.*
+
 import core.remote_error
 import core.remote_error.*
-import static core.remote_error.*
+
 type Worker { value: Int }
 impl Worker {
     func good() -> Int { self.value }
@@ -2665,13 +2673,13 @@ fn completed_remote_outcomes_outlive_the_owner_and_receiver_cleanup() {
         r#"
 import core.result
 import core.result.*
-import static core.result.*
+
 import core.remote_error
 import core.remote_error.*
-import static core.remote_error.*
+
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 type Held implements Drop {}
 impl Held { func deinit() -> () { println("closed") } }
 type Worker { held: Held }
@@ -2694,10 +2702,10 @@ fn vm_remote_shutdown_resolves_pending_futures_without_draining() {
         r#"
 import core.result
 import core.result.*
-import static core.result.*
+
 import core.remote_error
 import core.remote_error.*
-import static core.remote_error.*
+
 type Worker {}
 impl Worker {
     func barrier() -> Int { 0 }
@@ -2793,14 +2801,14 @@ fn remote_runtime_failures_stop_nested_execution() {
             r#"
 import core.result as outcomes
 import core.result.*
-import static core.result.*
+
 
 import core.byte
 import core.byte.*
-import static core.byte.*
+
 import core.float
 import core.float.*
-import static core.float.*
+
 func nested(value: &Int) -> {result_type} {{ {expression} }}
 type Worker {{}}
 impl Worker {{
@@ -2828,10 +2836,10 @@ fn borrowed_remote_failure_releases_access_and_remains_terminal() {
         r#"
 import core.result
 import core.result.*
-import static core.result.*
+
 import core.remote_error
 import core.remote_error.*
-import static core.remote_error.*
+
 type Worker { value: Int }
 impl Worker {
     func check() -> Int {
@@ -2859,10 +2867,10 @@ fn overloaded_remote_methods_deliver_typed_outcomes() {
         r#"
 import core.result
 import core.result.*
-import static core.result.*
+
 import core.remote_error
 import core.remote_error.*
-import static core.remote_error.*
+
 type Worker {}
 impl Worker {
     func get(value: &Int) -> Int { value }
@@ -2886,7 +2894,7 @@ fn destructors_continue_after_failure_and_preserve_the_original_error() {
     let declarations = r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 type Item implements Drop { id: Int }
 impl Item {
     func deinit() -> () {
@@ -2921,7 +2929,7 @@ fn projected_moves_transfer_cleanup_to_the_new_owner() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 type Item implements Drop { id: Int }
 impl Item { func deinit() -> () { println(self.id) } }
 type Box { child: Item }
@@ -2947,10 +2955,10 @@ fn remote_consumed_arguments_run_deinit_before_completion() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 import core.result
 import core.result.*
-import static core.result.*
+
 type Item implements Drop { id: Int }
 impl Item { func deinit() -> () { println(self.id) } }
 type Worker { id: Int }
@@ -2978,7 +2986,7 @@ fn destructor_temporaries_survive_the_full_expression() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 type Item implements Drop { id: Int }
 impl Item { func deinit() -> () { println(self.id) } }
 func inspect(value: &Item) -> Int { println(10)
@@ -3013,7 +3021,7 @@ fn invalid_destructors_and_partial_moves_are_rejected() {
             "cannot move a field",
         ),
         (
-            "import core.copy\nimport core.copy.*\nimport static core.copy.*\ntype Item implements Copy { id: Int }\nimpl Item { func copy() -> Int { 1 } }\nfunc require_copy(value: &Copy) -> () {}\nfunc main() -> () { require_copy(Item { id: 1 }) }",
+            "import core.copy\nimport core.copy.*\n\ntype Item implements Copy { id: Int }\nimpl Item { func copy() -> Int { 1 } }\nfunc require_copy(value: &Copy) -> () {}\nfunc main() -> () { require_copy(Item { id: 1 }) }",
             "requires its own identity",
         ),
     ] {
@@ -3032,10 +3040,10 @@ fn empty_resources_and_closure_environments_keep_their_drop_identity() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 import core.copy
 import core.copy.*
-import static core.copy.*
+
 type Empty implements Drop, Copy {}
 impl Empty {
     func copy() -> Self { Empty {} }
@@ -3170,13 +3178,13 @@ fn nested_indexed_writes_preserve_iterator_snapshots() {
 import core.copy.Copy
 import std.iter
 import std.iter.*
-import static std.iter.*
+
 import core.option
 import core.option.*
-import static core.option.*
+
 import core.string
 import core.string.*
-import static core.string.*
+
 type Item implements Copy { text: String, number: Int }
 impl Item { func copy() -> Self { Item { text: self.text.copy(), number: self.number } } }
 func rename(items: &List<Item>) -> () [reshape items] {
@@ -3229,7 +3237,7 @@ fn nested_indexed_writes_replace_owned_fields_and_drop_them_once() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 type Resource implements Drop { id: Int }
 impl Resource { func deinit() -> () { println(self.id) } }
 type Item { resource: Resource }
@@ -3368,13 +3376,13 @@ fn concrete_library_aliases_dispatch_on_both_backends() {
         r#"
 import core.result
 import core.result.*
-import static core.result.*
+
 import core.byte
 import core.byte.*
-import static core.byte.*
+
 import core.bytes.buffer
 import core.bytes.buffer.*
-import static core.bytes.buffer.*
+
 import core.list
 type ListView = List<Int>
 type TextView = String
@@ -3447,7 +3455,7 @@ fn selected_try_preserves_owned_failure_cleanup() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 type Item implements Drop { id: Int }
 impl Item { func deinit() -> () { println(self.id) } }
 enum Input = Match(Int) | Failed(Item)
@@ -3493,10 +3501,10 @@ fn never_panic_unwinds_owners_and_is_not_caught_by_try() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 import core.result
 import core.result.*
-import static core.result.*
+
 type Item implements Drop { id: Int }
 impl Item { func deinit() -> () { println(self.id) } }
 func fail(item: Item) -> Never [consume item] {
@@ -3523,7 +3531,7 @@ fn never_panic_cleans_arguments_before_invocation() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 type Item implements Drop { id: Int }
 impl Item { func deinit() -> () { println(self.id) } }
 func take(item: Item, value: &Int) -> Int [consume item] { println(99)
@@ -3560,7 +3568,7 @@ fn record_destructuring_transfers_cleanup_once() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 type Item { value: Int }
 impl Item {
     func deinit() -> () { println(self.value) }
@@ -3584,7 +3592,7 @@ fn record_destructuring_from_a_projected_source_cleans_up_once() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 type Item { value: Int }
 impl Item { func deinit() -> () { println(self.value) } }
 type Pair { first: Item, second: Item }
@@ -3607,7 +3615,7 @@ fn record_branch_bindings_do_not_duplicate_cleanup() {
         r#"
 import core.drop
 import core.drop.*
-import static core.drop.*
+
 type Item { value: Int }
 impl Item { func deinit() -> () { println(9) } }
 type Pair { first: Item, second: Item }
@@ -4013,7 +4021,7 @@ fn compiled_contract_reference_results_preserve_returned_storage() {
         scratch.0.join("src/main.fos"),
         r#"
 import contracts.Value
-import static contracts.forwarded
+import contracts.forwarded
 type Actual implements Value { pub extra: String, pub value: Int }
 impl Actual { func read() -> Int { self.value }
 func increment() -> () { self.value = self.value + 1 } }
@@ -4062,7 +4070,7 @@ fn compiled_contract_reference_parameters_preserve_argument_storage() {
         scratch.0.join("src/main.fos"),
         r#"
 import contracts.Replace
-import static contracts.update
+import contracts.update
 type Item implements Replace { value: Int }
 impl Item {
     func replace(value: &Int) -> () [reshape self] { self = Item { value } }
@@ -4111,7 +4119,7 @@ func main() -> Int { 42 }
     std::fs::write(
         scratch.0.join("src/main.fos"),
         r#"
-import static contracts.make
+import contracts.make
 func main() -> Int {
     let item = make()
     item.increment()

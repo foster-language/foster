@@ -5,7 +5,7 @@ import core.string
 
 import generate
 import generate.*
-import static generate.*
+
 import std.process.Arguments
 
 func main(args: &Arguments) -> Int {

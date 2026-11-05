@@ -121,7 +121,7 @@ All integers are little endian. The file contains:
 | Field | Representation |
 | --- | --- |
 | Magic | 8 bytes, `FOSTERLB` |
-| Library format version | `u16`, currently 7 |
+| Library format version | `u16`, currently 8 |
 | Interface length | `u32` |
 | Interface | UTF-8 JSON declaration and symbolic metadata |
 | Code length | `u32` |

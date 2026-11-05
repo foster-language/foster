@@ -340,7 +340,6 @@ impl PackageHir {
                 .filter(|import| {
                     import.alias.as_deref() != Some(ast::ITERATION_OPTION_MODULE)
                         && !import.wildcard
-                        && !import.static_
                         && hir.module_named(&import.path.join(".")).is_some()
                 })
                 .map(|import| {
@@ -523,7 +522,7 @@ fn resolve_imports(
             continue;
         }
         let path = import.path.join(".");
-        if import.wildcard || import.static_ {
+        if import.wildcard {
             continue;
         }
         let Some(module) = hir.module_named(&path) else {

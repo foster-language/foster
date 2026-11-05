@@ -1,0 +1,39 @@
+import api
+import api.*
+import api.Counter.*
+import api.Counter.from as counter
+import api.adjust as adjusted
+import api.ANSWER as expected
+import core.float.Float.from as floating
+import core.byte.Byte.from as byte
+import core.code_point.CodePoint.from as point
+import core.option.Option
+import core.result.Result
+
+const EXPECTED = expected
+
+func main() -> Int {
+    assert(api::answer() == EXPECTED)
+    assert(answer() == expected)
+    assert(floating(expected) == 42.0)
+    assert(point(expected) == Option.Some('*'))
+    branch byte(expected) {
+        Result.Ok(value) -> {
+            assert(value.int == expected)
+        }
+        Result.Error(_) -> {
+            assert(false)
+        }
+    }
+    let constructor = counter
+    let value = constructor(BASE)
+    assert(value.read() == 40 && value.from() == 40)
+    assert(adjusted(Child {
+        value: 40
+    }.value) == expected)
+    assert(size("ok") == 2 && size(42) == expected)
+    branch Choice.Value(42) {
+        Choice.Value(value) -> value
+        Choice.Empty -> 0
+    }
+}

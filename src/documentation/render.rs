@@ -938,10 +938,10 @@ mod tests {
             r#"
 import first as one
 import first.*
-import static first.*
+
 import second as two
 import second.*
-import static second.*
+
 pub type Holder {
     pub first: one::Box<one::Item>
     pub second: two::Item

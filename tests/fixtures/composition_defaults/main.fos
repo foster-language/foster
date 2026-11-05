@@ -1,6 +1,6 @@
 import base
 import base.*
-import static base.*
+
 type Concrete implements Base {
     value: Int
 }

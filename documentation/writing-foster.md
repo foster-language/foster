@@ -241,16 +241,17 @@ A dependency's selected entry is imported using its dependency key, without a `.
 or `.lib` suffix. The entry filename is relative to the source directory. Filesystem paths define
 modules. `import std.net.tcp` imports that module; `tcp::connect(...)` calls a
 module function. A module import binds only its namespace.
-Use `import core.result.Result` for a named type, `import core.result.*` for public types,
-and `import static std.fs.*` for public functions and constants. Named imports can use `as`.
+Use `import core.result.Result` for a named type or `import std.fs.read_text` for a
+named function. `import module.*` selects all public immediate types, functions without
+`self`, and constants. Named imports can use `as`.
 Import the modules whose APIs you use; there is no general library prelude.
 
-Ordinary imports bring in types; static imports bring in functions without `self` and
-constants. Aliases change the local name, while keeping the original declaration's identity:
+Types, functions, and constants use the same import syntax. Aliases change the local
+name while keeping the original declaration's identity:
 
 ```foster
 import std.path.Path as FilePath
-import static std.path.Path.from as path
+import std.path.Path.from as path
 
 func classify(value: &FilePath) -> Int {
     branch {
@@ -260,6 +261,15 @@ func classify(value: &FilePath) -> Int {
 }
 
 func main() -> Int { classify(path("answer")) }
+```
+
+A wildcard brings public types and functions into scope together:
+
+```foster
+import core.copy.*
+
+func duplicate<T & Copy>(value: &T) -> T { copy(value) }
+func main() -> Int { duplicate(42) }
 ```
 
 ## Multiline text and substitution
