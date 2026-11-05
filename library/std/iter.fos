@@ -276,7 +276,7 @@ func from_bytes(values: Bytes) -> Iterator<Byte> [consume values] {
 
 test "iterator consumers process every remaining value" {
     let iterator = [1, 2, 3].into_iterator()
-    let total = fold(iterator, 0, (sum: &Int, value: &Int) -> sum + value)
+    let total = fold(iterator, 0, (sum: Int, value: Int) -> sum + value)
     assert(total == 6)
 }
 

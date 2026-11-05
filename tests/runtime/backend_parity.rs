@@ -2,6 +2,15 @@
 use foster::{native, vm};
 
 #[test]
+fn library_parameter_defaults_preserve_values_and_borrowed_callbacks() {
+    check(
+        "library-parameter-defaults",
+        include_str!("../fixtures/programs/library_parameter_defaults.fos"),
+        Ok("42"),
+    );
+}
+
+#[test]
 fn native_contract_arguments_preserve_storage_and_cleanup() {
     check_stdout(
         "native-contract-arguments",
@@ -4276,8 +4285,8 @@ func main() -> Int {
 #[test]
 fn explicit_default_selection_agrees_in_both_backends() {
     check(
-        "default-selection-example",
-        include_str!("../../examples/default_selection.fos"),
+        "explicit-default-selection",
+        include_str!("../fixtures/programs/explicit_default_selection.fos"),
         Ok("42"),
     );
 }

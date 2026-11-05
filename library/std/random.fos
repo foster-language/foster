@@ -35,7 +35,7 @@ pub interface RandomSource {
 /// A random source whose deterministic state can be reset from an integer seed.
 pub interface SeedableRandom implements RandomSource {
     /// Resets this source to the sequence selected by `seed`.
-    pub func reseed(seed: &Int) -> () [mut self]
+    pub func reseed(seed: Int) -> () [mut self]
 }
 
 /// A random source which can derive another deterministic stream.
@@ -49,7 +49,7 @@ type RandomHost {}
 
 impl RandomHost {
     /// Reads bytes from the operating system's secure entropy source.
-    static func bytes(count: &Int) -> Result<Bytes, RandomError> = intrinsic("random.bytes")
+    static func bytes(count: Int) -> Result<Bytes, RandomError> = intrinsic("random.bytes")
 }
 
 /// A stateless view of the operating system's secure random source.
@@ -68,7 +68,7 @@ impl SystemRandom {
 
     /// Returns exactly `count` bytes of operating-system entropy.
     /// Accepts `0..1048576`, inclusive; invalid sizes or unavailable entropy return `RandomError`.
-    pub func bytes(count: &Int) -> Result<Bytes, RandomError> {
+    pub func bytes(count: Int) -> Result<Bytes, RandomError> {
         return failure("bytes", count, "random byte count must not be negative") if count < 0
         return failure("bytes", count, "random byte count must not exceed 1048576") if count > 1048576
         RandomHost.bytes(count)
@@ -90,7 +90,7 @@ impl SystemRandom {
 /// Draws an unbiased integer in `[0, count)` and advances `source`.
 /// Requires `1 <= count <= source.maximum() + 1` and a representable source capacity.
 /// Invalid parameters, out-of-contract source values, and source failures return `RandomError`.
-pub func below_with(source: &RandomSource, count: &Int) -> Result<Int, RandomError> [mut source] {
+pub func below_with(source: &RandomSource, count: Int) -> Result<Int, RandomError> [mut source] {
     return failure("below", count, "random count must be positive") if count <= 0
     let maximum = source.maximum()
     return failure("below", maximum, "random source maximum must be between zero and 9223372036854775806") if maximum < 0 || maximum == 9223372036854775807
@@ -102,7 +102,7 @@ pub func below_with(source: &RandomSource, count: &Int) -> Result<Int, RandomErr
 /// Draws an unbiased integer in `[start, end)` and advances `source`.
 /// The range must be nonempty and its width must fit the source capacity.
 /// Invalid ranges and source failures return `RandomError`.
-pub func between_with(source: &RandomSource, start: &Int, end: &Int) -> Result<Int, RandomError> [mut source] {
+pub func between_with(source: &RandomSource, start: Int, end: Int) -> Result<Int, RandomError> [mut source] {
     let maximum = source.maximum()
     return failure("between", maximum, "random source maximum must be between zero and 9223372036854775806") if maximum < 0 || maximum == 9223372036854775807
     let width = range_width(start, end, maximum + 1)
@@ -111,17 +111,17 @@ pub func between_with(source: &RandomSource, start: &Int, end: &Int) -> Result<I
 }
 
 /// Returns an unbiased operating-system-backed value in `[0, count)`.
-pub func below(count: &Int) -> Result<Int, RandomError> {
+pub func below(count: Int) -> Result<Int, RandomError> {
     below_with(SystemRandom.new(), count)
 }
 
 /// Returns an unbiased operating-system-backed value in `[start, end)`.
-pub func between(start: &Int, end: &Int) -> Result<Int, RandomError> {
+pub func between(start: Int, end: Int) -> Result<Int, RandomError> {
     between_with(SystemRandom.new(), start, end)
 }
 
 /// Repeats a source draw when reducing it modulo `count` would introduce bias.
-func sample_below(source: &RandomSource, count: &Int, limit: &Int, maximum: &Int) -> Result<Int, RandomError> [mut source] {
+func sample_below(source: &RandomSource, count: Int, limit: Int, maximum: Int) -> Result<Int, RandomError> [mut source] {
     let value = try source.next()
     return failure("next", value, "random source returned a value outside its advertised range") if value < 0 || value > maximum
     return sample_below(source, count, limit, maximum) if value >= limit
@@ -129,7 +129,7 @@ func sample_below(source: &RandomSource, count: &Int, limit: &Int, maximum: &Int
 }
 
 /// Computes a safe positive range width, or minus one when the range is invalid or too wide.
-func range_width(start: &Int, end: &Int, capacity: &Int) -> Int {
+func range_width(start: Int, end: Int, capacity: Int) -> Int {
     return -1 if start >= end
     branch {
         start >= 0 -> bounded_width(end - start, capacity)
@@ -145,14 +145,14 @@ func range_width(start: &Int, end: &Int, capacity: &Int) -> Int {
 }
 
 /// Returns `width` when it fits the source capacity, or minus one otherwise.
-func bounded_width(width: &Int, capacity: &Int) -> Int {
+func bounded_width(width: Int, capacity: Int) -> Int {
     branch {
         width <= capacity -> width _ -> -1
     }
 }
 
 /// Constructs a typed random error for any failed result shape.
-func failure<T>(operation: String, value: &Int, message: String) -> Result<T, RandomError> {
+func failure<T>(operation: String, value: Int, message: String) -> Result<T, RandomError> {
     Result.Error(RandomError {
         operation, value, message
     })

@@ -51,7 +51,7 @@ pub interface Writable<E> {
 /// identifier without manufacturing separate reader objects.
 pub interface PositionedReadable<E> {
     /// Reads at most `maximum` bytes beginning at `offset`.
-    pub func read_at(offset: &Int, maximum: &Int) -> Result<Bytes, E> [mut self]
+    pub func read_at(offset: Int, maximum: Int) -> Result<Bytes, E> [mut self]
 }
 
 /// A value that accepts bytes at its current logical end.

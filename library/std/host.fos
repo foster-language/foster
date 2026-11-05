@@ -32,14 +32,14 @@ pub interface FileProvider<F> {
 /// Does not require endpoint binding or a listener type.
 pub interface Connector<C> {
     /// Connects to an endpoint using this provider's namespace and policy.
-    pub func connect(address: String, port: &Int) -> Result<C, NetworkError> [read self, consume address]
+    pub func connect(address: String, port: Int) -> Result<C, NetworkError> [read self, consume address]
 }
 
 /// Supplies bound listeners, including application-defined listener types.
 /// Does not require outgoing connections or a connected-stream type.
 pub interface ListenerProvider<L> {
     /// Binds an endpoint using this provider's namespace and policy.
-    pub func listen(address: String, port: &Int) -> Result<L, NetworkError> [read self, consume address]
+    pub func listen(address: String, port: Int) -> Result<L, NetworkError> [read self, consume address]
 }
 
 /// Supplies both outgoing connections and bound listeners.
@@ -61,11 +61,11 @@ impl RuntimeHost {
         Result.Ok(File.at(move location))
     }
     /// Connects through the installed runtime provider.
-    pub func connect(address: String, port: &Int) -> Result<Connection, NetworkError> [consume address] {
+    pub func connect(address: String, port: Int) -> Result<Connection, NetworkError> [consume address] {
         tcp::connect(move address, port)
     }
     /// Binds through the installed runtime provider.
-    pub func listen(address: String, port: &Int) -> Result<Listener, NetworkError> [consume address] {
+    pub func listen(address: String, port: Int) -> Result<Listener, NetworkError> [consume address] {
         tcp::listen(move address, port)
     }
 }

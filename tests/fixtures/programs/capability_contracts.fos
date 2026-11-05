@@ -26,24 +26,24 @@ impl CountOnly {
 
 type ClientOnly implements Connector<Int> {}
 impl ClientOnly {
-    func connect(address: String, port: &Int) -> Result<Int, NetworkError> [consume address] {
+    func connect(address: String, port: Int) -> Result<Int, NetworkError> [consume address] {
         Result.Ok(port)
     }
 }
 
 type ServerOnly implements ListenerProvider<Int> {}
 impl ServerOnly {
-    func listen(address: String, port: &Int) -> Result<Int, NetworkError> [consume address] {
+    func listen(address: String, port: Int) -> Result<Int, NetworkError> [consume address] {
         Result.Ok(port + 1)
     }
 }
 
 type Both implements NetworkProvider<Int, Int> {}
 impl Both {
-    func connect(address: String, port: &Int) -> Result<Int, NetworkError> [consume address] {
+    func connect(address: String, port: Int) -> Result<Int, NetworkError> [consume address] {
         Result.Ok(port)
     }
-    func listen(address: String, port: &Int) -> Result<Int, NetworkError> [consume address] {
+    func listen(address: String, port: Int) -> Result<Int, NetworkError> [consume address] {
         Result.Ok(port + 1)
     }
 }

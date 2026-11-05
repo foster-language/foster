@@ -34,7 +34,7 @@ impl SkipIterator<T> {
 
 /// Consumes this iterator and discards up to `amount` elements on the first pull.
 /// Nonpositive amounts discard nothing; construction does not advance the source.
-pub func skip<T>(cursor: Iterator<T>, amount: &Int) -> Iterator<T> [consume cursor] {
+pub func skip<T>(cursor: Iterator<T>, amount: Int) -> Iterator<T> [consume cursor] {
     SkipIterator {
         source: move cursor, remaining: amount
     }
@@ -72,7 +72,7 @@ impl BorrowSkipIterator<T> {
 
 /// Consumes this iterator and discards up to `amount` elements on the first pull.
 /// Nonpositive amounts discard nothing; construction does not advance the source.
-pub func borrow_skip<T>(cursor: BorrowIterator<T>, amount: &Int) -> BorrowIterator<T> [consume cursor] {
+pub func borrow_skip<T>(cursor: BorrowIterator<T>, amount: Int) -> BorrowIterator<T> [consume cursor] {
     BorrowSkipIterator {
         source: move cursor, remaining: amount
     }

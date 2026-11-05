@@ -41,7 +41,7 @@ pub type Offset implements Ordered<Offset> {
 
 impl Offset {
     /// Validates and constructs an offset less than 24 hours from UTC.
-    pub static func from_seconds(seconds: &Int) -> Result<Offset, ZoneError> {
+    pub static func from_seconds(seconds: Int) -> Result<Offset, ZoneError> {
         branch {
             seconds <= -86400 || seconds >= 86400 -> Result.Error(ZoneError {
                 zone: "", message: "offset must be less than 24 hours from UTC"
@@ -401,7 +401,7 @@ func instant_from_local(local: &DateTime, offset: &Offset) -> Instant {
 }
 
 /// Extracts an instant from already validated canonical parts.
-func instant_from_parts(seconds: &Int, nanosecond: &Int) -> Instant {
+func instant_from_parts(seconds: Int, nanosecond: Int) -> Instant {
     branch Instant.from_parts(seconds, nanosecond) {
         Result.Ok(instant) -> instant
         Result.Error(_) -> Instant.epoch()
@@ -414,7 +414,7 @@ func clone_instant(value: &Instant) -> Instant {
 }
 
 /// Reconstructs an offset whose seconds have already passed public validation.
-func offset_from_valid_seconds(seconds: &Int) -> Offset {
+func offset_from_valid_seconds(seconds: Int) -> Offset {
     branch Offset.from_seconds(seconds) {
         Result.Ok(offset) -> offset
         Result.Error(_) -> Offset.utc()

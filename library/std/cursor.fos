@@ -44,7 +44,7 @@ pub interface Cursor<T> implements BorrowIterator<T> {
     /// Returns the current source offset.
     pub func checkpoint() -> Int [read self]
     /// Restores a valid source offset, leaving the position unchanged on failure.
-    pub func restore(position: &Int) -> Bool [mut self]
+    pub func restore(position: Int) -> Bool [mut self]
 }
 
 /// An owned checkpointable list. Reads borrow elements; copying reads require Copy.
@@ -53,7 +53,7 @@ pub type ListCursor<T> {
     /// Returns the current element offset.
     pub func checkpoint() -> Int [read self]
     /// Restores an offset in [0, length]; invalid offsets leave the cursor unchanged.
-    pub func restore(position: &Int) -> Bool [mut self]
+    pub func restore(position: Int) -> Bool [mut self]
     /// Consumes this cursor and transfers unvisited elements.
     pub func into_iterator() -> Iterator<T> [consume self]
 }
@@ -87,7 +87,7 @@ impl ListCursor<T> implements Cursor<&[self] T> {
         self.offset
     }
     /// Restores an offset in [0, length]; invalid offsets leave the cursor unchanged.
-    pub func restore(position: &Int) -> Bool {
+    pub func restore(position: Int) -> Bool {
         return false if position < 0 || position > self.values.length
         self.offset = position
         true
@@ -110,7 +110,7 @@ impl ListCursor<T & Copy> {
         value
     }
     /// Copies a half-open range, or None when its bounds are invalid.
-    pub func copy_span(start: &Int, end: &Int) -> Option<List<T>> {
+    pub func copy_span(start: Int, end: Int) -> Option<List<T>> {
         return Option.None if start < 0 || end < start || end > self.values.length
         Option.Some(self.values.copy_slice(start, end))
     }
@@ -122,9 +122,9 @@ pub type BytesCursor implements Cursor<Byte> {
     offset: Int
 
     /// Copies a valid byte range without changing the current position.
-    pub func copy_byte_span(start: &Int, end: &Int) -> Option<Bytes> [read self]
+    pub func copy_byte_span(start: Int, end: Int) -> Option<Bytes> [read self]
     /// Copies the bytes in a valid range into an item list.
-    pub func copy_span(start: &Int, end: &Int) -> Option<List<Byte>> [read self]
+    pub func copy_span(start: Int, end: Int) -> Option<List<Byte>> [read self]
 }
 impl BytesCursor {
     /// Takes ownership of a byte snapshot.
@@ -152,13 +152,13 @@ impl BytesCursor {
     }
     /// Restores a byte offset in `[0, length]`, including the exhausted position.
     /// Returns false without moving for an out-of-range offset.
-    pub func restore(position: &Int) -> Bool {
+    pub func restore(position: Int) -> Bool {
         return false if position < 0 || position > self.data.length
         self.offset = position
         true
     }
     /// Copies the bytes in a valid range into an item list.
-    pub func copy_span(start: &Int, end: &Int) -> Option<List<Byte>> {
+    pub func copy_span(start: Int, end: Int) -> Option<List<Byte>> {
         return Option.None if start < 0 || end < start || end > self.data.length
         let values = []
         let index = start
@@ -169,7 +169,7 @@ impl BytesCursor {
         Option.Some(values)
     }
     /// Copies a valid byte range.
-    pub func copy_byte_span(start: &Int, end: &Int) -> Option<Bytes> {
+    pub func copy_byte_span(start: Int, end: Int) -> Option<Bytes> {
         return Option.None if start < 0 || end < start || end > self.data.length
         Option.Some(self.data.slice(start, end))
     }

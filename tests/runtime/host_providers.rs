@@ -123,10 +123,10 @@ impl Memory {
     func file(location: paths::Path) -> Result<Bytes, IoError> [read self, consume location] {
         Result.Ok(location.as_string().bytes)
     }
-    func connect(address: String, port: &Int) -> Result<Int, NetworkError> [read self, consume address] {
+    func connect(address: String, port: Int) -> Result<Int, NetworkError> [read self, consume address] {
         Result.Ok(port)
     }
-    func listen(address: String, port: &Int) -> Result<Int, NetworkError> [read self, consume address] {
+    func listen(address: String, port: Int) -> Result<Int, NetworkError> [read self, consume address] {
         Result.Ok(port + 1)
     }
 }

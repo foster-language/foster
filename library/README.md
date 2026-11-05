@@ -38,6 +38,20 @@ signature, define a local method or select one with `use Interface.method` insid
 of the same default through a diamond is unambiguous. See the
 [default selection example](../examples/default_selection.fos).
 
+## Parameter conventions
+
+Read-only scalar arguments use value parameters: `Int`, `Float`, `Bool`, `Byte`,
+`CodePoint`, and `Symbol`. Counts, indexes, bounds, seeds, ports, and numeric
+conversions do not borrow caller storage. Passing these values preserves the source.
+Ordinary method receivers borrow automatically.
+
+Borrow ownership-bearing data for inspection with `&T`; use `T` when transferring ownership.
+Use a scalar reference when its storage matters, such as an output parameter.
+Generic callbacks retain their declared modes even when instantiated with scalars:
+`List.map` borrows each element, and hash collections require `func(&K) -> Int`.
+Consequently the `double` example below and `hashing::integer` borrow their inputs.
+Scalar-specific callbacks, such as `String.scalar_take_while`, receive values.
+
 
 ## Collection ownership
 

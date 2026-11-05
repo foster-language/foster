@@ -33,7 +33,7 @@ pub type LehmerRandom implements SeedableRandom, SplittableRandom {
 
 impl LehmerRandom {
     /// Constructs the portable generator from any integer seed.
-    pub static func from_seed(seed: &Int) -> LehmerRandom {
+    pub static func from_seed(seed: Int) -> LehmerRandom {
         LehmerRandom {
             state: normalized_seed(seed)
         }
@@ -51,7 +51,7 @@ impl LehmerRandom {
     }
 
     /// Resets the portable sequence from any integer seed.
-    pub func reseed(seed: &Int) -> () [mut self.state] {
+    pub func reseed(seed: Int) -> () [mut self.state] {
         self.state = normalized_seed(seed)
         ()
     }
@@ -73,7 +73,7 @@ pub type FastRandom implements SeedableRandom, SplittableRandom {
 
 impl FastRandom {
     /// Constructs the default fast generator from a deterministic seed.
-    pub static func from_seed(seed: &Int) -> FastRandom {
+    pub static func from_seed(seed: Int) -> FastRandom {
         FastRandom {
             state: normalized_seed(seed)
         }
@@ -97,7 +97,7 @@ impl FastRandom {
     }
 
     /// Resets the default generator from any integer seed.
-    pub func reseed(seed: &Int) -> () [mut self.state] {
+    pub func reseed(seed: Int) -> () [mut self.state] {
         self.state = normalized_seed(seed)
         ()
     }
@@ -110,12 +110,12 @@ impl FastRandom {
 }
 
 /// Advances one Lehmer state without overflowing Foster's checked `Int` arithmetic.
-func lehmer_step(state: &Int) -> Int {
+func lehmer_step(state: Int) -> Int {
     (state * LEHMER_MULTIPLIER).modulo(LEHMER_MODULUS)
 }
 
 /// Maps every signed Foster integer into the valid nonzero Lehmer state range.
-func normalized_seed(seed: &Int) -> Int {
+func normalized_seed(seed: Int) -> Int {
     let remainder = seed.modulo(LEHMER_MODULUS)
     let normalized = branch {
         remainder < 0 -> remainder + LEHMER_MODULUS _ -> remainder
@@ -133,7 +133,7 @@ func generated(outcome: &Result<Int, RandomError>) -> Int {
 }
 
 /// Exercises the seedable contract and returns its first reset value.
-func seeded_value(source: &SeedableRandom, seed: &Int) -> Int [mut source] {
+func seeded_value(source: &SeedableRandom, seed: Int) -> Int [mut source] {
     source.reseed(seed)
     generated(source.next())
 }

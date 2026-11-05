@@ -1,6 +1,6 @@
 # Foster Ownership and Borrowing
 
-Language version 31, ownership-model version 12.
+Language version 32, ownership-model version 12.
 
 This document describes Foster's ownership model, its source-level behavior, and how the compiler
 implements it today. It is intentionally separate from

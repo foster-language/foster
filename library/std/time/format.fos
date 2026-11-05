@@ -147,12 +147,12 @@ pub func parse_instant(source: String) -> Result<Instant, FormatError> {
 }
 
 /// Returns whether the indexed character begins a numeric UTC offset.
-func offset_sign_at?(source: &String, index: &Int) -> Bool {
+func offset_sign_at?(source: &String, index: Int) -> Bool {
     source.scalar_slice(index, index + 1) == "+" || source.scalar_slice(index, index + 1) == "-"
 }
 
 /// Converts validated date fields into a typed date result.
-func parsed_date(source: String, year: &Int, month: &Int, day: &Int) -> Result<Date, FormatError> {
+func parsed_date(source: String, year: Int, month: Int, day: Int) -> Result<Date, FormatError> {
     return invalid_date(move source, "date contains a non-decimal field") if year < 0 || month < 0 || day < 0
     branch Date.from(year, month, day) {
         Result.Ok(value) -> Result.Ok(value)
@@ -161,7 +161,7 @@ func parsed_date(source: String, year: &Int, month: &Int, day: &Int) -> Result<D
 }
 
 /// Converts validated time fields into a typed clock result.
-func parsed_time(source: String, hour: &Int, minute: &Int, second: &Int, nanosecond: &Int) -> Result<TimeOfDay, FormatError> {
+func parsed_time(source: String, hour: Int, minute: Int, second: Int, nanosecond: Int) -> Result<TimeOfDay, FormatError> {
     return invalid_time(move source, "time contains a non-decimal field") if hour < 0 || minute < 0 || second < 0 || nanosecond < 0
     branch TimeOfDay.from(hour, minute, second, nanosecond) {
         Result.Ok(value) -> Result.Ok(value)
@@ -177,7 +177,7 @@ func combine_date_time(source: &String, parsed_date: Result<Date, FormatError>, 
 }
 
 /// Converts validated offset fields into a typed offset result.
-func parsed_offset(source: String, hour: &Int, minute: &Int, second: &Int) -> Result<Offset, FormatError> {
+func parsed_offset(source: String, hour: Int, minute: Int, second: Int) -> Result<Offset, FormatError> {
     return invalid_offset(move source, "offset contains a non-decimal field") if hour < 0 || minute < 0 || second < 0
     return invalid_offset(move source, "offset minute and second fields must be below 60") if minute > 59 || second > 59
     let magnitude = hour * 3600 + minute * 60 + second
@@ -198,12 +198,12 @@ func instant_from_parts(local_source: String, offset_source: String, source: &St
 }
 
 /// Parses decimal digits in one half-open source range, returning -1 on failure.
-func parse_digits(source: &String, start: &Int, end: &Int) -> Int {
+func parse_digits(source: &String, start: Int, end: Int) -> Int {
     parse_digits_into(source, start, end, 0)
 }
 
 /// Accumulates decimal digits in one source range.
-func parse_digits_into(source: &String, index: &Int, end: &Int, value: &Int) -> Int {
+func parse_digits_into(source: &String, index: Int, end: Int, value: Int) -> Int {
     return value if index >= end
     let character = source.scalar_slice(index, index + 1)
     return -1 if character.empty?
@@ -213,7 +213,7 @@ func parse_digits_into(source: &String, index: &Int, end: &Int, value: &Int) -> 
 }
 
 /// Scales one to nine decimal fraction digits to nanoseconds.
-func fractional_nanoseconds(source: &String, start: &Int, end: &Int) -> Int {
+func fractional_nanoseconds(source: &String, start: Int, end: Int) -> Int {
     let parsed = parse_digits(source, start, end)
     branch {
         parsed < 0 -> -1
@@ -222,19 +222,19 @@ func fractional_nanoseconds(source: &String, start: &Int, end: &Int) -> Int {
 }
 
 /// Pads a nonnegative number to a minimum decimal width.
-func pad(value: &Int, width: &Int) -> String {
+func pad(value: Int, width: Int) -> String {
     pad_text(value.as_string(), width)
 }
 
 /// Prepends zeroes until text reaches a minimum width.
-func pad_text(value: String, width: &Int) -> String {
+func pad_text(value: String, width: Int) -> String {
     branch {
         value.length >= width -> value _ -> pad_text("0" + value, width)
     }
 }
 
 /// Formats an ISO year with at least four digits.
-func format_year(year: &Int) -> String {
+func format_year(year: Int) -> String {
     branch {
         year < 0 -> "-" + pad((-year), 4) _ -> pad(year, 4)
     }

@@ -93,13 +93,13 @@ impl JsonNumber {
         Result.Ok(move number)
     }
     /// Constructs the exact decimal representation of a signed Int.
-    pub static func from_int(value: &Int) -> JsonNumber {
+    pub static func from_int(value: Int) -> JsonNumber {
         JsonNumber {
             spelling: value.as_string()
         }
     }
     /// Uses round-trippable binary64 text. NaN and infinities return NumberRange.
-    pub static func from_float(value: &Float) -> Result<JsonNumber, JsonError> {
+    pub static func from_float(value: Float) -> Result<JsonNumber, JsonError> {
         return Result.Error(failure(JsonErrorKind.NumberRange, "JSON numbers must be finite")) if value - value != 0.0
         JsonNumber.parse(value.as_string())
     }
@@ -171,7 +171,7 @@ pub enum JsonValue = Null | Bool(Bool) | Number(JsonNumber) | String(String)
         /// order, with current List indexing copying inspected entries and their subtrees.
         pub func get(key: &String) -> Option<JsonValue> [read self, read key]
         /// Copies one array subtree. Negative/out-of-bounds indexes and non-arrays return None.
-        pub func at(index: &Int) -> Option<JsonValue> [read self]
+        pub func at(index: Int) -> Option<JsonValue> [read self]
         /// Returns a copy of a string payload; other kinds return None without coercion.
         pub func as_string() -> Option<String> [read self]
         /// Copies a number payload; other kinds return None without coercion.
@@ -211,7 +211,7 @@ impl JsonValue {
         }
     }
     /// Copies one array subtree. Negative/out-of-bounds indexes and non-arrays return None.
-    pub func at(index: &Int) -> Option<JsonValue> {
+    pub func at(index: Int) -> Option<JsonValue> {
         branch self {
             JsonValue.Array(values) -> branch {
                 index < 0 || index >= values.length -> Option.None
@@ -350,7 +350,7 @@ impl Parser {
         }
     }
     /// Parses one value at the current container depth.
-    func value(depth: &Int) -> Result<JsonValue, JsonError> {
+    func value(depth: Int) -> Result<JsonValue, JsonError> {
         self.space()
         branch self.peek() {
             110 -> {
@@ -486,7 +486,7 @@ impl Parser {
         Result.Ok(65536 + (first - 55296) * 1024 + second - 56320)
     }
     /// Checks depth before allocating a new container.
-    func container(depth: &Int) -> Result<(), JsonError> {
+    func container(depth: Int) -> Result<(), JsonError> {
         return Result.Error(JsonError {
             kind: JsonErrorKind.DepthLimit, message: "JSON nesting limit exceeded", offset: self.offset, line: self.line, column: self.column
         }) if depth >= self.max_depth
@@ -495,7 +495,7 @@ impl Parser {
         Result.Ok(())
     }
     /// Reads an array, requiring separators and prohibiting a trailing comma.
-    func array(depth: &Int) -> Result<JsonValue, JsonError> {
+    func array(depth: Int) -> Result<JsonValue, JsonError> {
         try self.container(depth)
         let values = []
         if self.peek() == 93 {
@@ -521,7 +521,7 @@ impl Parser {
         }
     }
     /// Reads ordered object members and rejects duplicate decoded keys.
-    func object(depth: &Int) -> Result<JsonValue, JsonError> {
+    func object(depth: Int) -> Result<JsonValue, JsonError> {
         try self.container(depth)
         let members = []
         let keys = []
@@ -564,11 +564,11 @@ impl Parser {
 }
 
 /// Tests an ASCII decimal byte, also excluding the EOF sentinel.
-func digit?(code: &Int) -> Bool {
+func digit?(code: Int) -> Bool {
     code >= 48 && code <= 57
 }
 /// Decodes one ASCII hexadecimal byte, or returns -1.
-func hex_digit(code: &Int) -> Int {
+func hex_digit(code: Int) -> Int {
     branch {
         digit?(code) -> code - 48 code >= 65 && code <= 70 -> code - 55 code >= 97 && code <= 102 -> code - 87 _ -> -1
     }
@@ -584,7 +584,7 @@ impl Writer {
         self.output.extend(text.bytes)
     }
     /// Emits a line break and indentation only in pretty mode.
-    func line(depth: &Int) -> () {
+    func line(depth: Int) -> () {
         return () if self.indent == 0
         self.output.push(Byte.unchecked(10))
         let spaces = depth * self.indent
@@ -613,7 +613,7 @@ impl Writer {
         self.output.push(Byte.unchecked(34))
     }
     /// Emits one tree node, checking container depth and object-key uniqueness.
-    func value(value: &JsonValue, depth: &Int) -> Result<(), JsonError> [read value, read depth, reshape self.output, read self(indent, max_depth)] {
+    func value(value: &JsonValue, depth: Int) -> Result<(), JsonError> [read value, reshape self.output, read self(indent, max_depth)] {
         branch value {
             JsonValue.Null -> {
                 self.text("null")
@@ -677,7 +677,7 @@ impl Writer {
         Result.Ok(())
     }
     /// Rejects excess container nesting before writing an opening delimiter.
-    func depth(depth: &Int) -> Result<(), JsonError> {
+    func depth(depth: Int) -> Result<(), JsonError> {
         branch {
             depth >= self.max_depth -> Result.Error(failure(JsonErrorKind.DepthLimit, "JSON nesting limit exceeded")) _ -> Result.Ok(())
         }
@@ -685,7 +685,7 @@ impl Writer {
 }
 
 /// Encodes a nibble as a lowercase ASCII hexadecimal byte.
-func hex_byte(value: &Int) -> Byte {
+func hex_byte(value: Int) -> Byte {
     Byte.unchecked(branch {
         value < 10 -> value + 48 _ -> value + 87
     })

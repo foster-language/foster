@@ -108,10 +108,11 @@ pub type String implements Copy, Sequence<String>, Sized, Iterable<String> {
     pub func scalar_rest() -> String [read self]
     /// Counts Unicode scalar values. Use length for grapheme-cluster counts.
     pub func scalar_length() -> Int [read self]
-    /// Returns the longest prefix whose Unicode scalars satisfy predicate.
-    pub func scalar_take_while(predicate: &Predicate<CodePoint>) -> String [read predicate, read self]
+    /// Returns the longest prefix whose Unicode scalars satisfy `predicate`.
+    /// Passes each scalar by value, stopping at the first false result.
+    pub func scalar_take_while(predicate: &func(CodePoint) -> Bool) -> String [read predicate, read self]
     /// Slices a clamped half-open scalar range; this may split a grapheme cluster.
-    pub func scalar_slice(start: &Int, end: &Int) -> String [read end, read self, read start]
+    pub func scalar_slice(start: Int, end: Int) -> String [read self]
     /// Returns the longest prefix whose grapheme clusters satisfy `predicate`.
     /// Calls the predicate once per inspected cluster, stopping at the first false result.
     /// An empty input or a rejected first cluster returns `""`.
@@ -119,7 +120,7 @@ pub type String implements Copy, Sequence<String>, Sized, Iterable<String> {
     /// Returns the half-open range `[start, end)` measured in extended grapheme clusters.
     /// Bounds are clamped to the available text; reversed or empty ranges return `""`.
     /// This differs from the asserting bounds checks on `List.slice` and `Bytes.slice`.
-    pub func slice(start: &Int, end: &Int) -> String [read end, read self, read start]
+    pub func slice(start: Int, end: Int) -> String [read self]
     /// Splits around nonoverlapping separators, preserving empty fields.
     /// An empty separator produces one string per extended grapheme cluster, with no extra empty fields.
     /// Empty input yields `[]` with an empty separator and `[""]` otherwise.
@@ -226,8 +227,9 @@ impl String {
         count
     }
 
-    /// Returns the longest prefix whose Unicode scalars satisfy predicate.
-    pub func scalar_take_while(predicate: &Predicate<CodePoint>) -> String {
+    /// Returns the longest prefix whose Unicode scalars satisfy `predicate`.
+    /// Passes each scalar by value, stopping at the first false result.
+    pub func scalar_take_while(predicate: &func(CodePoint) -> Bool) -> String {
         let source = cursor(self)
         let end = 0
         while !source.empty?() {
@@ -238,7 +240,7 @@ impl String {
     }
 
     /// Slices a clamped half-open scalar range; this may split a grapheme cluster.
-    pub func scalar_slice(start: &Int, end: &Int) -> String {
+    pub func scalar_slice(start: Int, end: Int) -> String {
         return "" if end <= 0 || end <= start
         let source = cursor(self)
         let index = 0
@@ -423,7 +425,7 @@ impl String {
     /// Returns the half-open range `[start, end)` measured in extended grapheme clusters.
     /// Bounds are clamped to the available text; reversed or empty ranges return `""`.
     /// This differs from the asserting bounds checks on `List.slice` and `Bytes.slice`.
-    pub func slice(start: &Int, end: &Int) -> String {
+    pub func slice(start: Int, end: Int) -> String {
         return "" if end <= 0 || end <= start
         let source = StringCursor.from(self)
         let index = 0
@@ -506,7 +508,7 @@ pub type StringBuilder {
     /// Appends validated text to this builder.
     pub func append(text: &String) -> () [reshape self.value.value.items]
     /// Encodes one Unicode scalar into UTF-8; encoding policy stays in Foster.
-    pub func push(character: &CodePoint) -> () [reshape self.value.value.items]
+    pub func push(character: CodePoint) -> () [reshape self.value.value.items]
     /// Consumes the builder and constructs one validated immutable String.
     pub func finish() -> String [consume self]
 }
@@ -525,7 +527,7 @@ impl StringBuilder {
     }
 
     /// Encodes one Unicode scalar into UTF-8; encoding policy stays in Foster.
-    pub func push(character: &CodePoint) -> () [reshape self.value.value.items] {
+    pub func push(character: CodePoint) -> () [reshape self.value.value.items] {
         let scalar = character.as_int()
         branch {
             scalar < 128 -> self.value.push(Byte.unchecked(scalar))
@@ -569,9 +571,9 @@ pub type StringCursor implements Cursor<CodePoint> {
     offset: Int
 
     /// Copies text between scalar-aligned byte offsets without moving the cursor.
-    pub func copy_text_span(start: &Int, end: &Int) -> Option<String> [read self]
+    pub func copy_text_span(start: Int, end: Int) -> Option<String> [read self]
     /// Copies scalars from a valid byte range into an item list.
-    pub func copy_span(start: &Int, end: &Int) -> Option<List<CodePoint>> [read self]
+    pub func copy_span(start: Int, end: Int) -> Option<List<CodePoint>> [read self]
     /// Copies the text from the current position to the end.
     pub func copy_remaining() -> String [read self]
     /// Reports whether the reader has reached the end.
@@ -628,13 +630,13 @@ impl StringCursor {
     /// Moves to a scalar-aligned UTF-8 byte offset in `[0, byte_length]`.
     /// Returns false for an invalid boundary or out-of-range offset without moving.
     /// Offsets do not encode source identity; use checkpoints from this snapshot.
-    pub func restore(position: &Int) -> Bool {
+    pub func restore(position: Int) -> Bool {
         return false if !self.boundary?(position)
         self.offset = position
         true
     }
     /// Copies scalars between two valid byte checkpoints into an item list.
-    pub func copy_span(start: &Int, end: &Int) -> Option<List<CodePoint>> {
+    pub func copy_span(start: Int, end: Int) -> Option<List<CodePoint>> {
         branch self.copy_text_span(start, end) {
             Option.None -> Option.None
             Option.Some(text) -> Option.Some(text.code_points())
@@ -642,7 +644,7 @@ impl StringCursor {
     }
     /// Copies text between scalar-aligned byte offsets `[start, end)` without moving.
     /// Returns `None` for reversed bounds, out-of-range offsets, or split UTF-8 scalars.
-    pub func copy_text_span(start: &Int, end: &Int) -> Option<String> {
+    pub func copy_text_span(start: Int, end: Int) -> Option<String> {
         return Option.None if end < start || !self.boundary?(start) || !self.boundary?(end)
         Option.Some(decode_bytes(self.data.slice(start, end)))
     }
@@ -655,7 +657,7 @@ impl StringCursor {
         self.offset == self.data.length
     }
     /// Checks that an offset does not split a UTF-8 encoding.
-    func boundary?(position: &Int) -> Bool {
+    func boundary?(position: Int) -> Bool {
         return false if position < 0 || position > self.data.length
         return true if position == self.data.length
         let first = self.data[position].int
@@ -696,7 +698,7 @@ impl StringCursor {
     }
 }
 /// Returns the encoded width of a valid UTF-8 leading byte.
-func scalar_width(first: &Int) -> Int {
+func scalar_width(first: Int) -> Int {
     branch {
         first < 128 -> 1
         first < 224 -> 2
@@ -706,7 +708,7 @@ func scalar_width(first: &Int) -> Int {
 }
 
 /// Compares a candidate byte range with a complete validated UTF-8 pattern.
-func matches_at(data: &Bytes, pattern: &Bytes, start: &Int) -> Bool {
+func matches_at(data: &Bytes, pattern: &Bytes, start: Int) -> Bool {
     return false if pattern.length > data.length - start
     let index = 0
     while index < pattern.length {
@@ -717,7 +719,7 @@ func matches_at(data: &Bytes, pattern: &Bytes, start: &Int) -> Bool {
 }
 
 /// Changes ASCII letters in one byte scan; multibyte UTF-8 scalars are copied unchanged.
-func ascii_case(text: &String, lower: &Bool) -> String {
+func ascii_case(text: &String, lower: Bool) -> String {
     let data = text.bytes
     let output = ByteBuffer.empty()
     let index = 0

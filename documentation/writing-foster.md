@@ -147,7 +147,13 @@ Use module functions for algorithms that combine independent capabilities, such 
 is useful when the signature must preserve the concrete `T` in its result or containers.
 Public interfaces declare intentional effect bounds; implementation helpers can infer
 their effects. Read-only scalar inputs normally use `Int`, `Float`, or `Bool` by value.
-Borrow non-Copy data for inspection, and use explicit reference groups for provenance.
+Borrow ownership-bearing data for inspection, and use explicit reference groups for provenance.
+The same value convention applies to `Byte`, `CodePoint`, and `Symbol`. Borrow a scalar
+when the operation needs its storage, such as a mutable output parameter. Generic
+callbacks keep the library's declared ownership mode: a `List<Int>` mapper still
+receives `&Int`, while a scalar-specific callback such as `String.scalar_take_while`
+receives `CodePoint` by value. `hashing::integer` borrows to match hash collections'
+borrowed-key callback contract.
 The complete [PCM sink example](../examples/interface_algorithms.fos) demonstrates a
 generic error type, an ordinary shared algorithm, and private implementation state.
 

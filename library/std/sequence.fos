@@ -67,7 +67,7 @@ pub func count<T>(values: &Collection<T>, predicate: &Predicate<T>) -> Int {
 }
 /// Consumes the collection, transferring at most count leading elements.
 /// A nonpositive count returns empty and destroys all source elements.
-pub func take<T>(values: Collection<T>, count: &Int) -> List<T> [consume values] {
+pub func take<T>(values: Collection<T>, count: Int) -> List<T> [consume values] {
     let result = []
     let cursor = (move values).into_iterator()
     while result.length < count {

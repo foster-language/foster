@@ -32,7 +32,7 @@ make it a resource identifier.</p>
     pub func close() -&gt; <a class="type-link" href="core-result.html#Result" title="core.result.Result">Result</a>&lt;(), E&gt; [consume self]
 }</code></pre><p>An owned value that can release its host or provider state deterministically.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="PositionedReadable"><h2><a class="anchor" href="#PositionedReadable">PositionedReadable</a><span class="badge kind">interface</span><span class="badge visibility-public">public</span></h2><pre><code>pub interface PositionedReadable&lt;E&gt; {
-    pub func read_at(offset: &amp;<a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a>, maximum: &amp;<a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a>) -&gt; <a class="type-link" href="core-result.html#Result" title="core.result.Result">Result</a>&lt;<a class="type-link" href="core-bytes.html#Bytes" title="core.bytes.Bytes">Bytes</a>, E&gt; [mut self]
+    pub func read_at(offset: <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a>, maximum: <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a>) -&gt; <a class="type-link" href="core-result.html#Result" title="core.result.Result">Result</a>&lt;<a class="type-link" href="core-bytes.html#Bytes" title="core.bytes.Bytes">Bytes</a>, E&gt; [mut self]
 }</code></pre><p>A value supporting bounded binary reads at explicit offsets.</p>
 <p>Position belongs to the operation rather than the resource, so callers can share one stable
 identifier without manufacturing separate reader objects.</p>

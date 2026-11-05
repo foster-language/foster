@@ -32,7 +32,7 @@ impl TakeIterator<T> {
 
 /// Consumes this iterator and lazily yields at most `amount` remaining elements.
 /// Nonpositive amounts never pull the source; reaching the limit makes no extra source call.
-pub func take<T>(cursor: Iterator<T>, amount: &Int) -> Iterator<T> [consume cursor] {
+pub func take<T>(cursor: Iterator<T>, amount: Int) -> Iterator<T> [consume cursor] {
     TakeIterator {
         source: move cursor, remaining: amount
     }
@@ -68,7 +68,7 @@ impl BorrowTakeIterator<T> {
 
 /// Consumes this iterator and lazily yields at most `amount` remaining elements.
 /// Nonpositive amounts never pull the source; reaching the limit makes no extra source call.
-pub func borrow_take<T>(cursor: BorrowIterator<T>, amount: &Int) -> BorrowIterator<T> [consume cursor] {
+pub func borrow_take<T>(cursor: BorrowIterator<T>, amount: Int) -> BorrowIterator<T> [consume cursor] {
     BorrowTakeIterator {
         source: move cursor, remaining: amount
     }

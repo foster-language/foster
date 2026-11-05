@@ -10,6 +10,12 @@ Transitive compositions count: for example, `HashMap` composes `Map`, which comp
 `Collection`, which declares borrowed and consuming traversal and composes `Sized`. Repeating each ancestor in every declaration is unnecessary.
 Structural compatibility alone does not prove a semantic promise.
 
+Scalar inputs use values unless the API needs their storage. Generic element and key
+callbacks retain their borrowing contracts, including `hashing::integer`, which matches
+`func(&K) -> Int`. Scalar-specific callbacks use value parameters. Required declarations
+and implementations use the same modes; effects describe borrowed storage rather than
+implying that passing a scalar value consumes its caller's binding.
+
 ## Deliberate non-relationships
 
 | Candidate | Decision |

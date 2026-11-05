@@ -23,12 +23,12 @@ import core.string.StringBuilder
 const MODULUS = 4294967296
 
 /// Reduces a nonnegative integer to an unsigned 32-bit word.
-func word(value: &Int) -> Int {
+func word(value: Int) -> Int {
     value - value / MODULUS * MODULUS
 }
 
 /// Rotates an unsigned word right using the supplied power-of-two divisor.
-func rotate(value: &Int, divisor: &Int) -> Int {
+func rotate(value: Int, divisor: Int) -> Int {
     value / divisor + (value - value / divisor * divisor) * (MODULUS / divisor)
 }
 
@@ -54,7 +54,7 @@ func and_table() -> List<Int> {
 }
 
 /// Computes a three-way XOR, choice, or majority using eight nibble lookups.
-func combine(table: &List<Int>, a: &Int, b: &Int, c: &Int, mode: &Int) -> Int {
+func combine(table: &List<Int>, a: Int, b: Int, c: Int, mode: Int) -> Int {
     let left = a
     let middle = b
     let right = c

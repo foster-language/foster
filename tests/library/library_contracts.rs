@@ -1,6 +1,22 @@
 use foster::ast::{TypeExpr, VariantKind};
 
 #[test]
+fn scalar_parameters_and_borrowed_callbacks_follow_library_defaults() {
+    let compilation = foster::compile(include_str!(
+        "../fixtures/programs/library_parameter_defaults.fos"
+    ))
+    .unwrap();
+    for optimize in [false, true] {
+        assert_eq!(
+            foster::vm::run_with_options(&compilation, foster::vm::CompileOptions { optimize })
+                .unwrap()
+                .to_string(),
+            "42"
+        );
+    }
+}
+
+#[test]
 fn integer_storage_is_private_and_bootstrapped() {
     let compilation = foster::compile("func main() -> Int { 42.copy() }").unwrap();
     let int = compilation.types.core.int.expect("Foster Int declaration");
@@ -62,6 +78,24 @@ fn library_declarations_use_current_type_forms_and_explicit_public_signatures() 
             .map(|part| part.as_os_str().to_str().unwrap())
             .collect::<Vec<_>>()
             .join(".");
+        let borrowed_scalar = |parameter: &foster::ast::Parameter| {
+            matches!(
+                &parameter.ty,
+                Some(TypeExpr::Reference { value, .. })
+                    if matches!(value.as_ref(), TypeExpr::Named(name, arguments)
+                        if arguments.is_empty() && matches!(name.as_str(),
+                            "Int" | "Float" | "Bool" | "Byte" | "CodePoint" | "Symbol"))
+            )
+        };
+        for function in &program.functions {
+            // This helper is deliberately usable as a generic borrowed-key hasher.
+            let key_callback = module == "std.collections.hashing" && function.name == "integer";
+            assert!(
+                key_callback || !function.parameters.iter().any(borrowed_scalar),
+                "{module}.{}: scalar inputs should use values unless their storage is required",
+                function.name
+            );
+        }
         for name in program
             .records
             .iter()
@@ -98,6 +132,11 @@ fn library_declarations_use_current_type_forms_and_explicit_public_signatures() 
             )
         {
             for required in methods {
+                assert!(
+                    !required.parameters.iter().any(borrowed_scalar),
+                    "{module}.{owner}.{}: scalar requirements should use value parameters",
+                    required.name
+                );
                 assert!(
                     required.return_type.is_some(),
                     "{owner}.{} needs an explicit result",

@@ -795,7 +795,7 @@ fn string_method_hover_publishes_library_documentation() {
     assert!(
         hover
             .value
-            .contains("func slice(start: &Int, end: &Int) -> String"),
+            .contains("func slice(start: Int, end: Int) -> String"),
         "{}",
         hover.value
     );

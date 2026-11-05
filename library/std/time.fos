@@ -60,7 +60,7 @@ pub type Duration implements Ordered<Duration> {
 
 impl Duration {
     /// Constructs a canonical duration from seconds and a fractional nanosecond part.
-    pub static func from_parts(seconds: &Int, nanosecond: &Int) -> Result<Duration, TimeError> {
+    pub static func from_parts(seconds: Int, nanosecond: Int) -> Result<Duration, TimeError> {
         branch {
             nanosecond < 0 -> invalid_duration(nanosecond, "duration nanosecond must not be negative")
             nanosecond >= 1000000000 -> invalid_duration(nanosecond, "duration nanosecond must be below one billion")
@@ -71,14 +71,14 @@ impl Duration {
     }
 
     /// Constructs an exact whole-second duration.
-    pub static func from_seconds(seconds: &Int) -> Duration {
+    pub static func from_seconds(seconds: Int) -> Duration {
         Duration {
             seconds_value: seconds, nanosecond_value: 0
         }
     }
 
     /// Constructs an exact duration from signed milliseconds.
-    pub static func from_milliseconds(milliseconds: &Int) -> Duration {
+    pub static func from_milliseconds(milliseconds: Int) -> Duration {
         let seconds = milliseconds / 1000
         let remainder = milliseconds - seconds * 1000
         branch {
@@ -92,7 +92,7 @@ impl Duration {
     }
 
     /// Constructs an exact duration from signed nanoseconds.
-    pub static func from_nanoseconds(nanoseconds: &Int) -> Duration {
+    pub static func from_nanoseconds(nanoseconds: Int) -> Duration {
         let seconds = nanoseconds / 1000000000
         let remainder = nanoseconds - seconds * 1000000000
         branch {
@@ -192,7 +192,7 @@ pub type Instant implements Ordered<Instant> {
 
 impl Instant {
     /// Constructs an instant from canonical Unix seconds and nanoseconds.
-    pub static func from_parts(epoch_seconds: &Int, nanosecond: &Int) -> Result<Instant, TimeError> {
+    pub static func from_parts(epoch_seconds: Int, nanosecond: Int) -> Result<Instant, TimeError> {
         branch {
             nanosecond < 0 -> invalid_instant(nanosecond, "instant nanosecond must not be negative")
             nanosecond >= 1000000000 -> invalid_instant(nanosecond, "instant nanosecond must be below one billion")
@@ -203,14 +203,14 @@ impl Instant {
     }
 
     /// Constructs an instant at a whole Unix second.
-    pub static func from_epoch_seconds(epoch_seconds: &Int) -> Instant {
+    pub static func from_epoch_seconds(epoch_seconds: Int) -> Instant {
         Instant {
             epoch_seconds_value: epoch_seconds, nanosecond_value: 0
         }
     }
 
     /// Constructs an instant from signed Unix milliseconds.
-    pub static func from_epoch_milliseconds(milliseconds: &Int) -> Instant {
+    pub static func from_epoch_milliseconds(milliseconds: Int) -> Instant {
         let seconds = milliseconds / 1000
         let remainder = milliseconds - seconds * 1000
         branch {
@@ -416,7 +416,7 @@ impl ContinuousClock {
 }
 
 /// Canonicalizes a duration whose nanosecond part may be outside its public range.
-func canonical_duration(seconds: &Int, nanosecond: &Int) -> Duration {
+func canonical_duration(seconds: Int, nanosecond: Int) -> Duration {
     let carry = floor_div(nanosecond, 1000000000)
     Duration {
         seconds_value: seconds + carry, nanosecond_value: nanosecond - carry * 1000000000
@@ -424,7 +424,7 @@ func canonical_duration(seconds: &Int, nanosecond: &Int) -> Duration {
 }
 
 /// Canonicalizes an instant whose nanosecond part may be outside its public range.
-func canonical_instant(seconds: &Int, nanosecond: &Int) -> Instant {
+func canonical_instant(seconds: Int, nanosecond: Int) -> Instant {
     let carry = floor_div(nanosecond, 1000000000)
     Instant {
         epoch_seconds_value: seconds + carry, nanosecond_value: nanosecond - carry * 1000000000
@@ -437,7 +437,7 @@ func clone_instant(value: &Instant) -> Instant {
 }
 
 /// Divides integers with a result rounded toward negative infinity.
-func floor_div(value: &Int, divisor: &Int) -> Int {
+func floor_div(value: Int, divisor: Int) -> Int {
     let quotient = value / divisor
     let remainder = value - quotient * divisor
     branch {
@@ -447,7 +447,7 @@ func floor_div(value: &Int, divisor: &Int) -> Int {
 }
 
 /// Compares two canonical `(whole, fractional)` pairs.
-func compare_parts(left: &Int, left_fraction: &Int, right: &Int, right_fraction: &Int) -> Ordering {
+func compare_parts(left: Int, left_fraction: Int, right: Int, right_fraction: Int) -> Ordering {
     branch {
         left < right -> Ordering.Less
         left > right -> Ordering.Greater
@@ -456,7 +456,7 @@ func compare_parts(left: &Int, left_fraction: &Int, right: &Int, right_fraction:
 }
 
 /// Compares two integers.
-func compare_int(left: &Int, right: &Int) -> Ordering {
+func compare_int(left: Int, right: Int) -> Ordering {
     branch {
         left < right -> Ordering.Less
         left > right -> Ordering.Greater
@@ -480,14 +480,14 @@ func matches_ordering(left: &Ordering, right: &Ordering) -> Bool {
 }
 
 /// Constructs a duration validation error.
-func invalid_duration(value: &Int, message: String) -> Result<Duration, TimeError> {
+func invalid_duration(value: Int, message: String) -> Result<Duration, TimeError> {
     Result.Error(TimeError {
         value, message
     })
 }
 
 /// Constructs an instant validation error.
-func invalid_instant(value: &Int, message: String) -> Result<Instant, TimeError> {
+func invalid_instant(value: Int, message: String) -> Result<Instant, TimeError> {
     Result.Error(TimeError {
         value, message
     })

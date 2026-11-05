@@ -53,7 +53,7 @@ pub type Bytes implements Copy, Sequence<Byte>, Sized, Iterable<Byte>, Equality<
     pub func concat(other: &Bytes) -> Bytes [read other, read self]
     /// Copies bytes in the half-open range `[start, end)`.
     /// Asserts unless `0 <= start <= end <= length`; bounds are not clamped.
-    pub func slice(start: &Int, end: &Int) -> Bytes [read end, read self, read start]
+    pub func slice(start: Int, end: Int) -> Bytes [read self]
     /// Expands compact bytes into a Foster list.
     pub func list() -> List<Byte> [read self]
     /// Encodes bytes as lowercase hexadecimal text.
@@ -133,7 +133,7 @@ impl Bytes {
 
     /// Copies bytes in the half-open range `[start, end)`.
     /// Asserts unless `0 <= start <= end <= length`; bounds are not clamped.
-    pub func slice(start: &Int, end: &Int) -> Bytes {
+    pub func slice(start: Int, end: Int) -> Bytes {
         assert(start >= 0 && end >= start && end <= self.length, "byte slice is out of bounds")
         let output = []
         let index = start
@@ -230,7 +230,7 @@ test "bytes round-trip UTF-8 and hexadecimal text" {
 }
 
 /// Converts one hexadecimal digit to its integer nibble, or `-1` when invalid.
-func hex_nibble(character: &CodePoint) -> Int {
+func hex_nibble(character: CodePoint) -> Int {
     let value = character.as_int()
     branch {
         value >= 48 && value <= 57 -> value - 48
@@ -241,7 +241,7 @@ func hex_nibble(character: &CodePoint) -> Int {
 }
 
 /// Constructs a hexadecimal decoding error at the supplied character offset.
-func invalid_hex(offset: &Int, character: &CodePoint) -> Result<Bytes, HexError> {
+func invalid_hex(offset: Int, character: CodePoint) -> Result<Bytes, HexError> {
     Result.Error(HexError {
         offset
         message: "invalid hexadecimal digit `" + character.string + "`"
@@ -249,7 +249,7 @@ func invalid_hex(offset: &Int, character: &CodePoint) -> Result<Bytes, HexError>
 }
 
 /// Encodes one integer nibble as an ASCII byte.
-func hex_digit(value: &Int) -> Byte {
+func hex_digit(value: Int) -> Byte {
     branch {
         value < 10 -> Byte.unchecked(48 + value)
         _ -> Byte.unchecked(87 + value)

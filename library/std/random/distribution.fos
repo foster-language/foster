@@ -35,7 +35,7 @@ pub type UniformInt implements Distribution<Int> {
 
 impl UniformInt {
     /// Validates and constructs a uniform integer distribution over `[start, end)`.
-    pub static func from(start: &Int, end: &Int) -> Result<UniformInt, RandomError> {
+    pub static func from(start: Int, end: Int) -> Result<UniformInt, RandomError> {
         return failure("uniform_int", end, "uniform integer range must be nonempty") if start >= end
         Result.Ok(UniformInt {
             start_value: start, end_value: end
@@ -72,7 +72,7 @@ pub type UniformFloat implements Distribution<Float> {
 
 impl UniformFloat {
     /// Validates and constructs a uniform floating-point distribution over `[start, end)`.
-    pub static func from(start: &Float, end: &Float) -> Result<UniformFloat, RandomError> {
+    pub static func from(start: Float, end: Float) -> Result<UniformFloat, RandomError> {
         return failure("uniform_float", 0, "uniform float bounds must be ordered finite numbers") if not finite?(start) || not finite?(end) || start >= end
         Result.Ok(UniformFloat {
             start_value: start, end_value: end
@@ -115,7 +115,7 @@ pub type Bernoulli implements Distribution<Bool> {
 
 impl Bernoulli {
     /// Validates and constructs a Bernoulli probability from zero through one.
-    pub static func from(probability: &Float) -> Result<Bernoulli, RandomError> {
+    pub static func from(probability: Float) -> Result<Bernoulli, RandomError> {
         return failure("bernoulli", 0, "Bernoulli probability must be between zero and one") if probability != probability || probability < 0.0 || probability > 1.0
         Result.Ok(Bernoulli {
             probability_value: probability
@@ -178,7 +178,7 @@ impl WeightedIndex {
 }
 
 /// Converts one discrete draw to `[0, 1)`, correcting rounding at large capacities.
-func unit_sample(raw: &Int, capacity: &Int) -> Float {
+func unit_sample(raw: Int, capacity: Int) -> Float {
     let unit = Float.from(raw) / Float.from(capacity)
     branch {
         unit >= 1.0 -> 0.9999999999999999
@@ -187,7 +187,7 @@ func unit_sample(raw: &Int, capacity: &Int) -> Float {
 }
 
 /// Interpolates finite ordered bounds without overflowing an opposite-sign width.
-func interpolate(start: &Float, end: &Float, unit: &Float) -> Float {
+func interpolate(start: Float, end: Float, unit: Float) -> Float {
     branch {
         start < 0.0 && end > 0.0 -> start * (1.0 - unit) + end * unit
         _ -> start + (end - start) * unit
@@ -196,7 +196,7 @@ func interpolate(start: &Float, end: &Float, unit: &Float) -> Float {
 
 /// Finds the last representable value below `end` when interpolation rounds up to it.
 /// Bisection terminates when no binary64 midpoint remains between the bounds.
-func below_endpoint(start: &Float, end: &Float) -> Float {
+func below_endpoint(start: Float, end: Float) -> Float {
     let lower = start
     let upper = end
     loop {
@@ -208,7 +208,7 @@ func below_endpoint(start: &Float, end: &Float) -> Float {
 }
 
 /// Accumulates validated weights without exceeding the portable source capacity.
-func weight_total(weights: &List<Int>, index: &Int, total: &Int) -> Result<Int, RandomError> {
+func weight_total(weights: &List<Int>, index: Int, total: Int) -> Result<Int, RandomError> {
     return Result.Ok(total) if index >= weights.length
     let weight = weights[index]
     return failure("weighted", weight, "weights must not be negative") if weight < 0
@@ -217,7 +217,7 @@ func weight_total(weights: &List<Int>, index: &Int, total: &Int) -> Result<Int, 
 }
 
 /// Finds the first index whose cumulative weight exceeds `target`.
-func weighted_index(weights: &List<Int>, target: &Int, index: &Int, cumulative: &Int) -> Int {
+func weighted_index(weights: &List<Int>, target: Int, index: Int, cumulative: Int) -> Int {
     let next = cumulative + weights[index]
     branch {
         target < next -> index _ -> weighted_index(weights, target, index + 1, next)
@@ -225,7 +225,7 @@ func weighted_index(weights: &List<Int>, target: &Int, index: &Int, cumulative: 
 }
 
 /// Reports whether a floating-point value is neither NaN nor an infinity.
-func finite?(value: &Float) -> Bool {
+func finite?(value: Float) -> Bool {
     let infinity = parse_float("inf")
     value == value && value != infinity && value != 0.0 - infinity
 }
@@ -238,7 +238,7 @@ func source_capacity(source: &RandomSource, operation: String) -> Result<Int, Ra
 }
 
 /// Constructs a typed distribution error for any failed sample shape.
-func failure<T>(operation: String, value: &Int, message: String) -> Result<T, RandomError> {
+func failure<T>(operation: String, value: Int, message: String) -> Result<T, RandomError> {
     Result.Error(RandomError {
         operation, value, message
     })

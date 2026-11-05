@@ -977,6 +977,14 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
         expression: ExprId,
         effect: &crate::ast::Effect,
     ) -> Option<crate::ast::GroupPath> {
+        // An owned scalar parameter receives a value copy. Its consume effect
+        // does not consume the caller's binding, receiver, or indexed storage.
+        if effect.kind == crate::ast::EffectKind::Consume
+            && effect.target.children.is_empty()
+            && self.expression_is_copy(expression)
+        {
+            return None;
+        }
         if effect.kind == crate::ast::EffectKind::Consume
             && effect.target.children.is_empty()
             && let hir::Expr::MoveOut(place) = self.checker.hir.expressions[expression]

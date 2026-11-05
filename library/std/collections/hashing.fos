@@ -9,6 +9,7 @@ import core.bytes.Bytes
 import core.string.String
 
 /// Returns an integer's value as its hash, preserving all signed values.
+/// Borrows its input to match hash collections' `func(&K) -> Int` callback contract.
 pub func integer(value: &Int) -> Int {
     value
 }

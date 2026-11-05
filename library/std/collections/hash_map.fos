@@ -136,7 +136,7 @@ impl HashMap<K, V> {
 }
 
 /// Allocates independent empty collision chains.
-func empty_buckets<K, V>(capacity: &Int) -> List<List<Entry<K, V>>> {
+func empty_buckets<K, V>(capacity: Int) -> List<List<Entry<K, V>>> {
     let buckets = []
     while buckets.length < capacity {
         buckets.push([])
@@ -145,7 +145,7 @@ func empty_buckets<K, V>(capacity: &Int) -> List<List<Entry<K, V>>> {
 }
 
 /// Normalizes a signed hash without negating Int's minimum value.
-func bucket_index(hash: &Int, capacity: &Int) -> Int {
+func bucket_index(hash: Int, capacity: Int) -> Int {
     // Capacity is positive. Taking the remainder first avoids abs(Int minimum).
     let remainder = hash - hash / capacity * capacity
     branch {

@@ -1,0 +1,92 @@
+import core.buffer as buffer
+import core.bytes.Bytes
+import core.bytes.buffer.ByteBuffer
+import core.int.Int
+import core.int.IntConversionError
+import core.option.Option
+import core.result.Result
+import std.collections.hash_map.HashMap
+import std.collections.hashing
+import std.io as io
+import std.io.Reader
+import std.random.SeedableRandom
+import std.random.generator.LehmerRandom
+
+type Input implements Reader<String> {
+    remaining: Bytes
+}
+impl Input {
+    func read(maximum: Int) -> Result<Bytes, String> [reshape self.remaining] {
+        let count = maximum.minimum(self.remaining.length)
+        let chunk = self.remaining.slice(0, count)
+        self.remaining = self.remaining.slice(count, self.remaining.length)
+        Result.Ok(move chunk)
+    }
+}
+
+func convert(action: &func(Float) -> Result<Int, IntConversionError>, value: Float) -> Int {
+    branch action(value) {
+        Result.Ok(result) -> result
+        Result.Error(_) -> 0
+    }
+}
+
+func reset(source: &SeedableRandom, seed: Int) -> () [mut source] {
+    source.reseed(seed)
+}
+
+func ascii_letter?(point: CodePoint) -> Bool {
+    point >= 'a' && point <= 'z'
+}
+
+func main() -> Int {
+    let values = [1, 20, 22]
+    // The index is a scalar value, so removing an element does not retain its borrow.
+    assert(values.remove(values[0]) == Option.Some(20))
+    assert(values.length == 2 && values[1] == 22)
+    let mapped = values.map((value: &Int) -> value + 1)
+    assert(mapped[1] == 23)
+
+    let bytes = "ab".bytes
+    let output = ByteBuffer.with_capacity(bytes.length)
+    output.push(bytes[0])
+    output.push(bytes[1])
+    assert((move output).freeze() == bytes)
+
+    let storage = buffer::integers(2, 20)
+    let view = storage.view(0, 2)
+    view.write(1, 22)
+    storage.write(0, storage.read(1))
+    assert(view.read(0) == 22 && storage.read(1) == 22)
+
+    let table = HashMap.empty(hashing::integer)
+    table.put(1, 42)
+    branch table.borrow(1) {
+        Option.Some(value) -> {
+            assert(value == 42)
+        }
+        Option.None -> {
+            assert(false)
+        }
+    }
+
+    let input = Input {
+        remaining: "abc".bytes
+    }
+    branch io::read_all(input) {
+        Result.Ok(contents) -> {
+            assert(contents == "abc".bytes)
+        }
+        Result.Error(_) -> {
+            assert(false)
+        }
+    }
+
+    let random = LehmerRandom.from_seed(7)
+    let first = random.next()
+    reset(random, 7)
+    assert(random.next() == first)
+    assert("foster42".scalar_take_while(ascii_letter?) == "foster")
+    assert(2.power(5) == 32)
+    convert(Int.from, 42.9)
+}

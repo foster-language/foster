@@ -5,7 +5,7 @@ the compiler derives their contract from typed HIR and stores it on the function
 are useful for callable contracts and for APIs that intentionally publish an upper bound.
 
 ```foster
-func set(value: &Int, next: &Int) -> Int [mut value] {
+func set(value: &Int, next: Int) -> Int [mut value] {
     value = next
     value
 }
@@ -40,6 +40,11 @@ ownership-bearing storage. Assigning a record, collection, or other non-copy val
 to a field requires `reshape` on that field, because the previous value's storage
 can be destroyed. Scalar assignment remains `mut`. Transferring ownership of the
 complete owner still requires `consume owner`.
+
+An owned built-in scalar parameter receives a value copy. Passing a scalar binding,
+receiver, field, or indexed element to that parameter does not consume its caller's
+storage. Evaluating the argument still reads that storage. Borrowed scalar parameters
+retain their storage effects; writing through `&Int` still requires `mut`.
 
 Effects use structured paths. A root permission covers its descendants, while a child permission
 does not cover its parent or siblings.

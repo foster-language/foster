@@ -23,7 +23,7 @@ type MemoryWriter implements Writer<StreamError> {
 }
 
 impl MemoryReader {
-    func read(maximum: &Int) -> Result<Bytes, StreamError> [reshape self.remaining] {
+    func read(maximum: Int) -> Result<Bytes, StreamError> [reshape self.remaining] {
         let amount = branch {
             self.remaining.length < maximum -> self.remaining.length
             _ -> maximum

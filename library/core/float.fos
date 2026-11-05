@@ -23,35 +23,35 @@ type FloatHost {}
 
 impl FloatHost {
     /// Converts a signed integer to binary64 with nearest, ties-to-even rounding.
-    static func from_int(value: &Int) -> Float = intrinsic("float.from_int")
+    static func from_int(value: Int) -> Float = intrinsic("float.from_int")
     /// Rounds toward negative infinity.
-    static func floor(value: &Float) -> Float = intrinsic("float.floor")
+    static func floor(value: Float) -> Float = intrinsic("float.floor")
     /// Rounds toward positive infinity.
-    static func ceil(value: &Float) -> Float = intrinsic("float.ceil")
+    static func ceil(value: Float) -> Float = intrinsic("float.ceil")
     /// Rounds to nearest with ties to even.
-    static func round(value: &Float) -> Float = intrinsic("float.round")
+    static func round(value: Float) -> Float = intrinsic("float.round")
     /// Rounds toward zero.
-    static func truncate(value: &Float) -> Float = intrinsic("float.truncate")
+    static func truncate(value: Float) -> Float = intrinsic("float.truncate")
     /// Backend binary64 square root.
-    static func sqrt(value: &Float) -> Float = intrinsic("float.sqrt")
+    static func sqrt(value: Float) -> Float = intrinsic("float.sqrt")
     /// Backend sine with a radian argument.
-    static func sin(value: &Float) -> Float = intrinsic("float.sin")
+    static func sin(value: Float) -> Float = intrinsic("float.sin")
     /// Backend cosine with a radian argument.
-    static func cos(value: &Float) -> Float = intrinsic("float.cos")
+    static func cos(value: Float) -> Float = intrinsic("float.cos")
     /// Backend four-quadrant arctangent; y is the first argument.
-    static func atan2(y: &Float, x: &Float) -> Float = intrinsic("float.atan2")
+    static func atan2(y: Float, x: Float) -> Float = intrinsic("float.atan2")
     /// Returns the binary64 bit pattern in signed integer storage.
-    static func bits(value: &Float) -> Int = intrinsic("float.bits")
+    static func bits(value: Float) -> Int = intrinsic("float.bits")
     /// Narrows to binary32 and returns its unsigned bit pattern as an Int.
-    static func f32_bits(value: &Float) -> Int = intrinsic("float.f32_bits")
+    static func f32_bits(value: Float) -> Int = intrinsic("float.f32_bits")
     /// Host primitive used by the Foster-written floating-point formatter API.
-    static func format(value: &Float) -> String = intrinsic("float.format")
+    static func format(value: Float) -> String = intrinsic("float.format")
 }
 
 impl Float implements Copy {
     /// Converts an integer to binary64, preserving the input.
     /// Rounds to nearest with ties to even; integers outside +/-2^53 may lose precision.
-    pub static func from(value: &Int) -> Float [read value] {
+    pub static func from(value: Int) -> Float {
         FloatHost.from_int(value)
     }
 
@@ -112,7 +112,7 @@ impl Float implements Copy {
     /// infinite x returns zero with y's sign; negative infinite x returns pi with y's sign.
     /// When both are infinite, returns pi/4 for positive x or 3*pi/4 for negative x,
     /// with y's sign. Uses platform math precision; finite results may vary in their last bits.
-    pub func atan2(x: &Float) -> Float [read self, read x] {
+    pub func atan2(x: Float) -> Float [read self] {
         FloatHost.atan2(self, x)
     }
 
@@ -166,7 +166,7 @@ impl Float implements Copy {
 
     /// Returns `self` when `self <= right`, otherwise `right`.
     /// An unordered comparison returns `right`; NaN handling is operand-order dependent.
-    pub func minimum(right: &Float) -> Float {
+    pub func minimum(right: Float) -> Float {
         branch {
             self <= right -> self
             _ -> right
@@ -175,7 +175,7 @@ impl Float implements Copy {
 
     /// Returns `self` when `self >= right`, otherwise `right`.
     /// An unordered comparison returns `right`; NaN handling is operand-order dependent.
-    pub func maximum(right: &Float) -> Float {
+    pub func maximum(right: Float) -> Float {
         branch {
             self >= right -> self
             _ -> right
@@ -185,7 +185,7 @@ impl Float implements Copy {
     /// Applies `maximum(lower).minimum(upper)` to `self`.
     /// Use ordered bounds with `lower <= upper` for interval clamping.
     /// NaN and reversed bounds are not rejected.
-    pub func clamp(lower: &Float, upper: &Float) -> Float {
+    pub func clamp(lower: Float, upper: Float) -> Float {
         self.maximum(lower).minimum(upper)
     }
 
@@ -202,7 +202,7 @@ impl Float implements Copy {
     /// Returns `Less` or `Greater` when the corresponding comparison succeeds.
     /// Otherwise returns `Equal`, including comparisons involving NaN.
     /// This method is not an IEEE total ordering and does not imply equality.
-    pub func compare(right: &Float) -> Ordering {
+    pub func compare(right: Float) -> Ordering {
         branch {
             self < right -> Ordering.Less
             self > right -> Ordering.Greater
@@ -212,7 +212,7 @@ impl Float implements Copy {
 
     /// Returns false when `self < lower`; otherwise evaluates `self <= upper`.
     /// Use ordered, non-NaN bounds for an inclusive interval membership test.
-    pub func between?(lower: &Float, upper: &Float) -> Bool {
+    pub func between?(lower: Float, upper: Float) -> Bool {
         branch {
             self < lower -> false
             _ -> self <= upper

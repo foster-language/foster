@@ -153,11 +153,11 @@ impl ProcessHost {
     /// Reserves a unique identity without acquiring an operating-system resource.
     static func reserve() -> Int = intrinsic("process.reserve")
     /// Exchanges private process-control messages with the operating system.
-    static func exchange(operation: &Int, token: &Int, executable: &String, arguments: &String, directory: &String, limit: &Int) -> String = intrinsic("process.exchange")
+    static func exchange(operation: Int, token: Int, executable: &String, arguments: &String, directory: &String, limit: Int) -> String = intrinsic("process.exchange")
     /// Releases and reaps a direct child; repeated release is harmless.
-    static func release(token: &Int) -> () = intrinsic("process.release")
+    static func release(token: Int) -> () = intrinsic("process.release")
     /// Waits briefly for completion, allowing cancellation between calls.
-    static func wait_step(token: &Int) -> String [read token, suspend] = intrinsic("process.wait")
+    static func wait_step(token: Int) -> String [suspend] = intrinsic("process.wait")
 }
 
 /// Decodes a trusted runtime envelope, preserving operating-system error text.
