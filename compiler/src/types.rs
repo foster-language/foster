@@ -7,6 +7,7 @@ use crate::hir::{ConstantId, ExprId, FunctionId, LocalId, RecordId, VariantId, V
 
 pub type TypeId = Idx<Type>;
 
+pub mod calls;
 mod dispatch;
 
 #[cfg(test)]
@@ -154,6 +155,8 @@ pub fn is_reference_parameter(name: &str) -> bool {
 
 #[derive(Debug, Default)]
 pub struct TypeInformation {
+    /// Finalized source-level call decisions, keyed by the callee expression.
+    pub call_plans: HashMap<ExprId, calls::CallPlan>,
     /// Checked type arguments, including parameters inferred only through layout bounds.
     pub callable_type_arguments: HashMap<ExprId, HashMap<String, TypeId>>,
     /// Source contracts for the anonymous type parameters of reference parameters.

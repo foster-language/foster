@@ -2,6 +2,8 @@
 //!
 //! `Sized` describes length and emptiness without requiring iteration or an element
 //! type. `Collection<T>` combines sizing with borrowed inspection and consuming traversal.
+//! Sized supplies empty? from length; Collection supplies first, last, find, map, and fold
+//! from borrowed iteration. Concrete overrides can use storage-specific shortcuts.
 //! Require Sized when an algorithm only counts elements. Iterable<T> describes
 //! sources that generate values, such as immutable strings and bytes.
 //!
@@ -11,7 +13,6 @@
 //! type CountOnly implements Sized { count: Int }
 //! impl CountOnly {
 //!     func length() -> Int { self.count }
-//!     func empty?() -> Bool { self.count == 0 }
 //! }
 //! func size(value: &Sized) -> Int { value.length() }
 //! func main() -> Int {
@@ -32,7 +33,7 @@ pub interface Sized {
     /// Returns the nonnegative number of elements without changing the value.
     pub func length() -> Int
 
-    /// Returns whether length() is zero without changing the value.
+    /// Returns whether length() is zero without changing the value; the default calls length().
     pub func empty?() -> Bool
 }
 
@@ -42,16 +43,78 @@ pub interface Sized {
 pub interface Collection<T> implements Sized {
     /// Borrows stored elements; the cursor and its results cannot outlive this collection.
     pub func iterator() -> BorrowIterator<&[self] T> [read self]
-    /// Borrows the first element in iteration order, or None when empty.
+    /// Borrows the first element in iteration order, or None when empty; the default advances one fresh cursor once.
     pub func first() -> Option<&[self] T> [read self]
-    /// Borrows the last element in iteration order, or None when empty.
+    /// Borrows the last element in iteration order, or None when empty; the default traverses once.
     pub func last() -> Option<&[self] T> [read self]
-    /// Borrows the first matching element, or None; predicates borrow their input.
+    /// Borrows the first matching element, or None; the default tests borrowed elements once in iteration order and stops at the first match.
     pub func find(predicate: &Predicate<T>) -> Option<&[self] T> [read self]
-    /// Borrows elements and constructs one fresh result per input in iteration order.
+    /// Borrows elements and constructs one fresh result per input in iteration order; the default calls transform once per element.
     pub func map<U>(transform: &func(&T) -> U) -> List<U> [read self, read transform]
-    /// Borrows elements in iteration order while transferring an owned accumulator.
+    /// Borrows elements in iteration order while transferring an owned accumulator; the default returns initial unchanged for empty input.
     pub func fold<U>(initial: U, combine: &func(U, &T) -> U) -> U [read self, consume initial]
     /// Consumes the collection and transfers each stored element once.
     pub func into_iterator() -> Iterator<T> [consume self]
+}
+
+impl Sized {
+    /// Returns whether length() is zero by calling this value's length operation.
+    pub func empty?() -> Bool {
+        self.length() == 0
+    }
+}
+
+impl Collection<T> {
+    /// Borrows the first element in iteration order; advances one fresh cursor once.
+    /// Returns None for an empty collection and never copies an element.
+    pub func first() -> Option<&[self] T> [read self] {
+        let cursor = self.iterator()
+        cursor.next()
+    }
+
+    /// Borrows the last element in iteration order, or None when empty; the default traverses once.
+    /// The default traverses the collection once; storage types can override it.
+    pub func last() -> Option<&[self] T> [read self] {
+        let result = Option.None
+        for value in self {
+            result = Option.Some(move value)
+        }
+        result
+    }
+
+    /// Borrows the first matching element, or None. Tests borrowed elements once
+    /// in iteration order, stopping at the first match; never copies elements.
+    pub func find(predicate: &Predicate<T>) -> Option<&[self] T> [read self] {
+        for value in self {
+            return Option.Some(move value) if predicate(value)
+        }
+        Option.None
+    }
+
+    /// Borrows each element once in iteration order and constructs fresh output
+    /// values. Empty input returns an empty list without invoking transform.
+    pub func map<U>(transform: &func(&T) -> U) -> List<U> [read self, read transform] {
+        let result = []
+        for value in self {
+            result.push(transform(value))
+        }
+        result
+    }
+
+    /// Borrows each element once in iteration order while transferring the owned
+    /// accumulator between calls. Empty input transfers initial unchanged.
+    pub func fold<U>(initial: U, combine: &func(U, &T) -> U) -> U [read self, consume initial] {
+        let result = move initial
+        for value in self {
+            result = combine(move result, value)
+        }
+        result
+    }
+}
+
+test "sized defaults follow collection growth" {
+    let values = []
+    assert(values.empty?())
+    values.push(42)
+    assert(!values.empty?())
 }

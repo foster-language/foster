@@ -10,6 +10,45 @@ use std::{
 };
 
 #[test]
+fn collection_defaults_survive_library_round_trips_for_noncopy_client_types() {
+    let workspace = Workspace::new();
+    workspace.library(
+        r#"
+import std.collections.Collection
+import std.iter.BorrowIterator
+import std.iter.Iterator
+pub type Bag<T> implements Collection<T> { values: List<T> }
+impl Bag<T> {
+    pub static func from(values: List<T>) -> Self [consume values] { Bag { values: move values } }
+    pub func length() -> Int { self.values.length }
+    pub func iterator() -> BorrowIterator<&[self] T> { self.values.iterator() }
+    pub func into_iterator() -> Iterator<T> [consume self] { (move self.values).into_iterator() }
+}
+"#,
+    );
+    let application = workspace
+        .consumer(
+            r#"
+import api.Bag
+import core.option.Option
+type Item { value: Int }
+func main() -> Int {
+    let bag = Bag.from([Item { value: 20 }, Item { value: 22 }])
+    assert(!bag.empty?())
+    assert(bag.first().map((item: &Item) -> item.value).unwrap_or(0) == 20)
+    assert(bag.last().map((item: &Item) -> item.value).unwrap_or(0) == 22)
+    assert(bag.find((item: &Item) -> item.value == 22).present?())
+    assert(bag.map((item: &Item) -> item.value) == [20, 22])
+    bag.fold(0, (total: Int, item: &Item) -> total + item.value)
+}
+"#,
+        )
+        .unwrap();
+    assert_eq!(run(&application), Value::Integer(42));
+    foster::native::prepare(&application).unwrap();
+}
+
+#[test]
 fn self_types_survive_compiled_factories_and_inherited_results() {
     let workspace = Workspace::new();
     workspace.library(
@@ -32,7 +71,7 @@ pub type Item implements Wrapped { pub value: Int }
 func main() -> Int {
     let box = Box.new(42)
     let item = Item { value: box.value }
-    branch item.wrap() {
+    branch (move item).wrap() {
         Option.Some(value) -> value.value
         Option.None -> 0
     }

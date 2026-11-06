@@ -22,7 +22,6 @@ import std.collections.Collection
 import std.collections.Sized
 
 import std.iter
-import core.functions.Predicate
 import std.iter.Iterator
 import std.iter.BorrowIterator
 
@@ -30,9 +29,6 @@ type Bag implements Collection<Int> {
     values: List<Int>
 }
 impl Bag {
-    func empty?() -> Bool {
-        self.values.empty?
-    }
     func length() -> Int {
         self.values.length
     }
@@ -41,9 +37,6 @@ impl Bag {
     }
 }
 impl Bag {
-    func fold<U>(initial: U, combine: &func(U, &Int) -> U) -> U [consume initial, read self] {
-        self.values.fold(move initial, combine)
-    }
     func into_iterator() -> Iterator<Int> [consume self] {
         (move self.values).into_iterator()
     }
@@ -103,19 +96,4 @@ func main() -> Int {
     }.keys() == ["a", "b"])
     assert(iter::collect(ListSet.from([3, 2, 3]).into_iterator()) == [3, 2])
     42
-}
-
-impl Bag {
-    func first() -> Option<&[self] Int> {
-        self.values.first()
-    }
-    func last() -> Option<&[self] Int> {
-        self.values.last()
-    }
-    func find(predicate: &Predicate<Int>) -> Option<&[self] Int> {
-        self.values.find(predicate)
-    }
-    func map<U>(transform: &func(&Int) -> U) -> List<U> {
-        self.values.map(transform)
-    }
 }

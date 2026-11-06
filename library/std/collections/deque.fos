@@ -4,7 +4,6 @@ import std.collections.Collection
 import std.iter.Iterator
 import std.iter.BorrowIterator
 import core.option.Option
-import core.functions.Predicate
 import core.copy.Copy
 
 /// A double-ended collection. Updates preserve its binding and invalidate element loans.
@@ -33,10 +32,6 @@ impl ListDeque<T> {
     /// Returns the stored element count.
     pub func length() -> Int {
         self.values.length
-    }
-    /// Returns whether no elements are stored.
-    pub func empty?() -> Bool {
-        self.values.empty?
     }
     /// Borrows elements in removal order; results retain this collection's lifetime.
     pub func iterator() -> BorrowIterator<&[self] T> {
@@ -81,13 +76,6 @@ test "deque updates preserve the collection binding" {
 }
 
 impl ListDeque<T> {
-    /// Borrows elements in iteration order while transferring the accumulator.
-    pub func fold<U>(initial: U, combine: &func(U, &T) -> U) -> U [read self.values, consume initial] {
-        self.values.fold(move initial, combine)
-    }
-}
-
-impl ListDeque<T> {
     /// Borrows the first element, or None when empty.
     pub func first() -> Option<&[self] T> {
         self.values.first()
@@ -95,13 +83,5 @@ impl ListDeque<T> {
     /// Borrows the last element, or None when empty.
     pub func last() -> Option<&[self] T> {
         self.values.last()
-    }
-    /// Borrows the first matching element without copying it.
-    pub func find(predicate: &Predicate<T>) -> Option<&[self] T> {
-        self.values.find(predicate)
-    }
-    /// Borrows elements and constructs fresh results in iteration order.
-    pub func map<U>(transform: &func(&T) -> U) -> List<U> {
-        self.values.map(transform)
     }
 }

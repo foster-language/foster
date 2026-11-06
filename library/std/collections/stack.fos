@@ -4,7 +4,6 @@ import std.collections.Collection
 import std.iter.Iterator
 import std.iter.BorrowIterator
 import core.option.Option
-import core.functions.Predicate
 import core.copy.Copy
 
 /// A last-in, first-out collection. Updates preserve its binding and invalidate element loans.
@@ -29,10 +28,6 @@ impl ListStack<T> {
     /// Returns the stored element count.
     pub func length() -> Int {
         self.values.length
-    }
-    /// Returns whether no elements are stored.
-    pub func empty?() -> Bool {
-        self.values.empty?
     }
     /// Borrows elements in removal order; results retain this collection's lifetime.
     pub func iterator() -> BorrowIterator<&[self] T> {
@@ -83,19 +78,6 @@ test "stack updates preserve the collection binding" {
 }
 
 impl ListStack<T> {
-    /// Borrows elements from top to bottom while transferring the accumulator.
-    pub func fold<U>(initial: U, combine: &func(U, &T) -> U) -> U [read self.values, consume initial] {
-        let result = move initial
-        let index = self.values.length
-        while index > 0 {
-            index = index - 1
-            result = combine(move result, self.values[index])
-        }
-        result
-    }
-}
-
-impl ListStack<T> {
     /// Borrows the top element, or None when empty.
     pub func first() -> Option<&[self] T> {
         self.values.last()
@@ -103,25 +85,6 @@ impl ListStack<T> {
     /// Borrows the bottom element, or None when empty.
     pub func last() -> Option<&[self] T> {
         self.values.first()
-    }
-    /// Borrows the first match from top to bottom.
-    pub func find(predicate: &Predicate<T>) -> Option<&[self] T> {
-        let index = self.values.length
-        while index > 0 {
-            index = index - 1
-            return self.values.borrow(index) if predicate(self.values[index])
-        }
-        Option.None
-    }
-    /// Borrows elements from top to bottom and constructs fresh output values.
-    pub func map<U>(transform: &func(&T) -> U) -> List<U> {
-        let result = []
-        let index = self.values.length
-        while index > 0 {
-            index = index - 1
-            result.push(transform(self.values[index]))
-        }
-        result
     }
 }
 

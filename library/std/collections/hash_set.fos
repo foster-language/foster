@@ -48,11 +48,6 @@ impl HashSet<T> {
         self.table.length()
     }
 
-    /// Returns whether the set has no values.
-    pub func empty?() -> Bool {
-        self.table.empty?()
-    }
-
     /// Tests membership without consuming the set.
     pub func contains?(value: &T) -> Bool {
         self.table.contains_key?(value)
@@ -112,13 +107,6 @@ impl HashSet<T & Copy> {
 }
 
 impl HashSet<T> {
-    /// Borrows stored values while transferring the accumulator; requires no Copy.
-    pub func fold<U>(initial: U, combine: &func(U, &T) -> U) -> U [read self.table.buckets, consume initial] {
-        self.table.fold_keys(move initial, combine)
-    }
-}
-
-impl HashSet<T> {
     /// Borrows the first value in iteration order, or None when empty.
     pub func first() -> Option<&[self] T> {
         self.table.first_key()
@@ -127,12 +115,19 @@ impl HashSet<T> {
     pub func last() -> Option<&[self] T> {
         self.table.last_key()
     }
+}
+
+impl HashSet<T> {
+    /// Returns whether the set has no values.
+    pub func empty?() -> Bool {
+        self.table.empty?()
+    }
     /// Borrows the first matching value.
     pub func find(predicate: &Predicate<T>) -> Option<&[self] T> {
         self.table.find_key(predicate)
     }
-    /// Borrows values and constructs fresh outputs in iteration order.
-    pub func map<U>(transform: &func(&T) -> U) -> List<U> {
-        self.table.map_keys(transform)
+    /// Borrows stored values while transferring the accumulator; requires no Copy.
+    pub func fold<U>(initial: U, combine: &func(U, &T) -> U) -> U [read self.table.buckets, consume initial] {
+        self.table.fold_keys(move initial, combine)
     }
 }

@@ -35,7 +35,6 @@
 
 import core.option.Option
 import core.copy.Copy
-import core.functions.Predicate
 
 import std.collections.Collection
 
@@ -143,11 +142,6 @@ impl ListMap<K, V> {
         self.entries.length
     }
 
-    /// Returns whether the map contains no entries.
-    pub func empty?() -> Bool {
-        self.entries.empty?
-    }
-
     /// Borrows an iterator in insertion order.
     /// Replacing an existing key does not move its entry to the end.
     pub func iterator() -> BorrowIterator<&[self] Entry<K, V>> {
@@ -233,13 +227,6 @@ impl ListMap<K & Copy, V & Copy> {
     }
 }
 
-impl ListMap<K, V> {
-    /// Borrows elements in iteration order while transferring the accumulator.
-    pub func fold<U>(initial: U, combine: &func(U, &Entry<K, V>) -> U) -> U [read self.entries, consume initial] {
-        self.entries.fold(move initial, combine)
-    }
-}
-
 impl ListMap<K & Copy, V> {
     /// Copies keys without consuming the map; values need not support Copy.
     pub func copy_keys() -> List<K> {
@@ -269,13 +256,5 @@ impl ListMap<K, V> {
     /// Borrows the last element, or None when empty.
     pub func last() -> Option<&[self] Entry<K, V>> {
         self.entries.last()
-    }
-    /// Borrows the first matching element without copying it.
-    pub func find(predicate: &Predicate<Entry<K, V>>) -> Option<&[self] Entry<K, V>> {
-        self.entries.find(predicate)
-    }
-    /// Borrows elements and constructs fresh results in iteration order.
-    pub func map<U>(transform: &func(&Entry<K, V>) -> U) -> List<U> {
-        self.entries.map(transform)
     }
 }

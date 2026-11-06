@@ -242,6 +242,41 @@ recognize an offset copied from an unrelated source.
 
 Use `std.collections.Sized` when a consumer needs only `length()` and `empty?()`.
 `Collection<T>` combines sizing with borrowed inspection and consuming traversal.
+Its required storage operations are `length()`, `iterator()`, and `into_iterator()`.
+An `implements Collection<T>` promise inherits `empty?()` from `Sized` and default
+`first()`, `last()`, `find()`, `map()`, and `fold()` methods from `Collection`.
+Defaults borrow elements and require no Copy capability. They follow iteration
+order; `find` stops at the first match, and `map` and `fold` call their callbacks
+once per element. The default `last` traverses the collection. Concrete methods
+can override defaults to use storage shortcuts; List keeps its direct implementations,
+and the standard collection wrappers retain their endpoint shortcuts. Hash collections
+also keep cached-size checks and bucket-specific find/fold reads with narrower effects.
+
+```foster
+import std.collections.Collection
+import std.iter.BorrowIterator
+import std.iter.Iterator
+
+pub type Bag<T> implements Collection<T> { values: List<T> }
+impl Bag<T> {
+    pub func length() -> Int { self.values.length }
+    pub func iterator() -> BorrowIterator<&[self] T> { self.values.iterator() }
+    pub func into_iterator() -> Iterator<T> [consume self] {
+        (move self.values).into_iterator()
+    }
+}
+type Item { value: Int }
+func main() -> Int {
+    let bag = Bag { values: [Item { value: 20 }, Item { value: 22 }] }
+    assert(!bag.empty?())
+    assert(bag.first().map((item: &Item) -> item.value).unwrap_or(0) == 20)
+    bag.fold(0, (total: Int, item: &Item) -> total + item.value)
+}
+```
+
+Matching public methods still satisfy interfaces structurally; inheriting default
+bodies requires an `implements` promise. Shared algorithms remain ordinary functions.
+
 Its `iterator()` yields references to stored elements; `into_iterator()` transfers
 owned elements. Use `std.iter.Iterable<T>` for generated values, including strings
 and bytes. Explicit `copy_iterator()` methods require `Copy` for the elements

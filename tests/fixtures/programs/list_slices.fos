@@ -35,14 +35,14 @@ func main() -> Int {
             assert(selected.borrow(-1) == Option.None)
             assert(selected.borrow(2) == Option.None)
             let total = 0
-            for item in selected {
+            for item in (move selected) {
                 total = total + item.value
             }
             for item in body.slice(0, 2) {
                 assert(item.value > 0)
             }
             let empty = body.slice(1, 1)
-            for item in empty {
+            for item in (move empty) {
                 panic("empty slice yielded an element")
             }
             total
@@ -65,7 +65,7 @@ func main() -> Int {
         Option.Some(body) -> {
             let view = body.slice(0, 2)
             let total = 0
-            for token in view {
+            for token in (move view) {
                 branch token {
                     Token.Number(value) -> {
                         total = total + value

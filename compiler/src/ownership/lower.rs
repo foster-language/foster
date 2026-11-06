@@ -588,29 +588,14 @@ impl<'a> Builder<'a> {
                 }
             }
             hir::Expr::Call { callee, arguments } => {
+                let plan = self.types.call_plan(*callee);
                 self.expression(*callee, Context::Call);
                 let mut transferred = Vec::new();
                 if let hir::Expr::Member { object, .. } = self.hir.expressions[*callee]
                     && self.owned_place(object).is_none()
                 {
                     let place = self.materialize_temporary(object);
-                    if self
-                        .types
-                        .resolved_function_for_callee(*callee)
-                        .and_then(|function| self.types.function_type(function))
-                        .is_some_and(|signature| {
-                            signature.parameters.first().map(|p| &p.mode)
-                                == Some(&crate::ast::ParameterMode::Consume)
-                        })
-                        || self.types.expression_type(*callee).is_some_and(|ty| {
-                            matches!(&self.types.types[ty], crate::types::Type::Function(signature)
-                            if signature.effects.iter().any(|effect| {
-                                effect.kind == crate::ast::EffectKind::Consume
-                                    && effect.target.root == "self"
-                                    && effect.target.children.is_empty()
-                            }))
-                        })
-                    {
+                    if plan.consumes_receiver() {
                         transferred.push(place.clone());
                     }
                     self.emit(Operation::Use {
@@ -619,20 +604,11 @@ impl<'a> Builder<'a> {
                         span: self.span(object),
                     });
                 }
-                let parameter_modes = self
-                    .types
-                    .expression_type(*callee)
-                    .and_then(|ty| match &self.types.types[ty] {
-                        crate::types::Type::Function(function) => Some(
-                            function
-                                .parameters
-                                .iter()
-                                .map(|p| p.mode)
-                                .collect::<Vec<_>>(),
-                        ),
-                        _ => None,
-                    })
-                    .unwrap_or_default();
+                let parameter_modes = plan
+                    .arguments
+                    .iter()
+                    .map(|operand| operand.parameter.mode)
+                    .collect::<Vec<_>>();
                 for (index, argument) in arguments.iter().enumerate() {
                     let context = if parameter_modes.get(index)
                         == Some(&crate::ast::ParameterMode::Consume)
@@ -665,7 +641,7 @@ impl<'a> Builder<'a> {
                         });
                     }
                 }
-                self.emit_call_invalidations(*callee, arguments, expression);
+                self.emit_call_invalidations(*callee, expression);
                 for place in transferred {
                     self.emit(Operation::Use {
                         place,
@@ -693,9 +669,7 @@ impl<'a> Builder<'a> {
                     .map(|(argument, _)| self.borrow_value(*argument))
                     .collect::<Vec<_>>();
                 if !retained.is_empty() {
-                    for (destination, kind) in
-                        super::effects::call_mutations(self.hir, self.types, *callee, arguments)
-                    {
+                    for (destination, kind) in super::effects::call_mutations(self.types, *callee) {
                         if kind == InvalidationKind::Reshape {
                             self.emit(Operation::RetainBorrower {
                                 destination: Place::from_hir(destination),
@@ -1516,30 +1490,23 @@ impl<'a> Builder<'a> {
     }
 
     fn call_result_borrow_value(&mut self, callee: ExprId, arguments: &[ExprId]) -> BorrowValue {
-        if self.types.expression_type(callee).is_some_and(|ty| matches!(&self.types.types[ty], crate::types::Type::Function(signature) if super::callables::unborrowed_value(self.types, signature.result))) {
+        let plan = self.types.call_plan(callee);
+        if super::callables::unborrowed_value(self.types, plan.signature.result) {
             return BorrowValue::Empty;
         }
         let mut contents = self.call_result_contents(callee, arguments);
-        if let Some(target) = self.types.resolved_function_for_callee(callee) {
-            let offset = usize::from(matches!(
-                self.hir.expressions[callee],
-                hir::Expr::Member { .. }
-            ));
-            let signature = self.types.function_type(target);
+        if let Some(target) = plan.function() {
+            let offset = usize::from(plan.receiver.is_some());
             let storage_arguments = self.result_provenance[&target]
                 .parameters
                 .iter()
-                .filter(|index| self.result_exposes_parameter(target, **index))
-                .filter(|index| {
-                    signature.is_some_and(|signature| {
-                        signature.parameters.get(**index).is_some_and(|p| {
-                            matches!(self.types.types[p.ty], crate::types::Type::Reference { .. })
-                        })
-                    })
-                })
                 .filter_map(|index| index.checked_sub(offset))
-                .filter_map(|index| arguments.get(index))
-                .copied()
+                .filter_map(|index| plan.arguments.get(index))
+                .filter(|operand| {
+                    operand.result_borrows_storage
+                        && operand.passing == crate::types::calls::Passing::Reference
+                })
+                .map(|operand| operand.expression)
                 .filter(|argument| !self.reference_expression(*argument))
                 .collect::<Vec<_>>();
             for argument in storage_arguments {
@@ -1565,21 +1532,6 @@ impl<'a> Builder<'a> {
             return BorrowValue::Merge(vec![contents, receiver]);
         }
         contents
-    }
-
-    fn result_exposes_parameter(&self, function: FunctionId, parameter: usize) -> bool {
-        let definition = &self.hir.functions[function];
-        let parameter = &definition.parameters[parameter];
-        let group = match &parameter.ty {
-            Some(crate::ast::TypeExpr::Reference { group, .. }) => group.as_str(),
-            _ => self.hir.locals[parameter.local].name.as_str(),
-        };
-        let contents = match parameter.ty.as_ref() {
-            Some(crate::ast::TypeExpr::Reference { value, .. }) => Some(value.as_ref()),
-            other => other,
-        };
-        crate::hir::queries::type_exposes_group(definition.return_type.as_ref(), group)
-            && !crate::hir::queries::type_exposes_group(contents, group)
     }
 
     fn borrow_pointee_contents(&mut self, expression: ExprId) -> BorrowValue {
@@ -1672,66 +1624,12 @@ impl<'a> Builder<'a> {
     }
 
     fn callee_borrows_receiver(&self, callee: ExprId) -> bool {
-        // A reference supplied as a generic argument keeps its original group.
-        // It does not become a borrow of a cursor merely because that external
-        // group is also spelled self. Inspect the declaration before substitution.
-        if let Some(crate::types::ResolvedCall::ContractMethod {
-            requirement: Some((record, method)),
-            ..
-        }) = self.types.resolved_call(callee)
-        {
-            return crate::hir::queries::type_exposes_group(
-                self.hir.records[*record].methods[*method]
-                    .return_type
-                    .as_ref(),
-                "self",
-            );
-        }
-        if let Some(target) = self.types.resolved_function_for_callee(callee) {
-            return self.result_exposes_parameter(target, 0);
-        }
-        self.types.expression_type(callee).is_some_and(|ty| {
-            matches!(&self.types.types[ty], crate::types::Type::Function(signature)
-                if self.result_borrows_receiver(signature.result))
-        })
-    }
-
-    fn result_borrows_receiver(&self, ty: crate::types::TypeId) -> bool {
-        self.type_exposes_group(ty, "self")
-    }
-
-    fn type_exposes_group(&self, ty: crate::types::TypeId, expected: &str) -> bool {
-        use crate::types::Type;
-        match &self.types.types[ty] {
-            Type::Reference { group, value } => {
-                group == expected || self.type_exposes_group(*value, expected)
-            }
-            Type::Record { arguments, .. } | Type::Variant { arguments, .. } => arguments
-                .iter()
-                .any(|ty| self.type_exposes_group(*ty, expected)),
-            Type::RawList(value) | Type::Sequence(value) | Type::Future(value) => {
-                self.type_exposes_group(*value, expected)
-            }
-            Type::Function(signature) => {
-                signature
-                    .parameters
-                    .iter()
-                    .any(|parameter| self.type_exposes_group(parameter.ty, expected))
-                    || self.type_exposes_group(signature.result, expected)
-                    || signature
-                        .effects
-                        .iter()
-                        .any(|effect| effect.target.root == expected)
-            }
-            _ => false,
-        }
+        self.types.call_plan(callee).borrows_receiver
     }
 
     fn call_result_contents(&mut self, callee: ExprId, arguments: &[ExprId]) -> BorrowValue {
-        if matches!(
-            self.hir.expressions[callee],
-            hir::Expr::Name(ResolvedName::Variant(_))
-        ) {
+        let plan = self.types.call_plan(callee);
+        if matches!(plan.target, crate::types::calls::CallTarget::Variant(_)) {
             return BorrowValue::Fields(
                 arguments
                     .iter()
@@ -1751,30 +1649,18 @@ impl<'a> Builder<'a> {
                     .collect(),
             );
         }
-        let direct = self.types.resolved_function_for_callee(callee);
+        let direct = plan.function();
         let Some(function) = direct else {
-            let signature =
-                self.types
-                    .expression_type(callee)
-                    .and_then(|ty| match &self.types.types[ty] {
-                        crate::types::Type::Function(signature) => Some(signature),
-                        _ => None,
-                    });
-            if signature.is_some_and(|signature| {
-                !super::callables::may_borrow(self.hir, self.types, signature.result)
-            }) {
+            let signature = &plan.signature;
+            if !super::callables::may_borrow(self.hir, self.types, signature.result) {
                 return BorrowValue::Empty;
             }
-            let fallback_parameters = signature.map_or_else(
-                || (0..arguments.len()).collect(),
-                |signature| super::callables::parameter_origins(self.types, signature),
-            );
+            let fallback_parameters = super::callables::parameter_origins(self.types, signature);
             let environment = if let hir::Expr::Member { object, .. } = self.hir.expressions[callee]
                 && self.types.member_kinds.get(&callee)
                     == Some(&crate::semantics::MemberKind::Method)
-                && signature.is_some_and(|signature| {
-                    self.receiver_result_contents(object, signature.result)
-                }) {
+                && self.receiver_result_contents(object, signature.result)
+            {
                 // Virtual methods can return borrowers already stored in their
                 // receiver (for example a borrowing cursor's element reference).
                 // Preserve those contents without inventing a loan of the cursor
@@ -1794,36 +1680,16 @@ impl<'a> Builder<'a> {
                     .iter()
                     .enumerate()
                     .map(|(index, argument)| {
-                        let consumes = signature.is_some_and(|signature| {
-                            signature.parameters.get(index).is_some_and(|parameter| {
-                                parameter.mode == crate::ast::ParameterMode::Consume
-                            })
-                        });
-                        let exposes_storage = signature.is_some_and(|signature| {
-                            signature.parameters.get(index).is_some_and(|p| {
-                                match &self.types.types[p.ty] {
-                                    crate::types::Type::Reference { group, .. } => {
-                                        self.type_exposes_group(signature.result, group)
-                                    }
-                                    _ => false,
-                                }
-                            })
-                        });
+                        let consumes = plan.arguments[index].parameter.mode
+                            == crate::ast::ParameterMode::Consume;
+                        let exposes_storage = plan.arguments[index].result_borrows_storage;
                         let contents = if consumes || exposes_storage {
                             self.borrow_value(*argument)
                         } else {
                             self.borrow_pointee_contents(*argument)
                         };
-                        if signature.is_some_and(|signature| {
-                            signature.parameters.get(index).is_some_and(|p| {
-                                match &self.types.types[p.ty] {
-                                    crate::types::Type::Reference { group, .. } => {
-                                        self.type_exposes_group(signature.result, group)
-                                    }
-                                    _ => false,
-                                }
-                            })
-                        }) && !self.reference_expression(*argument)
+                        if exposes_storage
+                            && !self.reference_expression(*argument)
                             && let Some(origin) = self
                                 .owned_place(*argument)
                                 .or_else(|| self.active_temporaries.get(argument).cloned())
@@ -1839,22 +1705,18 @@ impl<'a> Builder<'a> {
                 fallback_parameters,
             };
         };
-        let offset = usize::from(matches!(
-            self.hir.expressions[callee],
-            hir::Expr::Member { .. }
-        ));
+        let offset = usize::from(plan.receiver.is_some());
         let summary = &self.result_provenance[&function];
         let mut values = Vec::new();
         if summary.receiver
             && let hir::Expr::Member { object, .. } = self.hir.expressions[callee]
         {
-            let storage = self.types.function_type(function).is_some_and(|signature| {
-                signature
-                    .parameters
-                    .first()
-                    .is_some_and(|parameter| parameter.mode == crate::ast::ParameterMode::Borrow)
-            });
-            values.push(if storage && !self.result_exposes_parameter(function, 0) {
+            let receiver = plan
+                .receiver
+                .as_ref()
+                .expect("receiver provenance has a receiver plan");
+            let storage = receiver.parameter.mode == crate::ast::ParameterMode::Borrow;
+            values.push(if storage && !receiver.result_borrows_storage {
                 self.borrow_pointee_contents(object)
             } else {
                 self.borrow_value(object)
@@ -1875,15 +1737,9 @@ impl<'a> Builder<'a> {
                         .map(|argument| (parameter, *argument))
                 })
                 .map(|(parameter, argument)| {
-                    let storage = self.types.function_type(function).is_some_and(|signature| {
-                        signature
-                            .parameters
-                            .get(parameter)
-                            .is_some_and(|parameter| {
-                                parameter.mode == crate::ast::ParameterMode::Borrow
-                            })
-                    });
-                    if storage && !self.result_exposes_parameter(function, parameter) {
+                    let operand = &plan.arguments[parameter - offset];
+                    let storage = operand.parameter.mode == crate::ast::ParameterMode::Borrow;
+                    if storage && !operand.result_borrows_storage {
                         self.borrow_pointee_contents(argument)
                     } else {
                         self.borrow_value(argument)
@@ -1970,78 +1826,37 @@ impl<'a> Builder<'a> {
             .unwrap_or(super::ReturnKind::Aggregate)
     }
 
-    fn emit_call_invalidations(
-        &mut self,
-        callee: ExprId,
-        arguments: &[ExprId],
-        expression: ExprId,
-    ) {
+    fn emit_call_invalidations(&mut self, callee: ExprId, expression: ExprId) {
         let mut invalidations = Vec::new();
-        let capture_groups = super::effects::visit_call_effects(
-            self.hir,
-            self.types,
-            callee,
-            arguments,
-            false,
-            |place, kind, _| invalidations.push((Place::from_hir(place), kind)),
-        );
-        // Temporary receivers can retain borrowed callback environments too.
-        // Apply their structural effects before the full expression destroys them.
-        if let hir::Expr::Member { object, .. } = self.hir.expressions[callee]
-            && self.owned_place(object).is_none()
-            && let Some(place) = self.active_temporaries.get(&object).cloned()
-            && self.types.expression_type(callee).is_some_and(|ty| {
-                matches!(&self.types.types[ty], crate::types::Type::Function(signature)
-                    if signature.effects.iter().any(|effect|
-                        effect.kind == crate::ast::EffectKind::Reshape && effect.target.root == "self"
-                            && effect.target.children.is_empty()))
-            })
-        {
-            self.emit(Operation::Invalidate {
-                place, kind: InvalidationKind::Reshape, span: self.span(expression),
+        let capture_groups =
+            super::effects::visit_call_effects(self.types, callee, false, |place, kind, _| {
+                invalidations.push((Place::from_hir(place), kind))
             });
-        }
-        if let Some(target) = self.types.resolved_function_for_callee(callee) {
-            let offset = usize::from(matches!(
-                self.hir.expressions[callee],
-                hir::Expr::Member { .. }
-            ));
-            for (index, argument) in arguments.iter().enumerate() {
-                let parameter = &self.hir.functions[target].parameters[index + offset];
-                if self.owned_place(*argument).is_none()
-                    && let Some(place) = self.active_temporaries.get(argument).cloned()
-                    && self.hir.functions[target].effects.iter().any(|effect| {
-                        effect.kind == crate::ast::EffectKind::Reshape
-                            && effect.target.root == self.hir.locals[parameter.local].name
-                            && effect.target.children.is_empty()
-                    })
-                {
-                    self.emit(Operation::Invalidate {
-                        place,
-                        kind: InvalidationKind::Reshape,
-                        span: self.span(expression),
-                    });
-                }
+        // The plan binds effects to operands; temporaries acquire their concrete
+        // ownership-MIR places only during evaluation.
+        let plan = self.types.call_plan(callee);
+        for operand in plan.receiver.iter().chain(&plan.arguments) {
+            if operand.reshapes_storage
+                && self.owned_place(operand.expression).is_none()
+                && let Some(place) = self.active_temporaries.get(&operand.expression).cloned()
+            {
+                self.emit(Operation::Invalidate {
+                    place,
+                    kind: InvalidationKind::Reshape,
+                    span: self.span(expression),
+                });
             }
         }
-        if self
-            .types
-            .expression_type(callee)
-            .is_none_or(|ty| match &self.types.types[ty] {
-                crate::types::Type::Function(signature) => signature
-                    .effects
-                    .iter()
-                    .any(|effect| effect.kind != crate::ast::EffectKind::Read),
-                _ => true,
-            })
+        if plan
+            .signature
+            .effects
+            .iter()
+            .any(|effect| effect.kind != crate::ast::EffectKind::Read)
         {
             self.emit(Operation::ForgetCallableTargets);
         }
-        let indirect = self.types.resolved_function_for_callee(callee).is_none()
-            && !matches!(
-                self.hir.expressions[callee],
-                hir::Expr::Name(ResolvedName::Builtin(_))
-            );
+        let indirect = plan.function().is_none()
+            && !matches!(plan.target, crate::types::calls::CallTarget::Builtin(_));
         if indirect {
             self.emit(Operation::ForgetPathFacts { place: None });
             if let Some(place) = self
@@ -2057,7 +1872,7 @@ impl<'a> Builder<'a> {
                 }
             }
         }
-        for (place, _) in super::effects::call_mutations(self.hir, self.types, callee, arguments) {
+        for (place, _) in super::effects::call_mutations(self.types, callee) {
             self.emit(Operation::ForgetPathFacts {
                 place: Some(Place::from_hir(place)),
             });

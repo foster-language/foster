@@ -45,11 +45,6 @@ impl HashMap<K, V> {
         self.size
     }
 
-    /// Returns whether the table has no entries.
-    pub func empty?() -> Bool {
-        self.size == 0
-    }
-
     /// Tests membership without consuming the table.
     pub func contains_key?(key: &K) -> Bool {
         let bucket = bucket_index(self.hasher(key), self.buckets.length)
@@ -255,20 +250,6 @@ impl HashMap<K & Copy, V & Copy> {
 }
 
 impl HashMap<K, V> {
-    /// Borrows entries in bucket order while transferring the accumulator.
-    pub func fold<U>(initial: U, combine: &func(U, &Entry<K, V>) -> U) -> U [read self.buckets, consume initial] {
-        let result = move initial
-        let bucket = 0
-        while bucket < self.buckets.length {
-            let index = 0
-            while index < self.buckets[bucket].length {
-                result = combine(move result, self.buckets[bucket][index])
-                index = index + 1
-            }
-            bucket = bucket + 1
-        }
-        result
-    }
     /// Borrows keys in bucket order without copying them or the stored values.
     pub func fold_keys<U>(initial: U, combine: &func(U, &K) -> U) -> U [read self.buckets, consume initial] {
         let result = move initial
@@ -324,33 +305,6 @@ impl HashMap<K, V> {
             return self.buckets[bucket].last() if !self.buckets[bucket].empty?
         }
         Option.None
-    }
-    /// Borrows the first matching entry without copying it.
-    pub func find(predicate: &Predicate<Entry<K, V>>) -> Option<&[self] Entry<K, V>> {
-        let bucket = 0
-        while bucket < self.buckets.length {
-            let index = 0
-            while index < self.buckets[bucket].length {
-                return self.buckets[bucket].borrow(index) if predicate(self.buckets[bucket][index])
-                index = index + 1
-            }
-            bucket = bucket + 1
-        }
-        Option.None
-    }
-    /// Borrows entries and constructs fresh output values in bucket order.
-    pub func map<U>(transform: &func(&Entry<K, V>) -> U) -> List<U> {
-        let result = []
-        let bucket = 0
-        while bucket < self.buckets.length {
-            let index = 0
-            while index < self.buckets[bucket].length {
-                result.push(transform(self.buckets[bucket][index]))
-                index = index + 1
-            }
-            bucket = bucket + 1
-        }
-        result
     }
     /// Borrows the first stored key, or None when empty.
     pub func first_key() -> Option<&[self] K> {
@@ -438,5 +392,39 @@ impl BorrowedKeyIterator<Storage> {
     /// Borrows this cursor for a loop.
     func iterator() -> &[self] Self {
         &self
+    }
+}
+
+impl HashMap<K, V> {
+    /// Returns whether the table has no entries.
+    pub func empty?() -> Bool {
+        self.size == 0
+    }
+    /// Borrows the first matching entry without copying it.
+    pub func find(predicate: &Predicate<Entry<K, V>>) -> Option<&[self] Entry<K, V>> {
+        let bucket = 0
+        while bucket < self.buckets.length {
+            let index = 0
+            while index < self.buckets[bucket].length {
+                return self.buckets[bucket].borrow(index) if predicate(self.buckets[bucket][index])
+                index = index + 1
+            }
+            bucket = bucket + 1
+        }
+        Option.None
+    }
+    /// Borrows entries in bucket order while transferring the accumulator.
+    pub func fold<U>(initial: U, combine: &func(U, &Entry<K, V>) -> U) -> U [read self.buckets, consume initial] {
+        let result = move initial
+        let bucket = 0
+        while bucket < self.buckets.length {
+            let index = 0
+            while index < self.buckets[bucket].length {
+                result = combine(move result, self.buckets[bucket][index])
+                index = index + 1
+            }
+            bucket = bucket + 1
+        }
+        result
     }
 }

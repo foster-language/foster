@@ -23,8 +23,6 @@ general without weakening its current guarantees.
   inference.
 - Define explicit re-exports while preserving the filesystem-derived module model and module declarations
   that are private by default.
-- Validate a shared `Collection.empty?` body across the standard collection implementations before
-  adopting it.
 
 The focused [ownership](ownership.md), [closure](closures.md), and
 [effect derivation](effect-derivation.md) documents contain the detailed constraints behind this

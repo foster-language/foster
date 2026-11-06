@@ -1,0 +1,263 @@
+import std.collections.Collection
+import std.collections.Sized
+import std.iter.BorrowIterator
+import std.iter.Iterator
+import core.option.Option
+import std.collections.queue.ListQueue
+import std.collections.deque.ListDeque
+import std.collections.stack.ListStack
+import std.collections.set.ListSet
+import std.collections.hash_set.HashSet
+import std.collections.map.ListMap
+import std.collections.map.Entry
+import std.collections.hash_map.HashMap
+import std.collections.hashing
+
+// Only the storage primitives are implemented here. Every inspection operation
+// and empty? must come from the interfaces, including for non-Copy payloads.
+pub type Bag<T> implements Collection<T> {
+    values: List<T>
+}
+impl Bag<T> {
+    pub func length() -> Int {
+        self.values.length
+    }
+    pub func iterator() -> BorrowIterator<&[self] T> {
+        self.values.iterator()
+    }
+    pub func into_iterator() -> Iterator<T> [consume self] {
+        (move self.values).into_iterator()
+    }
+}
+
+type Item {
+    value: Int
+}
+
+pub interface FirstItem {
+    func first() -> Option<&[self] Item> [read self]
+}
+func first_value(source: &FirstItem) -> Int {
+    source.first().map((item: &Item) -> item.value).unwrap_or(-1)
+}
+
+pub type Accumulator {
+    values: List<Int>, label: String
+}
+impl Accumulator {
+    func deinit() -> () {
+        println(self.label)
+    }
+}
+func accumulate(result: Accumulator, item: &Item) -> Accumulator {
+    println(item.value)
+    result
+}
+func check_fold(source: &Collection<Item>) -> () {
+    let seed = Accumulator {
+        values: [42], label: "fold"
+    }
+    let result = source.fold(move seed, accumulate)
+    assert(result.values == [42])
+    assert(source.fold(0, (total: Int, item: &Item) -> total + item.value) == 42)
+}
+func last_item(source: &Collection<Item>) -> Option<&[source] Item> {
+    source.last()
+}
+func never_combine(result: Accumulator, item: &Item) -> Accumulator {
+    panic("empty fold invoked its callback")
+}
+func never_map(item: &Item) -> Int {
+    panic("empty map invoked its callback")
+}
+func never_find(item: &Item) -> Bool {
+    panic("empty find invoked its predicate")
+}
+func select_twenty(item: &Item) -> Bool {
+    println(item.value)
+    item.value == 20
+}
+func double(item: &Item) -> Int {
+    println(item.value)
+    item.value * 2
+}
+func empty_items() -> Bag<Item> {
+    Bag {
+        values: []
+    }
+}
+func check_empty() -> () {
+    let empty = empty_items()
+    assert(empty.empty?())
+    assert(empty.first().absent?())
+    assert(empty.last().absent?())
+    assert(empty.find(never_find).absent?())
+    assert(empty.map(never_map).length == 0)
+    let seed = Accumulator {
+        values: [42], label: "empty"
+    }
+    let result = empty.fold(move seed, never_combine)
+    assert(result.values == [42])
+}
+
+pub type FastFirst implements Collection<Int> {
+    values: List<Int>
+}
+impl FastFirst {
+    pub func length() -> Int {
+        self.values.length
+    }
+    pub func iterator() -> BorrowIterator<&[self] Int> {
+        self.values.iterator()
+    }
+    pub func into_iterator() -> Iterator<Int> [consume self] {
+        (move self.values).into_iterator()
+    }
+    pub func first() -> Option<&[self] Int> {
+        println("override")
+        self.values.first()
+    }
+}
+func through_interface(source: &Collection<Int>) -> Int {
+    source.first().map((value: &Int) -> value).unwrap_or(-1)
+}
+
+pub type CountOnly implements Sized {
+    count: Int
+}
+impl CountOnly {
+    pub func length() -> Int {
+        self.count
+    }
+}
+
+func read_item(item: &Item) -> Int {
+    item.value
+}
+func read_entry(entry: &Entry<Int, Item>) -> Int {
+    entry.value.value
+}
+func hash_item(item: &Item) -> Int {
+    item.value
+}
+
+// Check defaults against a separate traversal, including unspecified hash order.
+func check_order<T>(source: &Collection<T>, extract: &func(&T) -> Int) -> () {
+    let expected = []
+    for item in source {
+        expected.push(extract(item))
+    }
+    assert(!source.empty?())
+    assert(source.map(extract) == expected)
+    assert(source.first().map(extract).unwrap_or(-1) == expected[0])
+    assert(source.last().map(extract).unwrap_or(-1) == expected[expected.length - 1])
+    assert(source.find((item: &T) -> true).map(extract).unwrap_or(-1) == expected[0])
+    assert(source.fold(0, (total: Int, item: &T) -> total + 1) == expected.length)
+}
+func check_standard_collections() -> () {
+    let queue = ListQueue.empty()
+    queue.push(Item {
+        value: 1
+    })
+    queue.push(Item {
+        value: 2
+    })
+    check_order(queue, read_item)
+    let deque = ListDeque.empty()
+    deque.push_back(Item {
+        value: 2
+    })
+    deque.push_front(Item {
+        value: 1
+    })
+    check_order(deque, read_item)
+    let stack = ListStack.empty()
+    stack.push(Item {
+        value: 1
+    })
+    stack.push(Item {
+        value: 2
+    })
+    check_order(stack, read_item)
+    assert(stack.map(read_item) == [2, 1])
+    assert(stack.fold(0, (total: Int, item: &Item) -> total * 10 + item.value) == 21)
+    let set = ListSet.from([Item {
+        value: 1
+    }, Item {
+        value: 2
+    }])
+    check_order(set, read_item)
+    let hashed = HashSet.from([Item {
+        value: 1
+    }, Item {
+        value: 2
+    }], hash_item)
+    check_order(hashed, read_item)
+    let map = ListMap.empty()
+    map.put(1, Item {
+        value: 1
+    })
+    map.put(2, Item {
+        value: 2
+    })
+    check_order(map, read_entry)
+    let hashed_map = HashMap.empty(hashing::integer)
+    hashed_map.put(1, Item {
+        value: 1
+    })
+    hashed_map.put(2, Item {
+        value: 2
+    })
+    check_order(hashed_map, read_entry)
+}
+
+func main() -> Int {
+    assert(CountOnly {
+        count: 0
+    }.empty?())
+    assert(!CountOnly {
+        count: 1
+    }.empty?())
+    let bag = Bag {
+        values: [Item {
+            value: 10
+        }, Item {
+            value: 20
+        }, Item {
+            value: 12
+        }]
+    }
+    assert(!bag.empty?())
+    assert(first_value(bag) == 10)
+    assert(last_item(bag).map((item: &Item) -> item.value).unwrap_or(-1) == 12)
+    assert(bag.last().map((item: &Item) -> item.value).unwrap_or(-1) == 12)
+    let found = bag.find(select_twenty)
+    branch found {
+        Option.Some(item) -> {
+            assert(item.value == 20)
+        }
+        Option.None -> {
+            panic("missing match")
+        }
+    }
+    let mapped = bag.map(double)
+    assert(mapped == [20, 40, 24])
+    check_fold(bag)
+    check_empty()
+    // Returning a default's reference retains the original element storage.
+    branch bag.first() {
+        Option.Some(item) -> {
+            item.value = 11
+        }
+        Option.None -> {
+            panic("missing first")
+        }
+    }
+    assert(bag.values[0].value == 11)
+    let fast = FastFirst {
+        values: [42]
+    }
+    assert(fast.first().map((value: &Int) -> value).unwrap_or(-1) == 42)
+    assert(through_interface(fast) == 42)
+    42
+}

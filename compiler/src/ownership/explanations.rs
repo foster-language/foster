@@ -143,15 +143,13 @@ impl<'a> Context<'a> {
         kind: InvalidationKind,
     ) -> Option<Cause> {
         let call = self.calls.get(&(caller, span.start, span.end))?;
-        let hir::Expr::Call { callee, arguments } = &self.hir.expressions[*call] else {
+        let hir::Expr::Call { callee, .. } = &self.hir.expressions[*call] else {
             unreachable!("call index contains only calls")
         };
         let mut found = None;
         super::effects::visit_call_effects(
-            self.hir,
             self.types,
             *callee,
-            arguments,
             false,
             |changed, change_kind, effect| {
                 if found.is_none() && kind == change_kind && Place::from_hir(changed) == *place {

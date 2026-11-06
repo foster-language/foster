@@ -611,3 +611,85 @@ func main() -> Int {
         .expect("ignored mutation through the holder's alias");
     assert_eq!(error.code.as_deref(), Some("E0401"), "{error:?}");
 }
+
+#[test]
+fn collection_defaults_preserve_noncopy_payloads_and_owned_accumulators() {
+    let compilation =
+        compile(include_str!("../fixtures/programs/collection_defaults.fos")).unwrap();
+    for optimize in [false, true] {
+        let code =
+            foster::vm::compile_with_options(&compilation, foster::vm::CompileOptions { optimize })
+                .unwrap();
+        let decoded = foster::vm::decode_program(&foster::vm::encode_program(&code).unwrap())
+            .unwrap()
+            .into_verified()
+            .unwrap();
+        assert_eq!(
+            foster::vm::Machine::new(&decoded)
+                .run_main()
+                .unwrap()
+                .to_string(),
+            "42"
+        );
+    }
+}
+
+fn collection_default_definitions() -> &'static str {
+    include_str!("../fixtures/programs/collection_defaults.fos")
+        .split_once("func main()")
+        .unwrap()
+        .0
+}
+
+#[test]
+fn default_borrowed_results_are_invalidated_by_source_reshape() {
+    for operation in [
+        "first()",
+        "last()",
+        "find((item: &Item) -> item.value == 42)",
+    ] {
+        let source = format!(
+            "{}\nfunc main() -> Int {{\nlet bag = Bag {{ values: [Item {{ value: 42 }}] }}\nlet selected = bag.{operation}\nbag.values.push(Item {{ value: 0 }})\nbranch selected {{ Option.Some(item) -> item.value\n Option.None -> 0 }}\n}}",
+            collection_default_definitions()
+        );
+        let error = compile(&source)
+            .err()
+            .expect("default lost the source storage dependency");
+        assert!(
+            matches!(error.code.as_deref(), Some("E0401" | "E0402")),
+            "{operation}: {error:?}"
+        );
+    }
+}
+
+#[test]
+fn default_borrowed_results_cannot_escape_local_storage() {
+    let source = format!(
+        "{}\nfunc leak(owner: &Bag<Item>) -> Option<&[owner] Item> {{\nlet local = Bag {{ values: [Item {{ value: 42 }}] }}\nlocal.last()\n}}\nfunc main() -> Int {{ 0 }}",
+        collection_default_definitions()
+    );
+    let error = compile(&source)
+        .err()
+        .expect("default allowed a reference to local storage to escape");
+    assert!(
+        matches!(error.code.as_deref(), Some("E0401" | "E0402")),
+        "{error:?}"
+    );
+}
+
+#[test]
+fn structural_matching_does_not_install_collection_defaults() {
+    let definitions = collection_default_definitions()
+        .split_once("type Item")
+        .unwrap()
+        .0
+        .replace("Bag", "Bare")
+        .replace(" implements Collection<T>", "");
+    let source = format!(
+        "{definitions}\nfunc main() -> Int {{ Bare {{ values: [42] }}.first().unwrap_or(0) }}"
+    );
+    let error = compile(&source)
+        .err()
+        .expect("structural matching installed undeclared default bodies");
+    assert!(error.message.contains("first"), "{error:?}");
+}

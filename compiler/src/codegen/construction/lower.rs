@@ -1,5 +1,5 @@
 use super::*;
-use crate::intrinsics::{Builtin, Intrinsic, IntrinsicReceiverMode};
+use crate::intrinsics::{Builtin, Intrinsic};
 
 impl FunctionCompiler<'_> {
     pub(super) fn destructure_fields(
@@ -172,42 +172,19 @@ impl FunctionCompiler<'_> {
         Ok(destination)
     }
 
-    // Escaping borrows pass the caller's place for every parameter, including self.
-    fn parameter_argument(
+    fn planned_operand(
         &mut self,
-        function: FunctionId,
-        index: usize,
-        argument: ExprId,
+        operand: &crate::types::calls::CallOperand,
         span: std::ops::Range<usize>,
     ) -> Result<Slot, FosterError> {
-        if self.types.function_type(function).is_some_and(|signature| {
-            signature.parameters[index].mode == crate::ast::ParameterMode::Consume
-        }) && self
-            .types
-            .expression_type(argument)
-            .is_some_and(|ty| self.types.is_copy(ty))
-        {
-            return self.value_expression(argument);
-        }
-        if index == 0
-            && self.intrinsic(function).and_then(Intrinsic::opcode)
-                == Some(OpcodeIntrinsic::BufferWrite)
-            && self.types.expression_type(argument).is_some_and(|ty| {
-                matches!(self.types.types[ty], crate::types::Type::Reference { .. })
-            })
-        {
-            return self.expression(argument);
-        }
-        if self.types.function_type(function).is_some_and(|signature| {
-            matches!(
-                self.types.types[signature.parameters[index].ty],
-                crate::types::Type::Reference { .. }
-            )
-        }) && !matches!(self.hir.expressions[argument], hir::Expr::Reference(_))
-        {
-            self.reference_expression(argument, span)
-        } else {
-            self.expression(argument)
+        use crate::types::calls::Passing;
+        match operand.passing {
+            Passing::Value => self.expression(operand.expression),
+            Passing::ScalarSnapshot => self.value_expression(operand.expression),
+            Passing::Reference => self.reference_expression(operand.expression, span),
+            Passing::Receiver => self.method_receiver(operand.expression),
+            Passing::ReadReceiver => self.read_receiver(operand.expression, span),
+            Passing::Owned => self.owned_expression(operand.expression),
         }
     }
 
@@ -526,12 +503,13 @@ impl FunctionCompiler<'_> {
                 Ok(destination)
             }
             hir::Expr::Call { callee, arguments } => {
-                if let hir::Expr::Name(ResolvedName::Variant(variant)) =
-                    self.hir.expressions[*callee]
-                {
-                    let payload = arguments
+                use crate::types::calls::CallTarget;
+                let plan = self.types.call_plan(*callee);
+                if let CallTarget::Variant(variant) = plan.target {
+                    let payload = plan
+                        .arguments
                         .iter()
-                        .map(|argument| self.owned_expression(*argument))
+                        .map(|argument| self.planned_operand(argument, span.clone()))
                         .collect::<Result<Vec<_>, _>>()?;
                     let destination = self.allocate();
                     self.emit(
@@ -545,12 +523,11 @@ impl FunctionCompiler<'_> {
                     );
                     return Ok(destination);
                 }
-                if let hir::Expr::Name(ResolvedName::Builtin(builtin)) =
-                    self.hir.expressions[*callee]
-                {
-                    let arguments = arguments
+                if let CallTarget::Builtin(builtin) = plan.target {
+                    let arguments = plan
+                        .arguments
                         .iter()
-                        .map(|argument| self.value_expression(*argument))
+                        .map(|argument| self.planned_operand(argument, span.clone()))
                         .collect::<Result<Vec<_>, _>>()?;
                     let destination = self.allocate();
                     self.emit(
@@ -563,11 +540,8 @@ impl FunctionCompiler<'_> {
                     );
                     return Ok(destination);
                 }
-                if let hir::Expr::Member { object, name } = &self.hir.expressions[*callee] {
-                    if name == "iterator"
-                        && arguments.is_empty()
-                        && let Some((module_name, factory)) = self.iterator_factory(*object)
-                    {
+                if let hir::Expr::Member { object, .. } = &self.hir.expressions[*callee] {
+                    if let CallTarget::IteratorFactory { function, .. } = plan.target {
                         let source = self.expression(*object)?;
                         // Each iterator call materializes an independent cursor over
                         // a read-only snapshot of the sequence.
@@ -580,14 +554,6 @@ impl FunctionCompiler<'_> {
                             span.clone(),
                         );
                         let destination = self.allocate();
-                        let module = self
-                            .hir
-                            .module_named(module_name)
-                            .ok_or_else(|| self.unsupported(module_name))?;
-                        let function = self
-                            .hir
-                            .function_named(module, factory)
-                            .ok_or_else(|| self.unsupported(factory))?;
                         self.emit(
                             Instruction::Call {
                                 destination,
@@ -600,79 +566,22 @@ impl FunctionCompiler<'_> {
                         return Ok(destination);
                     }
                     if let Some(crate::types::ResolvedCall::Method { function, remote }) =
-                        self.types.resolved_call(*callee)
+                        plan.resolved()
                     {
                         let function = *function;
                         let remote = *remote;
-                        let receiver_mode =
-                            self.intrinsic(function).and_then(Intrinsic::receiver_mode);
-                        let receiver =
-                            if self.types.function_type(function).is_some_and(|signature| {
-                                signature.parameters[0].mode == crate::ast::ParameterMode::Consume
-                            }) && self
-                                .types
-                                .expression_type(*object)
-                                .is_some_and(|ty| self.types.is_copy(ty))
-                            {
-                                self.value_expression(*object)?
-                            } else if self.intrinsic(function).and_then(Intrinsic::opcode)
-                                == Some(OpcodeIntrinsic::BufferWrite)
-                            {
-                                // An existing reference already identifies the buffer's place.
-                                // Reborrowing its field would produce ref<ref<Buffer<T>>>.
-                                if self.types.expression_type(*object).is_some_and(|ty| {
-                                    matches!(
-                                        self.types.types[ty],
-                                        crate::types::Type::Reference { .. }
-                                    )
-                                }) {
-                                    self.expression(*object)?
-                                } else {
-                                    self.method_receiver(*object)?
-                                }
-                            } else if self.intrinsic(function).and_then(Intrinsic::opcode)
-                                == Some(OpcodeIntrinsic::ListClear)
-                                || (!remote
-                                    && (crate::hir::queries::receiver_requires_storage(
-                                        self.hir, function,
-                                    ) || crate::hir::queries::type_exposes_group(
-                                        self.hir.functions[function].return_type.as_ref(),
-                                        "self",
-                                    ) || matches!(
-                                        self.hir.functions[function]
-                                            .parameters
-                                            .first()
-                                            .and_then(|parameter| parameter.ty.as_ref()),
-                                        Some(crate::ast::TypeExpr::Reference { .. })
-                                    )))
-                            {
-                                self.reference_expression(*object, span.clone())?
-                            } else if remote
-                                || receiver_mode == Some(IntrinsicReceiverMode::Consume)
-                            {
-                                self.expression(*object)?
-                            } else if receiver_mode == Some(IntrinsicReceiverMode::Read)
-                                || self.read_only_method(function)
-                            {
-                                self.read_receiver(*object, span.clone())?
-                            } else {
-                                self.method_receiver(*object)?
-                            };
+                        let receiver = self.planned_operand(
+                            plan.receiver.as_ref().expect("method receiver plan"),
+                            span.clone(),
+                        )?;
                         let mut specialization_arguments = vec![*object];
                         specialization_arguments.extend(arguments.iter().copied());
                         let specialization =
                             self.specialization(function, &specialization_arguments, id);
-                        let mut arguments = arguments
+                        let mut arguments = plan
+                            .arguments
                             .iter()
-                            .enumerate()
-                            .map(|(index, argument)| {
-                                self.parameter_argument(
-                                    function,
-                                    index + 1,
-                                    *argument,
-                                    span.clone(),
-                                )
-                            })
+                            .map(|argument| self.planned_operand(argument, span.clone()))
                             .collect::<Result<Vec<_>, _>>()?;
                         let destination = self.allocate();
                         if self.lower_list_intrinsic(
@@ -697,19 +606,14 @@ impl FunctionCompiler<'_> {
                             return Ok(destination);
                         }
                         let instruction = if remote {
-                            let modes = self
-                                .types
-                                .function_type(function)
-                                .ok_or_else(|| self.unsupported("remote method parameter modes"))?;
                             Instruction::RemoteCall {
                                 destination,
                                 remote: receiver,
                                 function,
-                                arguments: modes
-                                    .parameters
+                                arguments: plan
+                                    .arguments
                                     .iter()
-                                    .map(|p| p.mode)
-                                    .skip(1)
+                                    .map(|p| p.parameter.mode)
                                     .zip(arguments)
                                     .collect(),
                             }
@@ -746,39 +650,16 @@ impl FunctionCompiler<'_> {
                         return Ok(destination);
                     }
                     if let Some(crate::types::ResolvedCall::ContractMethod { slot, name, .. }) =
-                        self.types.resolved_call(*callee)
+                        plan.resolved()
                     {
-                        let consumes_receiver = self.types.expression_type(*callee).is_some_and(|ty| {
-                            matches!(&self.types.types[ty], crate::types::Type::Function(signature)
-                                if signature.effects.iter().any(|effect| effect.kind == crate::ast::EffectKind::Consume && effect.target.root == "self"))
-                        });
-                        let receiver = if consumes_receiver {
-                            self.method_receiver(*object)?
-                        } else {
-                            // An implementation may replace its implicit receiver. Keep the
-                            // caller's place even when the structural view erases its type.
-                            self.reference_expression(*object, span.clone())?
-                        };
-                        let arguments = arguments
+                        let receiver = self.planned_operand(
+                            plan.receiver.as_ref().expect("interface receiver plan"),
+                            span.clone(),
+                        )?;
+                        let arguments = plan
+                            .arguments
                             .iter()
-                            .enumerate()
-                            .map(|(index, argument)| {
-                                let reference = self.types.expression_type(*callee).is_some_and(|ty| {
-                                    matches!(&self.types.types[ty], crate::types::Type::Function(signature)
-                                        if matches!(self.types.types[signature.parameters[index].ty], crate::types::Type::Reference { .. }))
-                                });
-                                let consuming_scalar = self.types.expression_type(*callee).is_some_and(|ty| {
-                                    matches!(&self.types.types[ty], crate::types::Type::Function(signature)
-                                        if signature.parameters[index].mode == crate::ast::ParameterMode::Consume)
-                                }) && self.types.expression_type(*argument).is_some_and(|ty| self.types.is_copy(ty));
-                                if consuming_scalar {
-                                    self.value_expression(*argument)
-                                } else if reference && !matches!(self.hir.expressions[*argument], hir::Expr::Reference(_)) {
-                                    self.reference_expression(*argument, span.clone())
-                                } else {
-                                    self.expression(*argument)
-                                }
-                            })
+                            .map(|argument| self.planned_operand(argument, span.clone()))
                             .collect::<Result<Vec<_>, _>>()?;
                         let destination = self.allocate();
                         self.emit(
@@ -800,10 +681,7 @@ impl FunctionCompiler<'_> {
                         return Ok(destination);
                     }
                 }
-                let resolved_function = self
-                    .types
-                    .resolved_call(*callee)
-                    .and_then(crate::types::ResolvedCall::function);
+                let resolved_function = plan.function();
                 // A dynamic callable is itself an evaluated operand and comes
                 // before every argument. Direct function names have no runtime
                 // evaluation and are emitted through the resolved path below.
@@ -813,27 +691,10 @@ impl FunctionCompiler<'_> {
                     None
                 };
                 let argument_expressions = arguments.clone();
-                let arguments = arguments
-                    .iter().enumerate()
-                    .map(|(index, argument)| match resolved_function {
-                        Some(function) if index == 0 && self.intrinsic(function).and_then(Intrinsic::opcode) == Some(OpcodeIntrinsic::ListClear) => self.reference_expression(*argument, span.clone()),
-                        Some(function) => self.parameter_argument(function, index, *argument, span.clone()),
-                        None => {
-                            let consuming_scalar = self.types.expression_type(*callee).is_some_and(|ty| {
-                                matches!(&self.types.types[ty], crate::types::Type::Function(signature)
-                                    if signature.parameters.get(index).is_some_and(|parameter| parameter.mode == crate::ast::ParameterMode::Consume))
-                            }) && self.types.expression_type(*argument).is_some_and(|ty| self.types.is_copy(ty));
-                            let expects_place = self.types.expression_type(*callee).is_some_and(|ty| {
-                                matches!(&self.types.types[ty], crate::types::Type::Function(signature)
-                                    if signature.parameters.get(index).is_some_and(|p| matches!(self.types.types[p.ty], crate::types::Type::Reference { .. })))
-                            });
-                            if consuming_scalar {
-                                self.value_expression(*argument)
-                            } else if expects_place && !matches!(self.hir.expressions[*argument], hir::Expr::Reference(_)) {
-                                self.reference_expression(*argument, span.clone())
-                            } else { self.expression(*argument) }
-                        },
-                    })
+                let arguments = plan
+                    .arguments
+                    .iter()
+                    .map(|argument| self.planned_operand(argument, span.clone()))
                     .collect::<Result<Vec<_>, _>>()?;
                 let destination = self.allocate();
                 if let Some(function) = resolved_function {
@@ -1477,38 +1338,6 @@ impl FunctionCompiler<'_> {
         self.intrinsic(function).and_then(Intrinsic::builtin)
     }
 
-    fn iterator_factory(&self, expression: ExprId) -> Option<(&'static str, &'static str)> {
-        let ty = self.types.expression_type(expression)?;
-        match self.types.types[ty] {
-            crate::types::Type::RawList(_) => None,
-            crate::types::Type::RawBytes => Some(("std.iter", "from_bytes")),
-            crate::types::Type::Sequence(_) => None,
-            crate::types::Type::Record { record, .. } => {
-                match (
-                    self.hir.modules[self.hir.records[record].module]
-                        .name
-                        .as_str(),
-                    self.hir.records[record].name.as_str(),
-                ) {
-                    ("core.list", "List") => None,
-                    ("core.bytes", "Bytes") => Some(("std.iter", "from_bytes")),
-                    ("core.string", "String") => Some(("core.string", "String.iterator")),
-                    _ => None,
-                }
-            }
-            _ => None,
-        }
-    }
-
-    fn read_only_method(&self, function: hir::FunctionId) -> bool {
-        let function = &self.hir.functions[function];
-        !function.suspends
-            && function
-                .effects
-                .iter()
-                .all(|effect| effect.kind == crate::ast::EffectKind::Read)
-    }
-
     fn function_captures(
         &self,
         function: hir::FunctionId,
@@ -1617,80 +1446,27 @@ impl FunctionCompiler<'_> {
         arguments: &[ExprId],
         result: ExprId,
     ) -> crate::codegen::types::Specialization {
-        let Some(signature) = self.types.function_type(function) else {
-            return Default::default();
+        let arguments = if let hir::Expr::Call { callee, .. } = self.hir.expressions[result] {
+            self.types.call_plan(callee).type_arguments.clone()
+        } else {
+            crate::types::calls::infer_type_arguments(
+                self.hir,
+                self.types,
+                function,
+                arguments,
+                result,
+                self.closure_captures
+                    .get(&function)
+                    .map(Vec::as_slice)
+                    .unwrap_or_default(),
+            )
         };
-        let mut substitutions = std::collections::BTreeMap::new();
-        for (schema, argument) in signature.parameters.iter().zip(arguments) {
-            if let Some(actual) = self.types.expression_type(*argument) {
-                match_generic_types(self.types, schema.ty, actual, &mut substitutions);
-            }
-        }
-        // A structural implementation can have a different nominal identity from its
-        // parameter contract. Recover the already inferred contract arguments from
-        // the checked callee instead of trying to match those two record identities.
-        if let hir::Expr::Call { callee, .. } = self.hir.expressions[result]
-            && let Some(callee_type) = self.types.expression_type(callee)
-            && let crate::types::Type::Function(checked) = &self.types.types[callee_type]
-        {
-            let offset = usize::from(self.hir.functions[function].receiver.is_some());
-            let parameters = if signature.parameters.len() == checked.parameters.len() {
-                &signature.parameters[..]
-            } else if signature.parameters.len() == checked.parameters.len() + offset {
-                &signature.parameters[offset..]
-            } else {
-                &[]
-            };
-            for (schema, actual) in parameters.iter().zip(&checked.parameters) {
-                match_generic_types(self.types, schema.ty, actual.ty, &mut substitutions);
-            }
-        }
-        if let Some(actual) = self.types.expression_type(result) {
-            if matches!(
-                self.hir.expressions[result],
-                hir::Expr::Closure { .. } | hir::Expr::Name(ResolvedName::Function(_))
-            ) {
-                if let crate::types::Type::Function(checked) = &self.types.types[actual] {
-                    for (schema, actual) in signature.parameters.iter().zip(&checked.parameters) {
-                        match_generic_types(self.types, schema.ty, actual.ty, &mut substitutions);
-                    }
-                    match_generic_types(
-                        self.types,
-                        signature.result,
-                        checked.result,
-                        &mut substitutions,
-                    );
-                }
-            } else {
-                match_generic_types(self.types, signature.result, actual, &mut substitutions);
-            }
-        }
-        let callee = match self.hir.expressions[result] {
-            hir::Expr::Call { callee, .. } => callee,
-            _ => result,
-        };
-        if let Some(arguments) = self.types.callable_type_arguments.get(&callee) {
-            for (name, ty) in arguments {
-                substitutions.entry(name.clone()).or_insert(*ty);
-            }
-        }
-        let mut names = std::collections::BTreeSet::new();
-        names.extend(substitutions.keys().cloned());
-        for parameter in &signature.parameters {
-            collect_generic_names(self.types, parameter.ty, &mut names);
-        }
-        collect_generic_names(self.types, signature.result, &mut names);
-        for capture in self.closure_captures.get(&function).into_iter().flatten() {
-            if let Some(ty) = self.types.local_type(capture.local) {
-                collect_generic_names(self.types, ty, &mut names);
-            }
-        }
-        names
+        arguments
             .into_iter()
-            .map(|name| {
-                let ty = substitutions.get(&name).map_or_else(
+            .map(|(name, ty)| {
+                let ty = ty.map_or_else(
                     || ExecutableType::Generic(name.clone()),
-                    |ty| verification_type(self.hir, self.types, *ty, 0),
+                    |ty| verification_type(self.hir, self.types, ty, 0),
                 );
                 (name, ty)
             })

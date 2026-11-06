@@ -2,6 +2,15 @@
 use foster::{native, vm};
 
 #[test]
+fn collection_defaults_preserve_order_borrows_cleanup_and_overrides() {
+    check_stdout(
+        "collection-defaults",
+        include_str!("../fixtures/programs/collection_defaults.fos"),
+        "10\n20\n10\n20\n12\n10\n20\n12\nfold\nempty\noverride\noverride\n42",
+    );
+}
+
+#[test]
 fn option_result_operations_transfer_payloads_and_preserve_borrows() {
     check(
         "option-result-ownership",
@@ -3410,7 +3419,7 @@ func inspect(values: &ListView) -> Int {
     let mapped = values.map(increment)
     mapped.copy_at(0).unwrap_or(0)
 }
-func text_size(text: TextView) -> Int { text.trim().length }
+func text_size(text: TextView) -> Int { (move text).trim().length }
 func fill(builder: &BufferView) -> Int {
     builder.push(Byte.unchecked(42))
     builder.length()

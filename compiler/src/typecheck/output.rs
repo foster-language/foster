@@ -388,6 +388,7 @@ impl Checker<'_> {
                 .type_conformances
                 .insert((function, target), accepted);
         }
+        information.build_call_plans(self.hir)?;
         Ok(information)
     }
 

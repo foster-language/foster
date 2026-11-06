@@ -1516,6 +1516,17 @@ The [VM](vm.md) is the executable semantic reference; [native compilation](nativ
 describes backend support and layout handling. Package boundaries are documented
 in the [workspace guide](workspace.md).
 
+After type inference and overload selection, the compiler finalizes a call plan for
+each checked call. The plan records the target, instantiated parameter contracts,
+receiver and argument evaluation, callable views, generic arguments, effects bound
+to caller storage, and declaration-side result provenance. Ownership analysis and
+shared code generation consume these decisions together. Plans are rebuilt after
+cached body inference is restored, so expression identities and inferred effects
+belong to the current compilation. Inferred interprocedural result dependencies
+remain ownership-analysis evidence; physical layouts and ABI adapters remain
+backend decisions. Both backends retain independent executable verification.
+
+
 ## Numeric conversions
 
 Use `Float.from(integer)` for nearest, ties-to-even conversion and `Int.from(float)`

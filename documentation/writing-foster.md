@@ -146,7 +146,12 @@ Use module functions for algorithms that combine independent capabilities, such 
 `std.io.copy` taking a reader and a writer. A constrained generic such as `T & Copy`
 is useful when the signature must preserve the concrete `T` in its result or containers.
 Public interfaces declare intentional effect bounds; implementation helpers can infer
-their effects. Read-only scalar inputs normally use `Int`, `Float`, or `Bool` by value.
+their effects.
+For stored collections, compose `std.collections.Collection<T>` and implement
+`length()`, `iterator()`, and `into_iterator()`. It inherits `empty?()` from `Sized`
+and supplies defaults for `first`, `last`, `find`, `map`, and `fold` using borrowed
+iteration. Override a declared operation when storage permits a better implementation.
+ Read-only scalar inputs normally use `Int`, `Float`, or `Bool` by value.
 Borrow ownership-bearing data for inspection, and use explicit reference groups for provenance.
 The same value convention applies to `Byte`, `CodePoint`, and `Symbol`. Borrow a scalar
 when the operation needs its storage, such as a mutable output parameter. Generic
