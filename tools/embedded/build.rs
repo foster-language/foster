@@ -1,6 +1,7 @@
 use std::{env, fs, path::PathBuf};
 
 fn main() {
+    println!("cargo:rerun-if-changed=../build.rs");
     std::thread::Builder::new()
         .name("foster-tool-build".into())
         .stack_size(16 * 1024 * 1024)
@@ -26,7 +27,6 @@ fn compile_tool() {
         format!("tools/driver/{name}.fos")
     });
     println!("cargo:rerun-if-changed={}", path.display());
-    println!("cargo:rerun-if-changed={}", root.join("library").display());
     let mut source = fs::read_to_string(&path).expect("embedded tool source must exist");
     if name == "c-bridge" {
         source = format!(

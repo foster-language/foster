@@ -2,9 +2,9 @@ use std::{env, fs, path::PathBuf};
 
 fn main() {
     println!("cargo:rustc-check-cfg=cfg(foster_native_formatter)");
-    println!("cargo:rerun-if-changed=../driver/format.fos");
-    println!("cargo:rerun-if-changed=../../library");
+    println!("cargo:rerun-if-changed=build.rs");
     if env::var("HOST").ok() == env::var("TARGET").ok() {
+        println!("cargo:rerun-if-changed=../driver/format.fos");
         std::thread::Builder::new()
             .name("foster-formatter-build".into())
             .stack_size(16 * 1024 * 1024)

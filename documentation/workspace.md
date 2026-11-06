@@ -46,6 +46,14 @@ on core and native generation. The driver build script only selects the host for
 configuration; it has no compiler build dependency. Changing one tool source rebuilds
 only its artifact (both formatter artifacts when formatting policy changes).
 
+Build scripts watch their own source and any Foster tool source they read directly.
+Compiler implementation files and embedded library `.fos` files are tracked by
+Rust's module and `include_str!` dependencies, which flow through the Cargo build
+dependencies. They do not need directory watches. Editing library Markdown or
+regenerating `library/documentation/` therefore does not regenerate library or tool
+artifacts. Adding an embedded module requires adding its `include_str!` entry in
+`compiler/src/package.rs`, which also registers that source as a build input.
+
 Bytecode also owns the executable SSA representation and logical flow engine
 used by both the compiler and bytecode verifier. Keeping this shared validation
 code together prevents compilation and decoding from checking different contracts.
