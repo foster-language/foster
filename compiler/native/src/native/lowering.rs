@@ -1298,8 +1298,14 @@ fn lower_native_instruction(
                 return Err(native_error("callable wrapper result has the wrong layout"));
             };
             let object = backend.objects.allocate(builder, module, callable_layout)?;
-            let code = module
-                .declare_func_in_func(backend.callable_thunks[&environment_layout], builder.func);
+            let code = module.declare_func_in_func(
+                *backend
+                    .callable_thunks
+                    .get(&(environment_layout, Some(callable_layout)))
+                    .or_else(|| backend.callable_thunks.get(&(environment_layout, None)))
+                    .expect("callable thunk declared"),
+                builder.func,
+            );
             let code = builder
                 .ins()
                 .func_addr(module.target_config().pointer_type(), code);

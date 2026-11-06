@@ -217,7 +217,7 @@ func main() -> Int { 0 }
         "missing documentation: {}",
         undocumented.join(", ")
     );
-    assert_eq!(checked, 1290);
+    assert_eq!(checked, 1289);
 
     let mut modules = 0;
     let mut types = 0;

@@ -409,7 +409,7 @@ func main() -> Int {
     let values = [10, 0]
     values[1] = 20
     values.push(12)
-    let copied = values.append(100)
+    let copied = values.copy_list().append(100)
     assert(values.length == 3)
     assert(copied.length == 4)
     assert(from_code_point(65) == 'A')

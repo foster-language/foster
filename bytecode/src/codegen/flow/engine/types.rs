@@ -111,7 +111,17 @@ pub fn compatible(found: &ExecutableType, expected: &ExecutableType) -> bool {
                 && found_parameters
                     .iter()
                     .zip(expected_parameters)
-                    .all(|(found, expected)| compatible(&found.ty, &expected.ty))
+                    .all(|(found, expected)| {
+                        compatible(&found.ty, &expected.ty)
+                            || (found.mode == crate::ast::ParameterMode::Borrow
+                                && expected.mode == crate::ast::ParameterMode::Consume
+                                && matches!(&expected.ty, ExecutableType::Reference(value)
+                                    if compatible(&found.ty, value) || {
+                                        let mut value = value.as_ref();
+                                        while let ExecutableType::Reference(inner) = value { value = inner; }
+                                        !matches!(found.ty, ExecutableType::Reference(_)) && compatible(&found.ty, value)
+                                    }))
+                    })
                 && compatible(found_result, expected_result)
         }
         _ => false,

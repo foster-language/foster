@@ -173,6 +173,40 @@ impl Checker<'_> {
         }
     }
 
+    fn reference_callback_conversions(&self, expected: Ty, actual: Ty) -> usize {
+        match (self.resolved(expected), self.resolved(actual)) {
+            (Ty::Reference(_, expected), Ty::Reference(_, actual)) => {
+                self.reference_callback_conversions(*expected, *actual)
+            }
+            (Ty::Reference(_, expected), actual) => {
+                self.reference_callback_conversions(*expected, actual)
+            }
+            (
+                Ty::Callable {
+                    parameters: expected,
+                    ..
+                },
+                Ty::Callable {
+                    parameters: actual, ..
+                },
+            ) => expected
+                .into_iter()
+                .zip(actual)
+                .map(|(expected, actual)| {
+                    let expected_ty = self.resolved(expected.ty);
+                    let actual_ty = self.resolved(actual.ty);
+                    usize::from(
+                        expected.mode == crate::ast::ParameterMode::Consume
+                            && actual.mode == crate::ast::ParameterMode::Borrow
+                            && matches!(expected_ty, Ty::Reference(..))
+                            && !matches!(actual_ty, Ty::Reference(..)),
+                    ) + self.reference_callback_conversions(expected_ty, actual_ty)
+                })
+                .sum(),
+            _ => 0,
+        }
+    }
+
     fn overload_argument_conversions(
         &mut self,
         caller: FunctionId,
@@ -197,9 +231,16 @@ impl Checker<'_> {
                 }
                 _ => expected,
             };
-            if !widening && self.coerce(expected, actual, caller).is_err() {
+            if !widening
+                && self
+                    .coerce(expected.clone(), actual.clone(), caller)
+                    .is_err()
+            {
                 return None;
             }
+            // Prefer a callback whose parameter contract already matches over
+            // adapting an owned reference handle to a borrowed pointee.
+            conversions += self.reference_callback_conversions(expected, actual);
         }
         Some(conversions)
     }
@@ -327,7 +368,7 @@ impl Checker<'_> {
         self.borrow_argument_types(&callable, arguments, &mut argument_types);
         let callable =
             instantiate_call_groups(callable, &argument_types, self.call_receiver_group(callee));
-        self.check_argument_modes(function, &callable, arguments, &argument_types)?;
+        self.check_argument_modes(function, callee, &callable, arguments, &argument_types)?;
         let result = self.fresh();
         self.unify_call(
             function,
@@ -573,7 +614,7 @@ impl Checker<'_> {
         self.borrow_argument_types(&callable, arguments, &mut argument_types);
         let callable =
             instantiate_call_groups(callable, &argument_types, self.call_receiver_group(callee));
-        self.check_argument_modes(function, &callable, arguments, &argument_types)?;
+        self.check_argument_modes(function, callee, &callable, arguments, &argument_types)?;
         let result = self.fresh();
         self.unify_call(
             function,
@@ -779,7 +820,7 @@ impl Checker<'_> {
         self.borrow_argument_types(&callable, arguments, &mut argument_types);
         let callable =
             instantiate_call_groups(callable, &argument_types, self.call_receiver_group(callee));
-        self.check_argument_modes(function, &callable, arguments, &argument_types)?;
+        self.check_argument_modes(function, callee, &callable, arguments, &argument_types)?;
         let result = self.fresh();
         self.unify_call(
             function,

@@ -85,7 +85,19 @@ pub(super) fn check_function(
                             "initialize this field on every control-flow path before using it",
                         ));
                     }
-                    if !place_is_usable(&state, place) {
+                    let field_write = *mode == UseMode::Write
+                        && place.projections.iter().all(|projection| {
+                            matches!(projection, crate::hir::Projection::Field(_))
+                        });
+                    let usable = if field_write {
+                        state.initialized.contains(&place.root)
+                            && !state.moved.keys().any(|moved| {
+                                moved != place && super::mir::place_contains(moved, place)
+                            })
+                    } else {
+                        place_is_usable(&state, place)
+                    };
+                    if !usable {
                         let definition = &hir.functions[function];
                         let (name, declared_at) = match place.root {
                             PlaceRoot::Local(local) | PlaceRoot::ParameterContents(local) => (
@@ -122,6 +134,13 @@ pub(super) fn check_function(
                         return Err(error);
                     }
                     if *mode == UseMode::Write {
+                        if field_write {
+                            // Replacing a complete field restores only that field's
+                            // subtree, never an unavailable parent or moved sibling.
+                            state
+                                .moved
+                                .retain(|moved, _| !super::mir::place_contains(place, moved));
+                        }
                         state
                             .deferred
                             .retain(|missing, _| !super::mir::place_contains(place, missing));

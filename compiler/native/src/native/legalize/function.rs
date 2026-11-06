@@ -495,6 +495,14 @@ pub(in crate::native) fn lower_shared_to_native_ir(
             }
 
             let concrete_pointee = pointee.specialize(&instance.substitutions);
+            if matches!(
+                concrete_pointee,
+                crate::codegen::types::ExecutableType::Reference(_)
+            ) {
+                // Reborrowing an existing handle keeps the original target; it
+                // does not introduce a load through another pointer cell.
+                continue;
+            }
             let reference_type = NativeType::Object(
                 environment
                     .layouts

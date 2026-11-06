@@ -1,6 +1,100 @@
 use foster::ast::{TypeExpr, VariantKind};
 
 #[test]
+fn option_result_ownership_survives_bytecode_round_trips() {
+    let compilation = foster::compile(include_str!(
+        "../fixtures/programs/option_result_ownership.fos"
+    ))
+    .unwrap();
+    for optimize in [false, true] {
+        let program =
+            foster::vm::compile_with_options(&compilation, foster::vm::CompileOptions { optimize })
+                .unwrap();
+        let decoded = foster::vm::decode_program(&foster::vm::encode_program(&program).unwrap())
+            .unwrap()
+            .into_verified()
+            .unwrap();
+        assert_eq!(
+            foster::vm::Machine::new(&decoded)
+                .run_main()
+                .unwrap()
+                .to_string(),
+            "42"
+        );
+    }
+}
+
+#[test]
+fn option_result_ownership_rejects_borrowed_extraction_and_implicit_copies() {
+    let prefix = r#"
+import core.option.Option
+import core.result.Result
+type Item { value: Int }
+func success() -> Result<Item, Item> { Result.Ok(Item { value: 42 }) }
+func take(value: Item) -> Int { value.value }
+func noncopy_error() -> Result<Int, Item> { Result.Ok(42) }
+func noncopy_success() -> Result<Item, Int> { Result.Error(42) }
+"#;
+    for body in [
+        "let value = Option.Some(Item { value: 42 })\nvalue.unwrap_or(Item { value: 0 })",
+        "let value = success()\nvalue.unwrap_or(Item { value: 0 })",
+        "let value = Option.Some(Item { value: 42 })\n(move value).unwrap_or(Item { value: 0 })\nvalue.present?()",
+        "let value = success()\n(move value).map((item: Item) -> move item)\nvalue.success?()",
+        "let value = Option.Some(Item { value: 42 })\ntake(value.as_ref().unwrap_or_else(() -> { panic(\"empty\") }))",
+        "let value = Option.Some(Item { value: 42 })\nvalue.as_ref().map((item: Item) -> move item)",
+        "Option.Some(Item { value: 42 }).copy_option()",
+        "success().copy_result()",
+        "noncopy_error().copy_result()",
+        "noncopy_success().copy_result()",
+    ] {
+        let source = format!("{prefix}\nfunc main() {{\n{body}\n}}\n");
+        foster::compile(&source)
+            .err()
+            .unwrap_or_else(|| panic!("accepted invalid ownership: {body}"));
+    }
+}
+
+#[test]
+fn option_result_borrowed_views_retain_their_original_owner() {
+    for owner in ["Option.Some(Item { value: 42 })", "success()"] {
+        for body in [
+            format!("func invalid() {{ let owner = {owner}\nowner.as_ref() }}"),
+            format!("func invalid() {{ let owner = {owner}\nowner.as_ref().map(borrow_item) }}"),
+            format!(
+                "func main() {{ let owner = {owner}\nlet view = owner.as_ref()\nowner = {owner}\n(move view).map((item: &Item) -> item.value) }}"
+            ),
+        ] {
+            let source = format!(
+                "import core.option.Option\nimport core.result.Result\ntype Item {{ value: Int }}\nfunc borrow_item(value: &Item) -> &[value] Item {{ & value }}\nfunc success() -> Result<Item, Item> {{ Result.Ok(Item {{ value: 42 }}) }}\n{body}"
+            );
+            let error = foster::compile(&source)
+                .err()
+                .expect("accepted invalid borrowed view");
+            assert!(
+                matches!(error.code.as_deref(), Some("E0401" | "E0402")),
+                "{error}"
+            );
+        }
+    }
+}
+
+#[test]
+fn reinitializing_a_field_does_not_restore_other_moved_storage() {
+    let prefix = "type Item { value: Int }\ntype Pair { first: Item, second: Item }\n";
+    for body in [
+        "let pair = Pair { first: Item { value: 1 }, second: Item { value: 2 } }\nlet item = move pair.first\npair.first.value = 42",
+        "let pair = Pair { first: Item { value: 1 }, second: Item { value: 2 } }\nlet first = move pair.first\nlet second = move pair.second\npair.first = Item { value: 42 }\npair.second.value",
+        "let pair = Pair { first: Item { value: 1 }, second: Item { value: 2 } }\nlet moved = move pair\npair.first = Item { value: 42 }",
+    ] {
+        let source = format!("{prefix}\nfunc main() {{\n{body}\n}}");
+        let error = foster::compile(&source)
+            .err()
+            .expect("accepted unavailable storage");
+        assert_eq!(error.code.as_deref(), Some("E0382"), "{error}");
+    }
+}
+
+#[test]
 fn scalar_parameters_and_borrowed_callbacks_follow_library_defaults() {
     let compilation = foster::compile(include_str!(
         "../fixtures/programs/library_parameter_defaults.fos"

@@ -116,6 +116,9 @@ is represented in HIR as `MoveOut(expression)`. Moving from a place invalidates 
 subsequent reads or writes through its projections are rejected. Moving an already-computed owned
 value is an explicit transfer and has no source place to invalidate. Assignment to the whole local
 may reinitialize it.
+Assigning a complete moved-out record field reinitializes that field and its
+contents. Other moved fields remain unavailable, and assigning a descendant cannot
+restore a parent that was moved out.
 
 `core.copy.Copy` adds explicit copying for ownership-bearing values:
 
@@ -324,6 +327,15 @@ Method results may expose `&[self] T`, including inside `Option`, to borrow from
 the argument passed as `self`. Such results remain tied to that argument's lifetime; reshaping or consuming
 the argument invalidates them. An interface retains that dependency even when
 the implementation's storage fields are hidden.
+
+Option/Result `as_ref()` methods return wrappers containing references into `self`.
+Their `map`, recovery, flattening, and extraction methods consume the wrapper, so
+an owned wrapper transfers its payload while a wrapper of references transfers
+those references. The reference targets remain owned by their original storage;
+consuming the temporary wrapper does not release or copy them. Payload references
+remain subject to the original owner's lifetime and invalidation rules.
+Use `copy_option()` or `copy_result()` to preserve an independent owned wrapper;
+every payload type must support Copy.
 
 ### Group ownership at a glance
 

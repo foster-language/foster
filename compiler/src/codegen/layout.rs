@@ -455,10 +455,19 @@ impl Registry {
                 },
                 ownership: Ownership::Owned,
             },
-            ExecutableType::Reference(pointee) => LegalType::Pointer {
-                layout: self.pointer(pointee, Ownership::Borrowed),
-                ownership: Ownership::Borrowed,
-            },
+            ExecutableType::Reference(pointee) => {
+                // First-class references reborrow their original target. Storage
+                // projections still use pointer() directly when addressing a slot
+                // that contains a reference handle.
+                let mut pointee = pointee.as_ref();
+                while let ExecutableType::Reference(inner) = pointee {
+                    pointee = inner;
+                }
+                LegalType::Pointer {
+                    layout: self.pointer(pointee, Ownership::Borrowed),
+                    ownership: Ownership::Borrowed,
+                }
+            }
             ExecutableType::Unknown => LegalType::Unavailable,
             ExecutableType::Erased
             | ExecutableType::Alternatives(_)
@@ -1134,5 +1143,23 @@ func main() -> Int { Boxed { value: 42 }.value }
         };
         assert!(value_offset < release_offset);
         assert!(release_offset < physical.get(registry.opaque()).size);
+    }
+
+    #[test]
+    fn reborrow_values_and_reference_handle_storage_have_distinct_layouts() {
+        let mut registry = Registry::default();
+        registry.opaque = Some(registry.push(LayoutKind::Opaque));
+        let reference = ExecutableType::Reference(Box::new(ExecutableType::Integer));
+        let reborrow = ExecutableType::Reference(Box::new(reference.clone()));
+        registry.instantiate_type(&reborrow).unwrap();
+        assert_eq!(
+            registry.legal_type(&reference),
+            registry.legal_type(&reborrow)
+        );
+        assert_ne!(
+            registry.pointer(&ExecutableType::Integer, Ownership::Borrowed),
+            registry.pointer(&reference, Ownership::Borrowed),
+            "moving a stored reference still needs the address of its handle slot"
+        );
     }
 }

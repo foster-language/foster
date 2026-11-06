@@ -50,6 +50,30 @@ pub(super) fn infer_value_types(
     for (value, ty) in inputs.iter().zip(parameter_types) {
         result[value.index()] = Some(*ty);
     }
+    // Only declared storage references are loaded by the native prologue. An
+    // owned generic parameter specialized to a reference transfers that handle.
+    let schema = &environment.program.functions[&instance.function];
+    let reference_inputs = inputs
+        .iter()
+        .copied()
+        .zip(
+            schema
+                .capture_types
+                .iter()
+                .chain(schema.parameters.iter().map(|p| &p.ty)),
+        )
+        .filter_map(|(value, ty)| match ty {
+            crate::codegen::types::ExecutableType::Reference(pointee)
+                if !matches!(
+                    pointee.specialize(&instance.substitutions),
+                    crate::codegen::types::ExecutableType::Reference(_)
+                ) =>
+            {
+                Some(value)
+            }
+            _ => None,
+        })
+        .collect::<std::collections::HashSet<_>>();
     // Edges describe representation joins independently of storage hints or block order.
     let mut edges = Vec::new();
     for (argument, parameter) in function
@@ -215,7 +239,7 @@ pub(super) fn infer_value_types(
                 continue;
             }
             if let Some(mut ty) = result[argument.index()] {
-                if entry && inputs.contains(&argument) {
+                if entry && reference_inputs.contains(&argument) {
                     // The native prologue loads reference inputs before the implicit entry edge.
                     ty = dereference_native_type(ty, environment)?;
                 }

@@ -2,6 +2,24 @@
 use foster::{native, vm};
 
 #[test]
+fn option_result_operations_transfer_payloads_and_preserve_borrows() {
+    check(
+        "option-result-ownership",
+        include_str!("../fixtures/programs/option_result_ownership.fos"),
+        Ok("42"),
+    );
+}
+
+#[test]
+fn option_result_transfers_destroy_each_owned_payload_once() {
+    check_stdout(
+        "option-result-cleanup",
+        include_str!("../fixtures/programs/option_result_cleanup.fos"),
+        "unused fallback\noption\nborrowed callback\nerror\nsuccess\nerror\nfallback\nnested\n42",
+    );
+}
+
+#[test]
 fn unified_imports_preserve_declarations_aliases_and_overloads() {
     let path =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/unified_imports");

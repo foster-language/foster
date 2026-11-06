@@ -1,0 +1,62 @@
+import core.option.Option
+import core.result.Result
+import core.string.String
+
+type Item {
+    text: String, nested: List<String>
+}
+impl Item {
+    func deinit() -> () {
+        assert(self.nested[0] == self.text)
+        println(self.text)
+    }
+}
+func item(text: String) -> Item {
+    let nested = [text.copy()]
+    Item {
+        text: move text, nested: move nested
+    }
+}
+func identity(value: Item) -> Item {
+    move value
+}
+func failure() -> Result<Item, Item> {
+    Result.Error(item("error"))
+}
+func success() -> Result<Item, Item> {
+    Result.Ok(item("success"))
+}
+func main() -> Int {
+    :option {
+        let source = Option.Some(item("option"))
+        assert(source.as_ref().map((value: &Item) -> value.text.length).unwrap_or(0) == 6)
+        let mapped = (move source).map(identity)
+        let value = (move mapped).unwrap_or(item("unused fallback"))
+        assert(value.text == "option")
+    }
+    :borrowed_callback {
+        let size = Option.Some(item("borrowed callback")).map((value: &Item) -> value.nested.length)
+        assert((move size).unwrap_or(0) == 1)
+    }
+    :error {
+        let result = failure().map(identity)
+        let value = (move result).unwrap_or_else(identity)
+        assert(value.text == "error")
+    }
+    :success {
+        let result = success().map_error(identity)
+        let value = (move result).unwrap_or_else(identity)
+        assert(value.text == "success")
+    }
+    :discarded {
+        let value = failure().unwrap_or(item("fallback"))
+        assert(value.text == "fallback")
+    }
+    :nested {
+        let value = Option.Some(Option.Some(item("nested"))).flatten().unwrap_or_else(() -> {
+            panic("unexpected fallback")
+        })
+        assert(value.text == "nested")
+    }
+    42
+}

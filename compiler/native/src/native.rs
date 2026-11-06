@@ -188,7 +188,7 @@ struct NativeIrEnvironment<'a> {
 struct NativeBackend<'a> {
     ir: NativeIrEnvironment<'a>,
     functions: &'a HashMap<FunctionId, FuncId>,
-    callable_thunks: &'a HashMap<LayoutId, FuncId>,
+    callable_thunks: &'a HashMap<(LayoutId, Option<LayoutId>), FuncId>,
     remote_thunks: &'a HashMap<FunctionId, FuncId>,
     release_thunks: &'a HashMap<LayoutId, FuncId>,
     objects: ObjectRuntime<'a>,

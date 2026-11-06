@@ -2795,7 +2795,7 @@ type User implements Named {
     pub email: String
 }
 impl User { func take_name() -> String [consume self] { self.name } }
-func take(value: Named) -> String [consume value] { value.take_name() }
+func take(value: Named) -> String [consume value] { (move value).take_name() }
 func main() -> String {
     let user = User { name: "Jason", email: "jason@example.com" }
     take(move user)

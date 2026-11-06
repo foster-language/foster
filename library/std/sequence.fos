@@ -1,13 +1,9 @@
 //! Algorithms over stored collections. Inspection borrows; filtering and taking consume.
-//! Returned references keep the source collection's lifetime. No operation copies elements.
+//! Use collection methods for map, first, last, fold, and find. No operation copies elements.
 import std.collections.Collection
 import core.functions.Predicate
 import core.option.Option
 
-/// Borrows each element and constructs a fresh result, in iteration order.
-pub func map<T, U>(values: &Collection<T>, transform: &func(&T) -> U) -> List<U> {
-    values.map(transform)
-}
 /// Consumes a collection and transfers matching elements, destroying rejected ones.
 pub func filter<T>(values: Collection<T>, include: &Predicate<T>) -> List<T> [consume values] {
     let result = []
@@ -15,22 +11,6 @@ pub func filter<T>(values: Collection<T>, include: &Predicate<T>) -> List<T> [co
         if include(value) result.push(move value)
     }
     result
-}
-/// Borrows the first element; None means empty.
-pub func first<T>(values: &Collection<T>) -> Option<&[values] T> {
-    values.first()
-}
-/// Borrows the final element; None means empty.
-pub func last<T>(values: &Collection<T>) -> Option<&[values] T> {
-    values.last()
-}
-/// Borrows elements while transferring the accumulator between calls.
-pub func fold<T, U>(values: &Collection<T>, initial: U, combine: &func(U, &T) -> U) -> U [consume initial] {
-    values.fold(move initial, combine)
-}
-/// Borrows the first matching element, or None.
-pub func find<T>(values: &Collection<T>, predicate: &Predicate<T>) -> Option<&[values] T> {
-    values.find(predicate)
 }
 /// Returns whether any borrowed element matches; false for empty collections.
 pub func any?<T>(values: &Collection<T>, predicate: &Predicate<T>) -> Bool {
@@ -82,7 +62,7 @@ pub func take<T>(values: Collection<T>, count: Int) -> List<T> [consume values] 
 }
 
 test "collection algorithms borrow and transfer elements" {
-    let values = map([1, 2, 3], (value: &Int) -> value + 10)
+    let values = [1, 2, 3].map((value: &Int) -> value + 10)
     assert(values.length == 3)
     assert(count(values, (value: &Int) -> value > 11) == 2)
 }

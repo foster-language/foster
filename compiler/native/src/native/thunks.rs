@@ -29,12 +29,59 @@ fn concrete_closure_target(
         .map(|target| (target, captures.len()))
 }
 
+fn reference_callable_signature(
+    layouts: NativeLayouts<'_>,
+    callable: LayoutId,
+    actual: &[NativeType],
+    result: NativeType,
+) -> Result<Option<Vec<NativeType>>, FosterError> {
+    let LayoutKind::Builtin {
+        ty:
+            crate::codegen::types::ExecutableType::Function {
+                parameters,
+                result: expected_result,
+            },
+    } = &layouts.logical.get(callable).kind
+    else {
+        return Ok(None);
+    };
+    if parameters.len() != actual.len() {
+        return Ok(None);
+    }
+    let expected = parameters
+        .iter()
+        .map(|p| super::native_verification_type(layouts.metadata, layouts.logical, &p.ty, None))
+        .collect::<Result<Vec<_>, _>>()?;
+    let expected_result =
+        super::native_verification_type(layouts.metadata, layouts.logical, expected_result, None)?;
+    if expected_result != result || expected == actual {
+        return Ok(None);
+    }
+    for (expected, actual) in expected.iter().zip(actual) {
+        if expected == actual {
+            continue;
+        }
+        let NativeType::Object(pointer) = expected else {
+            return Ok(None);
+        };
+        let LayoutKind::Pointer { pointee, .. } = &layouts.logical.get(*pointer).kind else {
+            return Ok(None);
+        };
+        if super::native_verification_type(layouts.metadata, layouts.logical, pointee, None)?
+            != *actual
+        {
+            return Ok(None);
+        }
+    }
+    Ok(Some(expected))
+}
+
 pub(super) fn declare_callable_thunks(
     module: &mut PhysicalModule,
     layouts: NativeLayouts<'_>,
     instances: &HashMap<SpecializationKey, FunctionId>,
     function_types: &HashMap<FunctionId, ir::Signature>,
-) -> Result<HashMap<LayoutId, FuncId>, FosterError> {
+) -> Result<HashMap<(LayoutId, Option<LayoutId>), FuncId>, FosterError> {
     let mut result = HashMap::new();
     for layout in layouts
         .physical
@@ -60,7 +107,40 @@ pub(super) fn declare_callable_thunks(
         let id = module
             .declare_function(&name, Linkage::Local, &thunk_signature)
             .map_err(|error| native_error(format!("cannot declare `{name}`: {error}")))?;
-        result.insert(layout.id, id);
+        result.insert((layout.id, None), id);
+        // A callable contract can transfer a reference handle to a callback that
+        // borrows its pointee. Give that representation conversion its own thunk;
+        // other uses of the same closure keep the original ABI.
+        for callable in layouts
+            .physical
+            .layouts()
+            .iter()
+            .filter(|candidate| candidate.materialized)
+        {
+            let Some(adapted) = reference_callable_signature(
+                layouts,
+                callable.id,
+                &function_types[&target].parameters[captures..],
+                target_signature.result,
+            )?
+            else {
+                continue;
+            };
+            let mut parameters = vec![NativeType::Object(layout.id)];
+            parameters.extend(adapted);
+            let signature = signature(
+                module,
+                &ir::Signature {
+                    parameters,
+                    result: target_signature.result,
+                },
+            );
+            let name = format!("foster_callable_l{}_as_l{}", layout.id.0, callable.id.0);
+            let id = module
+                .declare_function(&name, Linkage::Local, &signature)
+                .map_err(|error| native_error(format!("cannot declare `{name}`: {error}")))?;
+            result.insert((layout.id, Some(callable.id)), id);
+        }
     }
     Ok(result)
 }
@@ -121,13 +201,25 @@ pub(super) fn define_callable_thunks(
     module: &mut PhysicalModule,
     backend: &NativeBackend<'_>,
 ) -> Result<(), FosterError> {
-    for (layout, thunk_id) in ordered_entries(backend.callable_thunks) {
+    for ((layout, callable), thunk_id) in ordered_entries(backend.callable_thunks) {
         let (target, capture_count) =
             concrete_closure_target(backend.objects.layouts, backend.ir.instances, layout)
                 .ok_or_else(|| native_error("callable thunk has no concrete closure target"))?;
         let target_signature = &backend.ir.function_types[&target];
         let mut parameters = vec![NativeType::Object(layout)];
-        parameters.extend_from_slice(&target_signature.parameters[capture_count..]);
+        let ordinary = match callable {
+            Some(callable) => reference_callable_signature(
+                backend.objects.layouts,
+                callable,
+                &target_signature.parameters[capture_count..],
+                target_signature.result,
+            )?
+            .ok_or_else(|| {
+                native_error("reference callable adapter has no compatible signature")
+            })?,
+            None => target_signature.parameters[capture_count..].to_vec(),
+        };
+        parameters.extend(&ordinary);
         let thunk_signature = ir::Signature {
             parameters,
             result: target_signature.result,
@@ -163,7 +255,25 @@ pub(super) fn define_callable_thunks(
                 }
                 arguments.push(value);
             }
-            arguments.extend_from_slice(&inputs[1..]);
+            for ((input, expected), actual) in inputs[1..]
+                .iter()
+                .zip(&ordinary)
+                .zip(&target_signature.parameters[capture_count..])
+            {
+                let mut value = *input;
+                if expected != actual {
+                    value = builder.ins().load(
+                        super::cranelift_type(*actual, module.target_config().pointer_type()),
+                        MemFlagsData::trusted(),
+                        value,
+                        0,
+                    );
+                    if let Some(layout) = backend.objects.layouts.managed_layout(*actual) {
+                        backend.objects.retain(&mut builder, value, layout);
+                    }
+                }
+                arguments.push(value);
+            }
             let target = module.declare_func_in_func(backend.functions[&target], builder.func);
             let call = builder.ins().call(target, &arguments);
             propagate_native_failure(&mut builder, module)?;

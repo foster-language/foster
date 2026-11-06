@@ -225,11 +225,17 @@ pub(in crate::native) fn native_verification_type(
             .or(physical_pointee)
             .map(NativeType::Object)
             .ok_or_else(|| native_error("builtin value has no native layout")),
-        ExecutableType::Reference(pointee) => layouts
-            .pointer(pointee, crate::codegen::layout::Ownership::Borrowed)
-            .or(physical_pointee)
-            .map(NativeType::Object)
-            .ok_or_else(|| native_error("reference has no native layout")),
+        ExecutableType::Reference(pointee) => {
+            let mut pointee = pointee.as_ref();
+            while let ExecutableType::Reference(inner) = pointee {
+                pointee = inner;
+            }
+            layouts
+                .pointer(pointee, crate::codegen::layout::Ownership::Borrowed)
+                .or(physical_pointee)
+                .map(NativeType::Object)
+                .ok_or_else(|| native_error("reference has no native layout"))
+        }
         ExecutableType::Erased
         | ExecutableType::Alternatives(_)
         | ExecutableType::Intersection(_)

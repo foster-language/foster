@@ -1,0 +1,165 @@
+import core.option.Option
+import core.result.Result
+import core.string.String
+import core.string.StringBuilder
+
+type Output {
+    builder: StringBuilder, untouched: String
+}
+impl Output {
+    func drain() -> String {
+        let builder = move self.builder
+        self.builder = StringBuilder.empty()
+        (move builder).finish()
+    }
+}
+
+type Item {
+    value: Int, text: String
+}
+
+func item(value: Int) -> Item {
+    Item {
+        value, text: "owned"
+    }
+}
+func success(value: Int) -> Result<Item, Item> {
+    Result.Ok(item(value))
+}
+func failure(value: Int) -> Result<Item, Item> {
+    Result.Error(item(value))
+}
+func absent() -> Option<Item> {
+    Option.None
+}
+func unchanged(value: Item) -> Item {
+    move value
+}
+func read_value(value: &Item) -> Int {
+    value.value
+}
+func borrow_item(value: &Item) -> &[value] Item {
+    & value
+}
+func borrow_option(value: &Option<Item>) -> Option<&[value] Item> {
+    value.as_ref()
+}
+func reference_error(value: &Item) -> Result<&[value] Item, &[value] Item> {
+    Result.Error(& value)
+}
+func borrow_result(value: &Result<Item, Item>) -> Result<&[value] Item, &[value] Item> {
+    value.as_ref()
+}
+func unexpected() -> Item {
+    panic("unexpected fallback")
+}
+func unexpected_error(error: Item) -> Item {
+    panic("unexpected error callback")
+}
+func recover(error: Item) -> Result<Item, Int> {
+    Result.Ok(move error)
+}
+func propagate(result: Result<Item, Item>) -> Result<Item, Item> {
+    Result.Ok(try move result)
+}
+
+func main() -> Int {
+    let output = Output {
+        builder: StringBuilder.empty(), untouched: "retained"
+    }
+    output.builder.append("first")
+    assert(output.drain() == "first")
+    output.builder.append("second")
+    assert(output.drain() == "second" && output.untouched == "retained")
+    let source = Option.Some(item(42))
+    assert(source.present?() && !source.absent?())
+    assert(source.as_ref().map(read_value).unwrap_or(0) == 42)
+    assert(Option.Some(item(42)).map(read_value).unwrap_or(0) == 42)
+    let selected = source.as_ref().map(borrow_item)
+    let selected_value = (move selected).unwrap_or_else(() -> {
+        panic("missing reference")
+    })
+    assert(selected_value.value == 42)
+    let borrowed = borrow_option(source)
+    let measured = (move borrowed).map((value: &Item) -> value.value)
+    assert((move measured).unwrap_or(0) == 42)
+    assert(source.as_ref().and_then((value: &Item) -> Option.Some(value.value)).unwrap_or(0) == 42)
+    let mapped = (move source).map(unchanged)
+    let extracted = (move mapped).unwrap_or_else(unexpected)
+    assert(extracted.value == 42 && extracted.text == "owned")
+
+    assert(absent().map(unchanged).absent?())
+    assert(absent().unwrap_or(item(7)).value == 7)
+    assert(absent().unwrap_or_else(() -> item(8)).value == 8)
+    assert(absent().or_else(() -> Option.Some(item(9))).unwrap_or(item(0)).value == 9)
+    assert(Option.Some(Option.Some(item(10))).flatten().unwrap_or(item(0)).value == 10)
+    assert(Option.Some(item(11)).or_else(() -> {
+        panic("unexpected recovery")
+    }).unwrap_or(item(0)).value == 11)
+
+    let result = success(20)
+    assert(result.success?() && !result.error?())
+    assert(borrow_result(result).map((value: &Item) -> value.value).unwrap_or(0) == 20)
+    assert(result.as_ref().map_error((error: &Item) -> error.value).success?())
+    let transferred = (move result).map(unchanged).map_error(unchanged)
+    assert((move transferred).unwrap_or_else(unexpected_error).value == 20)
+    assert(failure(21).map(unchanged).map_error(unchanged).unwrap_or_else(unchanged).value == 21)
+    assert(success(22).and_then((value: Item) -> Result.Ok(move value)).unwrap_or_else(unchanged).value == 22)
+    assert(failure(23).and_then((value: Item) -> Result.Ok(move value)).unwrap_or_else(unchanged).value == 23)
+    assert(failure(24).or_else(recover).unwrap_or(item(0)).value == 24)
+    assert(success(25).or_else(recover).unwrap_or(item(0)).value == 25)
+    assert(failure(26).unwrap_or(item(27)).value == 27)
+    assert(Result.Ok(success(28)).flatten().unwrap_or_else(unchanged).value == 28)
+    assert(propagate(success(29)).unwrap_or_else(unchanged).value == 29)
+    assert(propagate(failure(30)).unwrap_or_else(unchanged).value == 30)
+
+    let error = failure(31)
+    assert(error.as_ref().map_error((value: &Item) -> value.value).error?())
+    assert(error.error?())
+    assert((move error).unwrap_or_else(unchanged).value == 31)
+
+    let optional_text = Option.Some("original")
+    let copied_option = optional_text.copy_option()
+    assert((move copied_option).unwrap_or("") == "original")
+    assert((move optional_text).unwrap_or("") == "original")
+    let text_result = text_success()
+    let copied_result = text_result.copy_result()
+    assert((move copied_result).unwrap_or("") == "original")
+    assert((move text_result).unwrap_or("") == "original")
+    assert(text_failure().copy_result().unwrap_or_else((error: String) -> move error) == "error")
+
+    let owner = item(42)
+    let reference_view = Option.Some(& owner)
+    assert(reference_view.as_ref().map(read_value).unwrap_or(0) == 42)
+    let reborrowed = reference_view.as_ref()
+    branch reborrowed {
+        Option.Some(value) -> {
+            assert(value.value == 42)
+        }
+        Option.None -> {
+            panic("missing reference view")
+        }
+    }
+    let reference_result = reference_error(owner)
+    let error_value = reference_result.as_ref().map_error(read_value)
+    branch error_value {
+        Result.Error(value) -> {
+            assert(value == 42)
+        }
+        Result.Ok(_) -> {
+            panic("expected reference error")
+        }
+    }
+    let reference = Option.Some(& owner)
+    let passed = (move reference).unwrap_or(& owner)
+    assert(passed.value == 42)
+    assert(owner.text == "owned")
+    42
+}
+
+func text_success() -> Result<String, String> {
+    Result.Ok("original")
+}
+func text_failure() -> Result<String, String> {
+    Result.Error("error")
+}

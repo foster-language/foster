@@ -1234,7 +1234,7 @@ pub(super) fn lower_portable_native(
                                 builder, module, backend, layout, lowered[0],
                             );
                             let code = module.declare_func_in_func(
-                                backend.callable_thunks[&layout],
+                                backend.callable_thunks[&(layout, None)],
                                 builder.func,
                             );
                             (builder.ins().func_addr(word, code), lowered[0], safe)

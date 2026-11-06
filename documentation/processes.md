@@ -38,7 +38,7 @@ func main(arguments: &Arguments) -> Result<Int, ProcessError> {
     let output = try await child
     println(String.from_utf8(move output.stdout).unwrap_or("[binary stdout]"))
     println(String.from_utf8(move output.stderr).unwrap_or("[binary stderr]"))
-    Result.Ok(output.status.code.unwrap_or(-1))
+    Result.Ok((move output.status.code).unwrap_or(-1))
 }
 ```
 

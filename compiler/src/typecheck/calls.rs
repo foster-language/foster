@@ -128,15 +128,6 @@ impl Checker<'_> {
                 && contract_overloads
                     .iter()
                     .any(|method| method.requirement.is_some());
-            if name == "freeze"
-                && self.is_byte_buffer_type(&object_type)
-                && !matches!(self.hir.expressions[object], hir::Expr::MoveOut(_))
-            {
-                return Err(self.error(
-                    function,
-                    "method `freeze` consumes its receiver; call `(move buffer).freeze()`",
-                ));
-            }
             let method_overloads = if contract_dispatch {
                 Vec::new()
             } else {
@@ -333,7 +324,7 @@ impl Checker<'_> {
             &argument_types,
             self.call_receiver_group(callee),
         );
-        self.check_argument_modes(function, &callee_type, arguments, &argument_types)?;
+        self.check_argument_modes(function, callee, &callee_type, arguments, &argument_types)?;
         let remote_call =
             if let hir::Expr::Member { object, .. } = self.hir.expressions[callee].clone() {
                 let object = self.infer_expression(function, object)?;
@@ -717,10 +708,66 @@ impl Checker<'_> {
     pub(super) fn check_argument_modes(
         &self,
         function: FunctionId,
+        callee_expression: ExprId,
         callee: &Ty,
         arguments: &[ExprId],
         argument_types: &[Ty],
     ) -> Result<(), FosterError> {
+        if let hir::Expr::Member { object, name } = &self.hir.expressions[callee_expression] {
+            let consumes =
+                self.resolved_calls
+                    .get(&callee_expression)
+                    .is_some_and(|call| match call {
+                        ResolvedCall::Method {
+                            function: target,
+                            remote: false,
+                        } => {
+                            self.functions[target].parameters[0].mode
+                                == crate::ast::ParameterMode::Consume
+                        }
+                        ResolvedCall::ContractMethod {
+                            requirement: Some((record, operation)),
+                            ..
+                        } => self.hir.records[*record].methods[*operation]
+                            .effects
+                            .iter()
+                            .any(|effect| {
+                                effect.kind == crate::ast::EffectKind::Consume
+                                    && effect.target.root == "self"
+                                    && effect.target.is_root()
+                            }),
+                        _ => false,
+                    });
+            if consumes {
+                let ty = self.resolved(self.expressions[object].clone());
+                if matches!(ty, Ty::Reference(..)) {
+                    return Err(self.error_at_expression(
+                        self.error(
+                            function,
+                            format!("method `{name}` cannot consume its receiver through a borrow"),
+                        ),
+                        function,
+                        *object,
+                        "move the original owned value or explicitly borrow its payload",
+                    ));
+                }
+                let generated_receiver = matches!(
+                    self.hir.expressions[*object],
+                    hir::Expr::Name(ResolvedName::Local(local))
+                        if self.hir.locals[local].name.starts_with('$')
+                );
+                if !self.is_copy_type(&ty)
+                    && !generated_receiver
+                    && self.argument_is_owned_place(*object)
+                    && !matches!(self.hir.expressions[*object], hir::Expr::MoveOut(_))
+                {
+                    return Err(self.error_at_expression(
+                        self.error(function, format!("method `{name}` consumes its receiver; call `(move value).{name}(...)`")),
+                        function, *object, "this receiver must be passed with `move`",
+                    ));
+                }
+            }
+        }
         let Ty::Callable { parameters, .. } = self.resolved(callee.clone()) else {
             return Ok(());
         };

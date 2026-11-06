@@ -84,7 +84,7 @@ func options(arguments: &List<String>) -> Options {
     assert(config.manifest.empty? || config.headers.empty?, "choose --header or --manifest")
     assert(!config.manifest.empty? || !config.headers.empty?, "--header or --manifest is required")
     assert(config.manifest.empty? || (config.sources.empty? && config.libraries.empty? && config.includes.empty? && config.functions.empty? && config.strings.empty? && config.contracts.empty? && !config.skip && !config.manifest_only), "build options belong inside the reviewed manifest")
-    if config.module_path.empty? config.module_path = config.output.split("\\").join("/")
+    if config.module_path.empty? config.module_path = config.output.copy().split("\\").join("/")
     config
 }
 func text(tree: &Contract, node: &Int, key: &String) -> String {

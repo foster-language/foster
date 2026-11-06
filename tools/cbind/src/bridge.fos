@@ -479,7 +479,7 @@ impl Contract {
             self.fields(node, "name c_type fields documentation foster_module")
             let foster_module = self.string(node, "foster_module", false)
             if !foster_module.empty? {
-                for part in foster_module.split(".") {
+                for part in (move foster_module).split(".") {
                     assert(identifier(part), "invalid Foster record module")
                 }
             }
@@ -1091,7 +1091,7 @@ impl Contract {
         if !creates.empty? {
             let creation = self.c_create(creates, call).split(call + ";").join(call + ";\n" + transfers)
             for status in [0, 4, 5] {
-                creation = creation.split("return " + status.as_string() + ";").join("{ status=" + status.as_string() + "; goto cleanup; }")
+                creation = (move creation).split("return " + status.as_string() + ";").join("{ status=" + status.as_string() + "; goto cleanup; }")
             }
             let code = prefix + "int32_t status=0;\n" + declaration + parse + "if(remaining) return 2;\n" + allocate + creation + "cleanup:\n" + cleanup + "return status;\n}\n"
             return code.copy().split("goto cleanup;").join("goto cleanup_" + operation.as_string() + ";").split("cleanup:\n").join("cleanup_" + operation.as_string() + ":\n")
@@ -1740,7 +1740,7 @@ impl Contract {
                     let expression = self.foster_result(element, 1, statements)
                     let decoded = statements.join("")
                     for slot in 0.range(width) {
-                        decoded = decoded.split(".slot(" + (slot + 1).as_string() + ")").join(".slot(1 + item * " + width.as_string() + " + " + slot.as_string() + ")")
+                        decoded = (move decoded).split(".slot(" + (slot + 1).as_string() + ")").join(".slot(1 + item * " + width.as_string() + " + " + slot.as_string() + ")")
                     }
                     output = output + decoded + "    items.push(" + expression + ")\n    item = item + 1\n    }\n    move items\n"
                 }
@@ -1867,7 +1867,7 @@ impl Contract {
                 shared_imports = shared_imports + "\nimport " + shared_module + "." + foster_type_name(self.string(node, "name", true))
             }
         }
-        output = output.split("\n\nfunc bridge").join(shared_imports + "\n\nfunc bridge")
+        output = (move output).split("\n\nfunc bridge").join(shared_imports + "\n\nfunc bridge")
         for callback in self.callbacks() {
             output = output + self.foster_callback(callback)
         }

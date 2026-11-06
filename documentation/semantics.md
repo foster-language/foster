@@ -508,6 +508,17 @@ its values. Propagated payload counts and types must match in order; no conversi
 consumed once, and only the chosen success path continues execution.
 
 
+Option/Result inspection borrows the wrapper. Their transformations, recovery,
+flattening, and extraction consume it and transfer the active payload. Callbacks
+receive owned payloads, including errors passed to Result recovery callbacks.
+`as_ref()` instead borrows the active payload into a new wrapper of references;
+consuming that wrapper transfers references and preserves the original owner's
+lifetime and invalidation obligations. `copy_option()` and `copy_result()` explicitly
+copy the active payload and require every payload type to satisfy Copy.
+`unwrap_or` evaluates its owned fallback before the call and destroys it when unused.
+Lazy fallback and recovery callbacks run exactly once only on their selected case.
+
+
 **S-18 — Failure and cleanup.** `panic(message)` and a failed assertion stop their invocation without executing its
 ordinary continuation. Checked arithmetic and bounds failures likewise are language failures,
 not permission for invalid memory access. Exact diagnostic prose is not a portable semantic value.

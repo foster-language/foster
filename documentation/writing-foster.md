@@ -647,6 +647,35 @@ different ownership rules: read [closures](closures.md) before returning a closu
 that captures local state. Remote objects and suspension have additional rules in
 [remote semantics](remote-semantics.md); do not assume JavaScript async semantics.
 
+## Option and Result ownership
+
+Inspection borrows: `present?()`, `absent?()`, `success?()`, and `error?()` preserve
+their receiver. Transformations and extraction consume it: `map`, `map_error`,
+`and_then`, `unwrap_or`, `unwrap_or_else`, `or_else`, and `flatten` transfer payloads.
+Callbacks receive owned payloads; Result recovery callbacks receive the owned error.
+Use `(move value).method(...)` for an existing owned wrapper; fresh results chain directly.
+
+Use `as_ref()` to create an Option or Result containing references into the original
+wrapper, then use the same operations on that temporary. Consuming these references
+does not consume their targets. They retain the original owner's lifetime and
+invalidation rules. Use `copy_option()` or `copy_result()` for an independent wrapper;
+every payload type must support `Copy`. No operation implicitly copies a payload.
+
+```foster
+import core.option.Option
+import core.string.String
+
+func main() -> Int {
+    let name = Option.Some("Foster")
+    let length = name.as_ref().map((text: &String) -> text.length).unwrap_or(0)
+    assert(name.present?())
+    let saved = name.copy_option()
+    let text = (move name).unwrap_or("")
+    assert((move saved).unwrap_or("") == text)
+    length * 7
+}
+```
+
 ## Type and capability branches
 
 Use `is Copy` to test copyability in generic code. The test only reads the value;

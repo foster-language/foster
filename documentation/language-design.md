@@ -133,9 +133,9 @@ user.rename("Ada")
 ```
 
 Library operations with one natural nominal receiver are instance methods, such as
-`values.map(transform)`, `outcome.map(transform)`, and `document.get(key)`. A module function is
-reserved for construction or an algorithm without one nominal receiver, such as
-`toml::parse(source)`, `sequence::map(values, transform)`, or `io::copy(reader, writer)`.
+`values.map(transform)`, `outcome.map(transform)`, and `document.get(key)`. Use ordinary module
+functions for construction and shared algorithms that are not declared interface operations, such as
+`toml::parse(source)`, `sequence::filter(move values, predicate)`, or `io::copy(reader, writer)`.
 
 Canonical module identities in imports remain dotted, such as `import std.net.tcp`. This keeps
 filesystem module paths visually distinct from selecting a declaration through a module.
@@ -301,6 +301,10 @@ and suspension do not distinguish overloads; declarations that differ only in th
 duplicate parameter signatures. Referring to an overload set without calling it is also ambiguous.
 
 Contract composition merges repeated method requirements with identical complete signatures.
+A callback that already matches its parameter contract is preferred over adapting
+an owned reference argument to a callback borrowing its pointee. Reborrowing an
+existing reference preserves its original target rather than adding an indirection.
+
 Requirements with the same name but different parameter signatures remain overloads. The call's
 arguments select a signature statically, and contract dispatch invokes that signature on the
 concrete receiver at runtime.
@@ -1439,6 +1443,15 @@ func parse(input: &String) -> Result<Json, JsonError> {
     }
 }
 ```
+
+Option/Result status queries borrow their receiver. Transformations and extraction
+(`map`, `map_error`, `and_then`, `unwrap_or`, `unwrap_or_else`, `or_else`, and `flatten`)
+consume the wrapper and transfer its payload; callbacks receive owned values or errors.
+An existing owned binding requires `(move outcome).map(...)`; fresh results can chain
+these operations directly. `as_ref()` borrows the active payload into another wrapper,
+so its operations preserve the original owner. Independent wrapper copies use
+`copy_option()` and `copy_result()` and require Copy for every payload type.
+See [the complete ownership example](writing-foster.md#option-and-result-ownership).
 
 The prefix `try` expression propagates an error while yielding a successful value:
 

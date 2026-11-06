@@ -225,7 +225,26 @@ impl Checker<'_> {
                     ));
                 }
                 for (a, b) in a_params.into_iter().zip(b_params) {
-                    self.unify_exact(a.ty, b.ty, function, invariant)?;
+                    // A generic owned argument can itself be a reference. A callback
+                    // borrowing its pointee accepts that handle without taking the
+                    // pointee's ownership. Retained reference types still unify their
+                    // groups normally, including callable result provenance.
+                    let expected = match (self.resolved(a.ty), self.resolved(b.ty.clone())) {
+                        (Ty::Reference(_, value), actual)
+                            if !invariant
+                                && a.mode == crate::ast::ParameterMode::Consume
+                                && b.mode == crate::ast::ParameterMode::Borrow
+                                && !matches!(actual, Ty::Reference(..)) =>
+                        {
+                            let mut value = *value;
+                            while let Ty::Reference(_, inner) = self.resolved(value.clone()) {
+                                value = *inner;
+                            }
+                            value
+                        }
+                        (expected, _) => expected,
+                    };
+                    self.unify_exact(expected, b.ty, function, invariant)?;
                 }
                 self.unify_exact(*a_result, *b_result, function, invariant)
             }

@@ -334,8 +334,14 @@ pub(super) fn adapt_result(
         };
         let object = backend.objects.allocate(builder, module, callable_layout)?;
         let word = module.target_config().pointer_type();
-        let code =
-            module.declare_func_in_func(backend.callable_thunks[&environment_layout], builder.func);
+        let code = module.declare_func_in_func(
+            *backend
+                .callable_thunks
+                .get(&(environment_layout, Some(callable_layout)))
+                .or_else(|| backend.callable_thunks.get(&(environment_layout, None)))
+                .expect("callable thunk declared"),
+            builder.func,
+        );
         let code = builder.ins().func_addr(word, code);
         let release =
             module.declare_func_in_func(backend.release_thunks[&environment_layout], builder.func);

@@ -134,7 +134,9 @@ pub(super) fn function_parameter_modes(
             let name = &hir.locals[parameter.local].name;
             if definition.receiver == Some(parameter.local) || parameter.ty.is_none() {
                 if definition.effects.iter().any(|effect| {
-                    effect.kind == crate::ast::EffectKind::Consume && effect.target.root == *name
+                    effect.kind == crate::ast::EffectKind::Consume
+                        && effect.target.root == *name
+                        && effect.target.is_root()
                 }) {
                     crate::ast::ParameterMode::Consume
                 } else {

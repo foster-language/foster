@@ -261,11 +261,20 @@ expected constant-time bucket lookup, with a linear worst case. Equal keys must
 have equal hashes, and stored keys' hashes must remain stable. Hash iteration
 order is unspecified. See [hash collections](../documentation/hash-collections.md).
 
+Use collection methods for `map`, `first`, `last`, `fold`, and `find`.
+`std.sequence` supplies shared algorithms such as `filter`, `take`, and `count`.
 List and sequence transformations are eager. Iterator adaptors defer work until
 items are requested; terminal operations advance the remaining iterator. Use
 `StringBuilder` or `ByteBuffer` for incremental construction. `copy_snapshot` preserves
 a byte buffer; `freeze` consumes it. Capacity methods are hints, not promises about
 reserved allocation size.
+
+Option/Result transformations and extraction consume their wrapper and transfer
+payloads. Status queries borrow it. Use `as_ref()` to apply the same operations to
+borrowed payloads; the original wrapper remains available. `copy_option()` and
+`copy_result()` create independent wrappers only when every payload type supports
+`Copy`. Eager fallbacks are evaluated even when unused; lazy fallbacks run only
+for absence or error. See [the ownership examples](../documentation/writing-foster.md#option-and-result-ownership).
 
 ## Host behavior and limits
 

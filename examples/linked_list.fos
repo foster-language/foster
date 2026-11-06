@@ -124,7 +124,7 @@ func fold_links<T, U>(remaining: Link<T>, result: U, combine: &func(U, T) -> U) 
 func collect_links<T>(remaining: Link<T>, result: List<T>) -> List<T> [consume remaining, consume result] {
     branch remaining {
         Link.End -> result
-        Link.Node(value, next) -> collect_links(move next, result.append(move value))
+        Link.Node(value, next) -> collect_links(move next, (move result).append(move value))
     }
 }
 
