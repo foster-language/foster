@@ -105,6 +105,10 @@ impl Checker<'_> {
         let Ty::Record(record, arguments) = expected else {
             return Ok(());
         };
+        // Concrete queries test identity, not structural method availability.
+        if !self.hir.records[*record].interface {
+            return Ok(());
+        }
         let requirements = self.effective_record_methods(*record, arguments)?;
         for (_, method) in self.hir.functions.iter() {
             if method.receiver.is_some()

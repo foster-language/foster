@@ -281,6 +281,31 @@ func main() -> Int {{ Box {{ value: Item {{ value: 1 }} }}.answer() }}
 }
 
 #[test]
+fn nominal_runtime_queries_ignore_unrelated_conditional_methods() {
+    runs(
+        r#"
+import core.copy.Copy
+
+type Item { value: Int, func answer() -> Int }
+impl Item { func answer() -> Int { self.value } }
+type Other<T> { value: T }
+impl Other<T & Copy> { func answer() -> Int { 0 } }
+func classify<T>(value: &T) -> Int {
+    branch value {
+        is Item -> value.answer()
+        _ -> 0
+    }
+}
+func main() -> Int {
+    assert(classify(Other { value: 1 }) == 0)
+    classify(Item { value: 42 })
+}
+"#,
+        42,
+    );
+}
+
+#[test]
 fn runtime_conformance_cannot_erase_conditional_methods() {
     let error = foster::compile(
         r#"
