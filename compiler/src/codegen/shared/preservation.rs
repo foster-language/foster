@@ -12,7 +12,8 @@ use crate::{error::FosterError, hir::FunctionId};
 use std::collections::{HashMap, HashSet};
 
 /// Original identities survive compaction. New storage requires an explicit preservation proof;
-/// today's inliner creates only scalars and never rewrites a function containing storage values.
+/// the scalar CFG inliner never rewrites a function containing storage values. The earlier
+/// borrowed-method expansion separately checks retained shapes and roots before this baseline.
 pub(crate) struct Rewrite {
     values: Vec<Option<Value>>,
     blocks: Vec<Option<ir::Block>>,

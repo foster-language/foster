@@ -1,0 +1,225 @@
+{
+  "date": "2026-11-07T17:45:39.756Z",
+  "cpu": "AMD Ryzen 5 4500 6-Core Processor              ",
+  "platform": "win32 10.0.26300 x64",
+  "compilerHashes": {
+    "before": "140774d85ee74eeece11f284b0880a9c51b4d66306226a3749b5c4f71ae0705b",
+    "after": "4416a65988279f6fdc64e45629d1de6e0fb793378c2938458f3610326b3ddd2a"
+  },
+  "note": "Release compilers, optimized native executables. All artifacts built before runtime timing. Three alternating build pairs after cache warmup; nine alternating execution pairs after two warmups. Timings include process startup, printing, and cleanup. Every result checked.",
+  "cases": [
+    {
+      "name": "method_read",
+      "count": 2000000,
+      "expected": "20000000",
+      "sourceHash": "a395f10a4307b8b7e55a406ec5848b1a2e23aa96afa39f66211e18fc2b6f59e2",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\method-inlining\\run\\method_read-before.exe",
+          "executableBytes": 397824,
+          "buildMs": [
+            1224.9548999999997,
+            1087.6025,
+            912.9593999999997
+          ],
+          "runtimeMs": [
+            429.6280000000006,
+            353.1683000000012,
+            352.94139999999607,
+            367.14820000000327,
+            365.9070999999967,
+            373.1431999999986,
+            376.3404999999984,
+            403.3724999999977,
+            368.61559999999736
+          ],
+          "medianBuildMs": 1087.6025,
+          "medianRuntimeMs": 368.61559999999736
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\method-inlining\\run\\method_read-after.exe",
+          "executableBytes": 397312,
+          "buildMs": [
+            1115.7163999999993,
+            1162.3055000000004,
+            762.3973000000005
+          ],
+          "runtimeMs": [
+            255.63029999999708,
+            227.40949999999793,
+            235.59879999999976,
+            218.2410000000018,
+            226.5870000000068,
+            209.92089999999735,
+            231.19050000000425,
+            206.63579999999638,
+            221.51090000000113
+          ],
+          "medianBuildMs": 1115.7163999999993,
+          "medianRuntimeMs": 226.5870000000068
+        }
+      },
+      "speedup": 1.6268170724709992
+    },
+    {
+      "name": "field_read",
+      "count": 2000000,
+      "expected": "20000000",
+      "sourceHash": "9595ce41a682ef0dff776383a3b28505aff1a1cd031fce63e38644daf397fb00",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\method-inlining\\run\\field_read-before.exe",
+          "executableBytes": 397312,
+          "buildMs": [
+            837.7612000000008,
+            656.8095000000012,
+            635.8793000000005
+          ],
+          "runtimeMs": [
+            246.97409999999945,
+            232.9910000000018,
+            240.3845999999976,
+            239.2983000000022,
+            252.55919999999605,
+            259.0352999999959,
+            247.18539999999484,
+            235.73140000000421,
+            247.89489999999932
+          ],
+          "medianBuildMs": 656.8095000000012,
+          "medianRuntimeMs": 246.97409999999945
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\method-inlining\\run\\field_read-after.exe",
+          "executableBytes": 397312,
+          "buildMs": [
+            807.8498999999993,
+            677.2855999999992,
+            645.0568999999978
+          ],
+          "runtimeMs": [
+            249.00390000000334,
+            235.6889999999985,
+            239.0952000000034,
+            252.00079999999434,
+            287.0532000000021,
+            248.89029999999912,
+            264.3645000000033,
+            244.49700000000303,
+            283.3148000000001
+          ],
+          "medianBuildMs": 677.2855999999992,
+          "medianRuntimeMs": 249.00390000000334
+        }
+      },
+      "speedup": 0.9918483204479774
+    },
+    {
+      "name": "method_inlining",
+      "expected": "1500001500000",
+      "sourceHash": "9a9714019ce44b3a81a5ccbd317b6e6fa1ac415f7836698182d4a3ad4ee55e00",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\method-inlining\\run\\method_inlining-before.exe",
+          "executableBytes": 398848,
+          "buildMs": [
+            1070.0275000000001,
+            691.8080000000009,
+            729.9419000000016
+          ],
+          "runtimeMs": [
+            267.0443000000014,
+            244.36940000000322,
+            257.9331999999995,
+            282.01280000000406,
+            267.2978000000003,
+            277.6428999999989,
+            279.3958000000057,
+            274.4488999999958,
+            256.6374000000069
+          ],
+          "medianBuildMs": 729.9419000000016,
+          "medianRuntimeMs": 267.2978000000003
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\method-inlining\\run\\method_inlining-after.exe",
+          "executableBytes": 397824,
+          "buildMs": [
+            741.2055,
+            731.2642999999989,
+            642.0069000000003
+          ],
+          "runtimeMs": [
+            125.96450000000186,
+            119.34610000000248,
+            124.32760000000417,
+            124.13850000000093,
+            116.87430000000313,
+            133.87219999999797,
+            119.31410000000324,
+            124.125,
+            132.76979999999458
+          ],
+          "medianBuildMs": 731.2642999999989,
+          "medianRuntimeMs": 124.13850000000093
+        }
+      },
+      "speedup": 2.1532224088417236
+    },
+    {
+      "name": "record_reuse",
+      "count": 1000000,
+      "expected": "500000500000",
+      "sourceHash": "cda58559a15776b4df00e17f50a1dc3d2113e9ea18d985845b68b63db44bccad",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\method-inlining\\run\\record_reuse-before.exe",
+          "executableBytes": 397824,
+          "buildMs": [
+            816.3398000000016,
+            647.9536000000007,
+            639.8894999999975
+          ],
+          "runtimeMs": [
+            134.3622000000032,
+            107.16730000000098,
+            127.10640000000421,
+            130.42879999999423,
+            123.0795000000071,
+            133.3775999999998,
+            113.78959999999643,
+            137.54739999999583,
+            114.37689999999566
+          ],
+          "medianBuildMs": 647.9536000000007,
+          "medianRuntimeMs": 127.10640000000421
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\method-inlining\\run\\record_reuse-after.exe",
+          "executableBytes": 397824,
+          "buildMs": [
+            714.950499999999,
+            675.0984000000026,
+            659.3552999999993
+          ],
+          "runtimeMs": [
+            122.67169999999896,
+            104.00969999999506,
+            121.9004999999961,
+            123.97590000000491,
+            129.11059999999998,
+            126.54550000000017,
+            111.62419999999838,
+            138.3842999999979,
+            133.13380000000325
+          ],
+          "medianBuildMs": 675.0984000000026,
+          "medianRuntimeMs": 123.97590000000491
+        }
+      },
+      "speedup": 1.025250875371739
+    }
+  ],
+  "baselineRevision": "5db4522c6e422275a425bf572b554d7efee7aeb3",
+  "toolchain": "rustc 1.98.1 (48a229cea 2026-09-01), x86_64-pc-windows-msvc, LLVM 22.1.8"
+}

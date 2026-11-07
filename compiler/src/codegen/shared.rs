@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 pub mod cleanup;
+mod method_inlining;
 pub(crate) mod places;
 pub(crate) mod preservation;
 mod projections;
@@ -136,7 +137,9 @@ impl SharedProgram {
 
     /// All shared semantic passes run here, before either backend lowers SSA.
     pub fn optimized(self) -> Result<Self, FosterError> {
-        crate::compiler::profile::measure("shared.optimize", || self.optimize_inner())
+        crate::compiler::profile::measure("shared.optimize", || {
+            method_inlining::run(self)?.optimize_inner()
+        })
     }
 
     fn optimize_inner(mut self) -> Result<Self, FosterError> {

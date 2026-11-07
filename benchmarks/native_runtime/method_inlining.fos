@@ -1,0 +1,26 @@
+type Pair {
+    left: Int, right: Int
+}
+
+impl Pair {
+    func sum() -> Int {
+        self.left + self.right
+    }
+    func scaled(scale: Int) -> Int {
+        self.left * scale
+    }
+}
+
+func main() -> Int {
+    let pair = Pair {
+        left: 0, right: 3
+    }
+    let index = 0
+    let total = 0
+    while index < 1000000 {
+        pair.left = index
+        total = total + pair.sum() + pair.scaled(2)
+        index = index + 1
+    }
+    total
+}

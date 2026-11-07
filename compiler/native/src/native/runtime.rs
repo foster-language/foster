@@ -484,6 +484,25 @@ check_reclamation();
         check_compilation_allocations(&compilation, expected, label);
     }
 
+    #[test]
+    fn inlined_borrowed_methods_preserve_native_storage_and_cleanup() {
+        check_contract_result_allocations(
+            r#"
+type Item { value: Int, text: String }
+impl Item { func scaled(scale: Int) -> Int { self.value * scale } }
+func borrowed(item: &Item) -> Int { item.scaled(2) }
+func main() -> Int {
+    let item = Item { value: 20, text: "retained allocation" }
+    assert(borrowed(item) == 40)
+    item.value = 21
+    item.scaled(2)
+}
+"#,
+            "42",
+            "inlined-borrowed-methods",
+        );
+    }
+
     fn check_compilation_allocations(compilation: &Compilation, expected: &str, label: &str) {
         let prepared = prepare(compilation).unwrap();
         let temporary = TemporaryDirectory::create().unwrap();

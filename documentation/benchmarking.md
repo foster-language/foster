@@ -59,12 +59,30 @@ Recorded compiler allocation and Criterion comparisons are kept in
 
 ### Scheduling and analysis reuse
 
-The shared SSA pipeline in `compiler/src/codegen/optimizer.rs` runs before VM de-SSA and before native
+The shared SSA pipeline runs before VM de-SSA and before native
 specialization, representation inference, and cleanup planning. It performs bounded scalar leaf
 inlining, typed constant propagation, branch pruning, unreachable-block removal, and dead scalar
 elimination. Integer arithmetic remains checked, floats are not reassociated, and reference-exposed
 homes are excluded. Changed graphs are verified and logical flow evidence is rebuilt before either
 backend consumes them. Native object emission caches a separate prepared variant for each mode.
+
+Before those scalar passes, straight-line read-only methods on concrete, non-generic records
+can be expanded at direct method calls. Eligible methods return scalars, accept only scalar
+additional arguments, and contain at most 24 instructions. Each caller has a 96-instruction
+expansion budget. The expansion keeps the receiver's original place, adds only scalar
+temporaries, and rebuilds flow, projection, and cleanup evidence before checking that existing
+caller shapes and storage roots are unchanged. Mutation, managed or borrowed results, closures,
+generic specialization, and methods with control flow retain their calls.
+
+Compare frozen release compilers with:
+
+```text
+node benchmarks/harnesses/method_inlining.cjs BEFORE_COMPILER AFTER_COMPILER target/research/method-inlining/run
+```
+
+The harness builds all native workloads first, checks every result, and then collects alternating
+execution samples after warmups. Direct-field and record-mutation workloads serve as controls.
+It records compiler/source hashes, executable sizes, build samples, and process execution samples.
 
 VM passes now handle representation and register cleanup; they do not repeat semantic inlining or
 constant folding. Passes report changes so follow-up CFG cleanup, closure-related dead-write
