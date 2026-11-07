@@ -83,25 +83,25 @@ pub type Span {
 
     // Required public operations; implementations live in impl blocks.
     /// Returns the year component.
-    pub func years() -> Int [read self.years_value]
+    pub func years() -> Int [read self]
     /// Returns the month component.
-    pub func months() -> Int [read self.months_value]
+    pub func months() -> Int [read self]
     /// Returns the week component.
-    pub func weeks() -> Int [read self.weeks_value]
+    pub func weeks() -> Int [read self]
     /// Returns the day component.
-    pub func days() -> Int [read self.days_value]
+    pub func days() -> Int [read self]
     /// Returns the hour component.
-    pub func hours() -> Int [read self.hours_value]
+    pub func hours() -> Int [read self]
     /// Returns the minute component.
-    pub func minutes() -> Int [read self.minutes_value]
+    pub func minutes() -> Int [read self]
     /// Returns the second component.
-    pub func seconds() -> Int [read self.seconds_value]
+    pub func seconds() -> Int [read self]
     /// Returns the nanosecond component.
-    pub func nanoseconds() -> Int [read self.nanoseconds_value]
+    pub func nanoseconds() -> Int [read self]
     /// Adds two calendar-aware spans component by component.
-    pub func add(other: &Span) -> Span [read other(days_value, hours_value, minutes_value, months_value, nanoseconds_value, seconds_value, weeks_value, years_value), read self(days_value, hours_value, minutes_value, months_value, nanoseconds_value, seconds_value, weeks_value, years_value)]
+    pub func add(other: &Span) -> Span [read other, read self]
     /// Returns the component-wise inverse of this span.
-    pub func negated() -> Span [read self(days_value, hours_value, minutes_value, months_value, nanoseconds_value, seconds_value, weeks_value, years_value)]
+    pub func negated() -> Span [read self]
 }
 
 /// Noda-style spelling for a calendar-aware span.
@@ -182,19 +182,19 @@ pub type Date implements Ordered<Date> {
 
     // Required public operations; implementations live in impl blocks.
     /// Returns the ISO year.
-    pub func year() -> Int [read self.year_value]
+    pub func year() -> Int [read self]
     /// Returns the ISO month from 1 through 12.
-    pub func month() -> Int [read self.month_value]
+    pub func month() -> Int [read self]
     /// Returns the one-based day of the month.
-    pub func day() -> Int [read self.day_value]
+    pub func day() -> Int [read self]
     /// Returns the signed day count from 1970-01-01.
-    pub func epoch_day() -> Int [read self(day_value, month_value, year_value)]
+    pub func epoch_day() -> Int [read self]
     /// Returns the ISO weekday.
-    pub func weekday() -> Weekday [read self(day_value, month_value, year_value)]
+    pub func weekday() -> Weekday [read self]
     /// Returns the one-based day within the year.
-    pub func day_of_year() -> Int [read self(day_value, month_value, year_value)]
+    pub func day_of_year() -> Int [read self]
     /// Adds a signed number of civil days.
-    pub func add_days(days: Int) -> Date [read self(day_value, month_value, year_value)]
+    pub func add_days(days: Int) -> Date [read self]
     /// Adds a calendar-aware span using explicit overflow behavior.
     ///
     /// Time components are rejected because a date has no clock time.
@@ -292,15 +292,15 @@ pub type TimeOfDay implements Ordered<TimeOfDay> {
 
     // Required public operations; implementations live in impl blocks.
     /// Returns the hour from 0 through 23.
-    pub func hour() -> Int [read self.hour_value]
+    pub func hour() -> Int [read self]
     /// Returns the minute from 0 through 59.
-    pub func minute() -> Int [read self.minute_value]
+    pub func minute() -> Int [read self]
     /// Returns the second from 0 through 59.
-    pub func second() -> Int [read self.second_value]
+    pub func second() -> Int [read self]
     /// Returns the fractional nanosecond component.
-    pub func nanosecond() -> Int [read self.nanosecond_value]
+    pub func nanosecond() -> Int [read self]
     /// Returns nanoseconds elapsed since local midnight.
-    pub func nanosecond_of_day() -> Int [read self(hour_value, minute_value, nanosecond_value, second_value)]
+    pub func nanosecond_of_day() -> Int [read self]
 }
 
 impl TimeOfDay {
@@ -376,15 +376,15 @@ pub type DateTime implements Ordered<DateTime> {
 
     // Required public operations; implementations live in impl blocks.
     /// Returns the civil date.
-    pub func date() -> Date [read self(date_value.day_value, date_value.month_value, date_value.year_value)]
+    pub func date() -> Date [read self]
     /// Returns the civil clock time.
-    pub func time() -> TimeOfDay [read self(time_value.hour_value, time_value.minute_value, time_value.nanosecond_value, time_value.second_value)]
+    pub func time() -> TimeOfDay [read self]
     /// Returns Unix seconds when this civil value is interpreted as UTC.
-    pub func epoch_seconds() -> Int [read self(date_value.day_value, date_value.month_value, date_value.year_value, time_value.hour_value, time_value.minute_value, time_value.nanosecond_value, time_value.second_value)]
+    pub func epoch_seconds() -> Int [read self]
     /// Returns the fractional nanosecond component.
-    pub func nanosecond() -> Int [read self.time_value.nanosecond_value]
+    pub func nanosecond() -> Int [read self]
     /// Adds a calendar-aware span with date overflow handled explicitly.
-    pub func add(span: &Span, overflow: &Overflow) -> Result<DateTime, CivilError> [read overflow, read self(date_value, time_value.hour_value, time_value.minute_value, time_value.nanosecond_value, time_value.second_value), read span(days_value, hours_value, minutes_value, months_value, nanoseconds_value, seconds_value, weeks_value, years_value)]
+    pub func add(span: &Span, overflow: &Overflow) -> Result<DateTime, CivilError> [read overflow, read self, read span]
 }
 
 impl DateTime {
@@ -459,13 +459,13 @@ pub type YearMonth implements Ordered<YearMonth> {
 
     // Required public operations; implementations live in impl blocks.
     /// Returns the year.
-    pub func year() -> Int [read self.year_value]
+    pub func year() -> Int [read self]
     /// Returns the month.
-    pub func month() -> Int [read self.month_value]
+    pub func month() -> Int [read self]
     /// Returns the number of days in this month.
-    pub func days() -> Int [read self(month_value, year_value)]
+    pub func days() -> Int [read self]
     /// Combines this year-month with a day.
-    pub func on_day(day: Int) -> Result<Date, CivilError> [read self(month_value, year_value)]
+    pub func on_day(day: Int) -> Result<Date, CivilError> [read self]
 }
 
 impl YearMonth {
@@ -515,11 +515,11 @@ pub type MonthDay {
 
     // Required public operations; implementations live in impl blocks.
     /// Returns the month.
-    pub func month() -> Int [read self.month_value]
+    pub func month() -> Int [read self]
     /// Returns the day of the month.
-    pub func day() -> Int [read self.day_value]
+    pub func day() -> Int [read self]
     /// Places this month-day in a year, rejecting February 29 in a non-leap year.
-    pub func in_year(year: Int) -> Result<Date, CivilError> [read self(day_value, month_value)]
+    pub func in_year(year: Int) -> Result<Date, CivilError> [read self]
 }
 
 impl MonthDay {
@@ -553,13 +553,13 @@ pub type DateInterval {
 
     // Required public operations; implementations live in impl blocks.
     /// Returns the inclusive start date.
-    pub func start() -> Date [read self(start_value.day_value, start_value.month_value, start_value.year_value)]
+    pub func start() -> Date [read self]
     /// Returns the exclusive end date.
-    pub func end() -> Date [read self(end_value.day_value, end_value.month_value, end_value.year_value)]
+    pub func end() -> Date [read self]
     /// Returns the interval length in civil days.
-    pub func days() -> Int [read self(end_value.day_value, end_value.month_value, end_value.year_value, start_value.day_value, start_value.month_value, start_value.year_value)]
+    pub func days() -> Int [read self]
     /// Returns whether the interval contains a date.
-    pub func contains?(date: &Date) -> Bool [read date(day_value, month_value, year_value), read self(end_value.day_value, end_value.month_value, end_value.year_value, start_value.day_value, start_value.month_value, start_value.year_value)]
+    pub func contains?(date: &Date) -> Bool [read date, read self]
 }
 
 impl DateInterval {

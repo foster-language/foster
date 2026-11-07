@@ -42,11 +42,11 @@ impl ListDeque<T> {
         (move self.values).into_iterator()
     }
     /// Moves value into this collection.
-    pub func push_front(value: T) -> () [reshape self.values, consume value] {
+    pub func push_front(value: T) -> () [reshape self, consume value] {
         self.values = [(move value)].concat(self.values.drain())
     }
     /// Moves value into this collection.
-    pub func push_back(value: T) -> () [reshape self.values.items, consume value] {
+    pub func push_back(value: T) -> () [reshape self, consume value] {
         self.values.push(move value)
     }
     /// Removes and transfers an endpoint value; preserves remaining elements.

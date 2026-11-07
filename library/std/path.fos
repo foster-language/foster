@@ -36,21 +36,21 @@ pub type Path implements ResourceIdentifier {
 
     // Required public operations; implementations live in impl blocks.
     /// Returns the host path text.
-    pub func as_string() -> String [read self.value]
+    pub func as_string() -> String [read self]
     /// Joins this path with another typed path.
-    pub func join(right: &Path) -> Path [read right.value, read self.value]
+    pub func join(right: &Path) -> Path [read right, read self]
     /// Joins one textual path component onto this path.
-    pub func child(component: &String) -> Path [read component, read self.value]
+    pub func child(component: &String) -> Path [read component, read self]
     /// Returns this path's parent, or `None` when no parent component exists.
-    pub func parent() -> Option<Path> [read self.value]
+    pub func parent() -> Option<Path> [read self]
     /// Returns this path's final component, or `None` when it is absent.
-    pub func file_name() -> Option<String> [read self.value]
+    pub func file_name() -> Option<String> [read self]
     /// Returns this path's final extension without its separator.
-    pub func extension() -> Option<String> [read self.value]
+    pub func extension() -> Option<String> [read self]
     /// Resolves this path through the filesystem to an absolute canonical path.
     /// The path must be resolvable; missing paths and host failures return `IoError`.
     /// Use lexical composition when the destination does not exist yet.
-    pub func canonical() -> Result<Path, IoError> [read self.value]
+    pub func canonical() -> Result<Path, IoError> [read self]
 }
 
 impl Path {

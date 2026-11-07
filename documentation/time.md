@@ -342,7 +342,7 @@ zone and then add a calendar span:
 ```foster
 let current = ZonedDateTime.from_instant(time::now(), FixedOffsetZone.utc())
 
-let tomorrow = current.add_span(Span.from_days(1), Overflow.Reject, Disambiguation.Compatible)
+let tomorrow = (move current).add_span(Span.from_days(1), Overflow.Reject, Disambiguation.Compatible)
 ```
 
 In a regional zone, a calendar day can correspond to 23, 24, or 25 elapsed hours around offset
@@ -607,7 +607,7 @@ rules. See the tzdata package guide for real-world regional lookup and its suppo
 | Difference between recorded timestamps | `start.until(end)` on `Instant` |
 | Reliably measure elapsed work | Two `ContinuousClock` readings and `start.until(end)` |
 | Construct user-entered local fields | `Date`, `TimeOfDay`, and `DateTime` |
-| Move to the next calendar day | `zoned.add_span(Span.from_days(1), ...)` |
+| Move to the next calendar day | `(move zoned).add_span(Span.from_days(1), ...)` |
 | Move exactly 24 hours | `instant.add(Duration.from_seconds(86400))` |
 | Attach a numeric offset | `OffsetDateTime.from_local(local, offset)` |
 | Interpret an instant in a zone | `ZonedDateTime.from_instant(instant, zone)` |

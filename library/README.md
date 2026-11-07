@@ -250,7 +250,9 @@ order; `find` stops at the first match, and `map` and `fold` call their callback
 once per element. The default `last` traverses the collection. Concrete methods
 can override defaults to use storage shortcuts; List keeps its direct implementations,
 and the standard collection wrappers retain their endpoint shortcuts. Hash collections
-also keep cached-size checks and bucket-specific find/fold reads with narrower effects.
+also keep cached-size checks and direct bucket traversals for find and fold. Explicit
+public effect bounds describe receiver or parameter storage; private helper effects
+and unannotated function inference retain their precision.
 
 ```foster
 import std.collections.Collection

@@ -172,6 +172,21 @@ fn library_declarations_use_current_type_forms_and_explicit_public_signatures() 
             .map(|part| part.as_os_str().to_str().unwrap())
             .collect::<Vec<_>>()
             .join(".");
+        let public_effects = |owner: &str, name: &str, effects: &[foster::ast::Effect]| {
+            for effect in effects {
+                // List.items is the documented logical element-storage projection.
+                // Other explicit public bounds describe receiver/parameter storage.
+                let list_items = module == "core.list"
+                    && owner == "List"
+                    && effect.target.root == "self"
+                    && effect.target.children == ["items"];
+                assert!(
+                    effect.target.children.is_empty() || list_items,
+                    "{module}.{owner}.{name}: public effect exposes storage path {}",
+                    effect.target
+                );
+            }
+        };
         let borrowed_scalar = |parameter: &foster::ast::Parameter| {
             matches!(
                 &parameter.ty,
@@ -182,6 +197,13 @@ fn library_declarations_use_current_type_forms_and_explicit_public_signatures() 
             )
         };
         for function in &program.functions {
+            if function.public && function.effects_explicit {
+                public_effects(
+                    function.owner.as_deref().unwrap_or(""),
+                    &function.name,
+                    &function.effects,
+                );
+            }
             // This helper is deliberately usable as a generic borrowed-key hasher.
             let key_callback = module == "std.collections.hashing" && function.name == "integer";
             assert!(
@@ -226,6 +248,9 @@ fn library_declarations_use_current_type_forms_and_explicit_public_signatures() 
             )
         {
             for required in methods {
+                if required.public {
+                    public_effects(owner, &required.name, &required.effects);
+                }
                 assert!(
                     !required.parameters.iter().any(borrowed_scalar),
                     "{module}.{owner}.{}: scalar requirements should use value parameters",

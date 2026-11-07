@@ -25,36 +25,36 @@ invalid range or arithmetic overflow. Interpret it with the operation's contract
 
 }</code></pre><p>The host monotonic clock, suitable for deadlines and elapsed measurements.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="Duration"><h2><a class="anchor" href="#Duration">Duration</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type Duration implements <a class="type-link" href="core-ordering.html#Ordered" title="core.ordering.Ordered">Ordered</a>&lt;<a class="type-link" href="#Duration" title="std.time.Duration">Duration</a>&gt; {
-    pub func seconds() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.seconds_value]
-    pub func nanosecond() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.nanosecond_value]
-    pub func total_nanoseconds() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.nanosecond_value, read self.seconds_value]
-    pub func total_milliseconds() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.nanosecond_value, read self.seconds_value]
-    pub func add(other: &amp;<a class="type-link" href="#Duration" title="std.time.Duration">Duration</a>) -&gt; <a class="type-link" href="#Duration" title="std.time.Duration">Duration</a> [read other.nanosecond_value, read other.seconds_value, read self.nanosecond_value, read self.seconds_value]
-    pub func subtract(other: &amp;<a class="type-link" href="#Duration" title="std.time.Duration">Duration</a>) -&gt; <a class="type-link" href="#Duration" title="std.time.Duration">Duration</a> [read other.nanosecond_value, read other.seconds_value, read self.nanosecond_value, read self.seconds_value]
-    pub func negated() -&gt; <a class="type-link" href="#Duration" title="std.time.Duration">Duration</a> [read self.nanosecond_value, read self.seconds_value]
-    pub func zero?() -&gt; <a class="type-link" href="core-bool.html#module-overview" title="core.bool.module-overview">Bool</a> [read self.nanosecond_value, read self.seconds_value]
+    pub func seconds() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func nanosecond() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func total_nanoseconds() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func total_milliseconds() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func add(other: &amp;<a class="type-link" href="#Duration" title="std.time.Duration">Duration</a>) -&gt; <a class="type-link" href="#Duration" title="std.time.Duration">Duration</a> [read other, read self]
+    pub func subtract(other: &amp;<a class="type-link" href="#Duration" title="std.time.Duration">Duration</a>) -&gt; <a class="type-link" href="#Duration" title="std.time.Duration">Duration</a> [read other, read self]
+    pub func negated() -&gt; <a class="type-link" href="#Duration" title="std.time.Duration">Duration</a> [read self]
+    pub func zero?() -&gt; <a class="type-link" href="core-bool.html#module-overview" title="core.bool.module-overview">Bool</a> [read self]
 }</code></pre><p>An exact signed elapsed duration.</p>
 <p><code>nanosecond</code> is always between zero and 999,999,999. Negative values use a
 floor-based representation, so minus half a second is <code>seconds = -1</code> and
 <code>nanosecond = 500,000,000</code>.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="Instant"><h2><a class="anchor" href="#Instant">Instant</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type Instant implements <a class="type-link" href="core-ordering.html#Ordered" title="core.ordering.Ordered">Ordered</a>&lt;<a class="type-link" href="#Instant" title="std.time.Instant">Instant</a>&gt; {
-    pub func epoch_seconds() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.epoch_seconds_value]
-    pub func nanosecond() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.nanosecond_value]
-    pub func epoch_milliseconds() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.epoch_seconds_value, read self.nanosecond_value]
-    pub func add(duration: &amp;<a class="type-link" href="#Duration" title="std.time.Duration">Duration</a>) -&gt; <a class="type-link" href="#Instant" title="std.time.Instant">Instant</a> [read duration.nanosecond_value, read duration.seconds_value, read self.epoch_seconds_value, read self.nanosecond_value]
-    pub func subtract(duration: &amp;<a class="type-link" href="#Duration" title="std.time.Duration">Duration</a>) -&gt; <a class="type-link" href="#Instant" title="std.time.Instant">Instant</a> [read duration.nanosecond_value, read duration.seconds_value, read self.epoch_seconds_value, read self.nanosecond_value]
-    pub func until(other: &amp;<a class="type-link" href="#Instant" title="std.time.Instant">Instant</a>) -&gt; <a class="type-link" href="#Duration" title="std.time.Duration">Duration</a> [read other.epoch_seconds_value, read other.nanosecond_value, read self.epoch_seconds_value, read self.nanosecond_value]
+    pub func epoch_seconds() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func nanosecond() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func epoch_milliseconds() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func add(duration: &amp;<a class="type-link" href="#Duration" title="std.time.Duration">Duration</a>) -&gt; <a class="type-link" href="#Instant" title="std.time.Instant">Instant</a> [read duration, read self]
+    pub func subtract(duration: &amp;<a class="type-link" href="#Duration" title="std.time.Duration">Duration</a>) -&gt; <a class="type-link" href="#Instant" title="std.time.Instant">Instant</a> [read duration, read self]
+    pub func until(other: &amp;<a class="type-link" href="#Instant" title="std.time.Instant">Instant</a>) -&gt; <a class="type-link" href="#Duration" title="std.time.Duration">Duration</a> [read other, read self]
 }</code></pre><p>A precise point on the Unix time line, independent of calendars and time zones.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="Interval"><h2><a class="anchor" href="#Interval">Interval</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type Interval {
-    pub func start() -&gt; <a class="type-link" href="#Instant" title="std.time.Instant">Instant</a> [read self.start_value]
-    pub func end() -&gt; <a class="type-link" href="#Instant" title="std.time.Instant">Instant</a> [read self.end_value]
-    pub func duration() -&gt; <a class="type-link" href="#Duration" title="std.time.Duration">Duration</a> [read self.end_value, read self.start_value.epoch_seconds_value, read self.start_value.nanosecond_value]
-    pub func contains?(instant: &amp;<a class="type-link" href="#Instant" title="std.time.Instant">Instant</a>) -&gt; <a class="type-link" href="core-bool.html#module-overview" title="core.bool.module-overview">Bool</a> [read instant.epoch_seconds_value, read instant.nanosecond_value, read self.end_value, read self.start_value]
+    pub func start() -&gt; <a class="type-link" href="#Instant" title="std.time.Instant">Instant</a> [read self]
+    pub func end() -&gt; <a class="type-link" href="#Instant" title="std.time.Instant">Instant</a> [read self]
+    pub func duration() -&gt; <a class="type-link" href="#Duration" title="std.time.Duration">Duration</a> [read self]
+    pub func contains?(instant: &amp;<a class="type-link" href="#Instant" title="std.time.Instant">Instant</a>) -&gt; <a class="type-link" href="core-bool.html#module-overview" title="core.bool.module-overview">Bool</a> [read instant, read self]
 }</code></pre><p>A half-open interval between two exact instants.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="MonotonicInstant"><h2><a class="anchor" href="#MonotonicInstant">MonotonicInstant</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type MonotonicInstant implements <a class="type-link" href="core-ordering.html#Ordered" title="core.ordering.Ordered">Ordered</a>&lt;<a class="type-link" href="#MonotonicInstant" title="std.time.MonotonicInstant">MonotonicInstant</a>&gt; {
-    pub func ticks() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.ticks_value]
-    pub func until(other: &amp;<a class="type-link" href="#MonotonicInstant" title="std.time.MonotonicInstant">MonotonicInstant</a>) -&gt; <a class="type-link" href="#Duration" title="std.time.Duration">Duration</a> [read other.ticks_value, read self.ticks_value]
-    pub func add(duration: &amp;<a class="type-link" href="#Duration" title="std.time.Duration">Duration</a>) -&gt; <a class="type-link" href="#MonotonicInstant" title="std.time.MonotonicInstant">MonotonicInstant</a> [read duration.nanosecond_value, read duration.seconds_value, read self.ticks_value]
+    pub func ticks() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func until(other: &amp;<a class="type-link" href="#MonotonicInstant" title="std.time.MonotonicInstant">MonotonicInstant</a>) -&gt; <a class="type-link" href="#Duration" title="std.time.Duration">Duration</a> [read other, read self]
+    pub func add(duration: &amp;<a class="type-link" href="#Duration" title="std.time.Duration">Duration</a>) -&gt; <a class="type-link" href="#MonotonicInstant" title="std.time.MonotonicInstant">MonotonicInstant</a> [read duration, read self]
 }</code></pre><p>An opaque reading from one monotonic-clock domain.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="SystemClock"><h2><a class="anchor" href="#SystemClock">SystemClock</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type SystemClock implements <a class="type-link" href="#Clock" title="std.time.Clock">Clock</a>&lt;<a class="type-link" href="#Instant" title="std.time.Instant">Instant</a>&gt; {
 

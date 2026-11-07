@@ -26,7 +26,7 @@ pub type HashMap<K, V> implements Map<K, V> {
     size: Int
     hasher: func(&K) -> Int
     /// Borrows keys and threads an owned accumulator through them.
-    pub func fold_keys<U>(initial: U, combine: &func(U, &K) -> U) -> U [read self.buckets, consume initial]
+    pub func fold_keys<U>(initial: U, combine: &func(U, &K) -> U) -> U [read self, consume initial]
     /// Borrows keys and constructs fresh output values in bucket order.
     pub func map_keys<U>(transform: &func(&K) -> U) -> List<U> [read self]
 
@@ -53,7 +53,7 @@ impl HashMap<K, V> {
 
     /// Borrows the stored value; absent keys return `None`. No `Copy` is required.
     /// The reference permits mutation and cannot outlive or survive reshaping the map.
-    pub func borrow(key: &K) -> Option<&[self] V> [read self.buckets, read key] {
+    pub func borrow(key: &K) -> Option<&[self] V> [read self, read key] {
         let bucket = bucket_index(self.hasher(key), self.buckets.length)
         let index = find_index(self.buckets[bucket], key)
         branch {
@@ -63,7 +63,7 @@ impl HashMap<K, V> {
     }
 
     /// Moves key and value into the table, destroying any replaced entry.
-    pub func put(key: K, value: V) -> () [mut self.size, reshape self.buckets, read self, consume key, consume value] {
+    pub func put(key: K, value: V) -> () [reshape self, consume key, consume value] {
         let bucket = bucket_index(self.hasher(key), self.buckets.length)
         let index = find_index(self.buckets[bucket], key)
         branch {
@@ -251,7 +251,7 @@ impl HashMap<K & Copy, V & Copy> {
 
 impl HashMap<K, V> {
     /// Borrows keys in bucket order without copying them or the stored values.
-    pub func fold_keys<U>(initial: U, combine: &func(U, &K) -> U) -> U [read self.buckets, consume initial] {
+    pub func fold_keys<U>(initial: U, combine: &func(U, &K) -> U) -> U [read self, consume initial] {
         let result = move initial
         let bucket = 0
         while bucket < self.buckets.length {
@@ -414,7 +414,7 @@ impl HashMap<K, V> {
         Option.None
     }
     /// Borrows entries in bucket order while transferring the accumulator.
-    pub func fold<U>(initial: U, combine: &func(U, &Entry<K, V>) -> U) -> U [read self.buckets, consume initial] {
+    pub func fold<U>(initial: U, combine: &func(U, &Entry<K, V>) -> U) -> U [read self, consume initial] {
         let result = move initial
         let bucket = 0
         while bucket < self.buckets.length {

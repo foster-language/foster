@@ -388,6 +388,15 @@ fn self_types_agree_in_both_backends() {
 }
 
 #[test]
+fn public_time_effect_contracts_preserve_ownership_in_both_backends() {
+    check(
+        "public-effect-contracts",
+        include_str!("../fixtures/programs/public_effect_contracts.fos"),
+        Ok("42"),
+    );
+}
+
+#[test]
 fn random_boundaries_agree_in_both_backends() {
     check(
         "random-boundaries",

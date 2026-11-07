@@ -84,14 +84,14 @@ pub type CArguments {
     /// Encodes a successful callback reply; generated adapters validate its shape.
     pub func reply() -> Bytes [read self]
     /// Appends one exact integer slot. U64 interprets its bits as unsigned.
-    pub func integer(value: Int) -> () [reshape self.payload.value.items]
+    pub func integer(value: Int) -> () [reshape self]
     /// Appends one binary64 slot. C float narrows with an overflow check.
-    pub func floating(value: Float) -> () [reshape self.payload.value.items]
+    pub func floating(value: Float) -> () [reshape self]
     /// Copies a length-delimited buffer, including embedded zero bytes.
-    pub func bytes(value: &Bytes) -> () [reshape self.payload.value.items]
+    pub func bytes(value: &Bytes) -> () [reshape self]
     /// Copies UTF-8 and appends one NUL terminator. The bridge rejects interior
     /// NUL bytes before calling C; C must not retain this temporary pointer.
-    pub func c_string(value: &String) -> () [reshape self.payload.value.items]
+    pub func c_string(value: &String) -> () [reshape self]
 }
 impl CArguments {
     /// Encodes a successful callback reply; generated adapters validate its shape.
@@ -116,24 +116,24 @@ impl CArguments {
         }
     }
     /// Appends one exact integer slot. U64 interprets its bits as unsigned.
-    pub func integer(value: Int) -> () [reshape self.payload.value.items] {
+    pub func integer(value: Int) -> () [reshape self] {
         CHost.arguments_integer(& self.payload, value)
         ()
     }
     /// Appends one binary64 slot. C float narrows with an overflow check.
-    pub func floating(value: Float) -> () [reshape self.payload.value.items] {
+    pub func floating(value: Float) -> () [reshape self] {
         CHost.arguments_float(& self.payload, value)
         ()
     }
     /// Copies a length-delimited buffer, including embedded zero bytes.
-    pub func bytes(value: &Bytes) -> () [reshape self.payload.value.items] {
+    pub func bytes(value: &Bytes) -> () [reshape self] {
         CHost.arguments_integer(& self.payload, value.length)
         CHost.arguments_bytes(& self.payload, value)
         ()
     }
     /// Copies UTF-8 and appends one NUL terminator. The bridge rejects interior
     /// NUL bytes before calling C; C must not retain this temporary pointer.
-    pub func c_string(value: &String) -> () [reshape self.payload.value.items] {
+    pub func c_string(value: &String) -> () [reshape self] {
         let bytes = value.bytes
         CHost.arguments_integer(& self.payload, bytes.length + 1)
         CHost.arguments_bytes(& self.payload, bytes)
@@ -268,12 +268,12 @@ pub type CBridge {
     /// Calls C with a callback borrowed for this call only. The adapter is consumed
     /// and released before return; its borrowed captures must remain live throughout.
     /// One callback/context pair is inserted between the two argument packets.
-    pub func call_with<F>(operation: Int, before: &CArguments, after: &CArguments, callback: F, signature: &String) -> Result<CValue, CError> [read self.path, read self.schema, read before.payload, read after.payload, read signature, consume callback]
+    pub func call_with<F>(operation: Int, before: &CArguments, after: &CArguments, callback: F, signature: &String) -> Result<CValue, CError> [read self, read before, read after, read signature, consume callback]
     /// Creates a native registration owning its callback. Retained captures must
     /// contain no borrowed references. Queued notifications are delivered by
     /// poll_callbacks; direct callbacks run only on the registering thread.
     /// The native destructor must unregister and quiesce before returning.
-    pub func subscribe<F>(operation: Int, before: &CArguments, after: &CArguments, callback: F, signature: &String, queued: Bool) -> Result<CResource, CError> [read self.path, read self.schema, read before.payload, read after.payload, read signature, consume callback]
+    pub func subscribe<F>(operation: Int, before: &CArguments, after: &CArguments, callback: F, signature: &String, queued: Bool) -> Result<CResource, CError> [read self, read before, read after, read signature, consume callback]
     /// Calls a generated scalar stub without constructing an argument byte packet.
     /// Values must be a record of at most 256 Int, Float or Bool fields in lexical order,
     /// or () for no arguments. Only scalar-input, scalar-or-void-result operations
@@ -297,7 +297,7 @@ impl CBridge {
     /// Calls C with a callback borrowed for this call only. The adapter is consumed
     /// and released before return; its borrowed captures must remain live throughout.
     /// One callback/context pair is inserted between the two argument packets.
-    pub func call_with<F>(operation: Int, before: &CArguments, after: &CArguments, callback: F, signature: &String) -> Result<CValue, CError> [read self.path, read self.schema, read before.payload, read after.payload, read signature, consume callback] {
+    pub func call_with<F>(operation: Int, before: &CArguments, after: &CArguments, callback: F, signature: &String) -> Result<CValue, CError> [read self, read before, read after, read signature, consume callback] {
         let token = try (try decode_response(CHost.callback_new(move callback, signature, 0))).integer()
         let lease = CCallbackLease {
             token
@@ -315,7 +315,7 @@ impl CBridge {
     /// contain no borrowed references. Queued notifications are delivered by
     /// poll_callbacks; direct callbacks run only on the registering thread.
     /// The native destructor must unregister and quiesce before returning.
-    pub func subscribe<F>(operation: Int, before: &CArguments, after: &CArguments, callback: F, signature: &String, queued: Bool) -> Result<CResource, CError> [read self.path, read self.schema, read before.payload, read after.payload, read signature, consume callback] {
+    pub func subscribe<F>(operation: Int, before: &CArguments, after: &CArguments, callback: F, signature: &String, queued: Bool) -> Result<CResource, CError> [read self, read before, read after, read signature, consume callback] {
         let mode = branch {
             queued -> 2 _ -> 1
         }
@@ -387,22 +387,22 @@ pub type CResource {
     token: Int, callback: Int
     /// Appends this live owner's token. The bridge checks its kind, module,
     /// thread, and call lease before resolving it to a native pointer.
-    pub func argument(arguments: &CArguments) -> Result<(), CError> [read self.token, reshape arguments.payload.value.items]
+    pub func argument(arguments: &CArguments) -> Result<(), CError> [read self, reshape arguments]
     /// Delivers queued notifications on the registering thread. Processes only
     /// the events pending at entry and returns the first handler/queue failure.
-    pub func poll_callbacks() -> Result<(), CError> [mut self.callback]
+    pub func poll_callbacks() -> Result<(), CError> [mut self]
     /// Reports and clears a callback failure without invoking queued handlers.
-    pub func check_callbacks() -> Result<(), CError> [mut self.callback]
+    pub func check_callbacks() -> Result<(), CError> [mut self]
     /// Calls an operation for this resource type. Errors leave ownership intact.
-    pub func call(operation: Int, arguments: &CArguments) -> Result<CValue, CError> [mut self.token, mut self.callback]
+    pub func call(operation: Int, arguments: &CArguments) -> Result<CValue, CError> [mut self]
     /// Attempts close. Success destroys the owner; an error preserves or clears
     /// it according to the reviewed native close contract. Repeated close succeeds.
-    pub func close() -> Result<(), CError> [mut self.token, mut self.callback]
+    pub func close() -> Result<(), CError> [mut self]
 }
 impl CResource {
     /// Appends this live owner's token. The bridge checks its kind, module,
     /// thread, and call lease before resolving it to a native pointer.
-    pub func argument(arguments: &CArguments) -> Result<(), CError> [read self.token, reshape arguments.payload.value.items] {
+    pub func argument(arguments: &CArguments) -> Result<(), CError> [read self, reshape arguments] {
         return Result.Error(CError {
             message: "C resource is closed", status: 0
         }) if self.token == 0
@@ -411,21 +411,21 @@ impl CResource {
     }
     /// Delivers queued notifications on the registering thread. Processes only
     /// the events pending at entry and returns the first handler/queue failure.
-    pub func poll_callbacks() -> Result<(), CError> [mut self.callback] {
+    pub func poll_callbacks() -> Result<(), CError> [mut self] {
         return Result.Ok(()) if self.callback == 0
         self.callback = self.callback
         try decode_response(CHost.callback_poll(self.callback))
         Result.Ok(())
     }
     /// Reports and clears a callback failure without invoking queued handlers.
-    pub func check_callbacks() -> Result<(), CError> [mut self.callback] {
+    pub func check_callbacks() -> Result<(), CError> [mut self] {
         return Result.Ok(()) if self.callback == 0
         self.callback = self.callback
         try decode_response(CHost.callback_error(self.callback))
         Result.Ok(())
     }
     /// Calls an operation for this resource type. Errors leave ownership intact.
-    pub func call(operation: Int, arguments: &CArguments) -> Result<CValue, CError> [mut self.token, mut self.callback] {
+    pub func call(operation: Int, arguments: &CArguments) -> Result<CValue, CError> [mut self] {
         return Result.Error(CError {
             message: "C resource is closed", status: 0
         }) if self.token == 0
@@ -437,7 +437,7 @@ impl CResource {
     }
     /// Attempts close. Success destroys the owner; an error preserves or clears
     /// it according to the reviewed native close contract. Repeated close succeeds.
-    pub func close() -> Result<(), CError> [mut self.token, mut self.callback] {
+    pub func close() -> Result<(), CError> [mut self] {
         return Result.Ok(()) if self.token == 0
         let response = try decode_response(CHost.close(self.token))
         let callback_response = branch {

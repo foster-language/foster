@@ -100,11 +100,11 @@ pub type TcpEndpoint implements ResourceIdentifier {
 
     // Required public operations; implementations live in impl blocks.
     /// Returns this endpoint's URI spelling.
-    pub func as_string() -> String [read self(address_value, port_value)]
+    pub func as_string() -> String [read self]
     /// Returns the host address without URI brackets.
-    pub func address() -> String [read self.address_value]
+    pub func address() -> String [read self]
     /// Returns the TCP port.
-    pub func port() -> Int [read self.port_value]
+    pub func port() -> Int [read self]
 }
 
 impl TcpEndpoint {
@@ -156,7 +156,7 @@ pub type Connection implements Drop, Resource<TcpEndpoint>, Duplex<NetworkError>
 
     // Required public operations; implementations live in impl blocks.
     /// Reads at most `maximum` bytes of UTF-8 text from a connection.
-    pub func read_text(maximum: Int) -> Result<String, NetworkError> [read self.handle]
+    pub func read_text(maximum: Int) -> Result<String, NetworkError> [read self]
     /// Compatibility spelling for binary `read`.
     /// Reads through this connection.
     pub func read_bytes(maximum: Int) -> Result<Bytes, NetworkError> [reshape self]
@@ -164,7 +164,7 @@ pub type Connection implements Drop, Resource<TcpEndpoint>, Duplex<NetworkError>
     /// Writes through this connection.
     pub func write_bytes(contents: &Bytes) -> Result<Int, NetworkError> [reshape self]
     /// Sets the connection's read and write timeout in milliseconds.
-    pub func set_timeout(milliseconds: Int) -> Result<(), NetworkError> [read self.handle]
+    pub func set_timeout(milliseconds: Int) -> Result<(), NetworkError> [read self]
 }
 
 /// An opaque listening TCP socket associated with its bound endpoint.
@@ -222,7 +222,7 @@ impl Listener {
     }
 
     /// Waits for an incoming connection; false means the timeout elapsed.
-    pub func wait_readable(milliseconds: Int) -> Result<Bool, NetworkError> [read self.handle] {
+    pub func wait_readable(milliseconds: Int) -> Result<Bool, NetworkError> [read self] {
         TcpHost.wait_accept(self.handle, milliseconds)
     }
 
@@ -234,7 +234,7 @@ impl Listener {
     }
 
     /// Waits for and accepts one incoming connection.
-    pub func accept() -> Result<Connection, NetworkError> [read self(handle, location.address_value, location.port_value)] {
+    pub func accept() -> Result<Connection, NetworkError> [read self] {
         let endpoint = TcpEndpoint.at(self.location.address(), self.location.port())
         wrap_connection(move endpoint, TcpHost.accept(self.handle))
     }
@@ -263,27 +263,27 @@ impl Connection {
     }
 
     /// Reads at most `maximum` bytes, returning empty bytes after an orderly peer shutdown.
-    pub func read(maximum: Int) -> Result<Bytes, NetworkError> [read self.handle] {
+    pub func read(maximum: Int) -> Result<Bytes, NetworkError> [read self] {
         TcpHost.read_bytes(self.handle, maximum)
     }
 
     /// Writes the complete byte sequence and reports its length.
-    pub func write(contents: &Bytes) -> Result<Int, NetworkError> [read self.handle] {
+    pub func write(contents: &Bytes) -> Result<Int, NetworkError> [read self] {
         written_bytes(TcpHost.write_bytes(self.handle, contents), contents.length)
     }
 
     /// Flushes the TCP stream's host writer.
-    pub func flush() -> Result<(), NetworkError> [read self.handle] {
+    pub func flush() -> Result<(), NetworkError> [read self] {
         TcpHost.write_bytes(self.handle, Bytes.empty())
     }
 
     /// Reads at most `maximum` bytes of UTF-8 text from a connection.
-    pub func read_text(maximum: Int) -> Result<String, NetworkError> [read self.handle] {
+    pub func read_text(maximum: Int) -> Result<String, NetworkError> [read self] {
         TcpHost.read(self.handle, maximum)
     }
 
     /// Writes the complete UTF-8 string to a connection.
-    pub func write_text(text: &String) -> Result<(), NetworkError> [read self.handle] {
+    pub func write_text(text: &String) -> Result<(), NetworkError> [read self] {
         TcpHost.write(self.handle, text)
     }
 
@@ -300,17 +300,17 @@ impl Connection {
     }
 
     /// Sets the connection's read and write timeout in milliseconds.
-    pub func set_timeout(milliseconds: Int) -> Result<(), NetworkError> [read self.handle] {
+    pub func set_timeout(milliseconds: Int) -> Result<(), NetworkError> [read self] {
         TcpHost.set_timeout(self.handle, milliseconds)
     }
 
     /// Waits for data, EOF, or an I/O error; false means timeout. Zero polls immediately.
-    pub func wait_readable(milliseconds: Int) -> Result<Bool, NetworkError> [read self.handle] {
+    pub func wait_readable(milliseconds: Int) -> Result<Bool, NetworkError> [read self] {
         TcpHost.wait_readable(self.handle, milliseconds)
     }
 
     /// Waits for write readiness; false means timeout. Negative timeouts fail.
-    pub func wait_writable(milliseconds: Int) -> Result<Bool, NetworkError> [read self.handle] {
+    pub func wait_writable(milliseconds: Int) -> Result<Bool, NetworkError> [read self] {
         TcpHost.wait_writable(self.handle, milliseconds)
     }
 

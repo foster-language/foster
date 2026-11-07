@@ -30,62 +30,62 @@ require a civil date or zoned date-time before they have an elapsed length.</p>
     pub message: <a class="type-link" href="core-string.html#String" title="core.string.String">String</a><span class="badge visibility-public">public</span>
 }</code></pre><p>Describes an invalid civil date, time, or calendar operation.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="Date"><h2><a class="anchor" href="#Date">Date</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type Date implements <a class="type-link" href="core-ordering.html#Ordered" title="core.ordering.Ordered">Ordered</a>&lt;<a class="type-link" href="#Date" title="std.time.civil.Date">Date</a>&gt; {
-    pub func year() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.year_value]
-    pub func month() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.month_value]
-    pub func day() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.day_value]
-    pub func epoch_day() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.day_value, read self.month_value, read self.year_value]
-    pub func weekday() -&gt; <a class="type-link" href="#Weekday" title="std.time.civil.Weekday">Weekday</a> [read self.day_value, read self.month_value, read self.year_value]
-    pub func day_of_year() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.day_value, read self.month_value, read self.year_value]
-    pub func add_days(days: <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a>) -&gt; <a class="type-link" href="#Date" title="std.time.civil.Date">Date</a> [read self.day_value, read self.month_value, read self.year_value]
+    pub func year() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func month() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func day() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func epoch_day() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func weekday() -&gt; <a class="type-link" href="#Weekday" title="std.time.civil.Weekday">Weekday</a> [read self]
+    pub func day_of_year() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func add_days(days: <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a>) -&gt; <a class="type-link" href="#Date" title="std.time.civil.Date">Date</a> [read self]
     pub func add(span: &amp;<a class="type-link" href="#Span" title="std.time.civil.Span">Span</a>, overflow: &amp;<a class="type-link" href="#Overflow" title="std.time.civil.Overflow">Overflow</a>) -&gt; <a class="type-link" href="core-result.html#Result" title="core.result.Result">Result</a>&lt;<a class="type-link" href="#Date" title="std.time.civil.Date">Date</a>, <a class="type-link" href="#CivilError" title="std.time.civil.CivilError">CivilError</a>&gt; [read overflow, read self, read span]
     pub func at(time: <a class="type-link" href="#TimeOfDay" title="std.time.civil.TimeOfDay">TimeOfDay</a>) -&gt; <a class="type-link" href="#DateTime" title="std.time.civil.DateTime">DateTime</a> [consume self, consume time]
 }</code></pre><p>An ISO calendar date without a time or time zone.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="DateInterval"><h2><a class="anchor" href="#DateInterval">DateInterval</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type DateInterval {
-    pub func start() -&gt; <a class="type-link" href="#Date" title="std.time.civil.Date">Date</a> [read self.start_value.day_value, read self.start_value.month_value, read self.start_value.year_value]
-    pub func end() -&gt; <a class="type-link" href="#Date" title="std.time.civil.Date">Date</a> [read self.end_value.day_value, read self.end_value.month_value, read self.end_value.year_value]
-    pub func days() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.end_value.day_value, read self.end_value.month_value, read self.end_value.year_value, read self.start_value.day_value, read self.start_value.month_value, read self.start_value.year_value]
-    pub func contains?(date: &amp;<a class="type-link" href="#Date" title="std.time.civil.Date">Date</a>) -&gt; <a class="type-link" href="core-bool.html#module-overview" title="core.bool.module-overview">Bool</a> [read date.day_value, read date.month_value, read date.year_value, read self.end_value.day_value, read self.end_value.month_value, read self.end_value.year_value, read self.start_value.day_value, read self.start_value.month_value, read self.start_value.year_value]
+    pub func start() -&gt; <a class="type-link" href="#Date" title="std.time.civil.Date">Date</a> [read self]
+    pub func end() -&gt; <a class="type-link" href="#Date" title="std.time.civil.Date">Date</a> [read self]
+    pub func days() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func contains?(date: &amp;<a class="type-link" href="#Date" title="std.time.civil.Date">Date</a>) -&gt; <a class="type-link" href="core-bool.html#module-overview" title="core.bool.module-overview">Bool</a> [read date, read self]
 }</code></pre><p>A half-open interval of civil dates.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="DateTime"><h2><a class="anchor" href="#DateTime">DateTime</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type DateTime implements <a class="type-link" href="core-ordering.html#Ordered" title="core.ordering.Ordered">Ordered</a>&lt;<a class="type-link" href="#DateTime" title="std.time.civil.DateTime">DateTime</a>&gt; {
-    pub func date() -&gt; <a class="type-link" href="#Date" title="std.time.civil.Date">Date</a> [read self.date_value.day_value, read self.date_value.month_value, read self.date_value.year_value]
-    pub func time() -&gt; <a class="type-link" href="#TimeOfDay" title="std.time.civil.TimeOfDay">TimeOfDay</a> [read self.time_value.hour_value, read self.time_value.minute_value, read self.time_value.nanosecond_value, read self.time_value.second_value]
-    pub func epoch_seconds() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.date_value.day_value, read self.date_value.month_value, read self.date_value.year_value, read self.time_value.hour_value, read self.time_value.minute_value, read self.time_value.nanosecond_value, read self.time_value.second_value]
-    pub func nanosecond() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.time_value.nanosecond_value]
-    pub func add(span: &amp;<a class="type-link" href="#Span" title="std.time.civil.Span">Span</a>, overflow: &amp;<a class="type-link" href="#Overflow" title="std.time.civil.Overflow">Overflow</a>) -&gt; <a class="type-link" href="core-result.html#Result" title="core.result.Result">Result</a>&lt;<a class="type-link" href="#DateTime" title="std.time.civil.DateTime">DateTime</a>, <a class="type-link" href="#CivilError" title="std.time.civil.CivilError">CivilError</a>&gt; [read overflow, read self.date_value, read self.time_value.hour_value, read self.time_value.minute_value, read self.time_value.nanosecond_value, read self.time_value.second_value, read span.days_value, read span.hours_value, read span.minutes_value, read span.months_value, read span.nanoseconds_value, read span.seconds_value, read span.weeks_value, read span.years_value]
+    pub func date() -&gt; <a class="type-link" href="#Date" title="std.time.civil.Date">Date</a> [read self]
+    pub func time() -&gt; <a class="type-link" href="#TimeOfDay" title="std.time.civil.TimeOfDay">TimeOfDay</a> [read self]
+    pub func epoch_seconds() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func nanosecond() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func add(span: &amp;<a class="type-link" href="#Span" title="std.time.civil.Span">Span</a>, overflow: &amp;<a class="type-link" href="#Overflow" title="std.time.civil.Overflow">Overflow</a>) -&gt; <a class="type-link" href="core-result.html#Result" title="core.result.Result">Result</a>&lt;<a class="type-link" href="#DateTime" title="std.time.civil.DateTime">DateTime</a>, <a class="type-link" href="#CivilError" title="std.time.civil.CivilError">CivilError</a>&gt; [read overflow, read self, read span]
 }</code></pre><p>An ISO calendar date and clock time without an offset or time zone.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="IsoCalendar"><h2><a class="anchor" href="#IsoCalendar">IsoCalendar</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type IsoCalendar implements <a class="type-link" href="#Calendar" title="std.time.civil.Calendar">Calendar</a> {
 
 }</code></pre><p>The proleptic ISO-8601 Gregorian calendar.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="MonthDay"><h2><a class="anchor" href="#MonthDay">MonthDay</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type MonthDay {
-    pub func month() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.month_value]
-    pub func day() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.day_value]
-    pub func in_year(year: <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a>) -&gt; <a class="type-link" href="core-result.html#Result" title="core.result.Result">Result</a>&lt;<a class="type-link" href="#Date" title="std.time.civil.Date">Date</a>, <a class="type-link" href="#CivilError" title="std.time.civil.CivilError">CivilError</a>&gt; [read self.day_value, read self.month_value]
+    pub func month() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func day() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func in_year(year: <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a>) -&gt; <a class="type-link" href="core-result.html#Result" title="core.result.Result">Result</a>&lt;<a class="type-link" href="#Date" title="std.time.civil.Date">Date</a>, <a class="type-link" href="#CivilError" title="std.time.civil.CivilError">CivilError</a>&gt; [read self]
 }</code></pre><p>A recurring month and day without a year.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="Span"><h2><a class="anchor" href="#Span">Span</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type Span {
-    pub func years() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.years_value]
-    pub func months() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.months_value]
-    pub func weeks() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.weeks_value]
-    pub func days() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.days_value]
-    pub func hours() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.hours_value]
-    pub func minutes() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.minutes_value]
-    pub func seconds() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.seconds_value]
-    pub func nanoseconds() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.nanoseconds_value]
-    pub func add(other: &amp;<a class="type-link" href="#Span" title="std.time.civil.Span">Span</a>) -&gt; <a class="type-link" href="#Span" title="std.time.civil.Span">Span</a> [read other.days_value, read other.hours_value, read other.minutes_value, read other.months_value, read other.nanoseconds_value, read other.seconds_value, read other.weeks_value, read other.years_value, read self.days_value, read self.hours_value, read self.minutes_value, read self.months_value, read self.nanoseconds_value, read self.seconds_value, read self.weeks_value, read self.years_value]
-    pub func negated() -&gt; <a class="type-link" href="#Span" title="std.time.civil.Span">Span</a> [read self.days_value, read self.hours_value, read self.minutes_value, read self.months_value, read self.nanoseconds_value, read self.seconds_value, read self.weeks_value, read self.years_value]
+    pub func years() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func months() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func weeks() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func days() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func hours() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func minutes() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func seconds() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func nanoseconds() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func add(other: &amp;<a class="type-link" href="#Span" title="std.time.civil.Span">Span</a>) -&gt; <a class="type-link" href="#Span" title="std.time.civil.Span">Span</a> [read other, read self]
+    pub func negated() -&gt; <a class="type-link" href="#Span" title="std.time.civil.Span">Span</a> [read self]
 }</code></pre><p>A calendar-aware amount. Unlike an exact duration, days and larger units
 require a civil date or zoned date-time before they have an elapsed length.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="TimeOfDay"><h2><a class="anchor" href="#TimeOfDay">TimeOfDay</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type TimeOfDay implements <a class="type-link" href="core-ordering.html#Ordered" title="core.ordering.Ordered">Ordered</a>&lt;<a class="type-link" href="#TimeOfDay" title="std.time.civil.TimeOfDay">TimeOfDay</a>&gt; {
-    pub func hour() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.hour_value]
-    pub func minute() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.minute_value]
-    pub func second() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.second_value]
-    pub func nanosecond() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.nanosecond_value]
-    pub func nanosecond_of_day() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.hour_value, read self.minute_value, read self.nanosecond_value, read self.second_value]
+    pub func hour() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func minute() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func second() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func nanosecond() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func nanosecond_of_day() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
 }</code></pre><p>A civil clock time without a date, offset, or time zone.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="YearMonth"><h2><a class="anchor" href="#YearMonth">YearMonth</a><span class="badge kind">type</span><span class="badge visibility-public">public</span></h2><pre><code>pub type YearMonth implements <a class="type-link" href="core-ordering.html#Ordered" title="core.ordering.Ordered">Ordered</a>&lt;<a class="type-link" href="#YearMonth" title="std.time.civil.YearMonth">YearMonth</a>&gt; {
-    pub func year() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.year_value]
-    pub func month() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.month_value]
-    pub func days() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self.month_value, read self.year_value]
-    pub func on_day(day: <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a>) -&gt; <a class="type-link" href="core-result.html#Result" title="core.result.Result">Result</a>&lt;<a class="type-link" href="#Date" title="std.time.civil.Date">Date</a>, <a class="type-link" href="#CivilError" title="std.time.civil.CivilError">CivilError</a>&gt; [read self.month_value, read self.year_value]
+    pub func year() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func month() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func days() -&gt; <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a> [read self]
+    pub func on_day(day: <a class="type-link" href="core-int.html#Int" title="core.int.Int">Int</a>) -&gt; <a class="type-link" href="core-result.html#Result" title="core.result.Result">Result</a>&lt;<a class="type-link" href="#Date" title="std.time.civil.Date">Date</a>, <a class="type-link" href="#CivilError" title="std.time.civil.CivilError">CivilError</a>&gt; [read self]
 }</code></pre><p>A year and month without a day or time.</p>
 <a class="back-to-navigation" href="#page-navigation">↑ On this page</a></article><article id="Overflow"><h2><a class="anchor" href="#Overflow">Overflow</a><span class="badge kind">variant</span><span class="badge visibility-public">public</span></h2><pre><code>pub enum Overflow = Constrain
     | Reject</code></pre><p>Controls how calendar arithmetic handles an invalid resulting day.</p>

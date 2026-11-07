@@ -1259,3 +1259,41 @@ derived.value() }}
         );
     }
 }
+
+#[test]
+fn explicit_public_effects_survive_private_layout_changes_and_library_round_trips() {
+    let workspace = Workspace::new();
+    let source = r#"
+import core.option.Option
+pub type Store { storage: List<Int> }
+func append(store: &Store, value: Int) -> () { store.storage.push(value) }
+impl Store {
+    pub static func new() -> Self { Store { storage: [] } }
+    pub func add(value: Int) -> () [reshape self] { append(self, value) }
+    pub func first() -> Option<&[self] Int> [read self] { self.storage.first() }
+}
+"#;
+    let mut contracts = Vec::new();
+    for field in ["storage", "renamed_storage"] {
+        let library = workspace.library(&source.replace("storage", field));
+        let add = library
+            .interface
+            .modules
+            .iter()
+            .flat_map(|m| &m.declarations.functions)
+            .find(|f| f.name == "Store.add")
+            .unwrap();
+        contracts.push(add.effects.clone());
+        let application = workspace.consumer("import api.Store\nfunc main() -> Int { let store = Store.new()\nstore.add(42)\nstore.first().map((value: &Int) -> value + 0).unwrap_or(0) }").unwrap();
+        assert_eq!(run(&application), Value::Integer(42));
+        foster::native::prepare(&application).unwrap();
+        let error = workspace.consumer("import api.Store\nfunc main() -> Int { let store = Store.new()\nstore.add(42)\nlet borrowed = store.first()\nstore.add(1)\n(move borrowed).map((value: &Int) -> value + 0).unwrap_or(0) }").unwrap_err();
+        assert_eq!(error.code.as_deref(), Some("E0401"), "{error:#?}");
+    }
+    assert_eq!(contracts[0], contracts[1]);
+    assert!(
+        contracts[0]
+            .iter()
+            .all(|effect| effect.target.children.is_empty())
+    );
+}

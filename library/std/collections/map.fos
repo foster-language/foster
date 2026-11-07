@@ -96,7 +96,7 @@ impl ListMap<K, V> {
 
     /// Borrows the stored value; absent keys return `None`. No `Copy` is required.
     /// The reference permits mutation and cannot outlive or survive reshaping the map.
-    pub func borrow(key: &K) -> Option<&[self] V> [read self.entries, read key] {
+    pub func borrow(key: &K) -> Option<&[self] V> [read self, read key] {
         let index = find_index(self.entries, key)
         branch {
             index < 0 -> Option.None
@@ -123,7 +123,7 @@ impl ListMap<K, V> {
     }
 
     /// Moves key and value into the map; replaces and destroys an equal prior entry.
-    pub func put(key: K, value: V) -> () [read self.entries, reshape self.entries.items, consume key, consume value] {
+    pub func put(key: K, value: V) -> () [reshape self, consume key, consume value] {
         let index = find_index(self.entries, key)
         branch {
             index >= 0 -> {

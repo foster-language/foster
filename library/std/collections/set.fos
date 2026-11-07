@@ -79,7 +79,7 @@ impl ListSet<T> {
     }
 
     /// Moves a new value into this set; destroys duplicate inputs.
-    pub func insert(value: T) -> () [read self.values, reshape self.values.items, consume value] {
+    pub func insert(value: T) -> () [reshape self, consume value] {
         if !contains_value?(self.values, value) self.values.push(move value)
     }
     /// Removes and transfers the equal stored value, or None when absent.

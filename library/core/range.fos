@@ -65,7 +65,7 @@ impl Range<T & Copy> {
 
 impl Range<T> {
     /// Borrows stored values in order while transferring the accumulator.
-    pub func fold<U>(initial: U, combine: &func(U, &T) -> U) -> U [read self.values, consume initial] {
+    pub func fold<U>(initial: U, combine: &func(U, &T) -> U) -> U [read self, consume initial] {
         self.values.fold(move initial, combine)
     }
 }

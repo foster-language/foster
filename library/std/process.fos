@@ -74,22 +74,22 @@ impl SpawnOptions {
 pub type Process implements Future<Result<ProcessOutput, ProcessError>> {
     token: Int, identifier: Int
     /// Returns the OS process identifier. The handle retains its own distinct identity.
-    pub func pid() -> Int [read self.identifier]
+    pub func pid() -> Int [read self]
     /// Checks the direct child's state without waiting for completion.
-    pub func poll() -> Result<ProcessStatus, ProcessError> [mut self.token]
+    pub func poll() -> Result<ProcessStatus, ProcessError> [mut self]
     /// Requests immediate termination of a running direct child. Await still collects
     /// its exit status and captured output. An already exited child is unchanged.
-    pub func terminate() -> Result<(), ProcessError> [mut self.token]
+    pub func terminate() -> Result<(), ProcessError> [mut self]
 }
 
 impl Process {
     /// Returns the OS process identifier. The handle retains its own distinct identity.
-    pub func pid() -> Int [read self.identifier] {
+    pub func pid() -> Int [read self] {
         self.identifier
     }
 
     /// Checks the direct child's state without waiting for completion.
-    pub func poll() -> Result<ProcessStatus, ProcessError> [mut self.token] {
+    pub func poll() -> Result<ProcessStatus, ProcessError> [mut self] {
         self.token = self.token
         let fields = try response(ProcessHost.exchange(1, self.token, "", "", "", 0))
         branch fields[0] {
@@ -100,7 +100,7 @@ impl Process {
 
     /// Requests immediate termination of a running direct child. Await still collects
     /// its exit status and captured output. An already exited child is unchanged.
-    pub func terminate() -> Result<(), ProcessError> [mut self.token] {
+    pub func terminate() -> Result<(), ProcessError> [mut self] {
         self.token = self.token
         let fields = try response(ProcessHost.exchange(3, self.token, "", "", "", 0))
         Result.Ok(())

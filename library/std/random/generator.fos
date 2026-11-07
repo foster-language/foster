@@ -40,7 +40,7 @@ impl LehmerRandom {
     }
 
     /// Returns the next portable zero-based generator value.
-    pub func next() -> Result<Int, RandomError> [mut self.state] {
+    pub func next() -> Result<Int, RandomError> [mut self] {
         self.state = lehmer_step(self.state)
         Result.Ok(self.state - 1)
     }
@@ -51,13 +51,13 @@ impl LehmerRandom {
     }
 
     /// Resets the portable sequence from any integer seed.
-    pub func reseed(seed: Int) -> () [mut self.state] {
+    pub func reseed(seed: Int) -> () [mut self] {
         self.state = normalized_seed(seed)
         ()
     }
 
     /// Derives another owned portable stream while advancing this generator.
-    pub func split() -> RandomSource [mut self.state] {
+    pub func split() -> RandomSource [mut self] {
         self.state = lehmer_step(self.state)
         LehmerRandom.from_seed(self.state + 104729)
     }
@@ -86,7 +86,7 @@ impl FastRandom {
     }
 
     /// Returns the next default-generator value.
-    pub func next() -> Result<Int, RandomError> [mut self.state] {
+    pub func next() -> Result<Int, RandomError> [mut self] {
         self.state = lehmer_step(self.state)
         Result.Ok(self.state - 1)
     }
@@ -97,13 +97,13 @@ impl FastRandom {
     }
 
     /// Resets the default generator from any integer seed.
-    pub func reseed(seed: Int) -> () [mut self.state] {
+    pub func reseed(seed: Int) -> () [mut self] {
         self.state = normalized_seed(seed)
         ()
     }
 
     /// Derives another owned default stream while advancing this generator.
-    pub func split() -> RandomSource [mut self.state] {
+    pub func split() -> RandomSource [mut self] {
         self.state = lehmer_step(self.state)
         FastRandom.from_seed(self.state + 104729)
     }

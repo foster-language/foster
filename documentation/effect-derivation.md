@@ -86,7 +86,18 @@ derived effects(body) subset-of declared effects(signature)
 
 A missing permission is a compile error. A stronger permission or `suspend` marker that the body
 does not need produces a warning through the compiler diagnostic channel. Over-declaration remains
-sound, but callers should see the narrowest useful contract.
+sound, but callers should see the narrowest useful contract. Public root bounds such as
+`[mut self]` deliberately abstract over storage paths: a body that requires `mut self.state`
+does not produce a path-narrowing warning for that public bound. Unused permissions and stronger
+effect kinds still produce warnings, as do unnecessarily broad private helper bounds.
+
+For a stable public API, state explicit bounds using the receiver and parameter groups rather
+than private fields: `[read self]`, `[mut self]`, or `[reshape self]`. Keep detailed path effects
+in private helpers and body inference. `List.items` is a documented logical projection of
+element storage and remains available. A transfer from a private receiver field is exposed as
+`[consume self]`, requiring `(move value).method(...)`; it must not be weakened to mutation.
+Inference itself is unchanged. An unannotated public function still publishes its inferred
+effects; explicit bounds are how an API chooses stability over that implementation precision.
 
 Calls dispatched through a required method use that method's declared bound, including
 group paths and suspension. A purer default implementation does not narrow the call's

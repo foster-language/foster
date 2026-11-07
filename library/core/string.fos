@@ -136,7 +136,7 @@ pub type String implements Copy, Sequence<String>, Sized, Iterable<String> {
     /// Returns full default Unicode case folding without normalization or locale tailoring.
     pub func case_fold() -> String [read self]
     /// Returns the number of bytes required by the UTF-8 encoding.
-    pub func byte_length() -> Int [read self.value]
+    pub func byte_length() -> Int [read self]
 
     // Empty and byte access use builtin storage; length/head/rest are Foster algorithms.
     /// Returns the UTF-8 bytes underlying the text.
@@ -506,9 +506,9 @@ pub type StringBuilder {
 
     // Required public operations; implementations live in impl blocks.
     /// Appends validated text to this builder.
-    pub func append(text: &String) -> () [reshape self.value.value.items]
+    pub func append(text: &String) -> () [reshape self]
     /// Encodes one Unicode scalar into UTF-8; encoding policy stays in Foster.
-    pub func push(character: CodePoint) -> () [reshape self.value.value.items]
+    pub func push(character: CodePoint) -> () [reshape self]
     /// Consumes the builder and constructs one validated immutable String.
     pub func finish() -> String [consume self]
 }
@@ -522,12 +522,12 @@ impl StringBuilder {
     }
 
     /// Appends validated text to this builder.
-    pub func append(text: &String) -> () [reshape self.value.value.items] {
+    pub func append(text: &String) -> () [reshape self] {
         self.value.extend(text.bytes)
     }
 
     /// Encodes one Unicode scalar into UTF-8; encoding policy stays in Foster.
-    pub func push(character: CodePoint) -> () [reshape self.value.value.items] {
+    pub func push(character: CodePoint) -> () [reshape self] {
         let scalar = character.as_int()
         branch {
             scalar < 128 -> self.value.push(Byte.unchecked(scalar))

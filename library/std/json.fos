@@ -289,7 +289,7 @@ pub func pretty(value: &JsonValue) -> Result<String, JsonError> [read value] {
 
 /// Serializes using checked indentation and nesting settings. Object order is stable;
 /// strings escape quotes, backslashes, and controls while preserving other UTF-8 text.
-pub func stringify_with(value: &JsonValue, options: &JsonWriteOptions) -> Result<String, JsonError> [read value, read options(indent, max_depth)] {
+pub func stringify_with(value: &JsonValue, options: &JsonWriteOptions) -> Result<String, JsonError> [read value, read options] {
     return Result.Error(failure(JsonErrorKind.InvalidOptions, "invalid JSON writer options")) if options.indent < 0 || options.indent > 8 || options.max_depth < 0 || options.max_depth > 256
     let writer = Writer {
         output: ByteBuffer.empty(), indent: options.indent, max_depth: options.max_depth

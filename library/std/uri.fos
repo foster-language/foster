@@ -27,11 +27,11 @@ pub type Uri implements ResourceIdentifier {
 
     // Required public operations; implementations live in impl blocks.
     /// Returns the complete URI text.
-    pub func as_string() -> String [read self.value]
+    pub func as_string() -> String [read self]
     /// Returns the scheme spelling supplied to the parser.
-    pub func scheme() -> String [read self.scheme_value]
+    pub func scheme() -> String [read self]
     /// Returns the resource portion following the URI scheme separator.
-    pub func path() -> String [read self.path_value]
+    pub func path() -> String [read self]
 }
 
 impl Uri {

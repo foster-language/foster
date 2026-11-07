@@ -40,7 +40,7 @@ impl ListStack<T> {
         (move self.values).reverse().into_iterator()
     }
     /// Moves value into this collection.
-    pub func push(value: T) -> () [reshape self.values.items, consume value] {
+    pub func push(value: T) -> () [reshape self, consume value] {
         self.values.push(move value)
     }
     /// Removes and transfers an endpoint value; preserves remaining elements.

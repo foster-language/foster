@@ -1,0 +1,34 @@
+import core.result.Result
+import std.time.Duration
+import std.time.Instant
+import std.time.civil.Overflow
+import std.time.civil.Span
+import std.time.zone.Offset
+import std.time.zone.OffsetDateTime
+import std.time.zone.ZonedDateTime
+import std.time.zone.FixedOffsetZone
+import std.time.zone.Disambiguation
+
+func main() -> Int {
+    let fixed = OffsetDateTime.from_instant(Instant.epoch(), Offset.utc())
+    let advanced = (move fixed).add(Duration.from_seconds(1))
+    assert(advanced.instant().epoch_seconds() == 1)
+
+    let original = ZonedDateTime.from_instant(Instant.epoch(), FixedOffsetZone.utc())
+    let changed = (move original).with_zone(FixedOffsetZone.utc())
+    let offset = (move changed).as_offset()
+    assert(offset.instant().epoch_seconds() == 0)
+
+    let elapsed = ZonedDateTime.from_instant(Instant.epoch(), FixedOffsetZone.utc())
+    let later = (move elapsed).add_duration(Duration.from_seconds(42))
+    assert(later.instant().epoch_seconds() == 42)
+
+    let calendar = ZonedDateTime.from_instant(Instant.epoch(), FixedOffsetZone.utc())
+    branch (move calendar).add_span(Span.from_days(1), Overflow.Reject, Disambiguation.Compatible) {
+        Result.Ok(next_day) -> {
+            assert(next_day.instant().epoch_seconds() == 86400)
+        }
+        Result.Error(_) -> panic("UTC calendar addition failed")
+    }
+    42
+}

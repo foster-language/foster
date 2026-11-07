@@ -65,6 +65,30 @@ fn generated_arguments_reserve_fixed_packets_without_changing_schema() {
 }
 
 #[test]
+fn generated_resource_parameters_use_public_root_effect_bounds() {
+    let manifest = Manifest::parse(include_str!("../fixtures/c_bridge/pointers.json")).unwrap();
+    let bindings = manifest
+        .foster_source(std::path::Path::new("unused.dll"))
+        .unwrap();
+    let program = foster::parse(&bindings).unwrap();
+    let mut bounds = 0;
+    for function in &program.functions {
+        if function.public && function.effects_explicit {
+            for effect in &function.effects {
+                assert!(
+                    effect.target.children.is_empty(),
+                    "{}: {effect:?}",
+                    function.name
+                );
+                bounds += 1;
+            }
+        }
+    }
+    assert!(bounds > 0);
+    foster::compile(&(bindings + "\nfunc main() -> Int { 42 }\n")).unwrap();
+}
+
+#[test]
 fn c_resources_are_private_and_cannot_cross_remote_boundaries() {
     for source in [
         "import std.ffi\nimport std.ffi.*\n\nfunc main() -> CResource { CResource { token: 1 } }",

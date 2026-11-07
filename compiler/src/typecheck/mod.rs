@@ -508,6 +508,14 @@ impl<'a> Checker<'a> {
                 for (index, declared) in definition.effects.iter().enumerate() {
                     if declared.kind != crate::ast::EffectKind::Consume
                         && !effects_are_subset(std::slice::from_ref(declared), actual)
+                        // Public root bounds intentionally hide storage paths. Keep
+                        // warnings for unused or unnecessarily stronger permissions.
+                        && !(definition.public
+                            && declared.target.is_root()
+                            && actual.iter().any(|required| {
+                                required.kind == declared.kind
+                                    && declared.target.covers(&required.target)
+                            }))
                     {
                         let narrower = actual
                             .iter()

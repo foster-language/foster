@@ -54,7 +54,7 @@ impl HashSet<T> {
     }
 
     /// Moves value into the set; destroys duplicate inputs.
-    pub func insert(value: T) -> () [mut self.table.size, reshape self.table.buckets, read self.table, consume value] {
+    pub func insert(value: T) -> () [reshape self, consume value] {
         self.table.put(move value, ())
     }
     /// Removes and transfers the equal stored value, or None if absent.
@@ -127,7 +127,7 @@ impl HashSet<T> {
         self.table.find_key(predicate)
     }
     /// Borrows stored values while transferring the accumulator; requires no Copy.
-    pub func fold<U>(initial: U, combine: &func(U, &T) -> U) -> U [read self.table.buckets, consume initial] {
+    pub func fold<U>(initial: U, combine: &func(U, &T) -> U) -> U [read self, consume initial] {
         self.table.fold_keys(move initial, combine)
     }
 }

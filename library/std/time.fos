@@ -39,23 +39,23 @@ pub type Duration implements Ordered<Duration> {
 
     // Required public operations; implementations live in impl blocks.
     /// Returns the canonical whole-second component.
-    pub func seconds() -> Int [read self.seconds_value]
+    pub func seconds() -> Int [read self]
     /// Returns the nonnegative fractional nanosecond component.
-    pub func nanosecond() -> Int [read self.nanosecond_value]
+    pub func nanosecond() -> Int [read self]
     /// Returns this duration as signed nanoseconds.
     ///
     /// This conversion fails at runtime if the represented value exceeds `Int`.
-    pub func total_nanoseconds() -> Int [read self(nanosecond_value, seconds_value)]
+    pub func total_nanoseconds() -> Int [read self]
     /// Returns this duration as signed milliseconds, truncated toward negative infinity.
-    pub func total_milliseconds() -> Int [read self(nanosecond_value, seconds_value)]
+    pub func total_milliseconds() -> Int [read self]
     /// Adds two exact durations and returns a canonical result.
-    pub func add(other: &Duration) -> Duration [read other(nanosecond_value, seconds_value), read self(nanosecond_value, seconds_value)]
+    pub func add(other: &Duration) -> Duration [read other, read self]
     /// Subtracts another exact duration and returns a canonical result.
-    pub func subtract(other: &Duration) -> Duration [read other(nanosecond_value, seconds_value), read self(nanosecond_value, seconds_value)]
+    pub func subtract(other: &Duration) -> Duration [read other, read self]
     /// Returns the additive inverse of this duration.
-    pub func negated() -> Duration [read self(nanosecond_value, seconds_value)]
+    pub func negated() -> Duration [read self]
     /// Returns whether this duration has zero length.
-    pub func zero?() -> Bool [read self(nanosecond_value, seconds_value)]
+    pub func zero?() -> Bool [read self]
 }
 
 impl Duration {
@@ -177,17 +177,17 @@ pub type Instant implements Ordered<Instant> {
 
     // Required public operations; implementations live in impl blocks.
     /// Returns the canonical Unix-second component.
-    pub func epoch_seconds() -> Int [read self.epoch_seconds_value]
+    pub func epoch_seconds() -> Int [read self]
     /// Returns the nonnegative fractional nanosecond component.
-    pub func nanosecond() -> Int [read self.nanosecond_value]
+    pub func nanosecond() -> Int [read self]
     /// Returns signed Unix milliseconds, truncated toward negative infinity.
-    pub func epoch_milliseconds() -> Int [read self(epoch_seconds_value, nanosecond_value)]
+    pub func epoch_milliseconds() -> Int [read self]
     /// Advances this instant by an exact duration.
-    pub func add(duration: &Duration) -> Instant [read duration(nanosecond_value, seconds_value), read self(epoch_seconds_value, nanosecond_value)]
+    pub func add(duration: &Duration) -> Instant [read duration, read self]
     /// Moves this instant backward by an exact duration.
-    pub func subtract(duration: &Duration) -> Instant [read duration(nanosecond_value, seconds_value), read self(epoch_seconds_value, nanosecond_value)]
+    pub func subtract(duration: &Duration) -> Instant [read duration, read self]
     /// Returns the exact elapsed duration from this instant until `other`.
-    pub func until(other: &Instant) -> Duration [read other(epoch_seconds_value, nanosecond_value), read self(epoch_seconds_value, nanosecond_value)]
+    pub func until(other: &Instant) -> Duration [read other, read self]
 }
 
 impl Instant {
@@ -276,13 +276,13 @@ pub type Interval {
 
     // Required public operations; implementations live in impl blocks.
     /// Returns the inclusive interval start.
-    pub func start() -> Instant [read self.start_value]
+    pub func start() -> Instant [read self]
     /// Returns the exclusive interval end.
-    pub func end() -> Instant [read self.end_value]
+    pub func end() -> Instant [read self]
     /// Returns the exact interval length.
-    pub func duration() -> Duration [read self(end_value, start_value.epoch_seconds_value, start_value.nanosecond_value)]
+    pub func duration() -> Duration [read self]
     /// Returns whether this interval contains `instant`.
-    pub func contains?(instant: &Instant) -> Bool [read instant(epoch_seconds_value, nanosecond_value), read self(end_value, start_value)]
+    pub func contains?(instant: &Instant) -> Bool [read instant, read self]
 }
 
 impl Interval {
@@ -358,11 +358,11 @@ pub type MonotonicInstant implements Ordered<MonotonicInstant> {
 
     // Required public operations; implementations live in impl blocks.
     /// Returns the host-context-relative nanosecond reading.
-    pub func ticks() -> Int [read self.ticks_value]
+    pub func ticks() -> Int [read self]
     /// Returns the elapsed duration from this reading until `other`.
-    pub func until(other: &MonotonicInstant) -> Duration [read other.ticks_value, read self.ticks_value]
+    pub func until(other: &MonotonicInstant) -> Duration [read other, read self]
     /// Advances a monotonic reading for deterministic clock implementations.
-    pub func add(duration: &Duration) -> MonotonicInstant [read duration(nanosecond_value, seconds_value), read self.ticks_value]
+    pub func add(duration: &Duration) -> MonotonicInstant [read duration, read self]
 }
 
 impl MonotonicInstant {

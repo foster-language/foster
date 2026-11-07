@@ -3445,3 +3445,75 @@ func main() -> Int { 42 }
             .is_ok()
     );
 }
+
+#[test]
+fn public_root_effect_bounds_hide_layout_without_changing_private_inference() {
+    let source = r#"
+pub type Counter { state: Int }
+func increment(value: &Counter) -> () { value.state = value.state + 1 }
+impl Counter {
+    pub func advance() -> () [mut self] { increment(self) }
+}
+func main() -> Int { let counter = Counter { state: 41 }
+counter.advance()
+counter.state }
+"#;
+    for field in ["state", "renamed_state"] {
+        let source = source.replace("state", field);
+        let compilation = foster::compile(&source).unwrap();
+        assert!(
+            !compilation
+                .diagnostics
+                .iter()
+                .any(|d| d.code.as_deref() == Some("unused-effect")),
+            "{:?}",
+            compilation.diagnostics
+        );
+        let module = compilation.hir.module_named("main").unwrap();
+        let public = compilation
+            .hir
+            .function_named(module, "Counter.advance")
+            .unwrap();
+        let private = compilation.hir.function_named(module, "increment").unwrap();
+        assert!(
+            compilation.hir.functions[public]
+                .effects
+                .iter()
+                .any(|effect| effect.kind == foster::ast::EffectKind::Mut
+                    && effect.target.root == "self"
+                    && effect.target.children.is_empty())
+        );
+        assert!(
+            compilation.hir.functions[private]
+                .effects
+                .iter()
+                .any(|effect| effect.kind == foster::ast::EffectKind::Mut
+                    && effect.target.children == [field])
+        );
+        assert_eq!(foster::vm::run(&compilation).unwrap(), Value::Integer(42));
+        let private_bound = source.replace("pub func advance()", "func advance()");
+        assert!(
+            foster::compile(&private_bound)
+                .unwrap()
+                .diagnostics
+                .iter()
+                .any(|d| d.code.as_deref() == Some("unused-effect"))
+        );
+        let stronger = source.replace("[mut self]", "[reshape self]");
+        assert!(
+            foster::compile(&stronger)
+                .unwrap()
+                .diagnostics
+                .iter()
+                .any(|d| d.code.as_deref() == Some("unused-effect"))
+        );
+        let unused = source.replace("increment(self)", "()");
+        assert!(
+            foster::compile(&unused)
+                .unwrap()
+                .diagnostics
+                .iter()
+                .any(|d| d.code.as_deref() == Some("unused-effect"))
+        );
+    }
+}

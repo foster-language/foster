@@ -5,6 +5,13 @@ Documentation is part of the public API contract. Write it in authoritative
 same explanation. Describe implemented behavior, not plans or a stronger
 contract suggested by a familiar name.
 
+Explicit public effect bounds name receiver or parameter storage, rather than private
+representation paths. Prefer `[read self]`, `[mut self]`, and `[reshape self]`; private helpers
+retain precise paths and inference. `List.items` is the documented logical element-storage
+projection. If an operation transfers a private receiver field, expose ownership transfer as
+`[consume self]` and document consumption. Update both clauses when a requirement and its
+implementation declare effects.
+
 ## Module documentation
 
 Begin each handwritten module with `//!` comments describing its purpose and how
