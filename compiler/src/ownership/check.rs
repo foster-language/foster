@@ -108,19 +108,24 @@ pub(super) fn check_function(
                                 (format!("temporary#{}", temporary.0), span.clone())
                             }
                         };
+                        let moved_at = move_origin(&state, place);
+                        let reason = if moved_at.is_some() {
+                            "is used after it was moved"
+                        } else {
+                            "is used before it was initialized on every control-flow path"
+                        };
                         let mut error = FosterError::runtime(format!(
-                            "in `{}.{}`: value `{}` is used after it was moved or before it was initialized",
-                            hir.modules[definition.module].name,
-                            definition.name,
-                            name
+                            "in `{}.{}`: value `{}` {reason}",
+                            hir.modules[definition.module].name, definition.name, name
                         ))
                         .with_code(super::diagnostics::USE_AFTER_MOVE)
                         .with_source_module(hir.modules[definition.module].name.clone())
                         .with_primary_label(span.clone(), format!("`{name}` is not usable here"))
-                        .with_label(declared_at, "value is created here");
-                        if let Some(moved_at) = move_origin(&state, place) {
+                        .with_label(declared_at, "binding is declared here");
+                        if let Some(moved_at) = moved_at {
                             error = error
                                 .with_label(moved_at, "ownership was moved from this place")
+                                .with_note("Moving a value transfers ownership; the original place stays unavailable until a new value is assigned to it.")
                                 .with_help(format!(
                                     "borrow `{}` instead, or move it only after its final use",
                                     name

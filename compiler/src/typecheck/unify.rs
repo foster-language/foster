@@ -219,10 +219,55 @@ impl Checker<'_> {
                     || (!a_erased && b_erased)
                     || (!a_suspends && b_suspends)
                 {
-                    return Err(self.error(
+                    let mut error = self.error(
                         function,
                         "callable contract is incompatible with the expected function type",
-                    ));
+                    );
+                    for (index, (expected, actual)) in a_params.iter().zip(&b_params).enumerate() {
+                        if expected.mode == crate::ast::ParameterMode::Borrow
+                            && actual.mode == crate::ast::ParameterMode::Consume
+                        {
+                            error.notes.push(format!(
+                                "Callback parameter {} must borrow its argument, but the supplied callback takes ownership of it.",
+                                index + 1
+                            ));
+                        }
+                    }
+                    let missing = b_effects
+                        .iter()
+                        .filter(|effect| {
+                            !callable_effects_are_subset(
+                                std::slice::from_ref(effect),
+                                &a_effects,
+                                &b_params,
+                            )
+                        })
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    if !missing.is_empty() {
+                        error.notes.push(format!(
+                            "The supplied callback requires effect(s) [{}], which the expected callable contract does not permit.",
+                            describe_callable_effects(&missing)
+                        ));
+                        error.notes.push(format!(
+                            "The expected callable permits effects [{}].",
+                            describe_callable_effects(&a_effects)
+                        ));
+                        if missing.iter().any(|effect| effect.capture) {
+                            error.notes.push("These effects access borrowed captures: storage belonging to the enclosing function, rather than owned callback state.".into());
+                            error.help = Some("use a loop or an owned fold accumulator for updates, or an API whose callback contract permits these captured effects".into());
+                        }
+                    }
+                    if !a_suspends && b_suspends {
+                        error.notes.push("The supplied callback may suspend, but the expected callable contract does not permit suspension.".into());
+                    }
+                    if !a_erased && b_erased {
+                        error.notes.push("This position requires a concrete callable; the supplied callable has an erased type.".into());
+                    }
+                    if !invariant_permissions {
+                        error.notes.push("This storage boundary requires matching parameter ownership modes, suspension, and effect permissions in both directions.".into());
+                    }
+                    return Err(error);
                 }
                 for (a, b) in a_params.into_iter().zip(b_params) {
                     // A generic owned argument can itself be a reference. A callback
@@ -426,6 +471,16 @@ impl Checker<'_> {
             _ => false,
         }
     }
+}
+
+fn describe_callable_effects(effects: &[crate::ast::Effect]) -> String {
+    let mut descriptions = effects
+        .iter()
+        .map(|effect| format!("{} {}", effect_kind_name(effect.kind), effect.target))
+        .collect::<Vec<_>>();
+    descriptions.sort();
+    descriptions.dedup();
+    descriptions.join(", ")
 }
 
 pub(super) fn receiver_group<'a>(expected: &Ty, actual: &'a Ty) -> Option<&'a str> {

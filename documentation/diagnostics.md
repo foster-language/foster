@@ -27,6 +27,12 @@ Equality type errors label both operands with their full types, including generi
 `Option<CodePoint>` and `Option<String>`. The language server publishes secondary labels as clickable
 related locations as well as including their explanations in the diagnostic message.
 
+Callable-contract errors identify incompatible parameter ownership modes, effects, suspension,
+or callable representation. Effect failures show the callback's disallowed effects and the
+permissions of the expected contract. Effects on borrowed captures refer to enclosing storage;
+they are distinct from updates to state owned by the callback. An explicit function effect bound
+also covers effects of calls made by its body. These explanations do not expand permissions.
+
 Ownership diagnostics currently reserve these codes:
 
 | Code | Meaning |
@@ -41,6 +47,11 @@ Ownership diagnostics currently reserve these codes:
 These identifiers are defined once in `compiler/src/ownership/diagnostics.rs`. Their semantic categories are
 stable within an ownership-model version; wording, labels, and help may improve without changing the
 code. Reassigning a code to a different category requires an ownership-model version increment.
+
+`E0382` distinguishes a known ownership transfer from storage that is not initialized on every
+path, and labels the transfer when available. Borrow-escape errors explain which invocation owns
+the storage and why a returned reference cannot extend its lifetime. Adding a result group cannot
+keep a local or an owned parameter alive; return ownership or borrow caller-owned storage instead.
 
 For example, `E0401` identifies three distinct events: the invalid use as the primary label, the
 binding that retained the borrow, and the operation whose effect invalidated it. Help recommends

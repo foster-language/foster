@@ -1693,8 +1693,9 @@ fn validate_returned_loan(
             "this returned value contains a reference to temporary storage",
         )
         .with_label(loan.span.clone(), "temporary loan is issued here")
+        .with_note("The temporary's storage ends in this invocation; returning a reference does not extend its lifetime.")
         .with_help(
-            "bind the owned value to a local before borrowing it, or return an owned value",
+            "return an owned value, or borrow from caller-owned storage exposed by the result contract",
         ));
     };
     let name = &hir.locals[origin].name;
@@ -1719,6 +1720,8 @@ fn validate_returned_loan(
             "this returned value contains a reference to frame-local storage",
         )
         .with_label(hir.locals[origin].span.clone(), "borrowed local is declared here")
+        .with_label(loan.span.clone(), "reference to this local is created here")
+        .with_note(format!("Storage owned by local `{name}` ends when this invocation returns; adding its group to the result type cannot keep it alive."))
         .with_help("return an owned value, or borrow from a reference parameter whose group appears in the result type"));
     };
     if function.parameters[parameter].mode == crate::ast::ParameterMode::Consume
@@ -1734,7 +1737,10 @@ fn validate_returned_loan(
         .with_primary_label(
             returned_at.clone(),
             "consumed storage cannot escape through a borrow",
-        ));
+        )
+        .with_label(loan.span.clone(), format!("reference to owned parameter `{name}` is created here"))
+        .with_note("An owned parameter belongs to this invocation. Returning a borrow does not transfer that ownership to the caller.")
+        .with_help("return the owned value, or accept a borrowed parameter and expose its group in the result type"));
     }
     let group = match function.parameters[parameter].ty.as_ref() {
         Some(crate::ast::TypeExpr::Reference { group, .. }) => group.as_str(),

@@ -3301,3 +3301,147 @@ func main() -> Int {
         foster::compile(&source.replace("items[0].right =", "items[0].left =")).unwrap_err();
     assert_eq!(error.code.as_deref(), Some("E0401"), "{error:?}");
 }
+
+#[test]
+fn callable_effect_errors_explain_borrowed_captures_and_expected_permissions() {
+    let source = r#"
+import core.list
+func main() -> Int {
+    let calls = 0
+    let mapped = [20, 22].map([& calls] (value: &Int) -> {
+        calls = calls + 1
+        value
+    })
+    mapped[0] + calls
+}
+"#;
+    let error = foster::compile(source).unwrap_err();
+    assert!(
+        error.message.contains("callable contract is incompatible"),
+        "{error:#?}"
+    );
+    let notes = error.notes.join("\n");
+    for expected in [
+        "mut calls",
+        "expected callable permits effects",
+        "borrowed captures",
+    ] {
+        assert!(notes.contains(expected), "missing {expected}: {error:#?}");
+    }
+    assert!(
+        error
+            .help
+            .as_deref()
+            .unwrap()
+            .contains("owned fold accumulator")
+    );
+    assert!(
+        error
+            .labels
+            .iter()
+            .any(|label| label.primary && source[label.range.clone()].contains("[& calls]"))
+    );
+    let accepted = source.replace(
+        "[& calls] (value: &Int) -> {\n        calls = calls + 1\n        value\n    }",
+        "(value: &Int) -> value",
+    );
+    assert!(foster::compile(&accepted).is_ok());
+}
+
+#[test]
+fn callable_contract_errors_distinguish_consumption_and_suspension() {
+    for (source, expected) in [
+        (
+            r#"
+import core.string.String
+func take_text(value: String) -> Int { value.length }
+func apply(callback: &func(&String) -> Int) -> Int { callback("42") }
+func main() -> Int { apply(take_text) }
+"#,
+            "parameter 1 must borrow its argument",
+        ),
+        (
+            r#"
+func delayed(value: &Int) -> Int [suspend] { value }
+func apply(callback: &func(&Int) -> Int) -> Int { callback(42) }
+func main() -> Int { apply(delayed) }
+"#,
+            "does not permit suspension",
+        ),
+    ] {
+        let error = foster::compile(source).unwrap_err();
+        assert!(
+            error.message.contains("callable contract is incompatible"),
+            "{error:#?}"
+        );
+        assert!(
+            error.notes.iter().any(|note| note.contains(expected)),
+            "{error:#?}"
+        );
+    }
+}
+
+#[test]
+fn explicit_effect_errors_preserve_group_names_and_explain_the_bound() {
+    let error = foster::compile("func change(UserState: &Int) -> () [read UserState] { UserState = 42 }\nfunc main() -> Int { 42 }").unwrap_err();
+    assert!(error.message.contains("mut UserState"), "{error:#?}");
+    assert!(
+        error.notes.iter().any(|note| note.contains("upper bound")),
+        "{error:#?}"
+    );
+    assert!(error.help.as_deref().unwrap().contains("intended contract"));
+}
+
+#[test]
+fn moved_value_diagnostic_identifies_transfer_without_initialization_ambiguity() {
+    let source = "func main() -> Int { let values = [42]\nlet taken = move values\nvalues.length }";
+    let error = foster::compile(source).unwrap_err();
+    assert_eq!(error.code.as_deref(), Some("E0382"));
+    assert!(!error.message.contains("or before"), "{error:#?}");
+    assert!(
+        error
+            .notes
+            .iter()
+            .any(|note| note.contains("transfers ownership"))
+    );
+    assert!(
+        error
+            .labels
+            .iter()
+            .any(|label| label.message.contains("ownership was moved")
+                && source[label.range.clone()].contains("values"))
+    );
+    assert!(
+        foster::compile(&source.replace("values.length", "values = [42]\nvalues.length")).is_ok()
+    );
+}
+
+#[test]
+fn escaping_local_diagnostic_explains_why_a_group_cannot_extend_its_lifetime() {
+    let source = r#"
+import core.option.Option
+func leak(owner: &List<Int>) -> Option<&[owner] Int> {
+    let local = [42]
+    local.first()
+}
+func main() -> Int { 42 }
+"#;
+    let error = foster::compile(source).unwrap_err();
+    assert_eq!(error.code.as_deref(), Some("E0402"), "{error:#?}");
+    assert!(
+        error
+            .notes
+            .iter()
+            .any(|note| note.contains("adding its group") && note.contains("cannot keep it alive")),
+        "{error:#?}"
+    );
+    assert!(error.labels.iter().any(|label| {
+        label
+            .message
+            .contains("reference to this local is created here")
+    }));
+    assert!(
+        foster::compile(&source.replace("let local = [42]\n    local.first()", "owner.first()"))
+            .is_ok()
+    );
+}

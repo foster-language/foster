@@ -2220,3 +2220,43 @@ fn default_selections_appear_in_hover_and_resolve_to_the_provider_method() {
         .unwrap();
     assert_eq!(symbol, super::semantic::SymbolIdentity::Function(provider));
 }
+
+#[test]
+fn callable_capture_effect_notes_reach_editor_diagnostics() {
+    let (mut workspace, uri, _) = fixture_workspace();
+    let source = "import core.list\nfunc main() -> Int {\nlet calls = 0\nlet mapped = [42].map([& calls] (value: &Int) -> { calls = calls + 1\nvalue })\nmapped[0] + calls\n}\n";
+    workspace.open(uri.clone(), source.into(), 1);
+    let compilation = workspace.compile_for(&uri).unwrap();
+    let diagnostic = compilation
+        .diagnostics
+        .iter()
+        .find(|diagnostic| {
+            diagnostic
+                .message
+                .contains("callable contract is incompatible")
+        })
+        .unwrap();
+    let diagnostic = compiler_diagnostic(source, &uri, diagnostic);
+    for expected in [
+        "mut calls",
+        "borrowed captures",
+        "expected callable permits effects",
+        "owned fold accumulator",
+    ] {
+        assert!(
+            diagnostic.message.contains(expected),
+            "missing {expected}: {diagnostic:?}"
+        );
+    }
+    assert_eq!(diagnostic.range.start.line, 3);
+    workspace.change(uri.clone(), source.replace("[& calls]", "[copy calls]"), 2);
+    let repaired = workspace.compile_for(&uri).unwrap();
+    assert!(
+        repaired
+            .diagnostics
+            .iter()
+            .all(|diagnostic| diagnostic.severity != crate::diagnostic::Severity::Error),
+        "{:?}",
+        repaired.diagnostics
+    );
+}

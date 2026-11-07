@@ -315,6 +315,14 @@ impl<'a> Checker<'a> {
                     crate::compiler::profile::measure("types.rollback", || {
                         self.rollback_body(checkpoint)
                     });
+                    // Nested closures depend on this body's locals. After rollback,
+                    // let recovery replace the enclosing body before checking them.
+                    if self.hir.expressions.iter().any(|(expression, value)| {
+                        matches!(value, hir::Expr::Closure { .. })
+                            && self.hir.expression_functions.get(&expression) == Some(&function)
+                    }) {
+                        return Err(errors);
+                    }
                 } else {
                     return Err(errors);
                 }
@@ -474,13 +482,15 @@ impl<'a> Checker<'a> {
                     .filter(|effect| {
                         !effects_are_subset(std::slice::from_ref(effect), &definition.effects)
                     })
-                    .map(|effect| format!("{:?} {}", effect.kind, effect.target).to_lowercase())
+                    .map(|effect| format!("{} {}", effect_kind_name(effect.kind), effect.target))
                     .collect::<Vec<_>>()
                     .join(", ");
                 return Err(self.error(
                     function,
                     format!("function body requires undeclared effect(s): {missing}"),
-                ));
+                )
+                .with_note("An explicit effect clause is an upper bound on the body, including effects required by calls it makes.")
+                .with_help("keep the body within the declared permissions, or add the required effects to the declaration if they are part of the intended contract"));
             }
             let is_entry =
                 definition.name == "main" && self.hir.modules[definition.module].name == "main";
