@@ -6,6 +6,8 @@
 pub mod cancellation;
 mod pipeline;
 pub mod profile;
+mod session;
+pub use session::CompilerSession;
 
 use crate::error::FosterError;
 use crate::package::Package;
@@ -97,32 +99,9 @@ impl From<Compilation> for RecoveryCompilation {
         }
     }
 }
-/// Stateless facade for running Foster's checked front-end pipeline.
-///
-/// The type provides a stable home for compiler configuration and reusable source state as those
-/// facilities are introduced; phase ordering remains private to this module.
-#[derive(Debug, Default)]
-pub struct Compiler {
-    _private: (),
-}
-
-impl Compiler {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn check(&self, package: Package) -> Result<Compilation, FosterError> {
-        let diagnostic_package = package.clone();
-        profile::compilation("frontend", || {
-            pipeline::check(package)
-                .map_err(|error| diagnostic_package.locate_compiler_error(FosterError::from(error)))
-        })
-    }
-}
-
 /// Check a fully loaded package through every front-end analysis phase.
 pub fn check(package: Package) -> Result<Compilation, FosterError> {
-    Compiler::new().check(package)
+    CompilerSession::new().check(package)
 }
 
 /// Check a package for interactive tooling, recovering from failures confined to function bodies.
@@ -136,7 +115,7 @@ pub(crate) fn check_recovering(package: Package) -> Result<RecoveryCompilation, 
     check_recovering_cached(package, Default::default())
 }
 
-pub fn check_recovering_cached(
+pub(crate) fn check_recovering_cached(
     mut package: Package,
     cache: crate::typecheck::incremental::SharedBodyCache,
 ) -> Result<RecoveryCompilation, FosterError> {

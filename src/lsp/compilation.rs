@@ -23,8 +23,7 @@ pub(super) struct CompilationCache {
     entries: RefCell<HashMap<Uri, Arc<Compilation>>>,
     errors: RefCell<HashMap<Uri, FosterError>>,
     last_good: RefCell<HashMap<Uri, Arc<Compilation>>>,
-    modules: RefCell<crate::package::ModuleCache>,
-    bodies: RefCell<HashMap<Utf8PathBuf, crate::typecheck::incremental::SharedBodyCache>>,
+    session: RefCell<crate::compiler::CompilerSession>,
 }
 
 // Only immutable checked results cross threads. Parsing and incremental caches stay local.
@@ -46,7 +45,7 @@ impl CompilationCache {
             symbols: Arc::clone(&self.symbol_files.borrow()),
             entries: self.entries.borrow().clone(),
             last_good: self.last_good.borrow().clone(),
-            inputs: self.modules.borrow().package_inputs.clone(),
+            inputs: self.session.borrow().sources().package_inputs.clone(),
         }
     }
 
@@ -54,7 +53,7 @@ impl CompilationCache {
         *self.symbol_files.borrow_mut() = Arc::clone(&snapshot.symbols);
         *self.entries.borrow_mut() = snapshot.entries.clone();
         *self.last_good.borrow_mut() = snapshot.last_good.clone();
-        self.modules.borrow_mut().package_inputs = snapshot.inputs.clone();
+        self.session.borrow_mut().sources_mut().package_inputs = snapshot.inputs.clone();
         for (uri, document) in &workspace.documents {
             if self.get(uri).is_some_and(|compilation| {
                 super::workspace::source_for_uri(&compilation, uri) != Some(document.text.as_str())
@@ -74,20 +73,7 @@ impl CompilationCache {
             .iter()
             .map(|path| crate::package::watch_path(path))
             .collect::<Vec<_>>();
-        let mut modules = self.modules.borrow_mut();
-        let affected = |root: &Utf8PathBuf| {
-            paths.iter().any(|path| {
-                let overlaps = |input: &Path| {
-                    let input = crate::package::watch_path(input);
-                    path.starts_with(&input) || input.starts_with(path)
-                };
-                overlaps(root.as_std_path())
-                    || modules
-                        .package_inputs
-                        .get(root)
-                        .is_some_and(|inputs| inputs.iter().any(|input| overlaps(input)))
-            })
-        };
+        let session = self.session.borrow();
         let mut roots = std::collections::HashSet::new();
         for value in self
             .entries
@@ -95,7 +81,7 @@ impl CompilationCache {
             .values()
             .chain(self.last_good.borrow().values())
         {
-            if affected(&value.package.root)
+            if session.package_affected(&value.package.root, &paths)
                 || value.hir.modules.iter().any(|(_, module)| {
                     module.source_path.as_ref().is_some_and(|source| {
                         paths.iter().any(|path| {
@@ -107,18 +93,16 @@ impl CompilationCache {
                 roots.insert(value.package.root.clone());
             }
         }
+        drop(session);
         self.entries
             .borrow_mut()
             .retain(|_, value| !roots.contains(&value.package.root));
         self.last_good
             .borrow_mut()
             .retain(|_, value| !roots.contains(&value.package.root));
-        self.bodies
-            .borrow_mut()
-            .retain(|root, _| !affected(root) && !roots.contains(root));
         // Failed loads may not have discovered all their dependencies yet.
         self.errors.borrow_mut().clear();
-        modules.invalidate_paths(&paths);
+        self.session.borrow_mut().invalidate_paths(&paths, &roots);
     }
 
     pub(super) fn parse_document(
@@ -129,7 +113,10 @@ impl CompilationCache {
         let path = Utf8PathBuf::from_path_buf(path.to_owned())
             .map_err(|_| FosterError::runtime("source path is not valid UTF-8"))?;
         crate::compiler::profile::request("parse_document", path.as_str(), || {
-            self.modules.borrow_mut().parse_source(&path, source)
+            self.session
+                .borrow_mut()
+                .sources_mut()
+                .parse_source(&path, source)
         })
     }
 
@@ -182,14 +169,7 @@ impl CompilationCache {
                     .filter_map(|(_, module)| module.source_path.clone()),
             );
         }
-        self.bodies
-            .borrow_mut()
-            .retain(|root, _| roots.contains(root));
-        self.modules
-            .borrow_mut()
-            .package_inputs
-            .retain(|root, _| roots.contains(root));
-        self.modules.borrow_mut().retain_sources(&paths);
+        self.session.borrow_mut().retain(&roots, &paths);
     }
 
     fn touch(&self, uri: &Uri) {
@@ -276,14 +256,14 @@ impl CompilationCache {
         let Ok(path) = Utf8PathBuf::from_path_buf(path.to_owned()) else {
             return 0;
         };
-        self.modules.borrow().source_parse_count(&path)
+        self.session.borrow().sources().source_parse_count(&path)
     }
 
     pub(super) fn parse_diagnostics(&self, path: &Path) -> Vec<FosterError> {
         let Ok(path) = Utf8PathBuf::from_path_buf(path.to_owned()) else {
             return Vec::new();
         };
-        self.modules.borrow().source_diagnostics(&path)
+        self.session.borrow().sources().source_diagnostics(&path)
     }
 }
 
@@ -303,15 +283,11 @@ impl Workspace {
         &self,
         package: crate::package::Package,
     ) -> Result<Compilation, FosterError> {
-        let cache = self
-            .compilations
-            .bodies
-            .borrow_mut()
-            .entry(package.root.clone())
-            .or_default()
-            .clone();
         crate::compiler::profile::measure("compiler.recovering", || {
-            crate::compiler::check_recovering_cached(package, cache)
+            self.compilations
+                .session
+                .borrow_mut()
+                .check_recovering(package)
         })
     }
     pub(super) fn compile_for(&self, uri: &Uri) -> Result<Arc<Compilation>, FosterError> {
@@ -384,7 +360,7 @@ impl Workspace {
                 crate::package::Package::load_project_with_overlays_cached(
                     &project,
                     &overlays,
-                    &mut self.compilations.modules.borrow_mut(),
+                    self.compilations.session.borrow_mut().sources_mut(),
                 )
             })?;
             if package.modules.values().any(|module| {
@@ -416,7 +392,7 @@ impl Workspace {
                 crate::package::Package::load_with_overlays_cached(
                     root,
                     &overlays,
-                    &mut self.compilations.modules.borrow_mut(),
+                    self.compilations.session.borrow_mut().sources_mut(),
                 )
             }) && package.modules.values().any(|module| {
                 module
@@ -458,8 +434,8 @@ impl Workspace {
             },
             Ok,
         )?;
-        let mut modules = self.compilations.modules.borrow_mut();
-        let program = modules.parse_source(&source_path, &source)?;
+        let mut session = self.compilations.session.borrow_mut();
+        let program = session.sources_mut().parse_source(&source_path, &source)?;
         let module_name = path
             .file_stem()
             .and_then(|name| name.to_str())
@@ -469,7 +445,7 @@ impl Workspace {
             crate::package::Package::from_program_with_core_cached(
                 &module_name,
                 program,
-                &mut modules,
+                session.sources_mut(),
             )
         })?;
         let module = package
@@ -480,6 +456,7 @@ impl Workspace {
         module.source = Some(source);
         // Distinguish standalone roots so unrelated open files do not evict each other's bodies.
         package.root = source_path;
+        drop(session);
         self.check_incremental(package)
     }
 }
@@ -501,14 +478,11 @@ mod tests {
             let compilation = cache.insert(uri, snapshot(path));
             if path != &unrelated {
                 cache
-                    .modules
+                    .session
                     .borrow_mut()
+                    .sources_mut()
                     .package_inputs
                     .insert(compilation.package.root.clone(), vec![dependency.clone()]);
-                cache
-                    .bodies
-                    .borrow_mut()
-                    .insert(compilation.package.root.clone(), Default::default());
             }
         }
         let other_uri = path_to_uri(&unrelated).unwrap();
@@ -520,7 +494,6 @@ mod tests {
             assert!(cache.get(&uri).is_none());
             assert!(cache.last_good(&uri).is_none());
         }
-        assert!(cache.bodies.borrow().is_empty());
         assert!(Arc::ptr_eq(&retained, &cache.get(&other_uri).unwrap()));
     }
 
@@ -537,7 +510,7 @@ mod tests {
     }
 
     #[test]
-    fn closing_documents_releases_snapshots_bodies_and_source_parses() {
+    fn closing_documents_releases_snapshots_and_source_parses() {
         let cache = CompilationCache::default();
         let root = std::env::current_dir().unwrap();
         let path = root.join("closed.fos");
@@ -549,18 +522,11 @@ mod tests {
         cache.parse_document(&other, source).unwrap();
         let compilation = cache.insert(uri.clone(), snapshot(&path));
         let released = Arc::downgrade(&compilation);
-        let body = crate::typecheck::incremental::SharedBodyCache::default();
-        let released_body = std::rc::Rc::downgrade(&body);
-        cache
-            .bodies
-            .borrow_mut()
-            .insert(compilation.package.root.clone(), body);
         drop(compilation);
         let retained = cache.insert(other_uri.clone(), snapshot(&other));
 
         cache.close(&uri, [&other_uri].into_iter());
         assert!(released.upgrade().is_none());
-        assert!(released_body.upgrade().is_none());
         assert!(Arc::ptr_eq(&retained, &cache.get(&other_uri).unwrap()));
         cache.parse_document(&path, source).unwrap();
         cache.parse_document(&other, source).unwrap();
@@ -588,23 +554,18 @@ mod tests {
     }
 
     #[test]
-    fn watched_file_changes_discard_semantic_fallback_and_incremental_state() {
+    fn watched_file_changes_discard_semantic_fallback_and_errors() {
         let cache = CompilationCache::default();
         let path = std::env::current_dir().unwrap().join("removed.fos");
         let uri = path_to_uri(&path).unwrap();
         let compilation = cache.insert(uri.clone(), snapshot(&path));
         let released = Arc::downgrade(&compilation);
-        cache
-            .bodies
-            .borrow_mut()
-            .insert(compilation.package.root.clone(), Default::default());
         drop(compilation);
         cache.insert_error(uri.clone(), FosterError::runtime("missing dependency"));
         cache.invalidate_watched(&[path]);
         assert!(released.upgrade().is_none());
         assert!(cache.last_good(&uri).is_none());
         assert!(cache.error(&uri).is_none());
-        assert!(cache.bodies.borrow().is_empty());
     }
 
     #[test]

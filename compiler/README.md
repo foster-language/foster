@@ -34,3 +34,9 @@ cargo test --test backend_parity
 Start with the [workspace boundaries](../documentation/workspace.md) and
 [development policy](../documentation/development-policy.md). Compiler and shared
 contract changes run all component suites in CI.
+
+Long-lived clients use `compiler::CompilerSession` to own source/library-read caches
+and recovery body reuse. Its `sources_mut()` supplies the existing cached package loaders;
+`check()` performs a fresh strict check, while `check_recovering()` retains body state per
+package root. Clients select retention and invalidation and own the returned immutable
+results. The LSP keeps document discovery and snapshot publication outside the session.

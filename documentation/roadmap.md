@@ -56,8 +56,8 @@ storage and borrowing contract than the proposed list-backed arena.
 
 ## Compiler architecture
 
-- Introduce a reusable compiler session and source database so the language server can request
-  checked snapshots without owning a parallel whole-package compilation policy.
+- Extend CompilerSession with shared package-discovery orchestration beyond its owned
+  source, library-read, and recovery body caches; document and snapshot policy stays in the LSP.
 - Extract shared source-signature, type, and effect presentation used by generated documentation
   and language-server features.
 - Separate package discovery, module graphs, bootstrap-library selection, validation, caching, and

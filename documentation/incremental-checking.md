@@ -1,7 +1,16 @@
 # Interactive checking
 
-The LSP keeps a checking session per package root. Strict `foster check` continues
-to reject the original source and does not use interactive recovery.
+`compiler::CompilerSession` owns parsed sources, compiled-library reads, package-input
+metadata, and recovery body caches keyed by package root. The LSP owns one session per
+worker, alongside its document and snapshot policy. Package loaders use the session's
+existing `ModuleCache` through `sources_mut()`; checks use `check()` or `check_recovering()`.
+Strict `foster check` stays fresh, rejects the original source, and never reuses recovered
+bodies. AST-only packages without source text also use fresh recovery body state.
+
+Sessions retain compiler state only for the client-selected roots and source files, and
+invalidate affected bodies when watched inputs change. Immutable checked results remain
+owned by the caller; the session does not retain editor snapshots or share mutable caches
+across threads.
 
 ## Independent errors
 
