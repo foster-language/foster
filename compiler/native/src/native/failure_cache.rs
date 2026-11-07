@@ -1,4 +1,4 @@
-//! Choose failure-state caching from the completed machine control-flow graph.
+//! Choose invocation-local execution-context caching from the completed machine CFG.
 use super::{ClifBlock, HashMap, HashSet, InstBuilder};
 use cranelift_codegen::{
     dominator_tree::DominatorTree,
@@ -89,24 +89,40 @@ impl Paths {
     }
 }
 
-pub(super) fn select(function: &mut Function, acquire: Inst, reads: &[Inst], direct: FuncRef) {
-    let mut paths = Paths::new(function, reads);
+pub(super) fn select(
+    function: &mut Function,
+    acquire: Inst,
+    reads: &[Inst],
+    direct: FuncRef,
+    polls: &[Inst],
+    direct_poll: Option<FuncRef>,
+) {
+    let poll_set: HashSet<_> = polls.iter().copied().collect();
+    let reads: Vec<_> = reads.iter().chain(polls).copied().collect();
+    let fallback = |read: Inst| {
+        if poll_set.contains(&read) {
+            direct_poll.expect("uncached poll import")
+        } else {
+            direct
+        }
+    };
+    let mut paths = Paths::new(function, &reads);
     if !paths.can_repeat() {
-        for read in reads {
-            function.replace(*read).call(direct, &[]);
+        for read in &reads {
+            function.replace(*read).call(fallback(*read), &[]);
         }
         function.layout.remove_inst(acquire);
         crate::compiler::profile::count("native.failure_cache.direct");
         return;
     }
     // Dead blocks must not retain uses of a handle moved under a live guard.
-    for read in reads {
+    for read in &reads {
         let block = function
             .layout
             .inst_block(*read)
             .expect("failure read block");
         if paths.incoming[paths.indices[&block]].is_none() {
-            function.replace(*read).call(direct, &[]);
+            function.replace(*read).call(fallback(*read), &[]);
         }
     }
 
@@ -168,6 +184,11 @@ mod tests {
     }
 
     fn check(shape: Shape, cached: bool, guarded: bool) {
+        check_kind(shape, cached, guarded, 0);
+    }
+
+    // kind: failure checks, polls, or alternating polls/failure checks.
+    fn check_kind(shape: Shape, cached: bool, guarded: bool, kind: u8) {
         let isa = cranelift_native::builder()
             .unwrap()
             .finish(cranelift_codegen::settings::Flags::new(
@@ -198,7 +219,7 @@ mod tests {
             )
             .unwrap();
         let mut builder_context = FunctionBuilderContext::new();
-        let (acquire, direct, reads, expected_block);
+        let (acquire, reads, expected_block);
         {
             let mut builder = FunctionBuilder::new(&mut context.func, &mut builder_context);
             let entry = builder.create_block();
@@ -211,8 +232,25 @@ mod tests {
             builder.switch_to_block(entry);
             let flag = builder.block_params(entry)[0];
             let answer = builder.ins().iconst(cranelift_codegen::ir::types::I64, 42);
+            let emitted = std::cell::Cell::new(0);
             let query = |builder: &mut FunctionBuilder<'_>, module: &mut PhysicalModule| {
-                propagate_native_failure(builder, module).unwrap()
+                let index = emitted.get();
+                emitted.set(index + 1);
+                if kind == 1 || (kind == 2 && index % 2 == 0) {
+                    crate::native::runtime_call(
+                        builder,
+                        module,
+                        crate::native::abi::CANCELLATION_POINT,
+                        &ir::Signature {
+                            parameters: vec![],
+                            result: NativeType::Bool,
+                        },
+                        &[],
+                    )
+                    .unwrap();
+                } else {
+                    propagate_native_failure(builder, module).unwrap();
+                }
             };
             match shape {
                 Shape::Single | Shape::Sequential => {
@@ -288,8 +326,25 @@ mod tests {
                 panic!("state acquisition")
             };
             acquire = inst;
-            direct = builder.uncached_failure.unwrap();
-            reads = builder.failure_reads.clone();
+            reads = builder
+                .failure_reads
+                .iter()
+                .map(|read| (*read, builder.uncached_failure.unwrap()))
+                .chain(
+                    builder
+                        .failure_polls
+                        .iter()
+                        .map(|read| (*read, builder.uncached_poll.unwrap())),
+                )
+                .map(|(read, direct)| {
+                    let cranelift_codegen::ir::InstructionData::Call { func_ref, .. } =
+                        builder.func.dfg.insts[read]
+                    else {
+                        panic!("context read call")
+                    };
+                    (read, direct, func_ref)
+                })
+                .collect::<Vec<_>>();
             expected_block = if guarded { left } else { entry };
             builder.seal_all_blocks();
             builder.finalize(module.target_config());
@@ -299,20 +354,49 @@ mod tests {
             cached.then_some(expected_block),
             "{shape:?}"
         );
-        if !cached {
-            for read in reads {
+        {
+            for (read, direct, retained) in reads {
                 let cranelift_codegen::ir::InstructionData::Call { func_ref, .. } =
                     context.func.dfg.insts[read]
                 else {
                     panic!("status call")
                 };
-                assert_eq!(func_ref, direct, "{shape:?}");
-                assert_eq!(context.func.dfg.inst_args(read).len(), 0);
+                let arguments = context.func.dfg.inst_args(read);
+                if arguments.is_empty() {
+                    assert_eq!(func_ref, direct, "{shape:?}");
+                } else {
+                    assert!(cached, "uncached read retained a handle: {shape:?}");
+                    assert_eq!(func_ref, retained, "{shape:?}");
+                    assert_eq!(arguments.len(), 1);
+                }
             }
         }
         module
             .plan_function(id, &mut context)
             .unwrap_or_else(|error| panic!("{shape:?}: {error}"));
+    }
+
+    #[test]
+    fn polls_share_one_context_in_loops_and_guarded_paths() {
+        for (shape, cached, guarded) in [
+            (Shape::Single, false, false),
+            (Shape::Exclusive, false, false),
+            (Shape::Sequential, true, false),
+            (Shape::Loop, true, false),
+            (Shape::Guarded, true, true),
+            (Shape::GuardedLoop, true, true),
+            (Shape::GuardedWithDeadCheck, true, true),
+            (Shape::DeadChecks, false, false),
+            (Shape::Irreducible, true, false),
+        ] {
+            check_kind(shape, cached, guarded, 1);
+        }
+    }
+
+    #[test]
+    fn polls_and_failure_checks_reuse_the_same_context() {
+        check_kind(Shape::Sequential, true, false, 2);
+        check_kind(Shape::GuardedWithDeadCheck, true, true, 2);
     }
 
     #[test]

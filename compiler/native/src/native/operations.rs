@@ -253,10 +253,32 @@ pub(super) fn runtime_call_with_cleanup(
             "runtime helper `{name}` has inconsistent argument count"
         )));
     }
+    if name == abi::CANCELLATION_POINT {
+        abi::verify_call(name, source_signature).map_err(native_error)?;
+        let state = acquire_failure_state(builder, module)?;
+        let reference = runtime_reference(
+            builder,
+            module,
+            abi::CANCELLATION_POINT_IN,
+            &ir::Signature {
+                parameters: vec![NativeType::Opaque],
+                result: NativeType::Bool,
+            },
+        )?;
+        let call = builder.ins().call(reference, &[state]);
+        builder.failure_polls.push(call);
+        if builder.uncached_poll.is_none() {
+            builder.uncached_poll =
+                Some(runtime_reference(builder, module, name, source_signature)?);
+        }
+        let result = builder.inst_results(call)[0];
+        propagate_native_failure_status(builder, module, result, cleanup);
+        return Ok(result);
+    }
     let reference = runtime_reference(builder, module, name, source_signature)?;
     let call = builder.ins().call(reference, arguments);
     let result = builder.inst_results(call)[0];
-    if name == abi::CANCELLATION_POINT {
+    if name == abi::CANCELLATION_POINT_IN {
         // The poll already queried failure after handling cooperative scheduling.
         propagate_native_failure_status(builder, module, result, cleanup);
     } else if name == abi::FAIL {
@@ -311,11 +333,10 @@ pub(super) fn propagate_native_failure(
     propagate_native_failure_with_cleanup(builder, module, &[])
 }
 
-pub(super) fn propagate_native_failure_with_cleanup(
+fn acquire_failure_state(
     builder: &mut FunctionBuilder<'_>,
     module: &mut PhysicalModule,
-    cleanup: &[(super::cleanup::CleanupSource, super::FuncId)],
-) -> Result<(), FosterError> {
+) -> Result<ClifValue, FosterError> {
     let state = if let Some(state) = builder.failure_state {
         state
     } else {
@@ -361,6 +382,15 @@ pub(super) fn propagate_native_failure_with_cleanup(
         )?);
         state
     };
+    Ok(state)
+}
+
+pub(super) fn propagate_native_failure_with_cleanup(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    cleanup: &[(super::cleanup::CleanupSource, super::FuncId)],
+) -> Result<(), FosterError> {
+    let state = acquire_failure_state(builder, module)?;
     let pending = runtime_call(
         builder,
         module,

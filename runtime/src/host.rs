@@ -662,6 +662,20 @@ impl FosterContext {
             self.fail(error.to_string());
         }
     }
+
+    fn cancellation_point(&self) -> u8 {
+        if self.coroutine {
+            let remaining = self.budget.get() - 1;
+            self.budget
+                .set(if remaining == 0 { 1024 } else { remaining });
+            if remaining == 0 {
+                // A timer suspension also gives globally awakened actors a turn.
+                may::coroutine::sleep(std::time::Duration::ZERO);
+            }
+        }
+        self.poll();
+        self.pending()
+    }
 }
 
 may::coroutine_local! {
@@ -692,11 +706,11 @@ extern "C" fn foster_rt_v5_failure_pending() -> u8 {
 
 #[unsafe(no_mangle)]
 extern "C" fn foster_rt_v5_failure_state() -> usize {
-    // May boxes each local value, so map growth does not move this slot. The
-    // slot lives until the ordinary thread or coroutine exits. Generated code
+    // May boxes each context, so map growth does not move it. The context
+    // lives until the ordinary thread or coroutine exits. Generated code
     // keeps this borrowed handle only in its current native invocation: never
     // in an object, another execution context, or scheduler-thread TLS.
-    FOSTER_CONTEXT.with(|context| std::ptr::from_ref(&context.failure) as usize)
+    FOSTER_CONTEXT.with(|context| std::ptr::from_ref(context) as usize)
 }
 
 #[unsafe(no_mangle)]
@@ -704,8 +718,8 @@ extern "C" fn foster_rt_v5_failure_pending_in(state: usize) -> u8 {
     // SAFETY: Compiler-only ABI: state was acquired in this invocation's context and
     // remains live across calls and coroutine suspension. No RefCell borrow is
     // held across a call; callbacks and cleanup can update the same slot.
-    let execution = unsafe { &*(state as *const std::cell::RefCell<Option<String>>) };
-    u8::from(execution.borrow().is_some())
+    let context = unsafe { &*(state as *const FosterContext) };
+    u8::from(context.failure.borrow().is_some())
 }
 
 fn foster_poll_cancellation() {
@@ -733,23 +747,15 @@ extern "C" fn foster_rt_v5_end_cleanup() -> u8 {
 
 #[unsafe(no_mangle)]
 extern "C" fn foster_rt_v5_cancellation_point() -> u8 {
-    FOSTER_CONTEXT.with(|context| {
-        // Generated basic-block polls also let CPU-bound actors share a worker.
-        if context.coroutine {
-            let remaining = context.budget.get() - 1;
-            context
-                .budget
-                .set(if remaining == 0 { 1024 } else { remaining });
-            if remaining == 0 {
-                // May's yield_now requeues locally; a perpetually runnable actor
-                // can keep that queue nonempty and starve global wakeups. A zero
-                // duration timer suspension gives newly awakened actors a turn.
-                may::coroutine::sleep(std::time::Duration::ZERO);
-            }
-        }
-        context.poll();
-        context.pending()
-    })
+    FOSTER_CONTEXT.with(FosterContext::cancellation_point)
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn foster_rt_v5_cancellation_point_in(state: usize) -> u8 {
+    // SAFETY: The compiler borrows this context only within the native
+    // invocation that acquired it. Its coroutine owns the box across yields;
+    // the handle never enters scheduler-thread TLS or another actor.
+    unsafe { &*(state as *const FosterContext) }.cancellation_point()
 }
 
 type FosterRemoteCallback = unsafe extern "C" fn(u64, usize, u8) -> u64;

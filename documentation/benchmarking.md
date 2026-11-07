@@ -264,7 +264,8 @@ native Foster and require native compilation to succeed. `--compiler PATH` choos
 compiler; `--before-compiler PATH` adds an older native compiler using the same current
 library sources; `--output DIRECTORY` selects the artifact directory. The harness records
 source/compiler hashes and checks every emitted batch checksum. See the
-[profile-driven native comparison](../research/results/taker-native-context-profile.md) and
+[context reuse comparison](../research/results/taker-frame-context.md),
+[profile-driven native comparison](../research/results/taker-native-context-profile.md), and
 [original measurements and scope](../research/results/taker-runtime.md).
 
 ## Shared scalar CSE measurements

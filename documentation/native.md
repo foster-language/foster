@@ -192,8 +192,9 @@ and `await` suspend the current coroutine while preserving its native call stack
 still consumed exactly once. Generated basic-block cancellation checks yield periodically so
 CPU-bound actors share workers. Failure, cancellation, and cleanup state is coroutine-local.
 Cancellation, cleanup, scheduling budget, and failure data share one boxed coroutine-local
-execution context. A poll resolves that context once and reads its fields directly; the
-coroutine flag is captured when the context is created. The failure slot remains stable
+execution context. Generated functions reuse one borrowed context across polls and status
+checks when a path may execute more than one use. A single-use function calls the direct
+helper instead. The coroutine flag is captured when the context is created. The context remains stable
 across suspension and coroutine-local map growth. No field borrow crosses an embedding
 cancellation callback or scheduling yield.
 Generated poll branches reuse the cancellation helper's returned failure status, avoiding
@@ -585,22 +586,22 @@ Cranelift frames or treating placeholder return values as owned results. Allocat
 exercise successful exits and failures in both optimization modes, checking for leaks and duplicate
 deallocation, including opaque host response buffers.
 
-The compiler analyzes the completed control-flow graph before choosing failure-state caching.
-Functions with at most one reachable post-call check per invocation use a direct lookup.
+The compiler analyzes the completed control-flow graph before choosing execution-context caching.
+Functions with at most one reachable poll or post-call check per invocation use a direct lookup.
 Exclusive branches do not add their check counts together; loops that revisit a check do justify
-caching. Functions with potentially repeated checks acquire a borrowed, opaque failure-state
-handle once and reuse it rather than resolving May's local map again. Acquisition occurs in the
+caching. Functions with potentially repeated polls/checks acquire a borrowed, opaque execution-context
+handle once and share it between cached polling and failure-status helpers. Acquisition occurs in the
 nearest common dominator of the checks outside cycles, allowing an outer guard to skip setup.
 This analysis is conservative: it does not predict branch frequency or loop trip counts, and a
 zero-trip loop can still pay for acquisition in its preheader.
-The boxed slot remains stable for the thread or coroutine's lifetime; the handle stays in
+The boxed context remains stable for the thread or coroutine's lifetime; the handle stays in
 the native invocation and follows a coroutine's stack across suspension and worker changes.
 This depends on the pinned May implementation retaining each boxed local until its owning
 thread or coroutine exits; dependency upgrades must preserve that address and lifetime contract.
-Each status read borrows the slot only for that read; no Rust borrow is held across a call.
-The handle cannot escape into
-Foster values or another execution context. Callback and embedded-execution save/restore and
-cleanup continue to update the same slot. Functions without post-call checks acquire no handle.
+Each status read borrows the failure field only for that read; no field borrow is held across a call.
+The handle cannot escape into Foster values or another execution context.
+Callback and embedded-execution save/restore and
+cleanup continue to update the same context. Functions without polls or post-call checks acquire no handle.
 Cancellation polls continue to return their own failure status, avoiding a duplicate query.
 
 `deinit() -> ()` runs once at ownership end before child values are

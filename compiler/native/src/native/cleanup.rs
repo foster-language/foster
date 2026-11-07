@@ -50,11 +50,13 @@ pub(super) fn temporary_release(
 pub(super) struct NativeBuilder<'a> {
     inner: cranelift_frontend::FunctionBuilder<'a>,
     cleanup: Vec<(CleanupSource, FuncId)>,
-    /// Provisional borrowed execution-state handle, initially defined in entry.
+    /// Provisional borrowed execution-context handle, initially defined in entry.
     /// Finalization removes it or chooses a dominating acquisition block.
     pub failure_state: Option<ClifValue>,
     pub failure_reads: Vec<cranelift_codegen::ir::Inst>,
+    pub failure_polls: Vec<cranelift_codegen::ir::Inst>,
     pub uncached_failure: Option<cranelift_codegen::ir::FuncRef>,
+    pub uncached_poll: Option<cranelift_codegen::ir::FuncRef>,
 }
 
 impl<'a> NativeBuilder<'a> {
@@ -76,7 +78,9 @@ impl<'a> NativeBuilder<'a> {
             cleanup: Vec::new(),
             failure_state: None,
             failure_reads: Vec::new(),
+            failure_polls: Vec::new(),
             uncached_failure: None,
+            uncached_poll: None,
         }
     }
 
@@ -92,6 +96,8 @@ impl<'a> NativeBuilder<'a> {
                 acquire,
                 &self.failure_reads,
                 self.uncached_failure.expect("uncached status import"),
+                &self.failure_polls,
+                self.uncached_poll,
             );
         }
         self.inner.finalize(config);

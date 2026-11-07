@@ -410,6 +410,37 @@ fn main() {"#)
     }
 
     #[test]
+    fn loop_polls_acquire_the_context_once_per_invocation() {
+        let compilation = crate::compile("func main() -> Int { let index = 0\nlet total = 0\nwhile index < 1000 { total = total + index\nindex = index + 1 }\ntotal }").unwrap();
+        let temporary = TemporaryDirectory::create().unwrap();
+        for optimize in [false, true] {
+            let options = CompileOptions { optimize };
+            let artifact = prepare_with_options(&compilation, options)
+                .unwrap()
+                .compile_object(options)
+                .unwrap();
+            let source = entry_source(artifact.result, artifact.accepts_arguments, &artifact.runtime_strings, artifact.releases_result)
+                .replace("extern \"C\" fn foster_rt_v5_failure_state() -> usize {", "extern \"C\" fn foster_rt_v5_failure_state() -> usize { ACQUIRES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
+                .replace("fn cancellation_point(&self) -> u8 {", "fn cancellation_point(&self) -> u8 { POLLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
+                .replace("extern \"C\" fn foster_rt_v5_cancellation_point() -> u8 {", "extern \"C\" fn foster_rt_v5_cancellation_point() -> u8 { DIRECT_POLLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
+                .replace("fn main() {", "static ACQUIRES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nstatic POLLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nstatic DIRECT_POLLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nfn main() {")
+                .replace("let value = unsafe { foster_native_entry() };", "ACQUIRES.store(0, std::sync::atomic::Ordering::Relaxed); POLLS.store(0, std::sync::atomic::Ordering::Relaxed); DIRECT_POLLS.store(0, std::sync::atomic::Ordering::Relaxed); let value = unsafe { foster_native_entry() }; assert_eq!(ACQUIRES.load(std::sync::atomic::Ordering::Relaxed), 1); assert_eq!(DIRECT_POLLS.load(std::sync::atomic::Ordering::Relaxed), 0); assert!(POLLS.load(std::sync::atomic::Ordering::Relaxed) >= 1000);");
+            let executable = temporary.path.join(format!(
+                "context-once-{optimize}{}",
+                std::env::consts::EXE_SUFFIX
+            ));
+            link_source(artifact, &executable, options, &source, None).unwrap();
+            let output = Command::new(executable).output().unwrap();
+            assert!(
+                output.status.success(),
+                "optimize={optimize}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "499500");
+        }
+    }
+
+    #[test]
     fn cancellation_polls_reuse_failure_status_and_release_live_frames() {
         // Keep a managed owner live: plain scalar records are deliberately
         // removed across this loop by scalar replacement.
@@ -431,8 +462,8 @@ fn main() {"#)
             let source = source
                 .replace("fn pending(&self) -> u8 {",
                     "fn pending(&self) -> u8 { QUERIES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
-                .replace("extern \"C\" fn foster_rt_v5_cancellation_point() -> u8 {", r#"
-extern "C" fn foster_rt_v5_cancellation_point() -> u8 {
+                .replace("fn cancellation_point(&self) -> u8 {", r#"
+fn cancellation_point(&self) -> u8 {
     let poll = POLLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
     if poll == 20 && std::env::var_os("FOSTER_TEST_POLL_FAILURE").is_some() {
         assert!(!LIVE.lock().unwrap().is_empty(), "expected a live record at failure");

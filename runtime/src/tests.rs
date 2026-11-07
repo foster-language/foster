@@ -232,7 +232,8 @@ fn cancellation_probe_can_reenter_execution_and_cleanup() {
     }
     assert_eq!(
         embedded_execution(probe, || {
-            assert_eq!(foster_rt_v5_cancellation_point(), 1);
+            let state = foster_rt_v5_failure_state();
+            assert_eq!(foster_rt_v5_cancellation_point_in(state), 1);
         }),
         Err("execution cancelled".into())
     );
@@ -248,18 +249,18 @@ fn context_polls_keep_actor_failures_isolated_across_scheduler_yields() {
                 with_cancellation(|slot| *slot.borrow_mut() = Some(control.clone()));
                 let state = foster_rt_v5_failure_state();
                 for _ in 0..2048 {
-                    assert_eq!(foster_rt_v5_cancellation_point(), 0);
+                    assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);
                 }
                 let error = remote_lifecycle::RemoteError::Failed(format!("actor {index}"));
                 let expected = error.to_string();
                 control.terminate(error);
                 foster_rt_v5_begin_cleanup();
                 for _ in 0..1024 {
-                    assert_eq!(foster_rt_v5_cancellation_point(), 0);
+                    assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);
                 }
                 foster_rt_v5_end_cleanup();
                 assert_eq!(foster_rt_v5_failure_state(), state);
-                assert_eq!(foster_rt_v5_cancellation_point(), 1);
+                assert_eq!(foster_rt_v5_cancellation_point_in(state), 1);
                 with_failure(|slot| assert_eq!(slot.borrow().as_deref(), Some(expected.as_str())));
             })
         })
