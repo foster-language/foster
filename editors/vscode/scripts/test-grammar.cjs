@@ -58,3 +58,11 @@ const declarationKeyword = grammar.repository.keywords.patterns.find(
 assert.match("implements", new RegExp(`^(?:${declarationKeyword.match})$`));
 
 assert.match("use", new RegExp(`^(?:${declarationKeyword.match})$`));
+
+const storageRegion = operators.find((item) => item.name === "variable.other.storage-region.foster");
+for (const region of ["$items", "$captures"]) {
+  assert.match(region, new RegExp(`^(?:${storageRegion.match})$`));
+}
+for (const field of ["items", "captures", ".items", ".captures"]) {
+  assert.doesNotMatch(field, new RegExp(storageRegion.match));
+}

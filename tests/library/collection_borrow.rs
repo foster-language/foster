@@ -285,7 +285,7 @@ fn consuming_required_parameters_do_not_leak_names_into_caller_effects() {
     let source = r#"
 import core.string.String
 import core.list.List
-func inspect(value: &String, values: &List<String>) -> () [read value, reshape values.items] {
+func inspect(value: &String, values: &List<String>) -> () [read value, reshape values$items] {
     values.push(value.copy())
 }
 func main() -> Int {

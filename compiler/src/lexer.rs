@@ -75,6 +75,7 @@ pub enum TokenKind {
     Colon,
     DoubleColon,
     Dot,
+    Dollar,
     Arrow,
     Equal,
     EqualEqual,
@@ -301,6 +302,15 @@ impl<'a> Lexer<'a> {
                 ':' => {
                     self.advance();
                     out.push(tok(TokenKind::Colon, line, column, offset..self.byte_index));
+                }
+                '$' => {
+                    self.advance();
+                    out.push(tok(
+                        TokenKind::Dollar,
+                        line,
+                        column,
+                        offset..self.byte_index,
+                    ));
                 }
                 '.' => {
                     self.advance();

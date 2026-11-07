@@ -174,12 +174,12 @@ fn library_declarations_use_current_type_forms_and_explicit_public_signatures() 
             .join(".");
         let public_effects = |owner: &str, name: &str, effects: &[foster::ast::Effect]| {
             for effect in effects {
-                // List.items is the documented logical element-storage projection.
+                // List$items is the documented logical element-storage projection.
                 // Other explicit public bounds describe receiver/parameter storage.
                 let list_items = module == "core.list"
                     && owner == "List"
                     && effect.target.root == "self"
-                    && effect.target.children == ["items"];
+                    && effect.target.children == ["$items"];
                 assert!(
                     effect.target.children.is_empty() || list_items,
                     "{module}.{owner}.{name}: public effect exposes storage path {}",

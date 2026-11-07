@@ -623,7 +623,7 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
             .map(|ty| self.checker.resolved(ty.clone()))
         {
             for effect in effects {
-                if effect.target.root == "captures" {
+                if effect.target.root == "$captures" {
                     self.invoke_latent(callee);
                 } else if matches!(
                     effect.kind,
@@ -695,7 +695,7 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
             {
                 self.suspends |= suspends;
                 for effect in effects {
-                    let group = if effect.target.root == "captures" {
+                    let group = if effect.target.root == "$captures" {
                         self.place_group(callee)
                     } else if effect.target.root == "self" {
                         self.place_group(*object)
@@ -747,7 +747,7 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
                 {
                     self.suspends |= suspends;
                     for effect in effects {
-                        let group = if effect.target.root == "captures" {
+                        let group = if effect.target.root == "$captures" {
                             self.place_group(callee)
                         } else {
                             parameters
@@ -1045,7 +1045,7 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
                     object
                 }
             }
-            hir::Expr::Index { object, .. } => self.place_group(object).child("items"),
+            hir::Expr::Index { object, .. } => self.place_group(object).child("$items"),
             hir::Expr::Reference(object) => self.place_group(object),
             _ => crate::ast::GroupPath::root(FRAME_GROUP),
         }

@@ -172,7 +172,7 @@ types therefore include a latent effect row:
 func(&Int) -> Int
 func() -> String [read people]
 func(&String) -> () [mut people]
-func() -> () [reshape entities.items]
+func() -> () [reshape entities$items]
 func() -> Resource [consume self]
 ```
 
@@ -204,11 +204,11 @@ A callable contract can permit effects on its environment without naming each ca
 captured group:
 
 ```foster
-func(Int) -> Int [reshape captures]
+func(Int) -> Int [reshape $captures]
 ```
 
-`captures` denotes storage reachable through that callable's captures. `mut captures`
-permits value mutation; `reshape captures` also permits structural mutation. Neither
+`$captures` denotes storage reachable through that callable's captures. `mut $captures`
+permits value mutation; `reshape $captures` also permits structural mutation. Neither
 permits consuming a captured owner, changing the explicit argument ownership contract,
 or suspension. An unannotated callable contract still excludes mutation effects.
 
@@ -322,7 +322,7 @@ show()
 Structural mutation may invalidate the captured reference:
 
 ```foster
-people.push(new_person) // reshape people.items
+people.push(new_person) // reshape people$items
 show()                  // error
 ```
 
@@ -418,8 +418,8 @@ Diagnostics should name both the closure and the operation that invalidated it:
 ```text
 error: closure `show` is no longer callable
 
-  `show` captures a reference into `people.items`
-  `people.push(...)` reshaped `people.items` here
+  `show` captures a reference into `people$items`
+  `people.push(...)` reshaped `people$items` here
 ```
 
 ## Concurrency

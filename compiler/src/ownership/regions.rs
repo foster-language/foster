@@ -917,7 +917,7 @@ pub(super) fn invalidation_places(
                     let group = capture_group.unwrap();
                     if !definition.capture_groups.is_empty() {
                         if !definition.capture_groups.contains(&group.root)
-                            && group.root != "captures"
+                            && group.root != "$captures"
                         {
                             continue;
                         }

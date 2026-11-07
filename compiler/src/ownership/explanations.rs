@@ -374,7 +374,9 @@ fn place_name(hir: &PackageHir, place: &Place) -> String {
     for projection in &place.projections {
         match projection {
             Projection::Field(field) => {
-                name.push('.');
+                if !field.starts_with('$') {
+                    name.push('.');
+                }
                 name.push_str(field);
             }
             Projection::Index {

@@ -27,9 +27,9 @@ fn explains_inferred_effects_through_renamed_arguments() {
     let error = rejected(CHAIN);
     let notes = error.notes.join("\n");
     for expected in [
-        "Call to `main::refresh` applies its inferred effect `[reshape fleet.items]` to `values.items`",
-        "`main::refresh` requires `[reshape fleet.items]` because it calls `main::rebuild`",
-        "`main::rebuild` requires `[reshape items.items]` because it calls `core.list::List.clear`",
+        "Call to `main::refresh` applies its inferred effect `[reshape fleet$items]` to `values$items`",
+        "`main::refresh` requires `[reshape fleet$items]` because it calls `main::rebuild`",
+        "`main::rebuild` requires `[reshape items$items]` because it calls `core.list::List.clear`",
         "contract. Callers must respect",
         "even if this execution would not reallocate",
     ] {
@@ -69,12 +69,12 @@ fn terminal_rendering_preserves_the_whole_explanation() {
 fn explicit_bounds_explain_the_contract_without_guessing_from_the_body() {
     let source = CHAIN.replace(
         "func refresh(fleet: &List<Int>) -> () { rebuild(fleet) }",
-        "func refresh(fleet: &List<Int>) -> () [reshape fleet.items] {}",
+        "func refresh(fleet: &List<Int>) -> () [reshape fleet$items] {}",
     );
     let error = rejected(&source);
     let notes = error.notes.join("\n");
     assert!(
-        notes.contains("declared effect `[reshape fleet.items]`"),
+        notes.contains("declared effect `[reshape fleet$items]`"),
         "{error:#?}"
     );
     assert!(notes.contains("declared contract"), "{error:#?}");
@@ -104,7 +104,7 @@ func main() -> Int {
 "#;
     let error = rejected(source);
     let notes = error.notes.join("\n");
-    assert!(notes.contains("reshape fleet.left.items"), "{error:#?}");
+    assert!(notes.contains("reshape fleet.left$items"), "{error:#?}");
     assert!(notes.contains("main::rebuild"), "{error:#?}");
     assert!(!notes.contains("main::other"), "{error:#?}");
 }
@@ -302,7 +302,7 @@ func main() -> Int {
     let error = rejected(source);
     let notes = error.notes.join("\n");
     assert!(notes.contains("main::rebuild"), "{error:#?}");
-    assert!(notes.contains("[reshape owner.items]"), "{error:#?}");
+    assert!(notes.contains("[reshape owner$items]"), "{error:#?}");
     assert!(notes.contains("List.clear"), "{error:#?}");
     assert!(!notes.contains("No more body details"), "{error:#?}");
 }

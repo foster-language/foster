@@ -54,6 +54,8 @@ and the standard library are written in `.fos` files.
   Specialized targets use `impl<T> List<List<T>>` or `impl<> List<String>`.
 - Parameters of type `T` take ownership; `&T` borrows automatically at calls. Owned parameters take an existing
   owned binding with `move`. Explicit reference types use groups, not Rust lifetimes.
+- Effect paths use `.field` for actual fields, `$items` for logical list-element
+  storage, and `$captures` for a callable's borrowed environment. These are distinct.
 - Read the actual API before choosing a collection operation: consuming a collection,
   borrowing it, and copying elements have different contracts.
 - Generated API signatures show resolved reference notation. Use `.fos` source and

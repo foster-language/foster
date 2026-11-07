@@ -270,7 +270,7 @@ impl Parser {
     }
 
     /// Requires both closing brackets before declaring the next array table.
-    func close_array_header(keys: List<String>) -> () [read self.line, read self.errors, reshape self.errors.items, reshape self.remaining, mut self.column, read self.entries, reshape self.entries.items, reshape self.context, consume keys] {
+    func close_array_header(keys: List<String>) -> () [read self.line, read self.errors, reshape self.errors$items, reshape self.remaining, mut self.column, read self.entries, reshape self.entries$items, reshape self.context, consume keys] {
         return self.fail("expected `]]` after array-of-tables header") if not self.remaining.starts_with?("]]" )
         self.take()
         self.take()
@@ -327,7 +327,7 @@ impl Parser {
     }
 
     /// Consumes LF or CRLF as one line break; records an error for other input.
-    func take_newline() -> () [reshape self.remaining, mut self(line, column), read self.errors, reshape self.errors.items] {
+    func take_newline() -> () [reshape self.remaining, mut self(line, column), read self.errors, reshape self.errors$items] {
         return self.take_crlf() if self.remaining.starts_with?("\r\n")
         return self.take_lf() if self.remaining.starts_with?("\n")
         self.fail("expected a newline")
@@ -371,7 +371,7 @@ impl Parser {
     }
 
     /// Records only the first error at the current scalar position.
-    func fail(message: String) -> () [read self(line, column), read self.errors, reshape self.errors.items, consume message] {
+    func fail(message: String) -> () [read self(line, column), read self.errors, reshape self.errors$items, consume message] {
         return () if self.failed?()
         self.errors.push(TomlError {
             message: move message,
@@ -382,7 +382,7 @@ impl Parser {
     }
 
     /// Records only the first error at a saved position, such as an opening delimiter.
-    func fail_at(message: String, line: Int, column: Int) -> () [read self.errors, reshape self.errors.items, consume message] {
+    func fail_at(message: String, line: Int, column: Int) -> () [read self.errors, reshape self.errors$items, consume message] {
         return () if self.failed?()
         self.errors.push(TomlError {
             message: move message,
@@ -426,13 +426,13 @@ impl Parser {
     }
 
     /// Returns the scanned key after recording an error if it is empty.
-    func finish_bare_key(output: String) -> String [read self(line, column), read self.errors, reshape self.errors.items, consume output] {
+    func finish_bare_key(output: String) -> String [read self(line, column), read self.errors, reshape self.errors$items, consume output] {
         self.fail_empty_key(output.empty?)
         output
     }
 
     /// Records a missing-key error only when the bare-key scan produced no text.
-    func fail_empty_key(empty: Bool) -> () [read self(line, column), read self.errors, reshape self.errors.items] {
+    func fail_empty_key(empty: Bool) -> () [read self(line, column), read self.errors, reshape self.errors$items] {
         return () if not empty
         self.fail("expected a key")
     }
@@ -469,7 +469,7 @@ impl Parser {
     }
 
     /// Records a missing closing quote and returns the partial text for error unwinding.
-    func unterminated_basic(output: String) -> String [read self(line, column), read self.errors, reshape self.errors.items, consume output] {
+    func unterminated_basic(output: String) -> String [read self(line, column), read self.errors, reshape self.errors$items, consume output] {
         self.fail("unterminated basic string")
         output
     }
@@ -500,13 +500,13 @@ impl Parser {
     }
 
     /// Records a forbidden single-line newline and returns partial text for error unwinding.
-    func invalid_basic_newline(output: String) -> String [read self(line, column), read self.errors, reshape self.errors.items, consume output] {
+    func invalid_basic_newline(output: String) -> String [read self(line, column), read self.errors, reshape self.errors$items, consume output] {
         self.fail("newline is not allowed in a basic string")
         output
     }
 
     /// Records an unescaped control scalar and returns partial text for error unwinding.
-    func forbidden_basic(output: String) -> String [read self(line, column), read self.errors, reshape self.errors.items, consume output] {
+    func forbidden_basic(output: String) -> String [read self(line, column), read self.errors, reshape self.errors$items, consume output] {
         self.fail("control character is not allowed in a string")
         output
     }
@@ -538,13 +538,13 @@ impl Parser {
     }
 
     /// Records EOF after a backslash and returns partial text for error unwinding.
-    func unterminated_escape(output: String) -> String [read self(line, column), read self.errors, reshape self.errors.items, consume output] {
+    func unterminated_escape(output: String) -> String [read self(line, column), read self.errors, reshape self.errors$items, consume output] {
         self.fail("unterminated escape sequence")
         output
     }
 
     /// Records an unknown escape and returns partial text for error unwinding.
-    func invalid_escape(output: String) -> String [read self(line, column), read self.errors, reshape self.errors.items, consume output] {
+    func invalid_escape(output: String) -> String [read self(line, column), read self.errors, reshape self.errors$items, consume output] {
         self.fail("invalid basic-string escape sequence")
         output
     }
@@ -572,7 +572,7 @@ impl Parser {
     }
 
     /// Records a non-scalar escape value and returns partial text for error unwinding.
-    func invalid_unicode_escape(output: String) -> String [read self(line, column), read self.errors, reshape self.errors.items, consume output] {
+    func invalid_unicode_escape(output: String) -> String [read self(line, column), read self.errors, reshape self.errors$items, consume output] {
         self.fail("escape does not name a Unicode scalar value")
         output
     }
@@ -587,13 +587,13 @@ impl Parser {
     }
 
     /// Records EOF within an escape and returns the partial numeric accumulator.
-    func incomplete_hex(value: Int) -> Int [read self(line, column), read self.errors, reshape self.errors.items] {
+    func incomplete_hex(value: Int) -> Int [read self(line, column), read self.errors, reshape self.errors$items] {
         self.fail("incomplete hexadecimal escape")
         value
     }
 
     /// Records a non-hexadecimal escape digit and returns the partial accumulator.
-    func invalid_hex(value: Int) -> Int [read self(line, column), read self.errors, reshape self.errors.items] {
+    func invalid_hex(value: Int) -> Int [read self(line, column), read self.errors, reshape self.errors$items] {
         self.fail("expected a hexadecimal digit in escape")
         value
     }
@@ -660,7 +660,7 @@ impl Parser {
     }
 
     /// Records a missing closing apostrophe and returns partial text for error unwinding.
-    func unterminated_literal(output: String) -> String [read self(line, column), read self.errors, reshape self.errors.items, consume output] {
+    func unterminated_literal(output: String) -> String [read self(line, column), read self.errors, reshape self.errors$items, consume output] {
         self.fail("unterminated literal string")
         output
     }
@@ -685,13 +685,13 @@ impl Parser {
     }
 
     /// Records a forbidden single-line newline and returns partial text for error unwinding.
-    func invalid_literal_newline(output: String) -> String [read self(line, column), read self.errors, reshape self.errors.items, consume output] {
+    func invalid_literal_newline(output: String) -> String [read self(line, column), read self.errors, reshape self.errors$items, consume output] {
         self.fail("newline is not allowed in a literal string")
         output
     }
 
     /// Records a forbidden control scalar and returns partial text for error unwinding.
-    func forbidden_literal(output: String) -> String [read self(line, column), read self.errors, reshape self.errors.items, consume output] {
+    func forbidden_literal(output: String) -> String [read self(line, column), read self.errors, reshape self.errors$items, consume output] {
         self.fail("control character is not allowed in a string")
         output
     }
@@ -711,7 +711,7 @@ impl Parser {
     }
 
     /// Drops one optional newline immediately after a multiline opener.
-    func trim_multiline_first_newline() -> () [reshape self.remaining, mut self(line, column), read self.errors, reshape self.errors.items] {
+    func trim_multiline_first_newline() -> () [reshape self.remaining, mut self(line, column), read self.errors, reshape self.errors$items] {
         return () if not self.newline?()
         self.take_newline()
     }
@@ -770,7 +770,7 @@ impl Parser {
     }
 
     /// Reports the opening position and returns partial data that the failed parse will discard.
-    func unterminated_array(values: List<TomlValue>, line: Int, column: Int) -> TomlValue [read self.errors, reshape self.errors.items, consume values] {
+    func unterminated_array(values: List<TomlValue>, line: Int, column: Int) -> TomlValue [read self.errors, reshape self.errors$items, consume values] {
         self.fail_at("unterminated array", line, column)
         TomlValue.Array(move values)
     }
@@ -782,7 +782,7 @@ impl Parser {
     }
 
     /// Records a missing separator or closing bracket and retains partial values for error unwinding.
-    func invalid_array(values: List<TomlValue>) -> TomlValue [read self(line, column), read self.errors, reshape self.errors.items, consume values] {
+    func invalid_array(values: List<TomlValue>) -> TomlValue [read self(line, column), read self.errors, reshape self.errors$items, consume values] {
         self.fail("expected `,` or `]` in array")
         TomlValue.Array(move values)
     }
@@ -817,7 +817,7 @@ impl Parser {
     }
 
     /// Records a duplicate or conflicting inline key; the empty table is an error placeholder.
-    func invalid_inline_insert(message: String) -> TomlValue [read self(line, column), read self.errors, reshape self.errors.items, consume message] {
+    func invalid_inline_insert(message: String) -> TomlValue [read self(line, column), read self.errors, reshape self.errors$items, consume message] {
         self.fail(move message)
         TomlValue.Table([])
     }
@@ -840,7 +840,7 @@ impl Parser {
     }
 
     /// Records a missing separator or closing brace and retains partial entries for error unwinding.
-    func invalid_inline_table(entries: List<TomlEntry>) -> TomlValue [read self(line, column), read self.errors, reshape self.errors.items, consume entries] {
+    func invalid_inline_table(entries: List<TomlEntry>) -> TomlValue [read self(line, column), read self.errors, reshape self.errors$items, consume entries] {
         self.fail("expected `,` or `}` in inline table")
         TomlValue.Table(move entries)
     }
@@ -855,7 +855,7 @@ impl Parser {
     }
 
     /// Consumes a matching scalar, or records the supplied diagnostic without advancing.
-    func expect_character(expected: CodePoint, message: String) -> Bool [reshape self.remaining, mut self.column, read self.line, read self.errors, reshape self.errors.items, consume message] {
+    func expect_character(expected: CodePoint, message: String) -> Bool [reshape self.remaining, mut self.column, read self.line, read self.errors, reshape self.errors$items, consume message] {
         return self.take_expected_character() if self.peek?(expected)
         self.fail(move message)
         false
@@ -886,13 +886,13 @@ impl Parser {
     }
 
     /// Records a missing value; the empty string is discarded when the parse fails.
-    func missing_value() -> TomlValue [read self(line, column), read self.errors, reshape self.errors.items] {
+    func missing_value() -> TomlValue [read self(line, column), read self.errors, reshape self.errors$items] {
         self.fail("expected a TOML value")
         TomlValue.String("")
     }
 
     /// Records invalid token syntax; the empty string is discarded when the parse fails.
-    func invalid_value() -> TomlValue [read self(line, column), read self.errors, reshape self.errors.items] {
+    func invalid_value() -> TomlValue [read self(line, column), read self.errors, reshape self.errors$items] {
         self.fail("invalid TOML value")
         TomlValue.String("")
     }
@@ -938,13 +938,13 @@ impl Parser {
     }
 
     /// Records overflow; the zero placeholder cannot become a successful parse result.
-    func integer_overflow() -> Int [read self(line, column), read self.errors, reshape self.errors.items] {
+    func integer_overflow() -> Int [read self(line, column), read self.errors, reshape self.errors$items] {
         self.fail("integer is outside the signed 64-bit range")
         0
     }
 
     /// Rejects duplicate paths and value/table conflicts before adding a flat entry.
-    func insert_value(path: List<PathPart>, value: TomlValue) -> () [read self(line, column), read self.errors, reshape self.errors.items, read self.entries, reshape self.entries.items, consume path, consume value] {
+    func insert_value(path: List<PathPart>, value: TomlValue) -> () [read self(line, column), read self.errors, reshape self.errors$items, read self.entries, reshape self.entries$items, consume path, consume value] {
         return self.fail("duplicate key or table/value conflict") if path_conflict?(self.entries, path)
         self.entries.push(FlatEntry {
             path: move path, value: FlatValue.Value(move value)
@@ -953,7 +953,7 @@ impl Parser {
     }
 
     /// Resolves array ancestors, rejects redefinition, and sets the assignment context.
-    func declare_table(keys: List<String>) -> () [read self(line, column), read self.errors, reshape self.errors.items, read self.entries, reshape self.entries.items, reshape self.context, consume keys] {
+    func declare_table(keys: List<String>) -> () [read self(line, column), read self.errors, reshape self.errors$items, read self.entries, reshape self.entries$items, reshape self.context, consume keys] {
         let path = resolve_header_path(self.entries, [], move keys)
         return self.fail("table is already defined") if exact_path?(self.entries, path)
         return self.fail("table conflicts with an existing value") if scalar_prefix_conflict?(self.entries, path)
@@ -966,7 +966,7 @@ impl Parser {
     }
 
     /// Appends the next indexed table and makes it the active assignment context.
-    func declare_array_table(keys: List<String>) -> () [read self(line, column), read self.errors, reshape self.errors.items, read self.entries, reshape self.entries.items, reshape self.context, consume keys] {
+    func declare_array_table(keys: List<String>) -> () [read self(line, column), read self.errors, reshape self.errors$items, read self.entries, reshape self.entries$items, reshape self.context, consume keys] {
         return self.fail("array-of-tables header requires a key") if keys.empty?
         let parents = keys.copy_take(keys.length - 1)
         let name = keys.copy_last().unwrap_or("")

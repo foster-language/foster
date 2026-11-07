@@ -202,6 +202,8 @@ pub struct Effect {
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct GroupPath {
     pub root: String,
+    /// Field names, or `$`-prefixed symbolic region names. The prefix survives
+    /// substitution and serialization so fields and regions cannot alias by name.
     pub children: Vec<String>,
 }
 
@@ -254,7 +256,10 @@ impl std::fmt::Display for GroupPath {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.write_str(&self.root)?;
         for child in &self.children {
-            write!(formatter, ".{child}")?;
+            if !child.starts_with('$') {
+                formatter.write_str(".")?;
+            }
+            formatter.write_str(child)?;
         }
         Ok(())
     }
@@ -262,9 +267,7 @@ impl std::fmt::Display for GroupPath {
 
 impl PartialEq<str> for GroupPath {
     fn eq(&self, other: &str) -> bool {
-        let mut parts = other.split('.');
-        parts.next() == Some(self.root.as_str())
-            && parts.eq(self.children.iter().map(String::as_str))
+        self.to_string() == other
     }
 }
 

@@ -41,6 +41,10 @@ pub(super) fn symbol_at(
     offset: usize,
 ) -> Option<SymbolIdentity> {
     let (name, start) = identifier_at(source, offset)?;
+    // Symbolic regions are not declarations, even when a local or field has the same name.
+    if source[..start].ends_with('$') {
+        return None;
+    }
     let module = &compilation.hir.modules[module_id];
     let qualifier = qualifier_before(source, start);
     for (_, implementation) in compilation

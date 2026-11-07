@@ -1,0 +1,25 @@
+import std.iter
+import std.iter.map
+
+type Holder {
+    items: List<Int>, captures: Int
+}
+
+func grow(holder: &Holder) -> () [reshape holder.items$items, mut holder.captures] {
+    holder.items.push(20)
+    holder.captures = 2
+}
+
+func main() -> Int {
+    let holder = Holder {
+        items: [], captures: 0
+    }
+    grow(holder)
+    let pending = map::map([20].into_iterator(), [& holder] (value: Int) -> {
+        holder.items.push(value)
+        value + holder.captures
+    })
+    let result = iter::collect(move pending)
+    assert(holder.items == [20, 20])
+    holder.items[0] + result[0]
+}

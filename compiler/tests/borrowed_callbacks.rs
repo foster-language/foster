@@ -30,7 +30,7 @@ fn capture_capability_does_not_grant_argument_mutation() {
     let error = foster_compiler::compile(
         r#"
 import core.list
-func apply(action: &func(&List<Int>) -> Int [reshape captures], values: &List<Int>) -> Int {
+func apply(action: &func(&List<Int>) -> Int [reshape $captures], values: &List<Int>) -> Int {
     action(values)
 }
 func mutate(values: &List<Int>) -> Int { values.push(2)
@@ -82,7 +82,7 @@ fn borrowed_map_string_results_run() {
 fn immediate_capture_callback_obeys_caller_permissions() {
     let error = foster_compiler::compile(
         r#"
-func apply(action: &func() -> Int [mut captures]) -> Int { action() }
+func apply(action: &func() -> Int [mut $captures]) -> Int { action() }
 func invalid(value: &Int) -> Int [read value] {
     apply([& value] () -> { value = value + 1
         value })
@@ -98,7 +98,7 @@ fn immediate_capture_callback_invalidates_borrowed_elements() {
     let error = foster_compiler::compile(
         r#"
 import core.list
-func apply(action: &func() -> Int [reshape captures]) -> Int { action() }
+func apply(action: &func() -> Int [reshape $captures]) -> Int { action() }
 func main() -> Int {
     let values = [1]
     let element = & values[0]
@@ -284,4 +284,50 @@ func main() -> Int {
         error.message.contains("invalid") || error.message.contains("borrow"),
         "{error:?}"
     );
+}
+
+#[test]
+fn symbolic_storage_regions_are_distinct_from_fields() {
+    let source = r#"
+type Holder { items: List<Int> }
+func grow(holder: &Holder) -> () [reshape holder.items$items] { holder.items.push(42) }
+func main() -> Int {
+    let holder = Holder { items: [] }
+    grow(holder)
+    holder.items[0]
+}
+"#;
+    let compiled = foster_compiler::compile(source).unwrap();
+    let program = foster_compiler::vm::compile(&compiled).unwrap();
+    assert_eq!(
+        foster_vm::run(&program.into_verified().unwrap()).unwrap(),
+        foster_vm::Value::Integer(42)
+    );
+    for bound in ["holder$items", "holder.items.items"] {
+        let error =
+            foster_compiler::compile(&source.replace("holder.items$items", bound)).unwrap_err();
+        assert!(error.message.contains("effect"), "{error:?}");
+    }
+}
+
+#[test]
+fn ordinary_captures_group_does_not_grant_environment_permissions() {
+    foster_compiler::compile("func update(captures: &Int) -> () [mut captures] { captures = 42 }\nfunc main() -> Int { let value = 0\nupdate(value)\nvalue }").unwrap();
+    let error = foster_compiler::compile(
+        "func apply(action: &func() -> Int [mut captures]) -> Int { action() }",
+    )
+    .unwrap_err();
+    assert!(
+        error.message.contains("undeclared effect group `captures`"),
+        "{error:?}"
+    );
+}
+
+#[test]
+fn old_list_projection_does_not_grant_symbolic_region_access() {
+    let error = foster_compiler::compile(
+        "func grow(values: &List<Int>) -> () [reshape values.items] { values.push(42) }",
+    )
+    .unwrap_err();
+    assert!(error.message.contains("effect"), "{error:?}");
 }

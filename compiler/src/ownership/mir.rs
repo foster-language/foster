@@ -208,7 +208,9 @@ fn place_label(hir: &crate::hir::PackageHir, place: &Place) -> String {
     for projection in &place.projections {
         match projection {
             crate::hir::Projection::Field(field) => {
-                label.push('.');
+                if !field.starts_with('$') {
+                    label.push('.');
+                }
                 label.push_str(field);
             }
             crate::hir::Projection::Index { constant, .. } => match constant {

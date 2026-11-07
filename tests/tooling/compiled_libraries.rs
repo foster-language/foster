@@ -10,6 +10,45 @@ use std::{
 };
 
 #[test]
+fn symbolic_regions_and_ordinary_fields_survive_library_round_trips() {
+    let workspace = Workspace::new();
+    workspace.library(
+        r#"
+pub type Holder { pub items: List<Int> }
+pub func grow(holder: &Holder) -> () [reshape holder.items$items] { holder.items.push(20) }
+pub func apply(action: &func() -> Int [mut $captures]) -> Int { action() }
+"#,
+    );
+    let application = workspace
+        .consumer(
+            r#"
+import api.*
+func main() -> Int {
+    let holder = Holder { items: [] }
+    grow(holder)
+    let count = 21
+    let value = apply([& count] () -> { count = count + 1
+        count })
+    holder.items[0] + value
+}
+"#,
+        )
+        .unwrap();
+    assert_eq!(run(&application), Value::Integer(42));
+    foster::native::prepare(&application).unwrap();
+    let error = workspace
+        .consumer(
+            r#"
+import api.*
+func invalid(holder: &Holder) -> () [reshape holder.items.items] { grow(holder) }
+func main() -> Int { 42 }
+"#,
+        )
+        .unwrap_err();
+    assert!(error.message.contains("effect"), "{error:?}");
+}
+
+#[test]
 fn collection_defaults_survive_library_round_trips_for_noncopy_client_types() {
     let workspace = Workspace::new();
     workspace.library(

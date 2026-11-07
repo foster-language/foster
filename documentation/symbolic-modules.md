@@ -1,6 +1,6 @@
 # Symbolic modules and callable descriptors
 
-Descriptor version 4, carried by bytecode version 45. Defined in `foster::symbols`.
+Descriptor version 5, carried by bytecode version 45. Defined in `foster::symbols`.
 
 Foster groups compiled functions and nominal type bindings by package and module. Symbol resolution
 happens before execution; the VM and native backend continue to use program-local function IDs.
@@ -57,6 +57,11 @@ The `self` parameter of an instance method occupies parameter zero. Synthetic cl
 applications have private ordinal names; those helper identities are not a library compatibility
 promise. Executable-local function/type IDs and generic implementation spellings are kept separately
 from symbolic identity.
+
+Effect path components preserve their source distinction: `items` is a declared field,
+while `$items` is symbolic element storage. `$captures` remains a symbolic callable root;
+it is not rewritten as a parameter. Substitution and descriptor compatibility retain
+these markers, so equal spellings without `$` cannot authorize symbolic-region access.
 
 ## Semantic descriptors
 

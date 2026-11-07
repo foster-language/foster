@@ -1,7 +1,7 @@
 # Foster semantic specification
 
 Status: **draft normative specification**, revision 19, 2026-11-04.
-Baseline: **language version 33, ownership-model version 12**.
+Baseline: **language version 34, ownership-model version 12**.
 
 This specification states the observable meaning of Foster programs independently of the VM,
 Cranelift, reference counting, or physical layouts. It consolidates existing contracts; publishing
@@ -453,6 +453,12 @@ Borrower provenance must survive aggregates, indexing, pattern extraction, branc
 capture, generic substitution, and structural or callable adaptation. Returning a borrower must
 expose its dependence on input groups. A borrower of frame-local storage cannot escape its frame.
 An owner must not contain a borrower whose lifetime requires that same owner to keep itself alive.
+
+Effect paths use `.field` for declared storage and `$region` for symbolic storage.
+`values$items` names a list's logical element storage; `value.items` names an actual field.
+These components are distinct during inference, substitution, and contract checking.
+`$captures` in a callable effect contract denotes its borrowed environment, independently
+of explicit argument groups. Bare `captures` is an ordinary group name.
 
 **S-14 — Invalidation and precision.** Consumption, destruction, overlapping replacement, and
 structural mutation invalidate affected loans. Reshaping list storage invalidates its indexed

@@ -52,16 +52,16 @@ does not cover its parent or siblings.
 Paths sharing a prefix can be grouped: `[mut list(item, size)]` expands to
 `[mut list.item, mut list.size]`. This grants access only to the listed paths, not
 the entire `list`. Grouping also works for `read`, `reshape`, and `consume`, and
-members may be dotted paths, such as `[read inventory(items.count, owner)]`.
+members may mix symbolic regions and fields, such as `[read inventory($items.count, owner)]`.
 Groups must be nonempty; a trailing comma is allowed. Dotted paths remain valid.
 
 ```text
-mut inventory          covers mut inventory.items and mut inventory.items.count
-mut inventory.items    does not cover mut inventory or mut inventory.owner
+mut inventory          covers mut inventory$items and mut inventory$items.count
+mut inventory$items    does not cover mut inventory or mut inventory.owner
 ```
 
 The parser represents a target as `GroupPath { root, children }`. Indexed list storage uses the
-synthetic `items` child, so an in-place `push` derives `reshape values.items`.
+symbolic `$items` child, so an in-place `push` derives `reshape values$items`.
 
 ## Inferred and explicit contracts
 
@@ -93,7 +93,7 @@ effect kinds still produce warnings, as do unnecessarily broad private helper bo
 
 For a stable public API, state explicit bounds using the receiver and parameter groups rather
 than private fields: `[read self]`, `[mut self]`, or `[reshape self]`. Keep detailed path effects
-in private helpers and body inference. `List.items` is a documented logical projection of
+in private helpers and body inference. `List$items` is a documented logical projection of
 element storage and remains available. A transfer from a private receiver field is exposed as
 `[consume self]`, requiring `(move value).method(...)`; it must not be weakened to mutation.
 Inference itself is unchanged. An unannotated public function still publishes its inferred
@@ -152,7 +152,7 @@ The effect walker covers every implemented HIR expression and statement. The imp
 | Assignment through a reference | `mut` for built-in copy values, otherwise `reshape`, on the reference group |
 | Scalar field or indexed assignment | `mut` on the rooted place path |
 | Ownership-bearing field or indexed replacement | `reshape` on the rooted place path |
-| In-place list `push` | `reshape <group>.items` |
+| In-place list `push` | `reshape <group>$items` |
 | `move place` | `consume` on the place path |
 | `await expression` | `suspend` plus effects needed to produce the future |
 | `try expression` | effects needed to consume its `Result` operand; the error edge returns from the enclosing function |

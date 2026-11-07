@@ -134,6 +134,7 @@
     },
     "operators": {
       "patterns": [
+        { "name": "variable.other.storage-region.foster", "match": "\\$(?:items|captures)\\b" },
         { "name": "constant.language.deferred.foster", "match": "\\?\\?" },
         { "name": "keyword.operator.logical.foster", "match": "&&|\\|\\||!" },
         { "name": "keyword.operator.qualification.foster", "match": "::" },

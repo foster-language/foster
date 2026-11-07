@@ -572,7 +572,7 @@ fn bind_effects(
             // Free groups in an annotated callback type refer to the enclosing
             // function's incoming groups, rather than the callback's arguments.
             if (!bound_parameter || effect.capture || signature.erased)
-                && effect.target.root != "captures"
+                && effect.target.root != "$captures"
                 && let Some(caller) = hir.expression_functions.get(&callee)
             {
                 for parameter in &hir.functions[*caller].parameters {

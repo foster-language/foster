@@ -1142,18 +1142,30 @@ impl Parser {
                 return Err(self.error("expected effect or `suspend`"));
             };
             if let Some(kind) = kind {
-                let root = self.expect_ident("expected effect target")?;
+                let symbolic = self.take(&TokenKind::Dollar);
+                let name = self.expect_ident("expected effect target")?;
+                if symbolic && name != "captures" {
+                    return Err(self.error("unknown symbolic storage region; expected `$captures`"));
+                }
+                let root = if symbolic { format!("${name}") } else { name };
                 let mut children = Vec::new();
-                while self.take(&TokenKind::Dot) {
-                    children.push(self.expect_member_ident("expected effect path component")?);
+                while let Some(component) = self.effect_path_component()? {
+                    children.push(component);
                 }
                 if self.take(&TokenKind::LParen) {
                     self.newlines();
                     loop {
                         let mut path = children.clone();
-                        path.push(self.expect_member_ident("expected grouped effect path")?);
-                        while self.take(&TokenKind::Dot) {
-                            path.push(self.expect_member_ident("expected effect path component")?);
+                        let symbolic = self.take(&TokenKind::Dollar);
+                        let name = self.expect_member_ident("expected grouped effect path")?;
+                        if symbolic && name != "items" {
+                            return Err(
+                                self.error("unknown symbolic storage region; expected `$items`")
+                            );
+                        }
+                        path.push(if symbolic { format!("${name}") } else { name });
+                        while let Some(component) = self.effect_path_component()? {
+                            path.push(component);
                         }
                         effects.push(Effect {
                             capture: false,
@@ -1201,6 +1213,18 @@ impl Parser {
             spans,
             suspend_span,
         })
+    }
+
+    fn effect_path_component(&mut self) -> Result<Option<String>, FosterError> {
+        let symbolic = self.take(&TokenKind::Dollar);
+        if !symbolic && !self.take(&TokenKind::Dot) {
+            return Ok(None);
+        }
+        let name = self.expect_member_ident("expected effect path component")?;
+        if symbolic && name != "items" {
+            return Err(self.error("unknown symbolic storage region; expected `$items`"));
+        }
+        Ok(Some(if symbolic { format!("${name}") } else { name }))
     }
 
     fn effect_clause_follows(&self) -> bool {

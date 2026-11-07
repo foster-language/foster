@@ -1,6 +1,6 @@
 # Foster Ownership and Borrowing
 
-Language version 33, ownership-model version 12.
+Language version 34, ownership-model version 12.
 
 This document describes Foster's ownership model, its source-level behavior, and how the compiler
 implements it today. It is intentionally separate from
@@ -352,7 +352,7 @@ flowchart LR
     owner["Owning place<br/><code>people</code>"]
     member["Projected place<br/><code>people[0]</code>"]
     reference["Borrowed reference<br/><code>&[people] Person</code>"]
-    effect["Permitted access<br/><code>mut people.items.name</code>"]
+    effect["Permitted access<br/><code>mut people$items.name</code>"]
 
     owner -->|contains| member
     member -->|borrowed in group <code>people</code>| reference
@@ -443,7 +443,7 @@ must acquire a new reference after the reshape.
 
 An effect such as `reshape self` permits replacing the whole item. It invalidates
 direct references to the item and its named fields, including through helpers and aliases.
-A narrower effect such as `reshape self.items` preserves references to the container and disjoint
+A narrower effect such as `reshape self$items` preserves references to the container and disjoint
 fields. A parameter's own incoming access path remains connected to the caller's binding; child
 loans into the previous item must end before replacement or be reacquired afterward.
 Replacing an ownership-bearing child, such as `self.child = Child { ... }`, derives

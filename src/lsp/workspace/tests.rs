@@ -13,6 +13,36 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 #[test]
+fn hover_keeps_symbolic_regions_distinct_from_fields_and_groups() {
+    let (mut workspace, uri, _) = fixture_workspace();
+    workspace.open(uri.clone(), "func grow(values: &List<Int>) -> () [reshape values$items] { values.push(42) }\nfunc apply(action: &func() -> Int [mut $captures]) -> Int { action() }\nfunc main() -> Int { let values = []\ngrow(values)\nvalues[0] }".into(), 1);
+    for (position, expected) in [
+        (Position::new(0, 7), "reshape values$items"),
+        (Position::new(1, 7), "mut $captures"),
+    ] {
+        let HoverContents::Markup(hover) = workspace
+            .hover(&TextDocumentPositionParams::new(
+                lsp_types::TextDocumentIdentifier::new(uri.clone()),
+                position,
+            ))
+            .unwrap()
+            .contents
+        else {
+            panic!("expected signature hover")
+        };
+        assert!(hover.value.contains(expected), "{}", hover.value);
+    }
+    assert!(
+        workspace
+            .hover(&TextDocumentPositionParams::new(
+                lsp_types::TextDocumentIdentifier::new(uri),
+                Position::new(0, 54),
+            ))
+            .is_none()
+    );
+}
+
+#[test]
 fn reference_contract_signature_keeps_the_source_contract() {
     let compilation = crate::compile(include_str!(
         "../../../tests/fixtures/programs/contract_reference_parameters.fos"
@@ -366,7 +396,7 @@ fn inferred_effect_explanations_follow_edits_and_preserve_related_ranges() {
         assert!(
             diagnostic
                 .message
-                .contains("inferred effect `[reshape values.items]`"),
+                .contains("inferred effect `[reshape values$items]`"),
             "{diagnostic:?}"
         );
         let method = operation.split('(').next().unwrap();

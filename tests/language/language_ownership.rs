@@ -2201,14 +2201,14 @@ func main() -> Int {
 }
 
 #[test]
-fn ownership_mir_preserves_dotted_invalidation_paths() {
+fn ownership_mir_preserves_field_and_symbolic_invalidation_paths() {
     let source = r#"
 type Pair {
     left: List<Int>
     right: List<Int>
 }
 
-func grow(pair: &Pair) -> () [reshape pair.left.items] {
+func grow(pair: &Pair) -> () [reshape pair.left$items] {
     pair.left.push(30)
 }
 
@@ -2236,7 +2236,7 @@ func main() -> Int {
         .unwrap();
     assert!(place.projections.ends_with(&[
         foster::hir::Projection::Field("left".into()),
-        foster::hir::Projection::Field("items".into()),
+        foster::hir::Projection::Field("$items".into()),
     ]));
 }
 
@@ -2456,7 +2456,7 @@ func main() -> Int {
 #[test]
 fn guarded_return_value_reshape_does_not_invalidate_the_continuation() {
     let source = r#"
-func reshape_and_return(values: &List<Int>) -> Int [reshape values.items] {
+func reshape_and_return(values: &List<Int>) -> Int [reshape values$items] {
     values.push(30)
     0
 }

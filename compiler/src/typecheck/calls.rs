@@ -1731,7 +1731,7 @@ pub(super) fn substitute_groups(ty: Ty, substitutions: &HashMap<String, String>)
             effects: effects
                 .into_iter()
                 .map(|mut effect| {
-                    if effect.target.root != "captures"
+                    if effect.target.root != "$captures"
                         && let Some(group) = substitutions.get(&effect.target.root)
                     {
                         effect.target.root = group.clone();

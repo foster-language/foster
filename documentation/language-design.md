@@ -1318,11 +1318,19 @@ func rename(
 References in the same group may alias, including during mutation. Safety comes from tracking which
 places may be invalidated, rather than enforcing aliasing-xor-mutability on individual references.
 
+Effect paths use `.field` for a declared field and `$region` for symbolic storage.
+`values$items` denotes logical list-element storage; `value.items` denotes a field
+actually named `items`. Symbolic components retain their identity through nested
+paths such as `owner.values$items.name`. `$captures` is the symbolic root for a
+callable's borrowed environment; it is not a parameter or a field. The supported
+symbolic names are `$items` in child paths and `$captures` at a callable root.
+These names are not declarations of arbitrary new regions.
+
 Effect groups may be projected through stable fields and dynamic-container storage:
 
 ```foster
 mut entities.rings
-reshape entities.rings.items
+reshape entities.rings$items
 ```
 
 The compiler distinguishes:
@@ -1377,7 +1385,7 @@ representation rather than introducing wrapper values. They currently describe p
 effect-polymorphic aliases remain future work.
 
 A callable type may explicitly permit mutation through its environment using
-`[mut captures]` or `[reshape captures]`. These capabilities retain borrowed-capture
+`[mut $captures]` or `[reshape $captures]`. These capabilities retain borrowed-capture
 lifetime checks and do not grant additional access to explicit arguments, consumption
 of captured owners, or suspension. Unannotated callable types still exclude mutation.
 See [callback capture capabilities](closures.md#callback-capture-capabilities).
@@ -1403,7 +1411,7 @@ bracketed, comma-separated clause:
 
 ```foster
 func transform(x: &List<Int>, y: Job, z: &Inventory) -> Int
-    [reshape x, consume y, reshape z.items, suspend]
+    [reshape x, consume y, reshape z$items, suspend]
 ```
 
 Explicit function contracts use the same form and act as checked upper bounds. Loose tokens after

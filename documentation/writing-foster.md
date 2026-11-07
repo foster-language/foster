@@ -6,6 +6,12 @@ forms; [language design](language-design.md) is the full syntax reference and
 complete program that returns `42`, checked by
 [agent documentation tests](../tests/tooling/agent_documentation.rs).
 
+Effect targets distinguish actual fields (`owner.field`) from symbolic storage
+regions (`values$items`). Use `reshape values$items` for list element storage and
+`reshape $captures` in a callback contract that permits reshaping its borrowed
+environment. `$captures` does not name the callback's arguments. Borrowed capture
+lists still name actual bindings, for example `[& log]`.
+
 ## Declarations and aliases
 
 Declare storage with `type Name { ... }` and public function requirements with

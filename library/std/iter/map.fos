@@ -11,7 +11,7 @@ import std.iter.BorrowIterator
 
 type MapIterator<T, U> implements Iterator<U> {
     source: Iterator<T>
-    transform: func(T) -> U [reshape captures]
+    transform: func(T) -> U [reshape $captures]
 }
 
 impl MapIterator<T, U> {
@@ -27,7 +27,7 @@ impl MapIterator<T, U> {
 /// Consumes this iterator and `transform`; calls the transform once per yielded source item.
 /// Each input is transferred to the callback. Construction does not evaluate the callback.
 /// The callback may mutate borrowed captures; the iterator must not outlive those captures.
-pub func map<T, U>(cursor: Iterator<T>, transform: func(T) -> U [reshape captures]) -> Iterator<U> [consume cursor, consume transform] {
+pub func map<T, U>(cursor: Iterator<T>, transform: func(T) -> U [reshape $captures]) -> Iterator<U> [consume cursor, consume transform] {
     MapIterator {
         source: move cursor, transform: move transform
     }
@@ -55,7 +55,7 @@ impl BorrowMapIterator<T, U> {
     }
 }
 /// Consumes this cursor and transform, borrowing each yielded input lazily.
-/// The callback cannot reshape captures; the original source remains borrowed.
+/// The callback cannot reshape borrowed captures; the original source remains borrowed.
 pub func borrow_map<T, U>(cursor: BorrowIterator<T>, transform: func(&T) -> U) -> BorrowIterator<U> [consume cursor, consume transform] {
     BorrowMapIterator {
         source: move cursor, transform: move transform

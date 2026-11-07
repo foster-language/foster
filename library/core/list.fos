@@ -1,6 +1,8 @@
 //! Owned ordered collections. Inspection borrows elements; insertion and removal move them.
 //! iterator borrows storage, into_iterator consumes it, and copy_iterator creates an
 //! independent snapshot only for Copy elements. Methods named copy_* explicitly copy.
+//! Effect paths name logical element storage with `$items`, as in `self$items`.
+//! This symbolic region is distinct from declared fields such as `self.value`.
 
 import std.collections.Collection
 import std.iter.Iterator
@@ -45,13 +47,13 @@ pub type List<T> implements Collection<T> {
     /// Consumes the source and transfers matching elements.
     pub func filter(include: &Predicate<T>) -> List<T> [consume self]
     /// Consumes the list and transfers its elements in reverse order.
-    pub func reverse() -> List<T> [consume self, reshape self.items]
+    pub func reverse() -> List<T> [consume self, reshape self$items]
     /// Consumes both inputs and transfers their elements in order.
     pub func concat(right: List<T>) -> List<T> [consume self, consume right]
     /// Consumes the list and transfers up to count leading elements.
-    pub func take(count: Int) -> List<T> [consume self, reshape self.items]
+    pub func take(count: Int) -> List<T> [consume self, reshape self$items]
     /// Consumes the list and transfers elements after count leading entries.
-    pub func drop(count: Int) -> List<T> [consume self, reshape self.items]
+    pub func drop(count: Int) -> List<T> [consume self, reshape self$items]
     /// Borrows inputs and transfers the contents of freshly returned lists.
     pub func flat_map<U>(transform: &func(&T) -> List<U>) -> List<U> [read self]
     /// Consumes and reduces owned elements; None means empty.
@@ -63,9 +65,9 @@ pub type List<T> implements Collection<T> {
     /// Transfers all elements into a new owned list and leaves this list empty.
     pub func drain() -> List<T> [reshape self]
     /// Moves value into the end of this list; invalidates element loans.
-    pub func push(value: T) -> () [reshape self.items, consume value]
+    pub func push(value: T) -> () [reshape self$items, consume value]
     /// Destroys all elements, retaining capacity and invalidating element loans.
-    pub func clear() -> () [reshape self.items]
+    pub func clear() -> () [reshape self$items]
     /// Consumes this list and value, returning the extended list.
     pub func append(value: T) -> List<T> [consume self, consume value]
 }
@@ -119,11 +121,11 @@ impl List<T> {
     /// Transfers one initialized slot, leaving a hole in private algorithm storage.
     /// Callers must not expose or read that slot again; complete APIs rebuild or
     /// destroy the source before returning. The primitive invokes no user copying.
-    func move_at(index: Int) -> T [reshape self.items] = intrinsic("list.move_at")
+    func move_at(index: Int) -> T [reshape self$items] = intrinsic("list.move_at")
     /// Moves value into this list, invalidating element references.
-    pub func push(value: T) -> () [reshape self.items, consume value] = intrinsic("list.push")
+    pub func push(value: T) -> () [reshape self$items, consume value] = intrinsic("list.push")
     /// Destroys all elements while retaining capacity; invalidates element references.
-    pub func clear() -> () [reshape self.items] = intrinsic("list.clear")
+    pub func clear() -> () [reshape self$items] = intrinsic("list.clear")
     /// Consumes the list and value, returning the extended list.
     pub func append(value: T) -> List<T> [consume self, consume value] = intrinsic("list.append")
     /// Borrows an indexed element; returns None only for an invalid index.
@@ -283,7 +285,7 @@ impl List<T> {
         result
     }
     /// Consumes the list and transfers elements in reverse order; no Copy is required.
-    pub func reverse() -> List<T> [consume self, reshape self.items] {
+    pub func reverse() -> List<T> [consume self, reshape self$items] {
         let result = []
         let index = self.length
         while index > 0 {
@@ -308,7 +310,7 @@ impl List<T> {
     }
     /// Consumes the list and transfers at most count leading elements.
     /// A nonpositive count returns empty; discarded elements are destroyed.
-    pub func take(count: Int) -> List<T> [consume self, reshape self.items] {
+    pub func take(count: Int) -> List<T> [consume self, reshape self$items] {
         let result = []
         let end = branch {
             count < self.length -> count _ -> self.length
@@ -322,7 +324,7 @@ impl List<T> {
     }
     /// Consumes the list, destroys the first count elements and transfers the suffix.
     /// A nonpositive count preserves all elements; an excessive count returns empty.
-    pub func drop(count: Int) -> List<T> [consume self, reshape self.items] {
+    pub func drop(count: Int) -> List<T> [consume self, reshape self$items] {
         let result = []
         let index = branch {
             count < 0 -> 0 _ -> count

@@ -86,6 +86,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn effect_paths_distinguish_symbolic_regions_and_fields() {
+        let program = crate::parse("func update(owner: &Int) -> () [mut owner.items, reshape owner$items.name, read owner($items.name, items)] {} ").unwrap();
+        let effects = &program.functions[0].effects;
+        assert_eq!(effects[0].target.to_string(), "owner.items");
+        assert_eq!(effects[1].target.to_string(), "owner$items.name");
+        assert_eq!(effects[2].target.to_string(), "owner$items.name");
+        assert_eq!(effects[3].target.to_string(), "owner.items");
+        assert!(!effects[0].target.covers(&effects[1].target));
+        for source in [
+            "func f() -> () [read $unknown] {}",
+            "func f(x: &Int) -> () [read x$unknown] {}",
+        ] {
+            assert!(crate::parse(source).is_err());
+        }
+    }
+
+    #[test]
     fn type_method_declarations_are_public_and_impl_methods_are_private_by_default() {
         let program = crate::parse(
             r#"

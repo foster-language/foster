@@ -467,3 +467,10 @@ test "formatter preserves multiline literal contents and closing suffixes" {
     assert(format(source) == expected)
     assert(format(expected) == expected)
 }
+
+test "formatter preserves symbolic storage regions and actual fields" {
+    let source = "func apply(action: &func() -> Int [mut $captures], holder: &Holder) -> Int [reshape holder.items$items] {\n0\n}\n"
+    let expected = "func apply(action: &func() -> Int [mut $captures], holder: &Holder) -> Int [reshape holder.items$items] {\n    0\n}\n"
+    assert(format(source) == expected)
+    assert(format(expected) == expected)
+}

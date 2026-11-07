@@ -215,7 +215,7 @@ pub(super) fn callable_effects_are_subset(
         let environment = crate::ast::Effect {
             capture: false,
             kind: effect.kind,
-            target: crate::ast::GroupPath::root("captures"),
+            target: crate::ast::GroupPath::root("$captures"),
         };
         effects_are_subset(std::slice::from_ref(&environment), expected)
     })

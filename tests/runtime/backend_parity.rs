@@ -2,6 +2,15 @@
 use foster::{native, vm};
 
 #[test]
+fn symbolic_regions_preserve_fields_and_callback_storage() {
+    check(
+        "symbolic-regions",
+        include_str!("../fixtures/programs/symbolic_regions.fos"),
+        Ok("42"),
+    );
+}
+
+#[test]
 fn collection_defaults_preserve_order_borrows_cleanup_and_overrides() {
     check_stdout(
         "collection-defaults",
