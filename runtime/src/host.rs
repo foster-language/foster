@@ -611,24 +611,75 @@ extern "C" fn foster_rt_v5_host_release(response: usize) -> u8 {
     0
 }
 
-// May falls back to thread-local storage for the process entry thread. Actors
-// retain their own state even when they suspend or move between scheduler workers.
-may::coroutine_local! {
-    static FOSTER_CANCELLATION: std::cell::RefCell<Option<Arc<remote_lifecycle::Control>>> = std::cell::RefCell::new(None)
+// Resolve May's execution context once per poll, rather than once per field.
+// The boxed context belongs to its ordinary thread or coroutine, so its failure
+// slot stays stable across map growth, suspension, and worker migration.
+struct FosterContext {
+    failure: std::cell::RefCell<Option<String>>,
+    cancellation: std::cell::RefCell<Option<Arc<remote_lifecycle::Control>>>,
+    cleanup: std::cell::RefCell<Vec<Option<String>>>,
+    budget: std::cell::Cell<u16>,
+    coroutine: bool,
 }
-may::coroutine_local! {
-    static FOSTER_EXECUTION: std::cell::RefCell<Option<String>> = {
-        std::cell::RefCell::new(None)
+
+impl FosterContext {
+    fn new() -> Self {
+        Self {
+            failure: std::cell::RefCell::new(None),
+            cancellation: std::cell::RefCell::new(None),
+            cleanup: std::cell::RefCell::new(Vec::new()),
+            budget: std::cell::Cell::new(1024),
+            coroutine: may::coroutine::is_coroutine(),
+        }
+    }
+
+    fn fail(&self, message: String) {
+        let mut failure = self.failure.borrow_mut();
+        if failure.is_none() {
+            *failure = Some(message);
+        }
+    }
+
+    fn pending(&self) -> u8 {
+        u8::from(self.failure.borrow().is_some())
+    }
+
+    fn poll(&self) {
+        let cleaning = !self.cleanup.borrow().is_empty();
+        // No RefCell borrow crosses the embedding callback: it may reenter
+        // native code, nest an embedded execution, or report a failure itself.
+        if !cleaning && EMBEDDING_CANCELLATION.with(|slot| slot.get().is_some_and(|probe| probe()))
+        {
+            self.fail("execution cancelled".into());
+        }
+        if !cleaning
+            && let Some(error) = self
+                .cancellation
+                .borrow()
+                .as_ref()
+                .and_then(|control| control.error())
+        {
+            self.fail(error.to_string());
+        }
     }
 }
 
+may::coroutine_local! {
+    static FOSTER_CONTEXT: FosterContext = FosterContext::new()
+}
+
+fn with_failure<T>(work: impl FnOnce(&std::cell::RefCell<Option<String>>) -> T) -> T {
+    FOSTER_CONTEXT.with(|context| work(&context.failure))
+}
+
+fn with_cancellation<T>(
+    work: impl FnOnce(&std::cell::RefCell<Option<Arc<remote_lifecycle::Control>>>) -> T,
+) -> T {
+    FOSTER_CONTEXT.with(|context| work(&context.cancellation))
+}
+
 fn foster_execution_failure(message: String) {
-    FOSTER_EXECUTION.with(|execution| {
-        let mut execution = execution.borrow_mut();
-        if execution.is_none() {
-            *execution = Some(message);
-        }
-    });
+    FOSTER_CONTEXT.with(|context| context.fail(message));
 }
 
 #[unsafe(no_mangle)]
@@ -636,7 +687,7 @@ extern "C" fn foster_rt_v5_failure_pending() -> u8 {
     // Post-call checks must only observe failures raised by the call. Discovering
     // cancellation here could discard a successful owned result before its
     // caller has registered that result for cleanup.
-    FOSTER_EXECUTION.with(|execution| u8::from(execution.borrow().is_some()))
+    FOSTER_CONTEXT.with(FosterContext::pending)
 }
 
 #[unsafe(no_mangle)]
@@ -645,7 +696,7 @@ extern "C" fn foster_rt_v5_failure_state() -> usize {
     // slot lives until the ordinary thread or coroutine exits. Generated code
     // keeps this borrowed handle only in its current native invocation: never
     // in an object, another execution context, or scheduler-thread TLS.
-    FOSTER_EXECUTION.with(|execution| std::ptr::from_ref(execution) as usize)
+    FOSTER_CONTEXT.with(|context| std::ptr::from_ref(&context.failure) as usize)
 }
 
 #[unsafe(no_mangle)]
@@ -658,64 +709,47 @@ extern "C" fn foster_rt_v5_failure_pending_in(state: usize) -> u8 {
 }
 
 fn foster_poll_cancellation() {
-    let cleaning = FOSTER_CLEANUP_FAILURES.with(|failures| !failures.borrow().is_empty());
-    if !cleaning && EMBEDDING_CANCELLATION.with(|slot| slot.get().is_some_and(|probe| probe())) {
-        foster_execution_failure("execution cancelled".into());
-    }
-    if !cleaning
-        && let Some(error) = FOSTER_CANCELLATION.with(|control| {
-            control
-                .borrow()
-                .as_ref()
-                .and_then(|control| control.error())
-        })
-    {
-        foster_execution_failure(error.to_string());
-    }
-}
-
-may::coroutine_local! {
-    static FOSTER_CLEANUP_FAILURES: std::cell::RefCell<Vec<Option<String>>> = std::cell::RefCell::new(Vec::new())
-}
-may::coroutine_local! {
-    static FOSTER_SCHEDULING_BUDGET: std::cell::Cell<u16> = std::cell::Cell::new(1024)
+    FOSTER_CONTEXT.with(FosterContext::poll);
 }
 
 #[unsafe(no_mangle)]
 extern "C" fn foster_rt_v5_begin_cleanup() -> u8 {
-    let pending = FOSTER_EXECUTION.with(|execution| execution.borrow_mut().take());
-    FOSTER_CLEANUP_FAILURES.with(|failures| failures.borrow_mut().push(pending));
+    FOSTER_CONTEXT.with(|context| {
+        let pending = context.failure.borrow_mut().take();
+        context.cleanup.borrow_mut().push(pending);
+    });
     0
 }
 
 #[unsafe(no_mangle)]
 extern "C" fn foster_rt_v5_end_cleanup() -> u8 {
-    if let Some(Some(original)) =
-        FOSTER_CLEANUP_FAILURES.with(|failures| failures.borrow_mut().pop())
-    {
-        FOSTER_EXECUTION.with(|execution| *execution.borrow_mut() = Some(original));
-    }
+    FOSTER_CONTEXT.with(|context| {
+        if let Some(Some(original)) = context.cleanup.borrow_mut().pop() {
+            *context.failure.borrow_mut() = Some(original);
+        }
+    });
     0
 }
 
 #[unsafe(no_mangle)]
 extern "C" fn foster_rt_v5_cancellation_point() -> u8 {
-    // Generated basic-block polls also let CPU-bound actors share a worker.
-    if may::coroutine::is_coroutine() {
-        let exhausted = FOSTER_SCHEDULING_BUDGET.with(|budget| {
-            let remaining = budget.get() - 1;
-            budget.set(if remaining == 0 { 1024 } else { remaining });
-            remaining == 0
-        });
-        if exhausted {
-            // May's yield_now requeues locally; a perpetually runnable actor
-            // can keep that queue nonempty and starve global wakeups. A zero
-            // duration timer suspension gives newly awakened actors a turn.
-            may::coroutine::sleep(std::time::Duration::ZERO);
+    FOSTER_CONTEXT.with(|context| {
+        // Generated basic-block polls also let CPU-bound actors share a worker.
+        if context.coroutine {
+            let remaining = context.budget.get() - 1;
+            context
+                .budget
+                .set(if remaining == 0 { 1024 } else { remaining });
+            if remaining == 0 {
+                // May's yield_now requeues locally; a perpetually runnable actor
+                // can keep that queue nonempty and starve global wakeups. A zero
+                // duration timer suspension gives newly awakened actors a turn.
+                may::coroutine::sleep(std::time::Duration::ZERO);
+            }
         }
-    }
-    foster_poll_cancellation();
-    foster_rt_v5_failure_pending()
+        context.poll();
+        context.pending()
+    })
 }
 
 type FosterRemoteCallback = unsafe extern "C" fn(u64, usize, u8) -> u64;
@@ -790,7 +824,7 @@ extern "C" fn foster_rt_v5_remote_spawn(state: u64, release: usize, borrowed: u8
     let control = Arc::new(remote_lifecycle::Control::default());
     let worker_control = control.clone();
     let worker = may::go_with!(1024 * 1024, move || {
-        FOSTER_CANCELLATION.with(|slot| *slot.borrow_mut() = Some(worker_control.clone()));
+        with_cancellation(|slot| *slot.borrow_mut() = Some(worker_control.clone()));
         while let Ok(message) = receiver.recv() {
             if worker_control.error().is_some() || message.request.is_none() {
                 // SAFETY: The generated callback consumes the owned argument
@@ -802,7 +836,7 @@ extern "C" fn foster_rt_v5_remote_spawn(state: u64, release: usize, borrowed: u8
             // SAFETY: Message storage keeps the packet live during the thunk;
             // callback matches this actor state and owns the packed arguments.
             let value = unsafe { (message.callback)(state, arguments, 1) };
-            let failure = FOSTER_EXECUTION.with(|execution| execution.borrow_mut().take());
+            let failure = with_failure(|execution| execution.borrow_mut().take());
             if let Some(error) = failure {
                 // Publish every outstanding failure before reclaiming queued arguments.
                 worker_control.terminate(remote_lifecycle::RemoteError::Failed(error));
@@ -816,7 +850,7 @@ extern "C" fn foster_rt_v5_remote_spawn(state: u64, release: usize, borrowed: u8
                 }
             }
         }
-        FOSTER_CANCELLATION.with(|slot| slot.borrow_mut().take());
+        with_cancellation(|slot| slot.borrow_mut().take());
         // SAFETY: The worker is finished with its transferred state reference.
         // No message accesses it after this matching destructor runs.
         unsafe { foster_release_word(state, release) };
@@ -960,7 +994,7 @@ extern "C" fn foster_rt_v5_remote_release(remote: usize) -> u8 {
     drop(sender);
     // Worker storage belongs to the worker until its safe cancellation point.
     // Detaching here never waits for an arbitrary host operation to return.
-    let current_actor = FOSTER_CANCELLATION.with(|current| {
+    let current_actor = with_cancellation(|current| {
         current
             .borrow()
             .as_ref()

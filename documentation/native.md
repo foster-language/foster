@@ -191,6 +191,11 @@ threads, as in the VM. Many actors share scheduler OS threads; FIFO mailbox rece
 and `await` suspend the current coroutine while preserving its native call stack. Futures are
 still consumed exactly once. Generated basic-block cancellation checks yield periodically so
 CPU-bound actors share workers. Failure, cancellation, and cleanup state is coroutine-local.
+Cancellation, cleanup, scheduling budget, and failure data share one boxed coroutine-local
+execution context. A poll resolves that context once and reads its fields directly; the
+coroutine flag is captured when the context is created. The failure slot remains stable
+across suspension and coroutine-local map growth. No field borrow crosses an embedding
+cancellation callback or scheduling yield.
 Generated poll branches reuse the cancellation helper's returned failure status, avoiding
 a second failure query while preserving the same live-value cleanup path.
 Post-call failure checks only observe failures already raised by the call. Cancellation

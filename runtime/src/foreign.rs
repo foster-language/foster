@@ -135,14 +135,14 @@ impl Drop for NativeCallback {
 }
 impl NativeCallback {
     fn call(&self, payload: &[u8]) -> Result<Vec<u8>, String> {
-        let previous = FOSTER_EXECUTION.with(|failure| failure.borrow_mut().take());
+        let previous = with_failure(|failure| failure.borrow_mut().take());
         let input = owned_bytes(payload);
         // SAFETY: `code` has the generated packet callback signature. `input` is
         // a newly owned Bytes reference consumed by the entry point; the closure
         // environment is kept live by this guard's owner reference. The callback
         // registry confines execution to its registration thread.
         let output = unsafe { (self.code)(self.environment, input) };
-        let failure = FOSTER_EXECUTION.with(|failure| failure.replace(previous));
+        let failure = with_failure(|failure| failure.replace(previous));
         if let Some(failure) = failure {
             return Err(failure);
         }

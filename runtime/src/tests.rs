@@ -32,7 +32,7 @@ fn embedded_execution_recovers_failures_and_scopes_cancellation() {
 fn cancellation_is_discovered_at_cleanup_safe_polls() {
     let control = Arc::new(remote_lifecycle::Control::default());
     control.terminate(remote_lifecycle::RemoteError::Shutdown);
-    FOSTER_CANCELLATION.with(|slot| *slot.borrow_mut() = Some(control));
+    with_cancellation(|slot| *slot.borrow_mut() = Some(control));
 
     // A successful call's result is not yet registered in the caller's cleanup
     // set when this status check runs.
@@ -43,8 +43,8 @@ fn cancellation_is_discovered_at_cleanup_safe_polls() {
     assert_eq!(foster_rt_v5_cancellation_point(), 1);
     assert_eq!(foster_rt_v5_failure_pending(), 1);
 
-    FOSTER_CANCELLATION.with(|slot| slot.borrow_mut().take());
-    FOSTER_EXECUTION.with(|slot| slot.borrow_mut().take());
+    with_cancellation(|slot| slot.borrow_mut().take());
+    with_failure(|slot| slot.borrow_mut().take());
 }
 
 #[test]
@@ -69,7 +69,7 @@ fn nested_execution_restores_failure_state_after_errors_and_panics() {
                 )
             });
             assert!(panic.is_err());
-            FOSTER_EXECUTION.with(|slot| assert_eq!(slot.borrow().as_deref(), Some("outer")));
+            with_failure(|slot| assert_eq!(slot.borrow().as_deref(), Some("outer")));
         },
     );
     assert_eq!(result, Err("outer".into()));
@@ -90,7 +90,7 @@ fn cleanup_preserves_the_first_failure_through_nested_scopes() {
             assert_eq!(foster_rt_v5_failure_pending(), 0);
             foster_execution_failure("nested cleanup".into());
             foster_rt_v5_end_cleanup();
-            FOSTER_EXECUTION.with(|slot| assert_eq!(slot.borrow().as_deref(), Some("cleanup")));
+            with_failure(|slot| assert_eq!(slot.borrow().as_deref(), Some("cleanup")));
             foster_rt_v5_end_cleanup();
         },
     );
@@ -138,7 +138,7 @@ fn coroutine_failures_survive_yields_without_leaking_to_other_contexts() {
                             may::coroutine::yield_now();
                             assert_eq!(foster_rt_v5_failure_pending_in(state), 1);
                             assert_eq!(foster_rt_v5_failure_state(), state);
-                            FOSTER_EXECUTION.with(|slot| {
+                            with_failure(|slot| {
                                 assert_eq!(slot.borrow().as_deref(), Some(expected.as_str()));
                             });
                         }
@@ -150,7 +150,7 @@ fn coroutine_failures_survive_yields_without_leaking_to_other_contexts() {
                         foster_rt_v5_end_cleanup();
                         assert_eq!(foster_rt_v5_failure_pending_in(state), 1);
                         assert_eq!(
-                            FOSTER_EXECUTION.with(|slot| slot.borrow_mut().take()),
+                            with_failure(|slot| slot.borrow_mut().take()),
                             Some(expected)
                         );
                     })
@@ -171,12 +171,16 @@ fn coroutine_failures_survive_yields_without_leaking_to_other_contexts() {
 #[test]
 fn cached_failure_state_survives_map_growth_and_nested_execution() {
     std::thread::spawn(|| {
-        // Start with a fresh ordinary-thread local map. Adding the other keys
-        // grows May's map while the acquired boxed slot must stay in place.
+        // Grow May's map with unrelated keys after acquiring the boxed context.
+        may::coroutine_local! { static GROWTH_A: u8 = 1 }
+        may::coroutine_local! { static GROWTH_B: u8 = 2 }
+        may::coroutine_local! { static GROWTH_C: u8 = 3 }
+        may::coroutine_local! { static GROWTH_D: u8 = 4 }
         let state = foster_rt_v5_failure_state();
-        FOSTER_CANCELLATION.with(|_| ());
-        FOSTER_CLEANUP_FAILURES.with(|_| ());
-        FOSTER_SCHEDULING_BUDGET.with(|_| ());
+        GROWTH_A.with(|_| ());
+        GROWTH_B.with(|_| ());
+        GROWTH_C.with(|_| ());
+        GROWTH_D.with(|_| ());
         assert_eq!(foster_rt_v5_failure_state(), state);
         assert_eq!(foster_rt_v5_failure_pending_in(state), 0);
         let result = embedded_execution(
@@ -205,6 +209,65 @@ fn cached_failure_state_survives_map_growth_and_nested_execution() {
     })
     .join()
     .unwrap();
+}
+
+#[test]
+fn cancellation_probe_can_reenter_execution_and_cleanup() {
+    fn probe() -> bool {
+        assert_eq!(foster_rt_v5_failure_pending(), 0);
+        assert_eq!(
+            embedded_execution(
+                || false,
+                || {
+                    foster_execution_failure("inner probe".into());
+                    foster_rt_v5_begin_cleanup();
+                    assert_eq!(foster_rt_v5_cancellation_point(), 0);
+                    foster_rt_v5_end_cleanup();
+                }
+            ),
+            Err("inner probe".into())
+        );
+        assert_eq!(foster_rt_v5_failure_pending(), 0);
+        true
+    }
+    assert_eq!(
+        embedded_execution(probe, || {
+            assert_eq!(foster_rt_v5_cancellation_point(), 1);
+        }),
+        Err("execution cancelled".into())
+    );
+    assert_eq!(foster_rt_v5_failure_pending(), 0);
+}
+
+#[test]
+fn context_polls_keep_actor_failures_isolated_across_scheduler_yields() {
+    let actors: Vec<_> = (0..16)
+        .map(|index| {
+            may::go!(move || {
+                let control = Arc::new(remote_lifecycle::Control::default());
+                with_cancellation(|slot| *slot.borrow_mut() = Some(control.clone()));
+                let state = foster_rt_v5_failure_state();
+                for _ in 0..2048 {
+                    assert_eq!(foster_rt_v5_cancellation_point(), 0);
+                }
+                let error = remote_lifecycle::RemoteError::Failed(format!("actor {index}"));
+                let expected = error.to_string();
+                control.terminate(error);
+                foster_rt_v5_begin_cleanup();
+                for _ in 0..1024 {
+                    assert_eq!(foster_rt_v5_cancellation_point(), 0);
+                }
+                foster_rt_v5_end_cleanup();
+                assert_eq!(foster_rt_v5_failure_state(), state);
+                assert_eq!(foster_rt_v5_cancellation_point(), 1);
+                with_failure(|slot| assert_eq!(slot.borrow().as_deref(), Some(expected.as_str())));
+            })
+        })
+        .collect();
+    for actor in actors {
+        actor.join().unwrap();
+    }
+    assert_eq!(foster_rt_v5_cancellation_point(), 0);
 }
 
 #[unsafe(no_mangle)]

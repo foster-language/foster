@@ -74,21 +74,29 @@ temporaries, and rebuilds flow, projection, and cleanup evidence before checking
 caller shapes and storage roots are unchanged. Mutation, managed or borrowed results, closures,
 generic specialization, and methods with control flow retain their calls.
 
-Block-local escape analysis then replaces complete, non-generic temporary records with scalar
+Escape analysis then replaces complete, non-generic temporary records with scalar
 field snapshots. A candidate has at most 32 fields of type `()`, `Bool`, `Int`, `Float`,
 `CodePoint`, or `Byte`, and no destructor. The record and its
-SSA move/copy-on-write aliases must be used only by field reads, field writes, and drops in their
-creation block. Returns, calls that remain after inlining, references, captures, aggregate
-storage, and control-flow edges make the component escape. Parameter/capture storage and
+SSA move/copy-on-write/owned-move aliases may pass through block parameters, including branch
+joins and loop backedges. Each eliminated record parameter gains a scalar parameter per field;
+every incoming edge supplies that path's field snapshots. Components are built from all alias
+and edge inputs before eligibility is checked, so an unknown input or escaping use on one path
+keeps the entire connected component. Unreachable continuations after transfers do not feed
+field joins. Returns of records, calls that remain after inlining, references, captures, and
+aggregate storage make the component escape. Parameter/capture storage and
 reference-backed bindings are excluded. The per-function field-state budget is 4096 entries;
-functions that might exhaust the VM register space retain their records.
+functions that might exhaust the VM register space retain their records. CFG field parameters
+count against both limits. Direct cross-block uses outside explicit SSA edges remain conservative.
 Constructor and assignment snapshots preserve values when their source bindings change later;
 copy-on-write aliases retain independent snapshots. Flow, projection, and cleanup evidence is
 rebuilt, and surviving shapes, roots, and reference bindings are checked before publication.
 
 Use `benchmarks/harnesses/record_scalar_replacement.cjs` with the same before/after/output
 arguments for paired native timings. It covers fresh records, inlined methods, field mutation,
-and scalar/reused-record controls. Collect allocation censuses separately with the ignored
+and scalar/reused-record controls. Add `--cfg` after the output directory for branch mutation,
+inner-loop mutation, alternative constructors at joins, and reused-record workloads, with
+already-scalarized fresh records and a scalar loop as controls. Collect allocation censuses
+separately with the ignored
 `native::runtime::profiling::profile_native_runtime` test, retaining each revision's
 `target/native-runtime-profile/results.json`; do not attribute its diagnostic polling-bypass
 timings to a supported runtime configuration.
@@ -251,7 +259,13 @@ With Java 21+, a Windows release Foster compiler, and sibling `taker/taker` and
 libraries from current source, uses matching parser workloads with checked results, and
 reports in-process parse latency across three independent processes per backend. Java
 gets an explicit JIT warmup; Foster runs prebuilt optimized bytecode. Native compilation
-is attempted and failures are recorded separately. See the [measured results and scope](../research/results/taker-runtime.md).
+is attempted and failures are recorded separately. Add `--native-only` to select Java and
+native Foster and require native compilation to succeed. `--compiler PATH` chooses the current
+compiler; `--before-compiler PATH` adds an older native compiler using the same current
+library sources; `--output DIRECTORY` selects the artifact directory. The harness records
+source/compiler hashes and checks every emitted batch checksum. See the
+[profile-driven native comparison](../research/results/taker-native-context-profile.md) and
+[original measurements and scope](../research/results/taker-runtime.md).
 
 ## Shared scalar CSE measurements
 

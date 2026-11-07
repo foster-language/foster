@@ -1,0 +1,337 @@
+{
+  "date": "2026-11-07T20:22:56.290Z",
+  "cpu": "AMD Ryzen 5 4500 6-Core Processor              ",
+  "platform": "win32 10.0.26300 x64",
+  "compilerHashes": {
+    "before": "34c157ce757c4e746407222fe523366dcd7ca5b7050e4e15de2512d49b45ecee",
+    "after": "dcc63d311b0577f7111cbebf962addf24714d2f665a5d8adc06ba765acad19e3"
+  },
+  "note": "Release compilers, optimized native executables. All artifacts built before runtime timing. Three alternating build pairs after cache warmup; nine alternating execution pairs after two warmups. Timings include process startup, printing, and cleanup. Every result checked.",
+  "cases": [
+    {
+      "name": "record_cfg_branch",
+      "count": 2000000,
+      "expected": "2000004000000",
+      "sourceHash": "dccda8405354d9bdb64887a9835efb65d57aef314abd871048dc2f2ef64b0083",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-cfg\\run\\record_cfg_branch-before.exe",
+          "executableBytes": 398336,
+          "buildMs": [
+            445.53799999999956,
+            524.7132000000001,
+            461.84469999999965
+          ],
+          "runtimeMs": [
+            439.6340999999993,
+            437.5425000000032,
+            443.0600000000013,
+            450.8585000000021,
+            444.89600000000064,
+            429.91430000000037,
+            443.63290000000416,
+            433.7502999999997,
+            470.1554000000033
+          ],
+          "medianBuildMs": 461.84469999999965,
+          "medianRuntimeMs": 443.0600000000013
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-cfg\\run\\record_cfg_branch-after.exe",
+          "executableBytes": 396288,
+          "buildMs": [
+            431.0463,
+            496.56659999999965,
+            445.6426999999994
+          ],
+          "runtimeMs": [
+            295.78749999999854,
+            292.5436000000009,
+            319.0472000000009,
+            307.7390000000014,
+            305.3162999999986,
+            305.49649999999747,
+            329.4779999999955,
+            329.24930000000313,
+            299.5803999999989
+          ],
+          "medianBuildMs": 445.6426999999994,
+          "medianRuntimeMs": 305.49649999999747
+        }
+      },
+      "speedup": 1.450294847895164
+    },
+    {
+      "name": "record_cfg_loop",
+      "count": 2000000,
+      "expected": "2000007000000",
+      "sourceHash": "f399e249b12b3eb6cdfa5973348631ed0b2e1e91235b49398568b85f62259947",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-cfg\\run\\record_cfg_loop-before.exe",
+          "executableBytes": 398336,
+          "buildMs": [
+            448.9925999999996,
+            449.2420999999995,
+            457.10210000000006
+          ],
+          "runtimeMs": [
+            888.5999000000011,
+            847.3654999999999,
+            868.2255999999979,
+            886.5907999999981,
+            856.2882000000027,
+            847.2278000000006,
+            863.9339000000036,
+            861.0598000000027,
+            882.191700000003
+          ],
+          "medianBuildMs": 449.2420999999995,
+          "medianRuntimeMs": 863.9339000000036
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-cfg\\run\\record_cfg_loop-after.exe",
+          "executableBytes": 396288,
+          "buildMs": [
+            446.53620000000046,
+            481.9384000000009,
+            449.4176000000007
+          ],
+          "runtimeMs": [
+            712.8708999999944,
+            713.4890000000014,
+            720.4365000000034,
+            738.6440000000002,
+            726.1895000000004,
+            745.7223000000013,
+            726.8689000000013,
+            720.875199999995,
+            766.5597000000053
+          ],
+          "medianBuildMs": 449.4176000000007,
+          "medianRuntimeMs": 726.1895000000004
+        }
+      },
+      "speedup": 1.1896810680958663
+    },
+    {
+      "name": "record_cfg_merge",
+      "count": 2000000,
+      "expected": "2000004000000",
+      "sourceHash": "fadbda1cdf277dd0920c47219ba8494a6643423b3c50cc499e093cca548f6e52",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-cfg\\run\\record_cfg_merge-before.exe",
+          "executableBytes": 398336,
+          "buildMs": [
+            476.95320000000174,
+            443.04589999999916,
+            450.54149999999936
+          ],
+          "runtimeMs": [
+            440.7321000000011,
+            441.3553000000029,
+            445.44110000000364,
+            434.38179999999556,
+            439.5401999999958,
+            447.1906000000017,
+            428.353200000005,
+            438.9537000000055,
+            446.6486999999979
+          ],
+          "medianBuildMs": 450.54149999999936,
+          "medianRuntimeMs": 440.7321000000011
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-cfg\\run\\record_cfg_merge-after.exe",
+          "executableBytes": 396288,
+          "buildMs": [
+            491.5468000000001,
+            456.0554999999986,
+            450.4935999999998
+          ],
+          "runtimeMs": [
+            321.62639999999374,
+            313.5474000000031,
+            304.2627000000066,
+            309.6191000000035,
+            297.09010000000126,
+            293.4209999999948,
+            290.5858999999982,
+            299.57449999999517,
+            347.9268000000011
+          ],
+          "medianBuildMs": 456.0554999999986,
+          "medianRuntimeMs": 304.2627000000066
+        }
+      },
+      "speedup": 1.4485249095600332
+    },
+    {
+      "name": "record_reuse",
+      "count": 2000000,
+      "expected": "2000001000000",
+      "sourceHash": "e01eab2b1ea0d2799a51c23b41a7358264cf4e2cc55534ac9ef0c38f1a643731",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-cfg\\run\\record_reuse-before.exe",
+          "executableBytes": 397824,
+          "buildMs": [
+            436.1322999999993,
+            462.088499999998,
+            446.7933000000012
+          ],
+          "runtimeMs": [
+            152.7673000000068,
+            163.63120000000345,
+            155.24809999999707,
+            160.68209999999817,
+            155.39459999999963,
+            162.92540000000008,
+            159.28070000000298,
+            159.14160000000265,
+            171.07500000000437
+          ],
+          "medianBuildMs": 446.7933000000012,
+          "medianRuntimeMs": 159.28070000000298
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-cfg\\run\\record_reuse-after.exe",
+          "executableBytes": 395776,
+          "buildMs": [
+            452.40850000000137,
+            475.5102000000006,
+            537.2037999999993
+          ],
+          "runtimeMs": [
+            160.88840000000346,
+            159.7583999999988,
+            150.8440000000046,
+            159.39999999999418,
+            163.64199999999983,
+            157.838800000005,
+            152.49729999999545,
+            159.44840000000113,
+            185.73969999999827
+          ],
+          "medianBuildMs": 475.5102000000006,
+          "medianRuntimeMs": 159.44840000000113
+        }
+      },
+      "speedup": 0.998948249088745
+    },
+    {
+      "name": "record_fresh",
+      "count": 2000000,
+      "expected": "2000001000000",
+      "sourceHash": "efe719da1397677257c931e17ad814df374b52607e37f162fee49e343acf3c06",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-cfg\\run\\record_fresh-before.exe",
+          "executableBytes": 395776,
+          "buildMs": [
+            521.8112000000001,
+            473.9256999999998,
+            456.3875000000007
+          ],
+          "runtimeMs": [
+            156.98600000000442,
+            170.6206999999995,
+            161.9786000000022,
+            163.11770000000251,
+            161.79890000000887,
+            146.33839999999327,
+            146.2225000000035,
+            153.78239999999641,
+            154.25879999999597
+          ],
+          "medianBuildMs": 473.9256999999998,
+          "medianRuntimeMs": 156.98600000000442
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-cfg\\run\\record_fresh-after.exe",
+          "executableBytes": 395776,
+          "buildMs": [
+            477.6211000000003,
+            460.00970000000234,
+            472.7443999999996
+          ],
+          "runtimeMs": [
+            174.46949999999924,
+            158.25590000000375,
+            182.08350000000792,
+            151.47400000000198,
+            148.85540000000037,
+            160.028999999995,
+            153.8585999999923,
+            148.23099999999977,
+            151.4875000000029
+          ],
+          "medianBuildMs": 472.7443999999996,
+          "medianRuntimeMs": 153.8585999999923
+        }
+      },
+      "speedup": 1.0203264555898226
+    },
+    {
+      "name": "scalar",
+      "count": 2000000,
+      "expected": "1999999000000",
+      "sourceHash": "e16c2cb85e9e2b739747f608da18a2f82224cc886c118c1ce747620f1b55a048",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-cfg\\run\\scalar-before.exe",
+          "executableBytes": 394752,
+          "buildMs": [
+            485.4318000000021,
+            432.0512000000017,
+            480.076299999997
+          ],
+          "runtimeMs": [
+            151.85719999999856,
+            151.8283000000083,
+            149.28270000001066,
+            161.9158000000025,
+            150.82200000000012,
+            154.3073000000004,
+            147.0332999999955,
+            151.17960000000312,
+            161.43480000000272
+          ],
+          "medianBuildMs": 480.076299999997,
+          "medianRuntimeMs": 151.8283000000083
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-cfg\\run\\scalar-after.exe",
+          "executableBytes": 394752,
+          "buildMs": [
+            472.7482999999993,
+            462.28060000000187,
+            436.91070000000036
+          ],
+          "runtimeMs": [
+            158.15849999999045,
+            149.46880000000237,
+            154.79670000000624,
+            152.37280000001192,
+            148.11190000000352,
+            154.85610000000452,
+            149.36329999999725,
+            148.23089999999502,
+            156.34829999999783
+          ],
+          "medianBuildMs": 462.28060000000187,
+          "medianRuntimeMs": 152.37280000001192
+        }
+      },
+      "speedup": 0.9964265275692016
+    }
+  ],
+  "baselineRevision": "b1c2a17f9abdbb5cbc4d31de310394ef51bb8211",
+  "toolchain": {
+    "rustc": "1.98.1 (48a229cea 2026-09-01)",
+    "host": "x86_64-pc-windows-msvc",
+    "llvm": "22.1.8",
+    "cranelift": "0.134.3"
+  }
+}

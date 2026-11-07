@@ -23,10 +23,11 @@ here. Its package tests cover scanning independently of the production Rust lexe
 | Compiler/optimizer cost | [Compiler measurements](results/compiler-optimizer.md) |
 | Borrowed method inlining | [Paired runtime/build measurements](results/method-inlining.md) |
 | Temporary record scalar replacement | [Escape analysis, allocation census, and timings](results/record-scalar-replacement.md) |
+| Record scalar replacement across control flow | [Branch/loop/join correctness and paired timings](results/record-cfg-scalar-replacement.md) |
 | Library algorithms | [Collection measurements](results/library-algorithms.md) |
 | Embedded library | [Bundled-library comparison](results/bundled-library.md) |
 | LSP | [Snapshot comparison](results/lsp-snapshots.md), [library comparison](results/lsp-libraries.md), [earlier investigation](results/lsp-performance.md) |
-| Application parsing | [Taker comparison](results/taker-runtime.md) |
+| Application parsing | [Profile-driven native Taker fix](results/taker-native-context-profile.md), [scalar-replacement comparison](results/taker-runtime-scalar-replacement.md), [original comparison](results/taker-runtime.md) |
 
 Start new local investigations under ignored `target/research/<name>/`. Build all
 variants before measuring and avoid running builds or correctness tests during

@@ -1,5 +1,5 @@
 // Build first, then run paired samples without overlapping compilation and timing.
-// node benchmarks/harnesses/record_scalar_replacement.cjs BEFORE AFTER OUTPUT_DIRECTORY
+// node benchmarks/harnesses/record_scalar_replacement.cjs BEFORE AFTER OUTPUT_DIRECTORY [--cfg]
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -9,8 +9,10 @@ const {performance} = require('node:perf_hooks');
 const {createHash} = require('node:crypto');
 
 const root = path.resolve(__dirname, '../..');
-const [before, after, output] = process.argv.slice(2).map(p => path.resolve(p));
+const [before, after, output] = process.argv.slice(2, 5).map(p => path.resolve(p));
 assert(before && after && output, 'expected BEFORE AFTER OUTPUT_DIRECTORY');
+const cfg = process.argv[5] === '--cfg';
+assert(process.argv.length <= 5 || (process.argv.length === 6 && cfg), 'optional suite must be --cfg');
 fs.mkdirSync(output, {recursive: true});
 process.env.FOSTER_NATIVE_CACHE_DIR ||= path.join(output, 'runtime-cache');
 const compilers = {before, after};
@@ -22,7 +24,14 @@ const invoke = (exe, args) => {
   assert.equal(result.status, 0, result.stderr || String(result.error));
   return {ms: performance.now() - start, result: result.stdout.trim()};
 };
-const cases = [
+const cases = cfg ? [
+  {name: 'record_cfg_branch', count: 2000000, expected: '2000004000000'},
+  {name: 'record_cfg_loop', count: 2000000, expected: '2000007000000'},
+  {name: 'record_cfg_merge', count: 2000000, expected: '2000004000000'},
+  {name: 'record_reuse', count: 2000000, expected: '2000001000000'},
+  {name: 'record_fresh', count: 2000000, expected: '2000001000000'},
+  {name: 'scalar', count: 2000000, expected: '1999999000000'},
+] : [
   {name: 'record_fresh', count: 2000000, expected: '2000001000000'},
   {name: 'record_temporary_method', count: 2000000, expected: '2000001000000'},
   {name: 'record_temporary_mutation', count: 2000000, expected: '2000005000000'},

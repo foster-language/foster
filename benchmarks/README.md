@@ -6,9 +6,10 @@
 | `fibonacci.fos`, `fibonacci.lua`, `scalar_cse.fos` | Small comparison workloads |
 | `native_runtime/` | Native allocation, dispatch, storage, and polling workloads |
 | `harnesses/method_inlining.cjs` | Paired release-compiler builds and native method/control timings |
-| `harnesses/record_scalar_replacement.cjs` | Paired temporary-record and control timings |
+| `harnesses/record_scalar_replacement.cjs` | Paired temporary-record and control timings; `--cfg` selects branch/loop/join cases |
 | [Native dispatch generators](support/native_dispatch.rs) | Candidate and view scaling inputs shared by Criterion and compiler regressions |
 | `taker/` | Matching Foster/Java parser consumers; requires sibling Taker repositories |
+| `harnesses/native_sample.ps1` | Windows AMD64 native instruction-pointer sampling with linker-map symbols |
 | `harnesses/` | Repeatable CLI, LSP, C bridge, formatter, and application measurements |
 | [Rust profiling tools](../tools/profiling/README.md) | Compiler-phase and VM/native comparison examples |
 | [Research](../research/README.md) | Diagnostic experiments and saved measurements |

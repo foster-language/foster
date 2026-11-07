@@ -1,4 +1,4 @@
-//! Block-local escape analysis and scalar replacement of complete plain records.
+//! Escape analysis and scalar replacement of complete plain records across SSA edges.
 use super::SharedProgram;
 use crate::codegen::{
     flow::{self, Site, ValueFact},
@@ -31,8 +31,50 @@ fn scalar(ty: &E) -> Option<ir::Type> {
 
 struct Candidate {
     record: RecordId,
-    block: usize,
     escapes: bool,
+}
+
+fn edges(terminator: &ir::Terminator) -> Vec<(ir::Block, &[Value])> {
+    match terminator {
+        ir::Terminator::Jump { target, arguments } => vec![(*target, arguments)],
+        ir::Terminator::Branch {
+            then_target,
+            then_arguments,
+            else_target,
+            else_arguments,
+            ..
+        } => vec![
+            (*then_target, then_arguments),
+            (*else_target, else_arguments),
+        ],
+        _ => Vec::new(),
+    }
+}
+
+/// Union aliases and phi inputs before deciding eligibility. A loop needs no
+/// optimistic type fixed point: every definition in its component is checked.
+struct Components(Vec<usize>);
+
+impl Components {
+    fn root(&mut self, value: usize) -> usize {
+        let mut root = value;
+        while self.0[root] != root {
+            root = self.0[root];
+        }
+        let mut next = value;
+        while self.0[next] != next {
+            let parent = self.0[next];
+            self.0[next] = root;
+            next = parent;
+        }
+        root
+    }
+
+    fn join(&mut self, left: Value, right: Value) {
+        let left = self.root(left.index());
+        let right = self.root(right.index());
+        self.0[left.max(right)] = left.min(right);
+    }
 }
 
 /// Aliases belong to one escape component, but each SSA record value has its own
@@ -40,6 +82,7 @@ struct Candidate {
 struct Analysis {
     candidates: Vec<Candidate>,
     origins: HashMap<Value, usize>,
+    reachable: Vec<bool>,
 }
 
 fn analyze(shared: &SharedProgram, id: crate::hir::FunctionId) -> Analysis {
@@ -49,8 +92,78 @@ fn analyze(shared: &SharedProgram, id: crate::hir::FunctionId) -> Analysis {
     let mut result = Analysis {
         candidates: Vec::new(),
         origins: HashMap::new(),
+        reachable: vec![false; body.blocks.len()],
     };
+    if !body
+        .blocks
+        .iter()
+        .flat_map(|b| &b.instructions)
+        .any(|entry| matches!(entry.instruction, I::Portable(P::MakeRecord { .. })))
+    {
+        return result;
+    }
+    let mut pending = vec![body.entry];
+    while let Some(block) = pending.pop() {
+        if std::mem::replace(&mut result.reachable[block.0 as usize], true) {
+            continue;
+        }
+        pending.extend(
+            edges(&body.blocks[block.0 as usize].terminator)
+                .into_iter()
+                .map(|(target, _)| target),
+        );
+    }
+    let mut components = Components((0..body.values.len()).collect());
+    let mut incoming = vec![false; body.blocks.len()];
+    incoming[body.entry.0 as usize] = true;
+    for (parameter, argument) in body.blocks[body.entry.0 as usize]
+        .parameters
+        .iter()
+        .zip(&body.entry_arguments)
+    {
+        components.join(*parameter, *argument);
+    }
+    for (index, block) in body.blocks.iter().enumerate() {
+        if !result.reachable[index] {
+            continue;
+        }
+        for entry in &block.instructions {
+            if let I::Portable(
+                P::Move {
+                    destination,
+                    source,
+                }
+                | P::CopyOnWrite {
+                    destination,
+                    source,
+                }
+                | P::MoveOut {
+                    destination,
+                    source,
+                    by_reference: false,
+                },
+            ) = &entry.instruction
+            {
+                components.join(*destination, *source);
+            }
+        }
+        for (target, arguments) in edges(&block.terminator) {
+            incoming[target.0 as usize] = true;
+            for (parameter, argument) in body.blocks[target.0 as usize]
+                .parameters
+                .iter()
+                .zip(arguments)
+            {
+                components.join(*parameter, *argument);
+            }
+        }
+    }
+    let mut roots = HashMap::new();
+    let mut constructors = HashSet::new();
     for (block_index, block) in body.blocks.iter().enumerate() {
+        if !result.reachable[block_index] {
+            continue;
+        }
         for (index, entry) in block.instructions.iter().enumerate() {
             let I::Portable(P::MakeRecord {
                 destination,
@@ -76,34 +189,73 @@ fn analyze(shared: &SharedProgram, id: crate::hir::FunctionId) -> Analysis {
                     })
                 })
             { continue; }
-            result.origins.insert(*destination, result.candidates.len());
-            result.candidates.push(Candidate {
-                record: *record,
-                block: block_index,
-                escapes: false,
+            constructors.insert(*destination);
+            let root = components.root(destination.index());
+            let origin = *roots.entry(root).or_insert_with(|| {
+                let origin = result.candidates.len();
+                result.candidates.push(Candidate {
+                    record: *record,
+                    escapes: false,
+                });
+                origin
             });
+            if result.candidates[origin].record != *record {
+                result.candidates[origin].escapes = true;
+            }
         }
     }
     if result.candidates.is_empty() {
         return result;
     }
-    // SSA definitions within a block are already in dominance order. Cross-block
-    // uses are rejected below, so no alias fixed point is needed.
-    for block in &body.blocks {
+    for index in 0..body.values.len() {
+        if let Some(origin) = roots.get(&components.root(index)) {
+            result
+                .origins
+                .insert(body.values.value(index).unwrap(), *origin);
+        }
+    }
+    let mut definitions = HashMap::new();
+    // Caller-supplied, uninitialized, incomplete, and unknown incoming values
+    // poison the entire connected component, including every branch constructor.
+    let mut reject = |value: Value| {
+        if let Some(origin) = result.origins.get(&value) {
+            result.candidates[*origin].escapes = true;
+        }
+    };
+    for value in body
+        .parameters
+        .iter()
+        .chain(&body.entry_seeds)
+        .copied()
+        .chain(body.captures.iter().map(|c| c.value))
+    {
+        reject(value);
+    }
+    for (index, block) in body.blocks.iter().enumerate() {
+        for parameter in &block.parameters {
+            definitions.insert(*parameter, index);
+            if !incoming[index] {
+                reject(*parameter);
+            }
+        }
         for entry in &block.instructions {
-            if let I::Portable(
-                P::Move {
-                    destination,
-                    source,
+            for destination in entry.destinations() {
+                definitions.insert(destination, index);
+                if !constructors.contains(&destination)
+                    && !matches!(
+                        &entry.instruction,
+                        I::Portable(
+                            P::Move { .. }
+                                | P::CopyOnWrite { .. }
+                                | P::MoveOut {
+                                    by_reference: false,
+                                    ..
+                                }
+                        )
+                    )
+                {
+                    reject(destination);
                 }
-                | P::CopyOnWrite {
-                    destination,
-                    source,
-                },
-            ) = &entry.instruction
-                && let Some(origin) = result.origins.get(source).copied()
-            {
-                result.origins.insert(*destination, origin);
             }
         }
     }
@@ -143,7 +295,7 @@ fn analyze(shared: &SharedProgram, id: crate::hir::FunctionId) -> Analysis {
                 };
                 let candidate = &result.candidates[origin];
                 let allowed = match &entry.instruction {
-                    I::Portable(P::Drop { .. } | P::Move { .. } | P::CopyOnWrite { .. }) => true,
+                    I::Portable(P::Drop { .. } | P::Move { .. } | P::CopyOnWrite { .. } | P::MoveOut { by_reference: false, .. }) => true,
                     I::Portable(P::LoadField { object, field, by_reference: false, .. }) if *object == value =>
                         metadata.records[&candidate.record].fields().iter().any(|f| f.name == *field),
                     I::Portable(P::StoreField { object, field, source }) if *object == value =>
@@ -151,18 +303,30 @@ fn analyze(shared: &SharedProgram, id: crate::hir::FunctionId) -> Analysis {
                             && matches!(facts.at(site, *source), ValueFact::Known(ty) if ty == &f.ty)),
                     _ => false,
                 };
-                if !allowed || candidate.block != block_index {
+                // Canonical SSA carries mutable record state explicitly through
+                // edges. Keep unusual direct dominated uses conservative.
+                if !allowed || definitions.get(&value) != Some(&block_index) {
                     result.candidates[origin].escapes = true;
                 }
             }
         }
-        let mut terminator = block.terminator.clone();
-        terminator.rewrite_values(|value| {
-            if let Some(origin) = result.origins.get(&value) {
-                result.candidates[*origin].escapes = true;
+        for (_, arguments) in edges(&block.terminator) {
+            for value in arguments {
+                if definitions.get(value) != Some(&block_index)
+                    && let Some(origin) = result.origins.get(value)
+                {
+                    result.candidates[*origin].escapes = true;
+                }
             }
-            value
-        });
+        }
+        if let ir::Terminator::Return(value)
+        | ir::Terminator::Branch {
+            condition: value, ..
+        } = &block.terminator
+            && let Some(origin) = result.origins.get(value)
+        {
+            result.candidates[*origin].escapes = true;
+        }
     }
     let mut members = vec![0usize; result.candidates.len()];
     for origin in result.origins.values() {
@@ -199,7 +363,18 @@ fn analyze(shared: &SharedProgram, id: crate::hir::FunctionId) -> Analysis {
             I::Portable(P::StoreField { object, .. }) if result.origins.contains_key(object) => 1,
             _ => 0,
         })
-        .sum();
+        .sum::<usize>()
+        + body
+            .blocks
+            .iter()
+            .flat_map(|b| &b.parameters)
+            .filter_map(|v| result.origins.get(v))
+            .map(|origin| {
+                metadata.records[&result.candidates[*origin].record]
+                    .fields()
+                    .len()
+            })
+            .sum::<usize>();
     let homes = body
         .values
         .hints()
@@ -248,8 +423,37 @@ pub(super) fn run(mut shared: SharedProgram) -> Result<SharedProgram, FosterErro
             values[value.index()] = ir::Type::Unit;
             values.set_storage_hint(*value, None);
         }
+        // Allocate all phi fields before visiting instructions. This makes loop
+        // backedges and arbitrary block ordering ordinary edge rewrites.
+        let mut phi_states = Vec::new();
         for block in &mut body.blocks {
-            let mut states: HashMap<Value, HashMap<String, Value>> = HashMap::new();
+            let mut state = HashMap::new();
+            let mut parameters = Vec::new();
+            for parameter in &block.parameters {
+                if let Some(origin) = analysis.origins.get(parameter) {
+                    let mut fields = HashMap::new();
+                    for field in
+                        before.metadata().records[&analysis.candidates[*origin].record].fields()
+                    {
+                        let value = values.allocate(scalar(&field.ty).unwrap(), None);
+                        parameters.push(value);
+                        fields.insert(field.name.clone(), value);
+                    }
+                    state.insert(*parameter, fields);
+                }
+            }
+            block.parameters.extend(parameters);
+            phi_states.push(state);
+        }
+        for (block_index, block) in body.blocks.iter_mut().enumerate() {
+            // Dead continuations after returns can still feed syntactic joins.
+            // They contribute no runtime state and must not supply fake fields.
+            if !analysis.reachable[block_index] {
+                block.terminator = ir::Terminator::Unreachable;
+                continue;
+            }
+            let mut states: HashMap<Value, HashMap<String, Value>> =
+                std::mem::take(&mut phi_states[block_index]);
             let mut rewritten = Vec::new();
             for mut entry in std::mem::take(&mut block.instructions) {
                 match &entry.instruction {
@@ -290,6 +494,11 @@ pub(super) fn run(mut shared: SharedProgram) -> Result<SharedProgram, FosterErro
                         | P::CopyOnWrite {
                             destination,
                             source,
+                        }
+                        | P::MoveOut {
+                            destination,
+                            source,
+                            by_reference: false,
                         },
                     ) if eliminated.contains(destination) => {
                         states.insert(*destination, states[source].clone());
@@ -337,6 +546,37 @@ pub(super) fn run(mut shared: SharedProgram) -> Result<SharedProgram, FosterErro
                 rewritten.push(entry);
             }
             block.instructions = rewritten;
+            let expand = |target: ir::Block, arguments: &mut Vec<Value>| {
+                let mut fields = Vec::new();
+                for (parameter, argument) in original.blocks[target.0 as usize]
+                    .parameters
+                    .iter()
+                    .zip(arguments.iter())
+                {
+                    if let Some(origin) = analysis.origins.get(parameter) {
+                        for field in
+                            before.metadata().records[&analysis.candidates[*origin].record].fields()
+                        {
+                            fields.push(states[argument][&field.name]);
+                        }
+                    }
+                }
+                arguments.extend(fields);
+            };
+            match &mut block.terminator {
+                ir::Terminator::Jump { target, arguments } => expand(*target, arguments),
+                ir::Terminator::Branch {
+                    then_target,
+                    then_arguments,
+                    else_target,
+                    else_arguments,
+                    ..
+                } => {
+                    expand(*then_target, then_arguments);
+                    expand(*else_target, else_arguments);
+                }
+                _ => {}
+            }
         }
         body.values = values.finish();
         let mut writes = shared.write_bindings[&id].clone();
@@ -405,6 +645,53 @@ pub(super) fn run(mut shared: SharedProgram) -> Result<SharedProgram, FosterErro
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cfg_replacement_does_not_depend_on_block_numbering() {
+        let compilation = crate::compile("type Pair { value: Int }\nfunc main() -> Int { let pair = Pair { value: 40 }\nlet i = 0\nwhile i < 2 { pair.value = pair.value + 1\ni = i + 1 }\npair.value }").unwrap();
+        let mut shared = compilation.shared_program(false).unwrap().as_ref().clone();
+        let id = shared.metadata().main.unwrap();
+        let mut body = shared.program.bodies[&id].clone();
+        let remap = |block: ir::Block| ir::Block(body.blocks.len() as u32 - 1 - block.0);
+        let count = body.blocks.len() as u32;
+        body.entry = remap(body.entry);
+        body.blocks.reverse();
+        for block in &mut body.blocks {
+            let remap = |target: &mut ir::Block| target.0 = count - 1 - target.0;
+            match &mut block.terminator {
+                ir::Terminator::Jump { target, .. } => remap(target),
+                ir::Terminator::Branch {
+                    then_target,
+                    else_target,
+                    ..
+                } => {
+                    remap(then_target);
+                    remap(else_target);
+                }
+                _ => {}
+            }
+        }
+        body.verify(&shared.signatures).unwrap();
+        let facts = flow::analyze(
+            shared.metadata(),
+            &shared.schemas,
+            &shared.schemas[&id],
+            &body,
+            &shared.write_bindings[&id],
+        )
+        .unwrap();
+        Arc::make_mut(&mut shared.program).bodies.insert(id, body);
+        shared.facts.insert(id, Arc::new(facts));
+        shared.preserve_storage().unwrap();
+        let transformed = run(shared).unwrap();
+        assert!(
+            !transformed.program.bodies[&id]
+                .blocks
+                .iter()
+                .flat_map(|b| &b.instructions)
+                .any(|entry| matches!(entry.instruction, I::Portable(P::MakeRecord { .. })))
+        );
+    }
 
     #[test]
     fn near_register_limit_keeps_the_record_instead_of_adding_temporaries() {

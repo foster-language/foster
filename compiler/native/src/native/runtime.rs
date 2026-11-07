@@ -411,8 +411,10 @@ fn main() {"#)
 
     #[test]
     fn cancellation_polls_reuse_failure_status_and_release_live_frames() {
+        // Keep a managed owner live: plain scalar records are deliberately
+        // removed across this loop by scalar replacement.
         let compilation = crate::compile(include_str!(
-            "../../../../benchmarks/native_runtime/record_reuse.fos"
+            "../../../../tests/fixtures/programs/native_poll_cleanup.fos"
         ))
         .unwrap();
         let temporary = TemporaryDirectory::create().unwrap();
@@ -427,8 +429,8 @@ fn main() {"#)
                 artifact.releases_result,
             ));
             let source = source
-                .replace("extern \"C\" fn foster_rt_v5_failure_pending() -> u8 {",
-                    "extern \"C\" fn foster_rt_v5_failure_pending() -> u8 { QUERIES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
+                .replace("fn pending(&self) -> u8 {",
+                    "fn pending(&self) -> u8 { QUERIES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
                 .replace("extern \"C\" fn foster_rt_v5_cancellation_point() -> u8 {", r#"
 extern "C" fn foster_rt_v5_cancellation_point() -> u8 {
     let poll = POLLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
@@ -542,8 +544,66 @@ func main() -> Int {
     }
 
     #[test]
+    fn cfg_scalar_replacement_removes_allocations_on_branches_and_backedges() {
+        for (name, source, expected, unoptimized_allocations) in [
+            (
+                "branch",
+                include_str!("../../../../benchmarks/native_runtime/record_cfg_branch.fos"),
+                "70",
+                10,
+            ),
+            (
+                "loop",
+                include_str!("../../../../benchmarks/native_runtime/record_cfg_loop.fos"),
+                "85",
+                10,
+            ),
+            (
+                "merge",
+                include_str!("../../../../benchmarks/native_runtime/record_cfg_merge.fos"),
+                "70",
+                10,
+            ),
+            (
+                "swap",
+                "type Pair { left: Int, right: Int }\nfunc main() -> Int { let a = Pair { left: 0, right: 1 }\nlet b = Pair { left: 40, right: 2 }\nlet i = 0\nwhile i < 3 { let temp = move a\na = move b\nb = move temp\ni = i + 1 }\na.left + a.right }",
+                "42",
+                2,
+            ),
+        ] {
+            let compilation =
+                crate::compile(&source.replace("index < 100000", "index < 10")).unwrap();
+            let temporary = TemporaryDirectory::create().unwrap();
+            for optimize in [false, true] {
+                let options = CompileOptions { optimize };
+                let artifact = prepare_with_options(&compilation, options)
+                    .unwrap()
+                    .compile_object(options)
+                    .unwrap();
+                let expected_allocations = if optimize { 0 } else { unoptimized_allocations };
+                let source = track_allocations(entry_source(artifact.result, artifact.accepts_arguments, &artifact.runtime_strings, artifact.releases_result))
+                    .replace("fn main() {", "static ALLOCATIONS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nfn main() {")
+                    .replace("let pointer = unsafe { alloc_zeroed(layout) };", "let pointer = unsafe { alloc_zeroed(layout) }; ALLOCATIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
+                    .replace("let value = unsafe { foster_native_entry() };", &format!("ALLOCATIONS.store(0, std::sync::atomic::Ordering::Relaxed); let value = unsafe {{ foster_native_entry() }}; assert_eq!(ALLOCATIONS.load(std::sync::atomic::Ordering::Relaxed), {expected_allocations}); check_reclamation();"));
+                let executable = temporary.path.join(format!(
+                    "cfg-{name}-{optimize}{}",
+                    std::env::consts::EXE_SUFFIX
+                ));
+                link_source(artifact, &executable, options, &source, None).unwrap();
+                let output = Command::new(executable).output().unwrap();
+                assert!(
+                    output.status.success(),
+                    "{name}/{optimize}: {}",
+                    String::from_utf8_lossy(&output.stderr)
+                );
+                assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), expected);
+            }
+        }
+    }
+
+    #[test]
     fn scalar_replacement_failure_releases_retained_owners() {
-        let compilation = crate::compile("type Keep { text: String }\ntype Pair { value: Int }\nfunc main() -> Int { let keep = Keep { text: \"live owner\" }\nlet pair = Pair { value: 1 }\nkeep.text.length + pair.value / 0 }").unwrap();
+        let compilation = crate::compile("type Keep { text: String }\ntype Pair { value: Int }\nfunc main() -> Int { let keep = Keep { text: \"live owner\" }\nlet pair = Pair { value: 1 }\nlet i = 0\nwhile i < 2 { pair.value = pair.value + 1\ni = i + 1 }\nkeep.text.length + pair.value / 0 }").unwrap();
         let temporary = TemporaryDirectory::create().unwrap();
         for optimize in [false, true] {
             let options = CompileOptions { optimize };

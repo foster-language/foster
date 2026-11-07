@@ -45,15 +45,15 @@ pub fn embedded_execution<T>(probe: fn() -> bool, work: impl FnOnce() -> T) -> R
     impl Drop for Restore {
         fn drop(&mut self) {
             EMBEDDING_CANCELLATION.with(|slot| slot.set(self.0));
-            FOSTER_EXECUTION.with(|slot| *slot.borrow_mut() = self.1.take());
+            with_failure(|slot| *slot.borrow_mut() = self.1.take());
         }
     }
     let _restore = Restore(
         EMBEDDING_CANCELLATION.with(|slot| slot.replace(Some(probe))),
-        FOSTER_EXECUTION.with(|slot| slot.borrow_mut().take()),
+        with_failure(|slot| slot.borrow_mut().take()),
     );
     let value = work();
-    match FOSTER_EXECUTION.with(|slot| slot.borrow_mut().take()) {
+    match with_failure(|slot| slot.borrow_mut().take()) {
         Some(error) => Err(error),
         None => Ok(value),
     }
@@ -68,7 +68,7 @@ pub fn foster_runtime_initialize(constants: &'static [&'static str]) {
 }
 
 pub fn foster_runtime_check_execution() {
-    if let Some(message) = FOSTER_EXECUTION.with(|execution| execution.borrow_mut().take()) {
+    if let Some(message) = with_failure(|execution| execution.borrow_mut().take()) {
         eprintln!("error: {message}");
         std::process::exit(2);
     }
