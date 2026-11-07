@@ -1,0 +1,279 @@
+{
+  "date": "2026-11-07T19:47:24.118Z",
+  "cpu": "AMD Ryzen 5 4500 6-Core Processor              ",
+  "platform": "win32 10.0.26300 x64",
+  "compilerHashes": {
+    "before": "4416a65988279f6fdc64e45629d1de6e0fb793378c2938458f3610326b3ddd2a",
+    "after": "34c157ce757c4e746407222fe523366dcd7ca5b7050e4e15de2512d49b45ecee"
+  },
+  "note": "Release compilers, optimized native executables. All artifacts built before runtime timing. Three alternating build pairs after cache warmup; nine alternating execution pairs after two warmups. Timings include process startup, printing, and cleanup. Every result checked.",
+  "cases": [
+    {
+      "name": "record_fresh",
+      "count": 2000000,
+      "expected": "2000001000000",
+      "sourceHash": "efe719da1397677257c931e17ad814df374b52607e37f162fee49e343acf3c06",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-scalar-replacement\\run\\record_fresh-before.exe",
+          "executableBytes": 397312,
+          "buildMs": [
+            526.0472000000009,
+            499.40390000000116,
+            487.4991000000009
+          ],
+          "runtimeMs": [
+            305.12600000000384,
+            294.02850000000035,
+            295.7672999999995,
+            293.31299999999464,
+            318.77620000000024,
+            317.4028000000035,
+            293.70880000000034,
+            309.7695999999996,
+            288.8712000000014
+          ],
+          "medianBuildMs": 499.40390000000116,
+          "medianRuntimeMs": 295.7672999999995
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-scalar-replacement\\run\\record_fresh-after.exe",
+          "executableBytes": 395776,
+          "buildMs": [
+            480.60029999999824,
+            481.76510000000053,
+            491.97739999999976
+          ],
+          "runtimeMs": [
+            157.306700000001,
+            155.6241000000009,
+            161.087099999997,
+            161.54089999999997,
+            155.23879999999917,
+            169.02799999999843,
+            156.20690000000468,
+            148.2517000000007,
+            162.9349000000002
+          ],
+          "medianBuildMs": 481.76510000000053,
+          "medianRuntimeMs": 157.306700000001
+        }
+      },
+      "speedup": 1.8801951855833072
+    },
+    {
+      "name": "record_temporary_method",
+      "count": 2000000,
+      "expected": "2000001000000",
+      "sourceHash": "d77dae95ace24af4e6a99a942b6ee029354645da84eddd908b231ed0a82dafa5",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-scalar-replacement\\run\\record_temporary_method-before.exe",
+          "executableBytes": 397312,
+          "buildMs": [
+            482.64480000000185,
+            478.44550000000163,
+            488.8546000000024
+          ],
+          "runtimeMs": [
+            291.15750000000116,
+            293.8631999999998,
+            295.3976000000039,
+            305.96420000000217,
+            311.1901999999973,
+            297.93240000000515,
+            298.97009999999864,
+            301.50070000000414,
+            301.9792000000016
+          ],
+          "medianBuildMs": 482.64480000000185,
+          "medianRuntimeMs": 298.97009999999864
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-scalar-replacement\\run\\record_temporary_method-after.exe",
+          "executableBytes": 395776,
+          "buildMs": [
+            495.2030999999988,
+            486.1994999999988,
+            546.6507999999994
+          ],
+          "runtimeMs": [
+            157.91419999999925,
+            155.04989999999816,
+            157.40869999999995,
+            165.7560999999987,
+            156.29539999999542,
+            180.40890000000218,
+            157.91829999999754,
+            162.92150000000402,
+            163.79869999999937
+          ],
+          "medianBuildMs": 495.2030999999988,
+          "medianRuntimeMs": 157.91829999999754
+        }
+      },
+      "speedup": 1.8931947722335112
+    },
+    {
+      "name": "record_temporary_mutation",
+      "count": 2000000,
+      "expected": "2000005000000",
+      "sourceHash": "fefd3f2138d6cc1a38cc9b1f5e0a0d55c4464a5dabdcb89d7b08b7ec6d423e5d",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-scalar-replacement\\run\\record_temporary_mutation-before.exe",
+          "executableBytes": 397824,
+          "buildMs": [
+            473.60570000000007,
+            477.96280000000115,
+            485.0512000000017
+          ],
+          "runtimeMs": [
+            299.96429999999964,
+            331.9818000000014,
+            289.89560000000347,
+            285.52930000000197,
+            300.52760000000126,
+            289.3824999999997,
+            317.1722000000009,
+            290.02670000000217,
+            306.42349999999715
+          ],
+          "medianBuildMs": 477.96280000000115,
+          "medianRuntimeMs": 299.96429999999964
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-scalar-replacement\\run\\record_temporary_mutation-after.exe",
+          "executableBytes": 395776,
+          "buildMs": [
+            503.39250000000175,
+            495.3507000000027,
+            495.94940000000497
+          ],
+          "runtimeMs": [
+            156.291999999994,
+            171.40039999999863,
+            169.8110000000015,
+            153.11819999999716,
+            162.57479999999487,
+            158.09949999999662,
+            162.61829999999463,
+            164.10719999999856,
+            163.72460000000137
+          ],
+          "medianBuildMs": 495.94940000000497,
+          "medianRuntimeMs": 162.61829999999463
+        }
+      },
+      "speedup": 1.8445912913860836
+    },
+    {
+      "name": "record_reuse",
+      "count": 2000000,
+      "expected": "2000001000000",
+      "sourceHash": "e01eab2b1ea0d2799a51c23b41a7358264cf4e2cc55534ac9ef0c38f1a643731",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-scalar-replacement\\run\\record_reuse-before.exe",
+          "executableBytes": 397824,
+          "buildMs": [
+            484.53399999999965,
+            463.76540000000386,
+            495.51900000000023
+          ],
+          "runtimeMs": [
+            155.44489999999496,
+            179.1195000000007,
+            163.90260000000126,
+            160.869200000001,
+            154.12900000000081,
+            162.07860000000073,
+            164.24519999999757,
+            179.623599999999,
+            174.21800000000076
+          ],
+          "medianBuildMs": 484.53399999999965,
+          "medianRuntimeMs": 163.90260000000126
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-scalar-replacement\\run\\record_reuse-after.exe",
+          "executableBytes": 397824,
+          "buildMs": [
+            500.6580000000031,
+            528.8738000000012,
+            461.6411999999982
+          ],
+          "runtimeMs": [
+            165.45249999999942,
+            161.8686000000016,
+            165.73500000000058,
+            162.03719999999885,
+            164.06899999999587,
+            180.806700000001,
+            153.78029999999853,
+            165.28379999999743,
+            169.02709999999934
+          ],
+          "medianBuildMs": 500.6580000000031,
+          "medianRuntimeMs": 165.28379999999743
+        }
+      },
+      "speedup": 0.9916434641507746
+    },
+    {
+      "name": "scalar",
+      "count": 2000000,
+      "expected": "1999999000000",
+      "sourceHash": "e16c2cb85e9e2b739747f608da18a2f82224cc886c118c1ce747620f1b55a048",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-scalar-replacement\\run\\scalar-before.exe",
+          "executableBytes": 394752,
+          "buildMs": [
+            515.2290999999968,
+            485.9720000000016,
+            463.6544999999969
+          ],
+          "runtimeMs": [
+            160.06579999999667,
+            154.27279999999155,
+            162.45079999999143,
+            164.07510000000184,
+            162.84879999999248,
+            157.16739999999118,
+            157.25230000000738,
+            166.40659999998752,
+            168.95780000000377
+          ],
+          "medianBuildMs": 485.9720000000016,
+          "medianRuntimeMs": 162.45079999999143
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\record-scalar-replacement\\run\\scalar-after.exe",
+          "executableBytes": 394752,
+          "buildMs": [
+            524.0838000000003,
+            473.00680000000284,
+            555.6652000000031
+          ],
+          "runtimeMs": [
+            180.49639999999636,
+            161.38839999999618,
+            160.625,
+            159.49830000000657,
+            158.82069999999658,
+            155.80309999999008,
+            165.45699999999488,
+            158.40539999998873,
+            160.1481000000058
+          ],
+          "medianBuildMs": 524.0838000000003,
+          "medianRuntimeMs": 160.1481000000058
+        }
+      },
+      "speedup": 1.014378565839904
+    }
+  ],
+  "baselineRevision": "c4931b59cf25374662243518a256f95d9bfeac64",
+  "toolchain": "rustc 1.98.1 (48a229cea 2026-09-01), x86_64-pc-windows-msvc, LLVM 22.1.8"
+}

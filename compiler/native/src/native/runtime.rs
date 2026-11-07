@@ -503,6 +503,76 @@ func main() -> Int {
         );
     }
 
+    #[test]
+    fn scalar_replacement_removes_allocations_and_preserves_destructors() {
+        let compilation = crate::compile(include_str!(
+            "../../../../tests/fixtures/programs/scalar_replacement.fos"
+        ))
+        .unwrap();
+        let temporary = TemporaryDirectory::create().unwrap();
+        for optimize in [false, true] {
+            let options = CompileOptions { optimize };
+            let artifact = prepare_with_options(&compilation, options)
+                .unwrap()
+                .compile_object(options)
+                .unwrap();
+            let expected_allocations = if optimize { 0 } else { 10 };
+            let source = track_allocations(entry_source(artifact.result, artifact.accepts_arguments, &artifact.runtime_strings, artifact.releases_result))
+                .replace("fn main() {", "static ALLOCATIONS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nfn main() {")
+                .replace("let pointer = unsafe { alloc_zeroed(layout) };", "let pointer = unsafe { alloc_zeroed(layout) }; ALLOCATIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
+                .replace("let value = unsafe { foster_native_entry() };", &format!("ALLOCATIONS.store(0, std::sync::atomic::Ordering::Relaxed); let value = unsafe {{ foster_native_entry() }}; assert_eq!(ALLOCATIONS.load(std::sync::atomic::Ordering::Relaxed), {expected_allocations}); check_reclamation();"));
+            let executable = temporary.path.join(format!(
+                "scalar-replacement-{optimize}{}",
+                std::env::consts::EXE_SUFFIX
+            ));
+            link_source(artifact, &executable, options, &source, None).unwrap();
+            let output = Command::new(executable).output().unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "42");
+        }
+        check_contract_result_allocations(
+            "import core.string\ntype Item { value: Int }\nimpl Item { func deinit() -> () { println(\"drop plain\") } }\nfunc main() -> Int { let item = Item { value: 42 }\nitem.value }",
+            "drop plain\n42",
+            "scalar-replacement-destructor",
+        );
+    }
+
+    #[test]
+    fn scalar_replacement_failure_releases_retained_owners() {
+        let compilation = crate::compile("type Keep { text: String }\ntype Pair { value: Int }\nfunc main() -> Int { let keep = Keep { text: \"live owner\" }\nlet pair = Pair { value: 1 }\nkeep.text.length + pair.value / 0 }").unwrap();
+        let temporary = TemporaryDirectory::create().unwrap();
+        for optimize in [false, true] {
+            let options = CompileOptions { optimize };
+            let artifact = prepare_with_options(&compilation, options)
+                .unwrap()
+                .compile_object(options)
+                .unwrap();
+            let source = track_allocations(entry_source(
+                artifact.result,
+                artifact.accepts_arguments,
+                &artifact.runtime_strings,
+                artifact.releases_result,
+            ));
+            let executable = temporary.path.join(format!(
+                "scalar-replacement-failure-{optimize}{}",
+                std::env::consts::EXE_SUFFIX
+            ));
+            link_source(artifact, &executable, options, &source, None).unwrap();
+            let output = Command::new(executable).output().unwrap();
+            assert_eq!(
+                output.status.code(),
+                Some(2),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert!(String::from_utf8_lossy(&output.stderr).contains("invalid integer division"));
+        }
+    }
+
     fn check_compilation_allocations(compilation: &Compilation, expected: &str, label: &str) {
         let prepared = prepare(compilation).unwrap();
         let temporary = TemporaryDirectory::create().unwrap();

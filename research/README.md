@@ -22,6 +22,7 @@ here. Its package tests cover scanning independently of the production Rust lexe
 | Native compilation routes | [Route analysis](results/native_route_analysis.md) |
 | Compiler/optimizer cost | [Compiler measurements](results/compiler-optimizer.md) |
 | Borrowed method inlining | [Paired runtime/build measurements](results/method-inlining.md) |
+| Temporary record scalar replacement | [Escape analysis, allocation census, and timings](results/record-scalar-replacement.md) |
 | Library algorithms | [Collection measurements](results/library-algorithms.md) |
 | Embedded library | [Bundled-library comparison](results/bundled-library.md) |
 | LSP | [Snapshot comparison](results/lsp-snapshots.md), [library comparison](results/lsp-libraries.md), [earlier investigation](results/lsp-performance.md) |

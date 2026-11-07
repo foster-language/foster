@@ -1,0 +1,204 @@
+{
+  "baselineRevision": "c4931b59cf25374662243518a256f95d9bfeac64",
+  "note": "Allocation-only records from the native runtime profiling test, before and after scalar replacement. Counters reset around native entry execution. Timing and diagnostic bypass samples are intentionally excluded because census collection overlapped build activity.",
+  "cases": [
+    {
+      "workload": "scalar",
+      "iterations": 100000,
+      "result": "4999950000",
+      "sourceSha256": "d8fdf1d91ea9732a7f20bf93892fdbc9669e32b5ffc9247b23656753d7be982b",
+      "before": {
+        "allocated_bytes": 0,
+        "allocations": 0,
+        "buffer_copy_bytes": 0,
+        "buffer_copy_calls": 0,
+        "cancellation_polls": 200003,
+        "deallocations": 0
+      },
+      "after": {
+        "allocated_bytes": 0,
+        "allocations": 0,
+        "buffer_copy_bytes": 0,
+        "buffer_copy_calls": 0,
+        "cancellation_polls": 200003,
+        "deallocations": 0
+      }
+    },
+    {
+      "workload": "record_fresh",
+      "iterations": 100000,
+      "result": "5000050000",
+      "sourceSha256": "c3cecf3594f520c0e0d1203c2ff368b1e9b73db29dfba9444a29341091a6ba15",
+      "before": {
+        "allocated_bytes": 4800000,
+        "allocations": 100000,
+        "buffer_copy_bytes": 0,
+        "buffer_copy_calls": 0,
+        "cancellation_polls": 200003,
+        "deallocations": 100000
+      },
+      "after": {
+        "allocated_bytes": 0,
+        "allocations": 0,
+        "buffer_copy_bytes": 0,
+        "buffer_copy_calls": 0,
+        "cancellation_polls": 200003,
+        "deallocations": 0
+      }
+    },
+    {
+      "workload": "record_reuse",
+      "iterations": 100000,
+      "result": "5000050000",
+      "sourceSha256": "f1b04e42cfae7fc6d40fb91f296857dc43d26b370599aa9c711c12d59438a045",
+      "before": {
+        "allocated_bytes": 48,
+        "allocations": 1,
+        "buffer_copy_bytes": 0,
+        "buffer_copy_calls": 0,
+        "cancellation_polls": 200003,
+        "deallocations": 1
+      },
+      "after": {
+        "allocated_bytes": 48,
+        "allocations": 1,
+        "buffer_copy_bytes": 0,
+        "buffer_copy_calls": 0,
+        "cancellation_polls": 200003,
+        "deallocations": 1
+      }
+    },
+    {
+      "workload": "field_read",
+      "iterations": 100000,
+      "result": "1000000",
+      "sourceSha256": "b2ceec611e5c141e59adb553003b40a6923c837e87889f50165fb4e2d4788677",
+      "before": {
+        "allocated_bytes": 48,
+        "allocations": 1,
+        "buffer_copy_bytes": 0,
+        "buffer_copy_calls": 0,
+        "cancellation_polls": 200003,
+        "deallocations": 1
+      },
+      "after": {
+        "allocated_bytes": 48,
+        "allocations": 1,
+        "buffer_copy_bytes": 0,
+        "buffer_copy_calls": 0,
+        "cancellation_polls": 200003,
+        "deallocations": 1
+      }
+    },
+    {
+      "workload": "method_read",
+      "iterations": 100000,
+      "result": "1000000",
+      "sourceSha256": "05c4b5b3dc97a99c83382866e40f51a6fc9d1a944050dfb0c94db59f03689187",
+      "before": {
+        "allocated_bytes": 48,
+        "allocations": 1,
+        "buffer_copy_bytes": 0,
+        "buffer_copy_calls": 0,
+        "cancellation_polls": 200003,
+        "deallocations": 1
+      },
+      "after": {
+        "allocated_bytes": 48,
+        "allocations": 1,
+        "buffer_copy_bytes": 0,
+        "buffer_copy_calls": 0,
+        "cancellation_polls": 200003,
+        "deallocations": 1
+      }
+    },
+    {
+      "workload": "list_fresh",
+      "iterations": 100000,
+      "result": "4999950000",
+      "sourceSha256": "f04255719a1a90ea69264e2d76fac64a42fe4c8765534be75bd3eca24c06c7d9",
+      "before": {
+        "allocated_bytes": 8000000,
+        "allocations": 200000,
+        "buffer_copy_bytes": 0,
+        "buffer_copy_calls": 0,
+        "cancellation_polls": 200003,
+        "deallocations": 200000
+      },
+      "after": {
+        "allocated_bytes": 8000000,
+        "allocations": 200000,
+        "buffer_copy_bytes": 0,
+        "buffer_copy_calls": 0,
+        "cancellation_polls": 200003,
+        "deallocations": 200000
+      }
+    },
+    {
+      "workload": "list_push",
+      "iterations": 100000,
+      "result": "100001",
+      "sourceSha256": "858ffcad2acc47e2f8f8ddbbb50900b02d2b46b9170cdbeae4e6eed06b8ba406",
+      "before": {
+        "allocated_bytes": 2097192,
+        "allocations": 19,
+        "buffer_copy_bytes": 0,
+        "buffer_copy_calls": 0,
+        "cancellation_polls": 200003,
+        "deallocations": 19
+      },
+      "after": {
+        "allocated_bytes": 2097192,
+        "allocations": 19,
+        "buffer_copy_bytes": 0,
+        "buffer_copy_calls": 0,
+        "cancellation_polls": 200003,
+        "deallocations": 19
+      }
+    },
+    {
+      "workload": "list_iterator",
+      "iterations": 100000,
+      "result": "4999950000",
+      "sourceSha256": "e11c9edbf003185a3d05da4681851e81a28f411d11291c6d4fd78027a89e6582",
+      "before": {
+        "allocated_bytes": 16800000,
+        "allocations": 400000,
+        "buffer_copy_bytes": 0,
+        "buffer_copy_calls": 0,
+        "cancellation_polls": 1800004,
+        "deallocations": 400000
+      },
+      "after": {
+        "allocated_bytes": 16800000,
+        "allocations": 400000,
+        "buffer_copy_bytes": 0,
+        "buffer_copy_calls": 0,
+        "cancellation_polls": 1800004,
+        "deallocations": 400000
+      }
+    },
+    {
+      "workload": "list_snapshot",
+      "iterations": 100000,
+      "result": "4999950000",
+      "sourceSha256": "936a5536aaab2d798da30355351f2c3ee161b23a9d6c15648b2fab7bc82c0732",
+      "before": {
+        "allocated_bytes": 40400000,
+        "allocations": 1100000,
+        "buffer_copy_bytes": 5200000,
+        "buffer_copy_calls": 100000,
+        "cancellation_polls": 2600004,
+        "deallocations": 1100000
+      },
+      "after": {
+        "allocated_bytes": 40400000,
+        "allocations": 1100000,
+        "buffer_copy_bytes": 5200000,
+        "buffer_copy_calls": 100000,
+        "cancellation_polls": 2600004,
+        "deallocations": 1100000
+      }
+    }
+  ]
+}

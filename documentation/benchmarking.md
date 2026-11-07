@@ -74,6 +74,25 @@ temporaries, and rebuilds flow, projection, and cleanup evidence before checking
 caller shapes and storage roots are unchanged. Mutation, managed or borrowed results, closures,
 generic specialization, and methods with control flow retain their calls.
 
+Block-local escape analysis then replaces complete, non-generic temporary records with scalar
+field snapshots. A candidate has at most 32 fields of type `()`, `Bool`, `Int`, `Float`,
+`CodePoint`, or `Byte`, and no destructor. The record and its
+SSA move/copy-on-write aliases must be used only by field reads, field writes, and drops in their
+creation block. Returns, calls that remain after inlining, references, captures, aggregate
+storage, and control-flow edges make the component escape. Parameter/capture storage and
+reference-backed bindings are excluded. The per-function field-state budget is 4096 entries;
+functions that might exhaust the VM register space retain their records.
+Constructor and assignment snapshots preserve values when their source bindings change later;
+copy-on-write aliases retain independent snapshots. Flow, projection, and cleanup evidence is
+rebuilt, and surviving shapes, roots, and reference bindings are checked before publication.
+
+Use `benchmarks/harnesses/record_scalar_replacement.cjs` with the same before/after/output
+arguments for paired native timings. It covers fresh records, inlined methods, field mutation,
+and scalar/reused-record controls. Collect allocation censuses separately with the ignored
+`native::runtime::profiling::profile_native_runtime` test, retaining each revision's
+`target/native-runtime-profile/results.json`; do not attribute its diagnostic polling-bypass
+timings to a supported runtime configuration.
+
 Compare frozen release compilers with:
 
 ```text

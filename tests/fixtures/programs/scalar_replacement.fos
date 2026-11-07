@@ -1,0 +1,27 @@
+type Pair {
+    left: Int, right: Int
+}
+impl Pair {
+    func sum() -> Int {
+        self.left + self.right
+    }
+}
+
+func main() -> Int {
+    let index = 0
+    let total = 0
+    while index < 10 {
+        let seed = index
+        let pair = Pair {
+            left: seed, right: 1
+        }
+        seed = 100
+        let before = pair.left
+        pair.right = 2
+        pair.left = pair.left + 1
+        total = total + pair.sum() + before
+        index = index + 1
+    }
+    assert(total == 120)
+    42
+}

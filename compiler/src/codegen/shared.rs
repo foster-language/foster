@@ -16,6 +16,7 @@ mod method_inlining;
 pub(crate) mod places;
 pub(crate) mod preservation;
 mod projections;
+mod scalar_replacement;
 mod storage;
 pub use places::{PlaceFacts, PlaceId};
 pub use projections::{ProjectionFacts, ResolvedProjection, SpecializedProjections};
@@ -138,7 +139,7 @@ impl SharedProgram {
     /// All shared semantic passes run here, before either backend lowers SSA.
     pub fn optimized(self) -> Result<Self, FosterError> {
         crate::compiler::profile::measure("shared.optimize", || {
-            method_inlining::run(self)?.optimize_inner()
+            scalar_replacement::run(method_inlining::run(self)?)?.optimize_inner()
         })
     }
 
