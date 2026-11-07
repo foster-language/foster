@@ -217,6 +217,9 @@ impl Parser {
             return Ok(self.spanned(start, Expr::MoveOut(Box::new(operand))));
         }
         if self.take(&TokenKind::Minus) {
+            if self.take(&TokenKind::IntegerMinimumMagnitude) {
+                return Ok(self.spanned(start, Expr::Integer(i64::MIN)));
+            }
             let operand = self.unary()?;
             return Ok(self.spanned(
                 start,
@@ -375,6 +378,13 @@ impl Parser {
             TokenKind::True => Expr::Bool(true),
             TokenKind::False => Expr::Bool(false),
             TokenKind::Integer(value) => Expr::Integer(value),
+            TokenKind::IntegerMinimumMagnitude => {
+                return Err(FosterError::new(
+                    "integer is out of range",
+                    token.line,
+                    token.column,
+                ));
+            }
             TokenKind::Float(value) => Expr::Float(value),
             TokenKind::String(value) => Expr::String(value),
             TokenKind::InterpolatedString(value) => {
@@ -656,6 +666,13 @@ impl Parser {
             TokenKind::True => Pattern::Bool(true),
             TokenKind::False => Pattern::Bool(false),
             TokenKind::Integer(value) => Pattern::Integer(value),
+            TokenKind::IntegerMinimumMagnitude => {
+                return Err(FosterError::new(
+                    "integer is out of range",
+                    token.line,
+                    token.column,
+                ));
+            }
             TokenKind::Float(value) => Pattern::Float(value),
             TokenKind::String(value) => Pattern::String(value),
             TokenKind::CodePoint(value) => Pattern::CodePoint(value),

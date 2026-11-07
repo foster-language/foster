@@ -13,6 +13,8 @@ pub struct Token {
 pub enum TokenKind {
     Ident(String),
     Integer(i64),
+    /// The one positive magnitude representable only beneath unary minus.
+    IntegerMinimumMagnitude,
     Float(f64),
     String(String),
     /// Raw interior of a triple-quoted string, decoded by the parser.
@@ -458,9 +460,13 @@ impl<'a> Lexer<'a> {
             TokenKind::Float(value)
         } else {
             let value = text
-                .parse()
+                .parse::<u64>()
                 .map_err(|_| FosterError::new("integer is out of range", line, column))?;
-            TokenKind::Integer(value)
+            match i64::try_from(value) {
+                Ok(value) => TokenKind::Integer(value),
+                Err(_) if value == 1u64 << 63 => TokenKind::IntegerMinimumMagnitude,
+                Err(_) => return Err(FosterError::new("integer is out of range", line, column)),
+            }
         };
         Ok(Token {
             kind,

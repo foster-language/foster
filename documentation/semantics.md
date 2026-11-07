@@ -141,9 +141,11 @@ Return types, effects, consumption, and suspension alone do not distinguish over
 
 **S-06 — Scalar domains.** `Int` is a signed 64-bit integer. Integer addition, subtraction,
 multiplication, negation, and division must fail on an unrepresentable result; integer division
-also fails on zero and otherwise truncates toward zero. `Float` uses IEEE-754 binary64 operations
-and comparisons; it is not implicitly interchangeable with `Int`. This draft does not prescribe
-NaN payload bits or cross-platform floating-point text formatting.
+also fails on zero and otherwise truncates toward zero. The decimal literal
+`-9223372036854775808` denotes the minimum `Int`; its positive magnitude is accepted only
+directly after unary minus. Negating that `Int` again fails. `Float` uses IEEE-754 binary64
+operations and comparisons; it is not implicitly interchangeable with `Int`. This draft does
+not prescribe NaN payload bits or cross-platform floating-point text formatting.
 
 With `core.float`, `sqrt()` returns the correctly rounded binary64 square root.
 Both signed zeros and positive infinity are preserved; negative nonzero values
