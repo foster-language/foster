@@ -9,6 +9,10 @@ mod profiling;
 #[path = "allocator_test.rs"]
 mod allocator_test;
 
+#[cfg(test)]
+#[path = "inline_poll_test.rs"]
+mod inline_poll_test;
+
 fn main_source(
     result: NativeType,
     accepts_arguments: bool,
@@ -94,6 +98,10 @@ fn main() {{
 fn runtime_source() -> String {
     let source = include_str!("../../../../runtime/src/lib.rs")
         .replace("\r\n", "\n")
+        .replace(
+            "include!(\"poll_state.rs\");",
+            include_str!("../../../../runtime/src/poll_state.rs"),
+        )
         .replace(
             "use foster_host::process as process_runtime;",
             &format!(
@@ -561,7 +569,9 @@ func main() -> Int {
                 .unwrap();
             let source = entry_source(artifact.result, artifact.accepts_arguments, &artifact.runtime_strings, artifact.releases_result)
                 .replace("fn cancellation_point(&self) -> u8 {", "fn cancellation_point(&self) -> u8 { POLLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
-                .replace("fn main() {", "static POLLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nfn main() {")
+                // Count logical polls through the slow path, rather than only
+                // the subset needing runtime handling in ordinary execution.
+                .replace("fn main() {", "static POLLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nfn main() { EMBEDDING_CANCELLATION.with(|s| s.set(Some(|| false))); FOSTER_CONTEXT.with(FosterContext::refresh_probe);")
                 .replace("let value = unsafe { foster_native_entry() };", "POLLS.store(0, std::sync::atomic::Ordering::Relaxed); let value = unsafe { foster_native_entry() }; eprintln!(\"POLLS {}\", POLLS.load(std::sync::atomic::Ordering::Relaxed));");
             let executable = temporary.path.join(format!(
                 "poll-count-{optimize}{}",
@@ -608,7 +618,7 @@ func main() -> Int {
                 .replace("extern \"C\" fn foster_rt_v5_failure_state() -> usize {", "extern \"C\" fn foster_rt_v5_failure_state() -> usize { ACQUIRES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
                 .replace("fn cancellation_point(&self) -> u8 {", "fn cancellation_point(&self) -> u8 { POLLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
                 .replace("extern \"C\" fn foster_rt_v5_cancellation_point() -> u8 {", "extern \"C\" fn foster_rt_v5_cancellation_point() -> u8 { DIRECT_POLLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
-                .replace("fn main() {", "static ACQUIRES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nstatic POLLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nstatic DIRECT_POLLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nfn main() {")
+                .replace("fn main() {", "static ACQUIRES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nstatic POLLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nstatic DIRECT_POLLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nfn main() { EMBEDDING_CANCELLATION.with(|s| s.set(Some(|| false))); FOSTER_CONTEXT.with(FosterContext::refresh_probe);")
                 .replace("let value = unsafe { foster_native_entry() };", "ACQUIRES.store(0, std::sync::atomic::Ordering::Relaxed); POLLS.store(0, std::sync::atomic::Ordering::Relaxed); DIRECT_POLLS.store(0, std::sync::atomic::Ordering::Relaxed); let value = unsafe { foster_native_entry() }; assert_eq!(ACQUIRES.load(std::sync::atomic::Ordering::Relaxed), 1); assert_eq!(DIRECT_POLLS.load(std::sync::atomic::Ordering::Relaxed), 0); assert!(POLLS.load(std::sync::atomic::Ordering::Relaxed) >= 1000);");
             let executable = temporary.path.join(format!(
                 "context-once-{optimize}{}",
@@ -645,6 +655,7 @@ func main() -> Int {
                 artifact.releases_result,
             ));
             let source = source
+                .replace("fn main() {", "fn main() { EMBEDDING_CANCELLATION.with(|s| s.set(Some(|| false))); FOSTER_CONTEXT.with(FosterContext::refresh_probe);")
                 .replace("fn pending(&self) -> u8 {",
                     "fn pending(&self) -> u8 { QUERIES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
                 .replace("fn cancellation_point(&self) -> u8 {", r#"

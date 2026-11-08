@@ -7,6 +7,89 @@ use super::*;
 static HOST_ALLOCATOR: std::alloc::System = std::alloc::System;
 
 #[test]
+fn inline_poll_prefix_tracks_failure_cleanup_probes_and_unwind() {
+    std::thread::spawn(|| {
+        let state = foster_rt_v5_failure_state();
+        let flags = || {
+            // SAFETY: this invocation owns a live ordinary-thread context. The
+            // generated fast path uses the same ABI prefix load.
+            unsafe { (*(state as *const NativePollState)).flags.get() }
+        };
+        assert_eq!(flags(), 0);
+        foster_execution_failure("original".into());
+        assert_eq!(flags(), POLL_FAILURE);
+        foster_rt_v5_begin_cleanup();
+        assert_eq!(flags(), 0);
+        foster_execution_failure("cleanup".into());
+        assert_eq!(flags(), POLL_FAILURE);
+        foster_rt_v5_end_cleanup();
+        assert_eq!(flags(), POLL_FAILURE);
+        assert_eq!(
+            with_failure(|slot| slot.borrow_mut().take()).as_deref(),
+            Some("original")
+        );
+        assert_eq!(flags(), 0);
+        let unwind = std::panic::catch_unwind(|| {
+            with_failure(|slot| {
+                *slot.borrow_mut() = Some("unwind".into());
+                panic!("after failure publication");
+            });
+        });
+        assert!(unwind.is_err());
+        assert_eq!(flags(), POLL_FAILURE);
+        with_failure(|slot| {
+            slot.replace(None);
+        });
+        assert_eq!(flags(), 0);
+        with_failure(|slot| {
+            *slot.borrow_mut() = Some("callback-visible".into());
+            // Publication happens at the mutable borrow's end, before reentry.
+            assert_eq!(flags(), POLL_FAILURE);
+            assert_eq!(foster_rt_v5_poll_slow_v1(state), 1);
+            slot.replace(None);
+            assert_eq!(flags(), 0);
+        });
+        assert_eq!(
+            embedded_execution(
+                || false,
+                || {
+                    assert_eq!(flags(), POLL_PROBE);
+                    assert_eq!(
+                        embedded_execution(
+                            || true,
+                            || {
+                                assert_eq!(flags(), POLL_PROBE);
+                                assert_eq!(foster_rt_v5_poll_slow_v1(state), 1);
+                                assert_eq!(flags(), POLL_PROBE | POLL_FAILURE);
+                            }
+                        ),
+                        Err("execution cancelled".into())
+                    );
+                    assert_eq!(flags(), POLL_PROBE);
+                }
+            ),
+            Ok(())
+        );
+        assert_eq!(flags(), 0);
+        let control = Arc::new(remote_lifecycle::Control::default());
+        set_cancellation(Some(control.clone()));
+        assert_eq!(flags(), POLL_CONTROL);
+        std::thread::spawn(move || control.terminate(remote_lifecycle::RemoteError::Shutdown))
+            .join()
+            .unwrap();
+        assert_eq!(foster_rt_v5_poll_slow_v1(state), 1);
+        assert_eq!(flags(), POLL_CONTROL | POLL_FAILURE);
+        set_cancellation(None);
+        with_failure(|slot| {
+            slot.borrow_mut().take();
+        });
+        assert_eq!(flags(), 0);
+    })
+    .join()
+    .unwrap();
+}
+
+#[test]
 fn embedding_keeps_the_hosts_allocator_choice() {
     use std::alloc::GlobalAlloc;
     unsafe extern "C" {
@@ -120,6 +203,10 @@ fn replacing_control_publishes_presence_before_reentrant_capture_drops() {
             fn drop(&mut self) {
                 FOSTER_CONTEXT.with(|context| {
                     assert_eq!(context.cancellation_active.get(), self.active);
+                    assert_eq!(
+                        context.failure.native_poll.flags.get() & POLL_CONTROL != 0,
+                        self.active
+                    );
                     assert!(context.cancellation.try_borrow().is_ok());
                 });
                 assert_eq!(foster_rt_v5_cancellation_point_in(self.state), 0);

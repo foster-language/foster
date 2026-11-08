@@ -21,6 +21,14 @@ of the cached runtime build. C library allocation APIs are not overridden.
 Embedding the runtime in a Rust host leaves the host's global allocator choice
 intact; the VM and compiler do not select mimalloc merely by linking the runtime.
 
+Native body polls read a versioned context-state prefix directly. Ordinary
+execution with no pending failure, cancellation control, or embedding probe
+continues without a runtime call. Actor contexts retain the runtime poll and its
+1024-poll scheduling budget; active controls and embedding probes also use that
+handler. Poll placement and post-call failure checks are unchanged. The prefix
+is shared by runtime and compiler ABI declarations, and a distinct slow-handler
+symbol prevents linking its readers against a runtime with an older layout.
+
 ## Correctness gates
 
 The VM test suite seals a representative language corpus through shared SSA, compiles it to

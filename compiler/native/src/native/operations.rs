@@ -256,6 +256,41 @@ pub(super) fn runtime_call_with_cleanup(
     if name == abi::CANCELLATION_POINT {
         abi::verify_call(name, source_signature).map_err(native_error)?;
         let state = acquire_failure_state(builder, module)?;
+        if builder.context_is_shared {
+            // Body contexts are borrowed incoming parameters. Load only the
+            // explicit ABI prefix; never depend on Rust's private RefCell layout.
+            // This mutable load must remain observable across runtime calls.
+            let flags = builder.ins().load(
+                types::I8,
+                super::MemFlagsData::trusted(),
+                state,
+                abi::poll_state::POLL_FLAGS_OFFSET,
+            );
+            let slow = builder.create_block();
+            let done = builder.create_block();
+            builder.append_block_param(done, types::I8);
+            let clear = builder.ins().iconst(types::I8, 0);
+            builder.ins().brif(flags, slow, &[], done, &[clear.into()]);
+            builder.switch_to_block(slow);
+            builder.set_cold_block(slow);
+            let reference = runtime_reference(
+                builder,
+                module,
+                abi::POLL_SLOW_V1,
+                &ir::Signature {
+                    parameters: vec![NativeType::Opaque],
+                    result: NativeType::Bool,
+                },
+            )?;
+            let call = builder.ins().call(reference, &[state]);
+            builder.failure_polls.push(call);
+            let pending = builder.inst_results(call)[0];
+            builder.ins().jump(done, &[pending.into()]);
+            builder.switch_to_block(done);
+            let result = builder.block_params(done)[0];
+            propagate_native_failure_status(builder, module, result, cleanup);
+            return Ok(result);
+        }
         let reference = runtime_reference(
             builder,
             module,

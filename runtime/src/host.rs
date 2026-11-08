@@ -611,11 +611,58 @@ extern "C" fn foster_rt_v5_host_release(response: usize) -> u8 {
     0
 }
 
-// Resolve May's execution context once per poll, rather than once per field.
-// The boxed context belongs to its ordinary thread or coroutine, so its failure
-// slot stays stable across map growth, suspension, and worker migration.
+// Publish failure mutations at borrow release, before any callback can reenter.
+// Keeping the value private prevents untracked writes to the native fast flag.
+#[repr(C)]
+struct NativeFailureSlot {
+    native_poll: NativePollState,
+    value: std::cell::RefCell<Option<String>>,
+}
+
+struct NativeFailureMut<'a> {
+    value: std::cell::RefMut<'a, Option<String>>,
+    flags: &'a std::cell::Cell<u8>,
+}
+
+impl std::ops::Deref for NativeFailureMut<'_> {
+    type Target = Option<String>;
+    fn deref(&self) -> &Self::Target {
+        &self.value
+    }
+}
+impl std::ops::DerefMut for NativeFailureMut<'_> {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.value
+    }
+}
+impl Drop for NativeFailureMut<'_> {
+    fn drop(&mut self) {
+        let flags = self.flags.get();
+        self.flags.set(if self.value.is_some() {
+            flags | POLL_FAILURE
+        } else {
+            flags & !POLL_FAILURE
+        });
+    }
+}
+impl NativeFailureSlot {
+    fn borrow(&self) -> std::cell::Ref<'_, Option<String>> {
+        self.value.borrow()
+    }
+    fn borrow_mut(&self) -> NativeFailureMut<'_> {
+        NativeFailureMut {
+            value: self.value.borrow_mut(),
+            flags: &self.native_poll.flags,
+        }
+    }
+    fn replace(&self, value: Option<String>) -> Option<String> {
+        std::mem::replace(&mut *self.borrow_mut(), value)
+    }
+}
+
+#[repr(C)]
 struct FosterContext {
-    failure: std::cell::RefCell<Option<String>>,
+    failure: NativeFailureSlot,
     cancellation: std::cell::RefCell<Option<Arc<remote_lifecycle::Control>>>,
     cancellation_active: std::cell::Cell<bool>,
     cleanup: std::cell::RefCell<Vec<Option<String>>>,
@@ -623,16 +670,46 @@ struct FosterContext {
     coroutine: bool,
 }
 
+const _: () = {
+    assert!(std::mem::offset_of!(FosterContext, failure) == 0);
+    assert!(std::mem::offset_of!(NativeFailureSlot, native_poll) == 0);
+};
+
 impl FosterContext {
     fn new() -> Self {
+        let coroutine = may::coroutine::is_coroutine();
+        let probe = EMBEDDING_CANCELLATION.with(|slot| slot.get().is_some());
         Self {
-            failure: std::cell::RefCell::new(None),
+            failure: NativeFailureSlot {
+                native_poll: NativePollState {
+                    flags: std::cell::Cell::new(
+                        if coroutine { POLL_COROUTINE } else { 0 }
+                            | if probe { POLL_PROBE } else { 0 },
+                    ),
+                },
+                value: std::cell::RefCell::new(None),
+            },
             cancellation: std::cell::RefCell::new(None),
             cancellation_active: std::cell::Cell::new(false),
             cleanup: std::cell::RefCell::new(Vec::new()),
             budget: std::cell::Cell::new(1024),
-            coroutine: may::coroutine::is_coroutine(),
+            coroutine,
         }
+    }
+
+    fn poll_flag(&self, mask: u8, enabled: bool) {
+        let flags = self.failure.native_poll.flags.get();
+        self.failure
+            .native_poll
+            .flags
+            .set(if enabled { flags | mask } else { flags & !mask });
+    }
+
+    fn refresh_probe(&self) {
+        self.poll_flag(
+            POLL_PROBE,
+            EMBEDDING_CANCELLATION.with(|slot| slot.get().is_some()),
+        );
     }
 
     fn fail(&self, message: String) {
@@ -648,6 +725,7 @@ impl FosterContext {
         // Publish the bit and release the slot borrow before dropping the old
         // control: destroying its callback captures can reenter native code.
         self.cancellation_active.set(active);
+        self.poll_flag(POLL_CONTROL, active);
         drop(previous);
     }
 
@@ -701,7 +779,7 @@ may::coroutine_local! {
     static FOSTER_CONTEXT: FosterContext = FosterContext::new()
 }
 
-fn with_failure<T>(work: impl FnOnce(&std::cell::RefCell<Option<String>>) -> T) -> T {
+fn with_failure<T>(work: impl FnOnce(&NativeFailureSlot) -> T) -> T {
     FOSTER_CONTEXT.with(|context| work(&context.failure))
 }
 
@@ -777,6 +855,13 @@ extern "C" fn foster_rt_v5_cancellation_point_in(state: usize) -> u8 {
     // invocation that acquired it. Its coroutine owns the box across yields;
     // the handle never enters scheduler-thread TLS or another actor.
     unsafe { &*(state as *const FosterContext) }.cancellation_point()
+}
+
+// A distinct import makes objects which read the v1 prefix fail to link against
+// older runtimes, whose opaque context layout did not have that prefix.
+#[unsafe(no_mangle)]
+extern "C" fn foster_rt_v5_poll_slow_v1(state: usize) -> u8 {
+    foster_rt_v5_cancellation_point_in(state)
 }
 
 type FosterRemoteCallback = unsafe extern "C" fn(u64, usize, u8) -> u64;

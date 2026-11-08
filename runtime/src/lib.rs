@@ -26,6 +26,7 @@ use std::sync::OnceLock;
 pub use mimalloc::MiMalloc as NativeAllocator;
 
 include!("version.rs");
+include!("poll_state.rs");
 pub const FOSTER_RUNTIME_ABI_VERSION: u16 = ABI_VERSION;
 
 pub use foster_host as services;
@@ -49,6 +50,7 @@ pub fn embedded_execution<T>(probe: fn() -> bool, work: impl FnOnce() -> T) -> R
     impl Drop for Restore {
         fn drop(&mut self) {
             EMBEDDING_CANCELLATION.with(|slot| slot.set(self.0));
+            FOSTER_CONTEXT.with(FosterContext::refresh_probe);
             with_failure(|slot| *slot.borrow_mut() = self.1.take());
         }
     }
@@ -56,6 +58,7 @@ pub fn embedded_execution<T>(probe: fn() -> bool, work: impl FnOnce() -> T) -> R
         EMBEDDING_CANCELLATION.with(|slot| slot.replace(Some(probe))),
         with_failure(|slot| slot.borrow_mut().take()),
     );
+    FOSTER_CONTEXT.with(FosterContext::refresh_probe);
     let value = work();
     match with_failure(|slot| slot.borrow_mut().take()) {
         Some(error) => Err(error),

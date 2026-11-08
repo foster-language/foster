@@ -13,6 +13,10 @@ pub const DEALLOC: &str = "foster_rt_v5_dealloc";
 pub const ASSERT: &str = "foster_rt_v5_assert";
 pub const CANCELLATION_POINT: &str = "foster_rt_v5_cancellation_point";
 pub const CANCELLATION_POINT_IN: &str = "foster_rt_v5_cancellation_point_in";
+pub const POLL_SLOW_V1: &str = "foster_rt_v5_poll_slow_v1";
+pub mod poll_state {
+    include!("../../../runtime/src/poll_state.rs");
+}
 pub const FAILURE_PENDING: &str = "foster_rt_v5_failure_pending";
 pub const FAILURE_STATE: &str = "foster_rt_v5_failure_state";
 pub const FAILURE_PENDING_IN: &str = "foster_rt_v5_failure_pending_in";
@@ -218,6 +222,7 @@ runtime_functions! {
     FAILURE_PENDING_IN: (Pointer Borrowed) -> U8 Scalar;
     CANCELLATION_POINT: () -> U8 Scalar;
     CANCELLATION_POINT_IN: (Pointer Borrowed) -> U8 Scalar;
+    POLL_SLOW_V1: (Pointer Borrowed) -> U8 Scalar;
     BEGIN_CLEANUP: () -> U8 Scalar;
     END_CLEANUP: () -> U8 Scalar;
     FAIL: (I64 Value, I64 Value, I64 Value) -> U8 Scalar;
