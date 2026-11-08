@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 
 /// Closed builtin representations cannot conceal another implementation's fields.
 /// Keep ordinary record contracts conservative when discarding call-result loans.
-pub(super) fn unborrowed_value(types: &TypeInformation, ty: TypeId) -> bool {
+pub(crate) fn unborrowed_value(types: &TypeInformation, ty: TypeId) -> bool {
     match &types.types[ty] {
         Type::Never
         | Type::Unit
@@ -34,7 +34,7 @@ pub(super) fn unborrowed_value(types: &TypeInformation, ty: TypeId) -> bool {
 
 /// Prove that the complete result representation contains no borrowers. A function
 /// value can hide references in its environment even when its signature has none.
-pub(super) fn may_borrow(hir: &PackageHir, types: &TypeInformation, ty: TypeId) -> bool {
+pub(crate) fn may_borrow(hir: &PackageHir, types: &TypeInformation, ty: TypeId) -> bool {
     fn visit(
         hir: &PackageHir,
         types: &TypeInformation,
@@ -122,7 +122,7 @@ pub(super) fn may_borrow(hir: &PackageHir, types: &TypeInformation, ty: TypeId) 
 
 /// Explicit reference groups already form part of callable compatibility checking.
 /// Unknown groups and aggregate/environment dependencies keep the conservative union.
-pub(super) fn parameter_origins(types: &TypeInformation, signature: &FunctionType) -> Vec<usize> {
+pub(crate) fn parameter_origins(types: &TypeInformation, signature: &FunctionType) -> Vec<usize> {
     signature
         .parameters
         .iter()
@@ -242,4 +242,50 @@ func main() -> Int {
             );
         }
     }
+}
+
+pub(crate) fn receiver_contents(
+    types: &TypeInformation,
+    receiver: crate::hir::ExprId,
+    result: TypeId,
+) -> bool {
+    fn visit(
+        types: &crate::types::TypeInformation,
+        ty: crate::types::TypeId,
+        generics: &mut std::collections::HashSet<String>,
+        depth: usize,
+    ) -> bool {
+        if depth > 32 {
+            return true;
+        }
+        match &types.types[ty] {
+            crate::types::Type::Reference { value, .. } => {
+                visit(types, *value, generics, depth + 1);
+                true
+            }
+            crate::types::Type::Generic(name) => {
+                generics.insert(name.clone());
+                false
+            }
+            crate::types::Type::Record { arguments, .. }
+            | crate::types::Type::Variant { arguments, .. } => {
+                arguments.iter().fold(false, |found, ty| {
+                    visit(types, *ty, generics, depth + 1) || found
+                })
+            }
+            crate::types::Type::RawList(ty)
+            | crate::types::Type::Sequence(ty)
+            | crate::types::Type::Future(ty) => visit(types, *ty, generics, depth + 1),
+            _ => false,
+        }
+    }
+    let mut outputs = std::collections::HashSet::new();
+    if visit(types, result, &mut outputs, 0) {
+        return true;
+    }
+    let mut inputs = std::collections::HashSet::new();
+    if let Some(receiver) = types.expression_type(receiver) {
+        visit(types, receiver, &mut inputs, 0);
+    }
+    !outputs.is_disjoint(&inputs)
 }

@@ -157,7 +157,7 @@ impl<'a> Builder<'a> {
                     !matches!(
                         self.types.types[signature.parameters[index].ty],
                         crate::types::Type::Reference { .. }
-                    ) && super::callables::may_borrow(
+                    ) && crate::types::calls::results::may_borrow(
                         self.hir,
                         self.types,
                         signature.parameters[index].ty,
@@ -200,7 +200,7 @@ impl<'a> Builder<'a> {
                 .is_some_and(
                     |signature| match self.types.types[signature.parameters[index].ty] {
                         crate::types::Type::Reference { value, .. } => {
-                            super::callables::may_borrow(self.hir, self.types, value)
+                            crate::types::calls::results::may_borrow(self.hir, self.types, value)
                         }
                         _ => false,
                     },
@@ -1407,11 +1407,9 @@ impl<'a> Builder<'a> {
             hir::Expr::Binary { left, right, .. } => {
                 // Value-producing operators such as string concatenation do not
                 // borrow their inputs merely because an operand was borrowed.
-                if self
-                    .types
-                    .expression_type(expression)
-                    .is_some_and(|ty| !super::callables::may_borrow(self.hir, self.types, ty))
-                {
+                if self.types.expression_type(expression).is_some_and(|ty| {
+                    !crate::types::calls::results::may_borrow(self.hir, self.types, ty)
+                }) {
                     BorrowValue::Empty
                 } else {
                     BorrowValue::Merge(vec![self.borrow_value(*left), self.borrow_value(*right)])
@@ -1491,7 +1489,7 @@ impl<'a> Builder<'a> {
 
     fn call_result_borrow_value(&mut self, callee: ExprId, arguments: &[ExprId]) -> BorrowValue {
         let plan = self.types.call_plan(callee);
-        if super::callables::unborrowed_value(self.types, plan.signature.result) {
+        if plan.result.closed_value {
             return BorrowValue::Empty;
         }
         let mut contents = self.call_result_contents(callee, arguments);
@@ -1581,48 +1579,6 @@ impl<'a> Builder<'a> {
         self.borrow_value(expression)
     }
 
-    fn receiver_result_contents(&self, receiver: ExprId, result: crate::types::TypeId) -> bool {
-        fn visit(
-            types: &crate::types::TypeInformation,
-            ty: crate::types::TypeId,
-            generics: &mut std::collections::HashSet<String>,
-            depth: usize,
-        ) -> bool {
-            if depth > 32 {
-                return true;
-            }
-            match &types.types[ty] {
-                crate::types::Type::Reference { value, .. } => {
-                    visit(types, *value, generics, depth + 1);
-                    true
-                }
-                crate::types::Type::Generic(name) => {
-                    generics.insert(name.clone());
-                    false
-                }
-                crate::types::Type::Record { arguments, .. }
-                | crate::types::Type::Variant { arguments, .. } => {
-                    arguments.iter().fold(false, |found, ty| {
-                        visit(types, *ty, generics, depth + 1) || found
-                    })
-                }
-                crate::types::Type::RawList(ty)
-                | crate::types::Type::Sequence(ty)
-                | crate::types::Type::Future(ty) => visit(types, *ty, generics, depth + 1),
-                _ => false,
-            }
-        }
-        let mut outputs = std::collections::HashSet::new();
-        if visit(self.types, result, &mut outputs, 0) {
-            return true;
-        }
-        let mut inputs = std::collections::HashSet::new();
-        if let Some(receiver) = self.types.expression_type(receiver) {
-            visit(self.types, receiver, &mut inputs, 0);
-        }
-        !outputs.is_disjoint(&inputs)
-    }
-
     fn callee_borrows_receiver(&self, callee: ExprId) -> bool {
         self.types.call_plan(callee).borrows_receiver
     }
@@ -1651,15 +1607,14 @@ impl<'a> Builder<'a> {
         }
         let direct = plan.function();
         let Some(function) = direct else {
-            let signature = &plan.signature;
-            if !super::callables::may_borrow(self.hir, self.types, signature.result) {
+            if !plan.result.may_borrow {
                 return BorrowValue::Empty;
             }
-            let fallback_parameters = super::callables::parameter_origins(self.types, signature);
+            let fallback_parameters = plan.result.fallback_parameters.clone();
             let environment = if let hir::Expr::Member { object, .. } = self.hir.expressions[callee]
                 && self.types.member_kinds.get(&callee)
                     == Some(&crate::semantics::MemberKind::Method)
-                && self.receiver_result_contents(object, signature.result)
+                && plan.result.receiver_contents
             {
                 // Virtual methods can return borrowers already stored in their
                 // receiver (for example a borrowing cursor's element reference).
@@ -2243,40 +2198,12 @@ impl<'a> Builder<'a> {
     }
 
     fn call_failure(&self, callee: ExprId) -> Option<FailureOperation> {
-        use crate::intrinsics::{Builtin, BuiltinExecution};
-        if matches!(
-            self.types.resolved_call(callee),
-            Some(crate::types::ResolvedCall::Method { remote: true, .. })
-        ) {
-            // The worker contains failures and delivers them through its future.
-            return None;
+        use crate::types::calls::CallFailure;
+        match self.types.call_plan(callee).failure {
+            CallFailure::Contained => None,
+            CallFailure::Propagate => Some(FailureOperation::Call { callee }),
+            CallFailure::Host(builtin) => Some(FailureOperation::Host { builtin }),
         }
-        let builtin = match self.hir.expressions[callee] {
-            hir::Expr::Name(ResolvedName::Builtin(builtin)) => Some(builtin),
-            _ => self
-                .types
-                .resolved_function_for_callee(callee)
-                .and_then(|function| self.hir.functions[function].intrinsic.as_deref())
-                .and_then(Builtin::from_intrinsic_key),
-        };
-        if let Some(builtin) = builtin
-            && builtin.descriptor().execution == BuiltinExecution::Host
-        {
-            return matches!(
-                builtin,
-                Builtin::IoExists
-                    | Builtin::IoIsFile
-                    | Builtin::IoIsDirectory
-                    | Builtin::IoJoin
-                    | Builtin::IoParent
-                    | Builtin::IoFileName
-                    | Builtin::IoExtension
-                    | Builtin::TimeMonotonicNow
-                    | Builtin::TimeWallNow
-            )
-            .then_some(FailureOperation::Host { builtin });
-        }
-        Some(FailureOperation::Call { callee })
     }
 
     fn materialize_temporary(&mut self, expression: ExprId) -> Place {

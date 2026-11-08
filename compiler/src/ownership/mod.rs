@@ -1,4 +1,3 @@
-mod callables;
 mod check;
 pub mod diagnostics;
 mod effects;

@@ -10,6 +10,28 @@ use crate::{
 };
 use std::collections::BTreeMap;
 
+pub(crate) mod results;
+
+/// Source-level failure propagation; runtime checks remain backend decisions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CallFailure {
+    Contained,
+    Propagate,
+    Host(crate::intrinsics::Builtin),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CallResultContract {
+    /// Closed builtin storage cannot hide result loans, even through a direct call.
+    pub closed_value: bool,
+    /// Conservative type fallback when the concrete callable target is unknown.
+    pub may_borrow: bool,
+    /// Argument positions permitted to contribute loans to an unknown result.
+    pub fallback_parameters: Vec<usize>,
+    /// A virtual method may expose borrowers already carried by its receiver.
+    pub receiver_contents: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CallTarget {
     Resolved(ResolvedCall),
@@ -69,6 +91,8 @@ pub struct CallPlan {
     /// Declaration-side provenance: a generic payload reference is not a new
     /// borrow of the receiver merely because its external group is named self.
     pub borrows_receiver: bool,
+    pub result: CallResultContract,
+    pub failure: CallFailure,
 }
 impl CallPlan {
     pub fn resolved(&self) -> Option<&ResolvedCall> {
@@ -314,6 +338,15 @@ impl TypeInformation {
                 }
                 _ => type_exposes_group(self, signature.result, "self"),
             };
+            let result = CallResultContract {
+                closed_value: results::unborrowed_value(self, signature.result),
+                may_borrow: results::may_borrow(hir, self, signature.result),
+                fallback_parameters: results::parameter_origins(self, &signature),
+                receiver_contents: receiver.as_ref().is_some_and(|operand| {
+                    results::receiver_contents(self, operand.expression, signature.result)
+                }),
+            };
+            let failure = call_failure(hir, &target);
             self.call_plans.insert(
                 *callee,
                 CallPlan {
@@ -325,12 +358,54 @@ impl TypeInformation {
                     type_arguments,
                     effects,
                     borrows_receiver,
+                    result,
+                    failure,
                 },
             );
         }
         Ok(())
     }
 }
+fn call_failure(hir: &hir::PackageHir, target: &CallTarget) -> CallFailure {
+    use crate::intrinsics::{Builtin, BuiltinExecution};
+    let resolved = match target {
+        CallTarget::Resolved(resolved) => Some(resolved),
+        CallTarget::IteratorFactory { source, .. } => source.as_ref(),
+        _ => None,
+    };
+    if matches!(resolved, Some(ResolvedCall::Method { remote: true, .. })) {
+        return CallFailure::Contained;
+    }
+    let builtin = match target {
+        CallTarget::Builtin(builtin) => Some(*builtin),
+        _ => resolved
+            .and_then(ResolvedCall::function)
+            .and_then(|function| hir.functions[function].intrinsic.as_deref())
+            .and_then(Builtin::from_intrinsic_key),
+    };
+    if let Some(builtin) = builtin
+        && builtin.descriptor().execution == BuiltinExecution::Host
+    {
+        return if matches!(
+            builtin,
+            Builtin::IoExists
+                | Builtin::IoIsFile
+                | Builtin::IoIsDirectory
+                | Builtin::IoJoin
+                | Builtin::IoParent
+                | Builtin::IoFileName
+                | Builtin::IoExtension
+                | Builtin::TimeMonotonicNow
+                | Builtin::TimeWallNow
+        ) {
+            CallFailure::Host(builtin)
+        } else {
+            CallFailure::Contained
+        };
+    }
+    CallFailure::Propagate
+}
+
 fn intrinsic(hir: &hir::PackageHir, function: FunctionId) -> Option<Intrinsic> {
     hir.functions[function]
         .intrinsic
@@ -807,6 +882,119 @@ mod tests {
     use super::*;
 
     #[test]
+    fn failure_contract_distinguishes_host_results_from_propagated_failures() {
+        use crate::intrinsics::Builtin;
+        let checked = crate::compile("func main() -> Int { 42 }").unwrap();
+        assert_eq!(
+            call_failure(&checked.hir, &CallTarget::Dynamic),
+            CallFailure::Propagate
+        );
+        assert_eq!(
+            call_failure(&checked.hir, &CallTarget::Builtin(Builtin::IoExists)),
+            CallFailure::Host(Builtin::IoExists)
+        );
+        assert_eq!(
+            call_failure(&checked.hir, &CallTarget::Builtin(Builtin::TimeWallNow)),
+            CallFailure::Host(Builtin::TimeWallNow)
+        );
+        // Result-returning host operations contain their own failures.
+        assert_eq!(
+            call_failure(&checked.hir, &CallTarget::Builtin(Builtin::IoReadText)),
+            CallFailure::Contained
+        );
+    }
+
+    #[test]
+    fn remote_calls_contain_failures_in_their_future() {
+        let checked = crate::compile(include_str!(
+            "../../../tests/fixtures/programs/native_virtual_threads.fos"
+        ))
+        .unwrap();
+        let remote = checked
+            .types
+            .call_plans
+            .values()
+            .filter(|plan| {
+                matches!(
+                    plan.resolved(),
+                    Some(ResolvedCall::Method { remote: true, .. })
+                )
+            })
+            .collect::<Vec<_>>();
+        assert!(!remote.is_empty());
+        for plan in remote {
+            assert_eq!(plan.failure, CallFailure::Contained);
+        }
+    }
+
+    #[test]
+    fn equivalent_callable_paths_preserve_result_loans() {
+        for invocation in [
+            "select(value)",
+            "select(& value)",
+            "stored(value)",
+            "stored(& value)",
+        ] {
+            let source = format!(
+                r#"
+type Cell {{ value: Int }}
+func select(item: &Cell) -> &[item] Cell {{ & item }}
+func main() -> Int {{
+    let value = Cell {{ value: 42 }}
+    let stored = select
+    let result = {invocation}
+    result.value
+}}
+"#
+            );
+            let checked = crate::compile(&source).unwrap();
+            for optimize in [false, true] {
+                assert_eq!(
+                    crate::vm::run_with_options(&checked, crate::vm::CompileOptions { optimize })
+                        .unwrap(),
+                    crate::vm::Value::Integer(42)
+                );
+            }
+            let escaping = source
+                .replace(
+                    "func main() -> Int",
+                    "func main(outer: &Cell) -> &[outer] Cell",
+                )
+                .replace("result.value", "result");
+            let error = crate::compile(&escaping).unwrap_err();
+            assert_eq!(
+                error.code.as_deref(),
+                Some("E0402"),
+                "{invocation}: {error:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn immediate_and_stored_closures_read_the_same_borrowed_argument() {
+        for invocation in ["stored(value)", "((item: &Cell) -> item.value)(value)"] {
+            let source = format!(
+                r#"
+type Cell {{ value: Int }}
+func main() -> Int {{
+    let value = Cell {{ value: 42 }}
+    let stored = (item: &Cell) -> item.value
+    {invocation}
+}}
+"#
+            );
+            let checked = crate::compile(&source).unwrap();
+            for optimize in [false, true] {
+                assert_eq!(
+                    crate::vm::run_with_options(&checked, crate::vm::CompileOptions { optimize })
+                        .unwrap(),
+                    crate::vm::Value::Integer(42)
+                );
+            }
+        }
+    }
+
+    #[test]
     fn finalized_plans_cover_every_checked_call_and_keep_operand_order() {
         let checked = crate::compile(include_str!(
             "../../../tests/fixtures/programs/library_parameter_defaults.fos"
@@ -997,6 +1185,8 @@ mod tests {
         for (callee, plan) in &cached.types.call_plans {
             let other = fresh.types.call_plan(*callee);
             assert_eq!(plan.target, other.target);
+            assert_eq!(plan.result, other.result);
+            assert_eq!(plan.failure, other.failure);
             assert_eq!(
                 plan.arguments
                     .iter()

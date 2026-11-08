@@ -1527,7 +1527,13 @@ in the [workspace guide](workspace.md).
 After type inference and overload selection, the compiler finalizes a call plan for
 each checked call. The plan records the target, instantiated parameter contracts,
 receiver and argument evaluation, callable views, generic arguments, effects bound
-to caller storage, and declaration-side result provenance. Ownership analysis and
+to caller storage, declaration-side result provenance, conservative result-loan
+fallbacks, and failure propagation. Result-loan fallbacks distinguish closed builtin
+values from contracts that can conceal borrowed fields, and retain argument and
+receiver dependencies for unknown callable targets. Failure propagation distinguishes
+ordinary calls, unhandled host failures, and failures contained in results or remote
+futures. Ownership lowering consumes this evidence without reconstructing it from
+callee syntax or intrinsic names. Ownership analysis and
 shared code generation consume these decisions together. Plans are rebuilt after
 cached body inference is restored, so expression identities and inferred effects
 belong to the current compilation. Inferred interprocedural result dependencies
