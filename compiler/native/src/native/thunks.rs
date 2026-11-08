@@ -183,7 +183,10 @@ pub(super) fn define_function(
     let function = &backend.ir.program.functions[&instance.key.function];
     let frontend_config = module.target_config();
     let mut context = module.make_context();
-    context.func.signature = signature(module, &backend.ir.function_types[&instance.ir_function]);
+    context.func.signature = super::machine::context_signature(
+        module,
+        &backend.ir.function_types[&instance.ir_function],
+    );
     let mut builder_context = FunctionBuilderContext::new();
     {
         let mut builder = FunctionBuilder::new(&mut context.func, &mut builder_context);
@@ -193,6 +196,41 @@ pub(super) fn define_function(
     module
         .plan_function(native_id, &mut context)
         .map_err(|error| native_error(format!("cannot compile `{}`: {error}", function.name)))?;
+    module.clear_context(&mut context);
+    Ok(())
+}
+
+/// Preserve the context-free entry ABI used by main, stored function pointers,
+/// and destructor callbacks. Never capture a context in those persistent values.
+pub(super) fn define_context_entry(
+    module: &mut PhysicalModule,
+    prepared: &NativeFunction,
+    entry_id: FuncId,
+    backend: &NativeBackend<'_>,
+) -> Result<(), FosterError> {
+    let target = prepared.instance.ir_function;
+    let mut context = module.make_context();
+    context.func.signature = signature(module, &backend.ir.function_types[&target]);
+    let config = module.target_config();
+    let mut builder_context = FunctionBuilderContext::new();
+    {
+        let mut builder = FunctionBuilder::new(&mut context.func, &mut builder_context);
+        let entry = builder.create_block();
+        builder.append_block_params_for_function_params(entry);
+        builder.switch_to_block(entry);
+        let mut arguments = builder.block_params(entry).to_vec();
+        arguments.push(super::operations::context_argument(&mut builder, module)?);
+        let target = module.declare_func_in_func(backend.context_functions[&target], builder.func);
+        let call = builder.ins().call(target, &arguments);
+        propagate_native_failure(&mut builder, module)?;
+        let results = builder.inst_results(call).to_vec();
+        builder.ins().return_(&results);
+        builder.seal_all_blocks();
+        builder.finalize(config);
+    }
+    module
+        .plan_function(entry_id, &mut context)
+        .map_err(|e| native_error(format!("cannot compile native context entry: {e}")))?;
     module.clear_context(&mut context);
     Ok(())
 }
@@ -274,7 +312,9 @@ pub(super) fn define_callable_thunks(
                 }
                 arguments.push(value);
             }
-            let target = module.declare_func_in_func(backend.functions[&target], builder.func);
+            arguments.push(super::operations::context_argument(&mut builder, module)?);
+            let target =
+                module.declare_func_in_func(backend.context_functions[&target], builder.func);
             let call = builder.ins().call(target, &arguments);
             propagate_native_failure(&mut builder, module)?;
             let results = builder.inst_results(call).to_vec();
@@ -414,7 +454,9 @@ pub(super) fn define_remote_thunks(
             if let Some(layout) = backend.objects.layouts.managed_layout(receiver_type) {
                 backend.objects.retain(&mut builder, state, layout);
             }
-            let target = module.declare_func_in_func(backend.functions[&target], builder.func);
+            arguments.push(super::operations::context_argument(&mut builder, module)?);
+            let target =
+                module.declare_func_in_func(backend.context_functions[&target], builder.func);
             let call = builder.ins().call(target, &arguments);
             propagate_native_failure(&mut builder, module)?;
             let result = builder.inst_results(call)[0];

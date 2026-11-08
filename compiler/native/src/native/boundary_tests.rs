@@ -70,6 +70,68 @@ fn native_lowering_uses_shared_places_independently_of_allocation_hints() {
 }
 
 #[test]
+fn generated_static_calls_forward_the_incoming_context_parameter() {
+    use cranelift_codegen::ir::{ExternalName, InstructionData};
+    let compilation = crate::compile("func recurse(depth: &Int) -> Int { return 1 if depth == 0\nrecurse(depth - 1) + 1 }\nfunc main() -> Int { recurse(32) }").unwrap();
+    for optimize in [false, true] {
+        let physical = prepare_with_options(&compilation, CompileOptions { optimize })
+            .unwrap()
+            .physical_ir()
+            .unwrap();
+        let name = |id| {
+            physical
+                .module
+                .declarations()
+                .get_function_decl(id)
+                .name
+                .as_deref()
+                .unwrap()
+        };
+        let mut forwarded = 0;
+        for function in physical.functions() {
+            let body = function.ir();
+            if !name(function.id()).starts_with("foster_body_") {
+                continue;
+            }
+            let entry = body.layout.entry_block().unwrap();
+            let incoming = *body.dfg.block_params(entry).last().unwrap();
+            assert_eq!(
+                body.dfg.value_type(incoming),
+                physical.module.target_config().pointer_type()
+            );
+            for inst in body
+                .layout
+                .blocks()
+                .flat_map(|b| body.layout.block_insts(b))
+            {
+                let InstructionData::Call { func_ref, .. } = body.dfg.insts[inst] else {
+                    continue;
+                };
+                let ExternalName::User(reference) = body.dfg.ext_funcs[func_ref].name else {
+                    continue;
+                };
+                let target = name(FuncId::from_u32(
+                    body.params.user_named_funcs()[reference].index,
+                ));
+                assert_ne!(
+                    target,
+                    abi::FAILURE_STATE,
+                    "generated body must use its parameter"
+                );
+                if target.starts_with("foster_body_") {
+                    assert_eq!(body.dfg.inst_args(inst).last(), Some(&incoming));
+                    forwarded += 1;
+                }
+            }
+        }
+        assert!(
+            forwarded >= 2,
+            "main and recursive edge must forward the context"
+        );
+    }
+}
+
+#[test]
 fn physical_native_ir_owns_complete_failure_cfgs_before_emission() {
     use cranelift_codegen::ir::{ExternalName, InstructionData, Opcode};
     for optimize in [false, true] {
@@ -252,15 +314,14 @@ fn native_reference_parameter_contracts_preserve_storage_and_dispatch() {
     for (declaration, annotation, conformance) in [
         ("type Alias = Replace", "Alias", "Replace"),
         ("interface More implements Replace {}", "More", "More"),
-        (
-            "interface Marker {}",
-            "Replace & Marker",
-            "Replace, Marker",
-        ),
+        ("interface Marker {}", "Replace & Marker", "Replace, Marker"),
     ] {
         let source = format!("{SOURCE}")
             .replace(": &Replace", &format!(": &{annotation}"))
-            .replace("implements Replace {", &format!("implements {conformance} {{"));
+            .replace(
+                "implements Replace {",
+                &format!("implements {conformance} {{"),
+            );
         check(&format!("{source}\n{declaration}"));
     }
     let required = SOURCE.replace("interface Replace {", "pub interface Replace {").replace("func main() -> Int", r#"

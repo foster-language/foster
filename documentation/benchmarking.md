@@ -262,8 +262,12 @@ gets an explicit JIT warmup; Foster runs prebuilt optimized bytecode. Native com
 is attempted and failures are recorded separately. Add `--native-only` to select Java and
 native Foster and require native compilation to succeed. `--compiler PATH` chooses the current
 compiler; `--before-compiler PATH` adds an older native compiler using the same current
-library sources; `--output DIRECTORY` selects the artifact directory. The harness records
+library sources; `--output DIRECTORY` selects the artifact directory. `--forks N` selects
+the number of fresh processes per backend (default three); increase it when small differences
+overlap process-to-process variability. The harness records
 source/compiler hashes and checks every emitted batch checksum. See the
+[context argument comparison](../research/results/taker-context-arguments.md),
+[CFG poll comparison](../research/results/taker-poll-placement.md),
 [context reuse comparison](../research/results/taker-frame-context.md),
 [profile-driven native comparison](../research/results/taker-native-context-profile.md), and
 [original measurements and scope](../research/results/taker-runtime.md).

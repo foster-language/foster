@@ -19,6 +19,18 @@ pub(super) fn signature(module: &mut PhysicalModule, source: &ir::Signature) -> 
     signature
 }
 
+/// Private generated-body ABI, with an invocation-borrowed execution context.
+pub(super) fn context_signature(
+    module: &mut PhysicalModule,
+    source: &ir::Signature,
+) -> ClifSignature {
+    let mut result = signature(module, source);
+    result
+        .params
+        .push(AbiParam::new(module.target_config().pointer_type()));
+    result
+}
+
 /// Rust's C ABI requires unsigned narrow integers to be zero-extended. Without
 /// this, an optimized callee can observe stale upper bits of an argument register
 /// (for example, testing EDI rather than DIL for a u8 assertion condition).

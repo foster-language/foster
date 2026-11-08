@@ -179,6 +179,7 @@ pub(super) fn lower(
     let layout_descriptors = emit_layout_descriptors(&mut module, physical_layouts)?;
 
     let mut native_ids = HashMap::new();
+    let mut context_ids = HashMap::new();
     for instance in instances {
         let bytecode = &program.functions[&instance.key.function];
         let signature = signature(&mut module, &function_types[&instance.ir_function]);
@@ -198,6 +199,21 @@ pub(super) fn lower(
                 native_error(format!("cannot declare `{}`: {error}", bytecode.name))
             })?;
         native_ids.insert(instance.ir_function, id);
+        let body_signature =
+            super::machine::context_signature(&mut module, &function_types[&instance.ir_function]);
+        let body_id = module
+            .declare_function(
+                &format!("foster_body_{}", instance.ir_function.into_raw().into_u32()),
+                Linkage::Local,
+                &body_signature,
+            )
+            .map_err(|error| {
+                native_error(format!(
+                    "cannot declare body for `{}`: {error}",
+                    bytecode.name
+                ))
+            })?;
+        context_ids.insert(instance.ir_function, body_id);
     }
 
     let native_layouts = NativeLayouts {
@@ -232,6 +248,7 @@ pub(super) fn lower(
     let backend = NativeBackend {
         ir: prepared.environment(),
         functions: &native_ids,
+        context_functions: &context_ids,
         callable_thunks: &callable_thunks,
         remote_thunks: &remote_thunks,
         release_thunks: &release_thunks,
@@ -244,6 +261,12 @@ pub(super) fn lower(
 
     for function in &prepared.functions {
         define_function(
+            &mut module,
+            function,
+            context_ids[&function.instance.ir_function],
+            &backend,
+        )?;
+        super::thunks::define_context_entry(
             &mut module,
             function,
             native_ids[&function.instance.ir_function],

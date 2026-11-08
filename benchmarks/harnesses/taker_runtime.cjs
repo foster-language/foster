@@ -7,9 +7,9 @@ const assert=require('node:assert/strict');
 const options={};
 for(let i=2;i<process.argv.length;i++){
  const key=process.argv[i];
- assert(['--native-only','--compiler','--before-compiler','--output'].includes(key),`unknown option ${key}`);
+ assert(['--native-only','--compiler','--before-compiler','--output','--forks'].includes(key),`unknown option ${key}`);
  if(key==='--native-only')options[key]=true;
- else {assert(process.argv[i+1]&&!process.argv[i+1].startsWith('--'),`missing value for ${key}`);options[key]=path.resolve(process.argv[++i]);}
+ else {assert(process.argv[i+1]&&!process.argv[i+1].startsWith('--'),`missing value for ${key}`);const value=process.argv[++i];if(key==='--forks'){assert(/^\d+$/.test(value)&&Number(value)>=1&&Number(value)<=99,'--forks must be an integer from 1 to 99');options[key]=Number(value);}else options[key]=path.resolve(value);}
 }
 const repo=path.resolve(__dirname, '..', '..'),exe=options['--compiler']||path.join(repo,'target/release/foster.exe');
 const output=options['--output']||path.join(repo,'target','research','taker-runtime-'+Date.now());
@@ -36,7 +36,7 @@ const median=xs=>{const a=[...xs].sort((a,b)=>a-b),i=Math.floor(a.length/2);retu
  let previous;
  if(before){previous=await run(before,['build',consumer,'--native','-o',path.join(output,'benchmark-before.exe')],'native-before-build.log',nativeEnv);assert.equal(previous.code,0,previous.text);}
  const inputs=[...sources,...fosterFiles(path.resolve(repo,'../taker_foster/src')),path.resolve(repo,'../taker_foster/foster.toml'),path.join(__dirname,'../taker/main.fos'),path.join(__dirname,'../taker/TakerSpeed.java')];
- const results={timestamp:new Date().toISOString(),cpu:os.cpus()[0].model.trim(),platform:`${os.platform()} ${os.release()} ${os.arch()}`,compilerSha256:hash(exe),beforeCompilerSha256:before?hash(before):undefined,sourceHashes:Object.fromEntries(inputs.sort().map(file=>[path.relative(repo,file).replaceAll('\\','/'),hash(file)])),javaVersion:(await run('java',['-version'])).text,nativeBuild:{code:native.code,wallMs:native.wallMs,error:native.text.split(/\r?\n/).filter(l=>l.startsWith('error:')).join('\n')},beforeNativeBuild:previous?{code:previous.code,wallMs:previous.wallMs}:undefined,forks:3,samples:[]};
+ const results={timestamp:new Date().toISOString(),cpu:os.cpus()[0].model.trim(),platform:`${os.platform()} ${os.release()} ${os.arch()}`,compilerSha256:hash(exe),beforeCompilerSha256:before?hash(before):undefined,sourceHashes:Object.fromEntries(inputs.sort().map(file=>[path.relative(repo,file).replaceAll('\\','/'),hash(file)])),javaVersion:(await run('java',['-version'])).text,nativeBuild:{code:native.code,wallMs:native.wallMs,error:native.text.split(/\r?\n/).filter(l=>l.startsWith('error:')).join('\n')},beforeNativeBuild:previous?{code:previous.code,wallMs:previous.wallMs}:undefined,forks:options['--forks']||3,samples:[]};
  const backends=['java'];if(!options['--native-only'])backends.push('foster-vm');if(before)backends.push('foster-native-before');if(native.code===0)backends.push('foster-native');
  const save=()=>fs.writeFileSync(path.join(output,'results.json'),JSON.stringify(results,null,2)+'\n');
  for(let fork=0;fork<results.forks;fork++){
@@ -56,6 +56,6 @@ const median=xs=>{const a=[...xs].sort((a,b)=>a-b),i=Math.floor(a.length/2);retu
   }
  }
  results.summary=[];
- for(const workload of ['literal16','integer9','scan256','trimmed_integer'])for(const backend of backends){const all=results.samples.filter(s=>s.workload===workload&&s.backend===backend);const forks=Array.from({length:3},(_,i)=>median(all.filter(s=>s.fork===i).map(s=>s.nsPerParse)));results.summary.push({workload,backend,medianNs:median(forks),minForkMedianNs:Math.min(...forks),maxForkMedianNs:Math.max(...forks),forkMedianNs:forks});}
+ for(const workload of ['literal16','integer9','scan256','trimmed_integer'])for(const backend of backends){const all=results.samples.filter(s=>s.workload===workload&&s.backend===backend);const forks=Array.from({length:results.forks},(_,i)=>median(all.filter(s=>s.fork===i).map(s=>s.nsPerParse)));results.summary.push({workload,backend,medianNs:median(forks),minForkMedianNs:Math.min(...forks),maxForkMedianNs:Math.max(...forks),forkMedianNs:forks});}
  save();console.log(JSON.stringify(results.summary,null,2));
 })().catch(e=>{console.error(e);process.exitCode=1;});

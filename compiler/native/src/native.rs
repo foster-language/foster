@@ -77,6 +77,7 @@ use machine::{
 };
 mod operations;
 mod optimization;
+mod polling;
 use operations::{
     fail_if, lower_binary, lower_native_terminator, propagate_native_failure, runtime_call,
     write_native_newline, write_native_separator, write_native_value, zero_i64,
@@ -188,6 +189,7 @@ struct NativeIrEnvironment<'a> {
 struct NativeBackend<'a> {
     ir: NativeIrEnvironment<'a>,
     functions: &'a HashMap<FunctionId, FuncId>,
+    context_functions: &'a HashMap<FunctionId, FuncId>,
     callable_thunks: &'a HashMap<(LayoutId, Option<LayoutId>), FuncId>,
     remote_thunks: &'a HashMap<FunctionId, FuncId>,
     release_thunks: &'a HashMap<LayoutId, FuncId>,

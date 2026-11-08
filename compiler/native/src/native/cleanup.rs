@@ -50,9 +50,12 @@ pub(super) fn temporary_release(
 pub(super) struct NativeBuilder<'a> {
     inner: cranelift_frontend::FunctionBuilder<'a>,
     cleanup: Vec<(CleanupSource, FuncId)>,
-    /// Provisional borrowed execution-context handle, initially defined in entry.
-    /// Finalization removes it or chooses a dominating acquisition block.
+    /// Borrowed execution context: an incoming body parameter or a provisional
+    /// entry acquisition. Only unshared acquisitions undergo cache selection.
     pub failure_state: Option<ClifValue>,
+    /// Borrowed incoming argument, or an acquired handle forwarded to a callee.
+    /// Such a handle cannot be removed by local status/poll cache selection.
+    pub context_is_shared: bool,
     pub failure_reads: Vec<cranelift_codegen::ir::Inst>,
     pub failure_polls: Vec<cranelift_codegen::ir::Inst>,
     pub uncached_failure: Option<cranelift_codegen::ir::FuncRef>,
@@ -77,6 +80,7 @@ impl<'a> NativeBuilder<'a> {
             inner: cranelift_frontend::FunctionBuilder::new(function, context),
             cleanup: Vec::new(),
             failure_state: None,
+            context_is_shared: false,
             failure_reads: Vec::new(),
             failure_polls: Vec::new(),
             uncached_failure: None,
@@ -85,7 +89,7 @@ impl<'a> NativeBuilder<'a> {
     }
 
     pub fn finalize(self, config: cranelift_codegen::isa::TargetFrontendConfig) {
-        if let Some(state) = self.failure_state {
+        if let Some(state) = self.failure_state.filter(|_| !self.context_is_shared) {
             let cranelift_codegen::ir::ValueDef::Result(acquire, _) =
                 self.inner.func.dfg.value_def(state)
             else {

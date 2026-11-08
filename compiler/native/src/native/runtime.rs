@@ -410,6 +410,184 @@ fn main() {"#)
     }
 
     #[test]
+    fn forwarded_contexts_follow_actor_stacks_and_isolate_failure() {
+        let compilation = crate::compile(
+            r#"
+import core.result
+import core.result.Result
+func recurse(depth: &Int) -> Int {
+    return 1 if depth == 0
+    recurse(depth - 1) + 1
+}
+type Worker { value: Int }
+impl Worker {
+    func work() -> Int {
+        let index = 0
+        let total = 0
+        while index < 2000 {
+            total = recurse(self.value)
+            index = index + 1
+        }
+        total
+    }
+    func fail() -> Int { panic("isolated actor failure") }
+}
+func main() -> Int {
+    let good = remote Worker { value: 5 }
+    let bad = remote Worker { value: 7 }
+    let pending = good.work()
+    let failed = bad.fail()
+    branch (await failed) {
+        Result.Error(_) -> ()
+        Result.Ok(_) -> panic("expected actor failure")
+    }
+    assert((await pending).unwrap_or(0) == 6)
+    assert((await good.work()).unwrap_or(0) == 6)
+    42
+}
+"#,
+        )
+        .unwrap();
+        let temporary = TemporaryDirectory::create().unwrap();
+        for optimize in [false, true] {
+            let options = CompileOptions { optimize };
+            let artifact = prepare_with_options(&compilation, options)
+                .unwrap()
+                .compile_object(options)
+                .unwrap();
+            let source = entry_source(artifact.result, artifact.accepts_arguments, &artifact.runtime_strings, artifact.releases_result)
+                .replace("extern \"C\" fn foster_rt_v5_failure_state() -> usize {", "extern \"C\" fn foster_rt_v5_failure_state() -> usize { let pointer = FOSTER_CONTEXT.with(|c| std::ptr::from_ref(c) as usize); CONTEXTS.lock().unwrap().insert(pointer);")
+                .replace("extern \"C\" fn foster_rt_v5_cancellation_point_in(state: usize) -> u8 {", "extern \"C\" fn foster_rt_v5_cancellation_point_in(state: usize) -> u8 { assert_eq!(state, FOSTER_CONTEXT.with(|c| std::ptr::from_ref(c) as usize));")
+                .replace("fn main() {", "static CONTEXTS: std::sync::Mutex<std::collections::BTreeSet<usize>> = std::sync::Mutex::new(std::collections::BTreeSet::new());\nfn main() { may::config().set_workers(1); std::thread::spawn(|| { std::thread::sleep(std::time::Duration::from_secs(20)); std::process::abort(); });")
+                .replace("extern \"C\" fn foster_rt_v5_failure_pending_in(state: usize) -> u8 {", "extern \"C\" fn foster_rt_v5_failure_pending_in(state: usize) -> u8 { assert_eq!(state, FOSTER_CONTEXT.with(|c| std::ptr::from_ref(c) as usize));")
+                .replace("let value = unsafe { foster_native_entry() };", "let value = unsafe { foster_native_entry() }; assert!(CONTEXTS.lock().unwrap().len() >= 2);");
+            let executable = temporary.path.join(format!(
+                "context-actors-{optimize}{}",
+                std::env::consts::EXE_SUFFIX
+            ));
+            link_source(artifact, &executable, options, &source, None).unwrap();
+            let output = Command::new(executable).output().unwrap();
+            assert!(
+                output.status.success(),
+                "optimize={optimize}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "42");
+        }
+    }
+
+    #[test]
+    fn static_recursive_calls_share_one_context_acquisition() {
+        let compilation = crate::compile("func recurse(depth: &Int) -> Int { return 1 if depth == 0\nrecurse(depth - 1) + 1 }\nfunc main() -> Int { recurse(32) }").unwrap();
+        let temporary = TemporaryDirectory::create().unwrap();
+        for optimize in [false, true] {
+            let options = CompileOptions { optimize };
+            let artifact = prepare_with_options(&compilation, options)
+                .unwrap()
+                .compile_object(options)
+                .unwrap();
+            let source = entry_source(artifact.result, artifact.accepts_arguments, &artifact.runtime_strings, artifact.releases_result)
+                .replace("extern \"C\" fn foster_rt_v5_failure_state() -> usize {", "extern \"C\" fn foster_rt_v5_failure_state() -> usize { ACQUIRES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
+                .replace("fn main() {", "static ACQUIRES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nfn main() {")
+                .replace("let value = unsafe { foster_native_entry() };", "ACQUIRES.store(0, std::sync::atomic::Ordering::Relaxed); let value = unsafe { foster_native_entry() }; assert_eq!(ACQUIRES.load(std::sync::atomic::Ordering::Relaxed), 1);");
+            let executable = temporary.path.join(format!(
+                "context-recursion-{optimize}{}",
+                std::env::consts::EXE_SUFFIX
+            ));
+            link_source(artifact, &executable, options, &source, None).unwrap();
+            let output = Command::new(executable).output().unwrap();
+            assert!(
+                output.status.success(),
+                "optimize={optimize}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "33");
+        }
+    }
+
+    #[test]
+    fn coalesced_polls_preserve_single_worker_fairness_and_cancellation() {
+        let compilation = crate::compile("func main() -> Int { let phase = 0\nloop { phase = branch { phase == 2 -> 0\n_ -> phase + 1 } }\n42 }").unwrap();
+        let temporary = TemporaryDirectory::create().unwrap();
+        for optimize in [false, true] {
+            let options = CompileOptions { optimize };
+            let artifact = prepare_with_options(&compilation, options)
+                .unwrap()
+                .compile_object(options)
+                .unwrap();
+            assert!(artifact.runtime_strings.is_empty());
+            let source = runtime_source()
+                .replace("fn cancellation_point(&self) -> u8 {", "fn cancellation_point(&self) -> u8 { STARTED.store(true, std::sync::atomic::Ordering::SeqCst); POLLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);")
+                .replace("may::coroutine::sleep(std::time::Duration::ZERO);", "YIELDS.fetch_add(1, std::sync::atomic::Ordering::SeqCst); may::coroutine::sleep(std::time::Duration::ZERO);")
+                + include_str!("poll_fairness_test.rs");
+            let executable = temporary.path.join(format!(
+                "poll-fairness-{optimize}{}",
+                std::env::consts::EXE_SUFFIX
+            ));
+            link_source(artifact, &executable, options, &source, None).unwrap();
+            let output = Command::new(executable).output().unwrap();
+            assert!(
+                output.status.success(),
+                "optimize={optimize}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert_eq!(
+                String::from_utf8_lossy(&output.stdout).trim(),
+                "generated polls remain fair and cancellable"
+            );
+        }
+    }
+
+    #[test]
+    fn scalar_branch_regions_reduce_dynamic_polls() {
+        let source = include_str!("../../../../benchmarks/native_runtime/branch_counter.fos")
+            .replace("100000", "1000");
+        let compilation = crate::compile(&source).unwrap();
+        let expected = crate::vm::run(&compilation).unwrap().to_string();
+        let temporary = TemporaryDirectory::create().unwrap();
+        let mut counts = Vec::new();
+        for optimize in [false, true] {
+            let options = CompileOptions { optimize };
+            let artifact = prepare_with_options(&compilation, options)
+                .unwrap()
+                .compile_object(options)
+                .unwrap();
+            let source = entry_source(artifact.result, artifact.accepts_arguments, &artifact.runtime_strings, artifact.releases_result)
+                .replace("fn cancellation_point(&self) -> u8 {", "fn cancellation_point(&self) -> u8 { POLLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
+                .replace("fn main() {", "static POLLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nfn main() {")
+                .replace("let value = unsafe { foster_native_entry() };", "POLLS.store(0, std::sync::atomic::Ordering::Relaxed); let value = unsafe { foster_native_entry() }; eprintln!(\"POLLS {}\", POLLS.load(std::sync::atomic::Ordering::Relaxed));");
+            let executable = temporary.path.join(format!(
+                "poll-count-{optimize}{}",
+                std::env::consts::EXE_SUFFIX
+            ));
+            link_source(artifact, &executable, options, &source, None).unwrap();
+            let output = Command::new(executable).output().unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), expected);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            let count: usize = stderr
+                .lines()
+                .find_map(|l| l.strip_prefix("POLLS "))
+                .unwrap()
+                .parse()
+                .unwrap();
+            counts.push(count);
+        }
+        assert!(
+            counts[1] >= 1000,
+            "every loop iteration must still poll: {counts:?}"
+        );
+        assert!(
+            counts[1] * 2 < counts[0],
+            "expected substantial branch-poll reduction: {counts:?}"
+        );
+    }
+
+    #[test]
     fn loop_polls_acquire_the_context_once_per_invocation() {
         let compilation = crate::compile("func main() -> Int { let index = 0\nlet total = 0\nwhile index < 1000 { total = total + index\nindex = index + 1 }\ntotal }").unwrap();
         let temporary = TemporaryDirectory::create().unwrap();

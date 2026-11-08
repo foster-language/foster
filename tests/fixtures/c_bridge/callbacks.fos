@@ -1,3 +1,12 @@
+func callback_value(value: &Int, depth: &Int) -> Int {
+    return value if depth == 0
+    callback_value(value, depth - 1)
+}
+func callback_failure(depth: &Int) -> Int {
+    return callback_failure(depth - 1) if depth > 0
+    panic("callback failure")
+}
+
 pub type Counter implements VisitorHandler, EventHandler {
     count: Int, seen: List<Int>
 }
@@ -9,7 +18,7 @@ impl Counter {
         assert(active >= 0, "nested C call")
         self.seen.push(value)
         assert(self.seen[0] == 2, "retained managed state")
-        self.count = self.count + value
+        self.count = self.count + callback_value(value, 3)
         self.count
     }
     func deinit() -> () {
@@ -27,13 +36,13 @@ impl Counter {
 pub type Broken implements VisitorHandler {}
 impl Broken {
     pub func visit(value: &Int) -> Int {
-        panic("callback failure")
+        callback_failure(3)
     }
 }
 pub type TooLarge implements VisitorHandler {}
 impl TooLarge {
     pub func visit(value: &Int) -> Int {
-        2147483648
+        callback_value(2147483648, 3)
     }
 }
 func main() -> Result<Int, CError> {

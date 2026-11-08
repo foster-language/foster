@@ -76,7 +76,9 @@ pub(super) fn lower_native_ir(
             .ins()
             .stack_store(pointer_type, zero, homes[home], 0);
     }
-    let function_parameters = builder.block_params(prologue).to_vec();
+    let mut function_parameters = builder.block_params(prologue).to_vec();
+    builder.failure_state = Some(function_parameters.pop().expect("hidden execution context"));
+    builder.context_is_shared = true;
     if function.parameters.len() != function_parameters.len() {
         return Err(native_error(format!(
             "native function `{}` has inconsistent parameter lowering",
@@ -1263,8 +1265,10 @@ fn lower_native_instruction(
             arguments,
             ..
         } => {
-            let reference = module.declare_func_in_func(backend.functions[function], builder.func);
-            let arguments = arguments.iter().map(get).collect::<Vec<_>>();
+            let reference =
+                module.declare_func_in_func(backend.context_functions[function], builder.func);
+            let mut arguments = arguments.iter().map(get).collect::<Vec<_>>();
+            arguments.push(super::operations::context_argument(builder, module)?);
             let call = builder.ins().call(reference, &arguments);
             propagate_native_failure(builder, module)?;
             builder.inst_results(call)[0]

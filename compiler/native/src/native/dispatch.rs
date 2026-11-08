@@ -207,8 +207,9 @@ pub(super) fn lower(
             };
             let mut lowered = vec![method_receiver];
             lowered.extend_from_slice(arguments);
-            let target =
-                module.declare_func_in_func(backend.functions[&method.function], builder.func);
+            lowered.push(super::operations::context_argument(builder, module)?);
+            let target = module
+                .declare_func_in_func(backend.context_functions[&method.function], builder.func);
             let call = builder.ins().call(target, &lowered);
             propagate_native_failure(builder, module)?;
             builder.inst_results(call)[0]

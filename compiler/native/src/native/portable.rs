@@ -931,12 +931,7 @@ pub(super) fn lower_portable_native(
                 substitutions: specialization.clone(),
             }];
             let physical = objects.layouts.physical.get(layout);
-            let PhysicalKind::Closure {
-                code_offset,
-                captures,
-                ..
-            } = &physical.kind
-            else {
+            let PhysicalKind::Closure { captures, .. } = &physical.kind else {
                 return Err(native_error(
                     "dynamic call target is not a physical closure",
                 ));
@@ -954,15 +949,13 @@ pub(super) fn lower_portable_native(
                 lowered.push(value);
             }
             lowered.extend(arguments.iter().map(get));
-            let code = builder.ins().load(
-                module.target_config().pointer_type(),
-                MemFlagsData::trusted(),
-                closure,
-                *code_offset as i32,
-            );
-            let signature = signature(module, &backend.ir.function_types[&target]);
-            let signature = builder.func.import_signature(signature);
-            let call = builder.ins().call_indirect(signature, code, &lowered);
+            // A concrete closure layout identifies one verified function and
+            // specialization. Its stored boundary pointer remains context-free
+            // for escaped uses; this known target can share the caller's handle.
+            lowered.push(super::operations::context_argument(builder, module)?);
+            let target =
+                module.declare_func_in_func(backend.context_functions[&target], builder.func);
+            let call = builder.ins().call(target, &lowered);
             propagate_native_failure(builder, module)?;
             Ok(Some(builder.inst_results(call)[0]))
         }

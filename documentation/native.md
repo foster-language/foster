@@ -189,18 +189,19 @@ future primitives lower through the stable native host ABI while their higher-le
 remains Foster code. Native remote objects are in-process actors running on May stackful virtual
 threads, as in the VM. Many actors share scheduler OS threads; FIFO mailbox receives, borrowed dispatch waits,
 and `await` suspend the current coroutine while preserving its native call stack. Futures are
-still consumed exactly once. Generated basic-block cancellation checks yield periodically so
+still consumed exactly once. Generated cancellation safe points yield periodically so
 CPU-bound actors share workers. Failure, cancellation, and cleanup state is coroutine-local.
 Cancellation, cleanup, scheduling budget, and failure data share one boxed coroutine-local
-execution context. Generated functions reuse one borrowed context across polls and status
-checks when a path may execute more than one use. A single-use function calls the direct
-helper instead. The coroutine flag is captured when the context is created. The context remains stable
+execution context. Generated bodies receive a borrowed context through a hidden native argument
+and forward it through statically resolved calls, reusing it across polls and status checks.
+Main, actor requests, callbacks, and stored function-pointer adapters acquire their current
+context at entry. The coroutine flag is captured when the context is created. The context remains stable
 across suspension and coroutine-local map growth. No field borrow crosses an embedding
 cancellation callback or scheduling yield.
 Generated poll branches reuse the cancellation helper's returned failure status, avoiding
 a second failure query while preserving the same live-value cleanup path.
 Post-call failure checks only observe failures already raised by the call. Cancellation
-is discovered at basic-block polls and while waiting for futures, where live values
+is discovered at retained block-entry polls and while waiting for futures, where live values
 have cleanup coverage; a successful owned return cannot be discarded by a racing
 post-call cancellation check.
 The process entry function runs on the main OS thread and can await actors there.
@@ -586,23 +587,45 @@ Cranelift frames or treating placeholder return values as owned results. Allocat
 exercise successful exits and failures in both optimization modes, checking for leaks and duplicate
 deallocation, including opaque host response buffers.
 
-The compiler analyzes the completed control-flow graph before choosing execution-context caching.
-Functions with at most one reachable poll or post-call check per invocation use a direct lookup.
-Exclusive branches do not add their check counts together; loops that revisit a check do justify
-caching. Functions with potentially repeated polls/checks acquire a borrowed, opaque execution-context
-handle once and share it between cached polling and failure-status helpers. Acquisition occurs in the
-nearest common dominator of the checks outside cycles, allowing an outer guard to skip setup.
-This analysis is conservative: it does not predict branch frequency or loop trip counts, and a
-zero-trip loop can still pay for acquisition in its preheader.
+The private generated-body ABI appends one opaque execution-context pointer to the ordinary
+parameters. Direct calls, selected contract/copy implementations, and concrete closure targets
+forward this same pointer. A concrete closure's verified layout identifies its function and
+specialization, allowing a direct body call. Logical Foster signatures and ownership metadata
+exclude the borrowed pointer. Context-free entry adapters preserve the main, stored-function,
+erased-callable, destructor, and callback ABIs; they acquire the active context and enter the
+body. Remote request adapters acquire the receiving actor's context rather than adding the
+caller's pointer to a request frame. Closure and callable objects store code/environment data,
+never an execution-context pointer. Reentrant callbacks enter through their own adapter.
+
+Forwarded handles and incoming parameters bypass local cache selection. Generated helper routines
+without a shared handle still analyze the completed CFG: one reachable use selects direct lookup,
+exclusive branches take a maximum count, and repeated uses share an acquisition in a common
+dominator outside cycles. This is conservative about zero-trip loops and branch frequency.
 The boxed context remains stable for the thread or coroutine's lifetime; the handle stays in
 the native invocation and follows a coroutine's stack across suspension and worker changes.
 This depends on the pinned May implementation retaining each boxed local until its owning
 thread or coroutine exits; dependency upgrades must preserve that address and lifetime contract.
 Each status read borrows the failure field only for that read; no field borrow is held across a call.
 The handle cannot escape into Foster values or another execution context.
-Callback and embedded-execution save/restore and
-cleanup continue to update the same context. Functions without polls or post-call checks acquire no handle.
+Callback and embedded-execution save/restore and cleanup continue to update the same context.
 Cancellation polls continue to return their own failure status, avoiding a duplicate query.
+
+Optimized native preparation coalesces redundant block-entry polls across scalar control flow.
+It retains function-entry polls and every DFS back-edge target's poll, so every reachable cycle,
+including an irreducible cycle, still polls. Between these points it uses the maximum distance
+over all incoming paths, retaining another poll before a combined region would exceed 64 native
+IR instructions including terminators. This is a bound on newly combined scalar regions, not on
+machine instruction count, an existing large basic block, or arbitrary host-call latency.
+Calls, allocation, ownership operations, managed operands and edge rebinding, dispatch, host
+operations, and future waits are conservative barriers: their existing entry poll and the next
+available block-entry poll remain. Removed poll results become unused SSA seeds, and failure
+cleanup indices move with their original instructions; retained polls use the same ownership
+safe points. Unoptimized compilation retains the original block-entry polling.
+
+Each retained actor poll still decrements the shared 1024-poll scheduling budget. Coalescing
+can change the amount of work between yields, but bounded scalar regions, polling cycles, and
+function-entry checks preserve cooperative progress and cancellation through generated code.
+This does not establish a wall-clock cancellation guarantee for blocking host operations.
 
 `deinit() -> ()` runs once at ownership end before child values are
 released. Compiler-owned Copy/Drop dispatch slots select concrete implementations, and generated

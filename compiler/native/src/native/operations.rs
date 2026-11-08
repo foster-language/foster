@@ -385,6 +385,17 @@ fn acquire_failure_state(
     Ok(state)
 }
 
+/// Internal generated-call ABI. Boundary adapters acquire once; generated bodies
+/// forward their borrowed parameter without resolving May's execution context.
+pub(super) fn context_argument(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+) -> Result<ClifValue, FosterError> {
+    let state = acquire_failure_state(builder, module)?;
+    builder.context_is_shared = true;
+    Ok(state)
+}
+
 pub(super) fn propagate_native_failure_with_cleanup(
     builder: &mut FunctionBuilder<'_>,
     module: &mut PhysicalModule,
