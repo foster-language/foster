@@ -14,6 +14,13 @@ foster run program.fos --no-optimize
 Library users select the same behavior with `vm::CompileOptions { optimize }` and
 `vm::compile_with_options` or `vm::run_with_options`.
 
+Native executables select mimalloc as their Rust global allocator, including
+zeroed native record storage and Rust-backed runtime objects. The first native
+build compiles the pinned mimalloc dependency with a host C/C++ toolchain as part
+of the cached runtime build. C library allocation APIs are not overridden.
+Embedding the runtime in a Rust host leaves the host's global allocator choice
+intact; the VM and compiler do not select mimalloc merely by linking the runtime.
+
 ## Correctness gates
 
 The VM test suite seals a representative language corpus through shared SSA, compiles it to

@@ -1,0 +1,21 @@
+[package]
+name = "foster-allocator-experiment"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[features]
+default = []
+mimalloc = ["dep:mimalloc"]
+
+[dependencies]
+mimalloc = { version = "=0.1.52", optional = true, default-features = false }
+
+[profile.release]
+opt-level = 2
+
+[[bin]]
+name = "rustc-allocator"
+path = "src/wrapper.rs"

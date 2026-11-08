@@ -21,6 +21,10 @@ use std::alloc::{Layout, alloc_zeroed, dealloc, handle_alloc_error};
 use std::ffi::OsString;
 use std::sync::OnceLock;
 
+/// Default allocator selected by generated native executables. Embedding this
+/// runtime leaves the Rust host application's global allocator unchanged.
+pub use mimalloc::MiMalloc as NativeAllocator;
+
 include!("version.rs");
 pub const FOSTER_RUNTIME_ABI_VERSION: u16 = ABI_VERSION;
 

@@ -18,6 +18,7 @@ here. Its package tests cover scanning independently of the production Rust lexe
 | --- | --- |
 | Failure-state handles, selective caching, and actor follow-up | [Reports and raw samples](results/failure-cache/README.md) |
 | Native storage/cleanup | [Cleanup comparison](results/native_cleanup.md) |
+| Native allocator | [Production mimalloc default and fresh Taker comparison](results/taker-mimalloc-default.md), [isolated System/mimalloc timings, memory, and profiles](results/taker-mimalloc.md) |
 | Native runtime and polling | [Runtime profile](results/native-runtime-profile.md), [status reuse](results/native-poll-status-reuse.md) |
 | Native compilation routes | [Route analysis](results/native_route_analysis.md) |
 | Compiler/optimizer cost | [Compiler measurements](results/compiler-optimizer.md) |

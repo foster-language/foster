@@ -1,0 +1,688 @@
+{
+  "timestamp": "2026-11-08T20:10:13.430Z",
+  "compilerSha256": "135ce0d7454bc9c1e28b475a8423d3f768aaa7cdd91793b5f091b8e598066717",
+  "executableSha256": "750656f45548ab54a50bd062b5d33de119650b8bf281b72ddbb525d87d176309",
+  "objectSha256": "06296fb8eeff5388b938ac89fc59e0eae4cce114683fbf56f874e6d417303975",
+  "sourceMappingBodyCount": 117,
+  "samples": 2303,
+  "runs": [
+    {
+      "fork": 0,
+      "samples": 319,
+      "cpuMilliseconds": 4968,
+      "elapsedMilliseconds": 4991,
+      "contextFailures": 0
+    },
+    {
+      "fork": 1,
+      "samples": 364,
+      "cpuMilliseconds": 5656,
+      "elapsedMilliseconds": 5675,
+      "contextFailures": 0
+    },
+    {
+      "fork": 2,
+      "samples": 358,
+      "cpuMilliseconds": 5609,
+      "elapsedMilliseconds": 5591,
+      "contextFailures": 0
+    },
+    {
+      "fork": 3,
+      "samples": 270,
+      "cpuMilliseconds": 4203,
+      "elapsedMilliseconds": 4217,
+      "contextFailures": 0
+    },
+    {
+      "fork": 4,
+      "samples": 362,
+      "cpuMilliseconds": 5625,
+      "elapsedMilliseconds": 5658,
+      "contextFailures": 0
+    },
+    {
+      "fork": 5,
+      "samples": 271,
+      "cpuMilliseconds": 4093,
+      "elapsedMilliseconds": 4232,
+      "contextFailures": 0
+    },
+    {
+      "fork": 6,
+      "samples": 359,
+      "cpuMilliseconds": 5609,
+      "elapsedMilliseconds": 5622,
+      "contextFailures": 0
+    }
+  ],
+  "patterns": {
+    "cancellationPoll": "^foster_rt_v5_cancellation_point_in$",
+    "failurePending": "^foster_rt_v5_failure_pending_in$",
+    "contextAcquisition": "^foster_rt_v5_failure_state$",
+    "allocator": "mi_|Rtl\\w*Heap|GetProcessHeap|HeapAlloc|HeapFree|___rust_(alloc|dealloc|realloc)|^foster_rt_v5_(alloc|dealloc)$",
+    "memoryCopy": "^(memcpy|memmove|memset|strncpy)$",
+    "generatedCleanup": "^foster_drop_",
+    "unresolved": "^unresolved"
+  },
+  "groups": {
+    "cancellationPoll": {
+      "samples": 709,
+      "percent": 30.78593139383413
+    },
+    "failurePending": {
+      "samples": 110,
+      "percent": 4.776378636561008
+    },
+    "contextAcquisition": {
+      "samples": 59,
+      "percent": 2.5618758141554494
+    },
+    "allocator": {
+      "samples": 375,
+      "percent": 16.28310898827616
+    },
+    "memoryCopy": {
+      "samples": 109,
+      "percent": 4.732957012592271
+    },
+    "generatedCleanup": {
+      "samples": 96,
+      "percent": 4.168475900998697
+    },
+    "unresolved": {
+      "samples": 0,
+      "percent": 0
+    }
+  },
+  "top": [
+    {
+      "symbol": "foster_rt_v5_cancellation_point_in",
+      "name": "foster_rt_v5_cancellation_point_in",
+      "samples": 709,
+      "percent": 30.78593139383413
+    },
+    {
+      "symbol": "foster_body_1756",
+      "name": "matching_prefix_end",
+      "samples": 112,
+      "percent": 4.86322188449848
+    },
+    {
+      "symbol": "foster_rt_v5_failure_pending_in",
+      "name": "foster_rt_v5_failure_pending_in",
+      "samples": 110,
+      "percent": 4.776378636561008
+    },
+    {
+      "symbol": "memmove",
+      "name": "memmove",
+      "samples": 101,
+      "percent": 4.385584020842379
+    },
+    {
+      "symbol": "mi_free",
+      "name": "mi_free",
+      "samples": 96,
+      "percent": 4.168475900998697
+    },
+    {
+      "symbol": "foster_rt_v5_alloc",
+      "name": "foster_rt_v5_alloc",
+      "samples": 82,
+      "percent": 3.5605731654363875
+    },
+    {
+      "symbol": "mi_zalloc_aligned",
+      "name": "mi_zalloc_aligned",
+      "samples": 79,
+      "percent": 3.430308293530178
+    },
+    {
+      "symbol": "foster_body_1772",
+      "name": "at_checkpoint",
+      "samples": 73,
+      "percent": 3.1697785497177593
+    },
+    {
+      "symbol": "?_mi_page_malloc_zero@@YAPEAXPEAUmi_theap_s@@PEAUmi_page_s@@_K_N@Z",
+      "name": "?_mi_page_malloc_zero@@YAPEAXPEAUmi_theap_s@@PEAUmi_page_s@@_K_N@Z",
+      "samples": 69,
+      "percent": 2.9960920538428137
+    },
+    {
+      "symbol": "foster_body_1767",
+      "name": "signed_number",
+      "samples": 63,
+      "percent": 2.735562310030395
+    },
+    {
+      "symbol": "foster_body_1804",
+      "name": "string_match$closure",
+      "samples": 60,
+      "percent": 2.605297438124186
+    },
+    {
+      "symbol": "foster_rt_v5_failure_state",
+      "name": "foster_rt_v5_failure_state",
+      "samples": 59,
+      "percent": 2.5618758141554494
+    },
+    {
+      "symbol": "foster_body_1718",
+      "name": "String.byte_length",
+      "samples": 45,
+      "percent": 1.9539730785931393
+    },
+    {
+      "symbol": "foster_drop_l30",
+      "name": "foster_drop_l30",
+      "samples": 41,
+      "percent": 1.7802865827181937
+    },
+    {
+      "symbol": "foster_body_1711",
+      "name": "List.copy_slice",
+      "samples": 34,
+      "percent": 1.4763352149370386
+    },
+    {
+      "symbol": "foster_body_1785",
+      "name": "parse_all",
+      "samples": 29,
+      "percent": 1.2592270950933564
+    },
+    {
+      "symbol": "foster_native_string",
+      "name": "foster_native_string",
+      "samples": 28,
+      "percent": 1.21580547112462
+    },
+    {
+      "symbol": "foster_body_1786",
+      "name": "parse_all",
+      "samples": 23,
+      "percent": 0.998697351280938
+    },
+    {
+      "symbol": "foster_rt_v5_dealloc",
+      "name": "foster_rt_v5_dealloc",
+      "samples": 21,
+      "percent": 0.9118541033434651
+    },
+    {
+      "symbol": "_RNvMs_NtCs899GHfEcFb5_9generator2rtNtB4_12ContextStack7current",
+      "name": "_RNvMs_NtCs899GHfEcFb5_9generator2rtNtB4_12ContextStack7current",
+      "samples": 20,
+      "percent": 0.8684324793747286
+    },
+    {
+      "symbol": "foster_rt_v5_ref_load_ptr",
+      "name": "foster_rt_v5_ref_load_ptr",
+      "samples": 20,
+      "percent": 0.8684324793747286
+    },
+    {
+      "symbol": "foster_body_1765",
+      "name": "digit_at",
+      "samples": 18,
+      "percent": 0.7815892314372558
+    },
+    {
+      "symbol": "foster_body_1770",
+      "name": "input",
+      "samples": 17,
+      "percent": 0.7381676074685193
+    },
+    {
+      "symbol": "foster_body_1773",
+      "name": "eof?",
+      "samples": 17,
+      "percent": 0.7381676074685193
+    },
+    {
+      "symbol": "foster_body_1713",
+      "name": "String.copy",
+      "samples": 17,
+      "percent": 0.7381676074685193
+    },
+    {
+      "symbol": "foster_body_1699",
+      "name": "Bytes.slice",
+      "samples": 16,
+      "percent": 0.6947459834997829
+    },
+    {
+      "symbol": "?mi_free_block_local@@YAXPEAUmi_page_s@@PEAUmi_block_s@@_N22@Z",
+      "name": "?mi_free_block_local@@YAXPEAUmi_page_s@@PEAUmi_block_s@@_N22@Z",
+      "samples": 15,
+      "percent": 0.6513243595310465
+    },
+    {
+      "symbol": "foster_drop_l192",
+      "name": "foster_drop_l192",
+      "samples": 14,
+      "percent": 0.60790273556231
+    },
+    {
+      "symbol": "foster_body_1783",
+      "name": "parse",
+      "samples": 14,
+      "percent": 0.60790273556231
+    },
+    {
+      "symbol": "_RNvMs_NtCs899GHfEcFb5_9generator2rtNtB4_12ContextStack6co_ctx",
+      "name": "_RNvMs_NtCs899GHfEcFb5_9generator2rtNtB4_12ContextStack6co_ctx",
+      "samples": 14,
+      "percent": 0.60790273556231
+    },
+    {
+      "symbol": "foster_native_string_share",
+      "name": "foster_native_string_share",
+      "samples": 13,
+      "percent": 0.5644811115935736
+    },
+    {
+      "symbol": "foster_body_1806",
+      "name": "map$closure",
+      "samples": 13,
+      "percent": 0.5644811115935736
+    },
+    {
+      "symbol": "foster_native_string_length",
+      "name": "foster_native_string_length",
+      "samples": 12,
+      "percent": 0.5210594876248371
+    },
+    {
+      "symbol": "foster_body_1784",
+      "name": "parse",
+      "samples": 11,
+      "percent": 0.4776378636561007
+    },
+    {
+      "symbol": "foster_body_1700",
+      "name": "Bytes.utf8_valid?",
+      "samples": 11,
+      "percent": 0.4776378636561007
+    },
+    {
+      "symbol": "foster_body_1810",
+      "name": "then$closure",
+      "samples": 11,
+      "percent": 0.4776378636561007
+    },
+    {
+      "symbol": "foster_body_1747",
+      "name": "numbers",
+      "samples": 10,
+      "percent": 0.4342162396873643
+    },
+    {
+      "symbol": "_RNSNvNCNKNvNtCs28nxkNRkzoL_3may5local8LOCALMAP0023___RUST_STD_INTERNAL_VAL3tls",
+      "name": "_RNSNvNCNKNvNtCs28nxkNRkzoL_3may5local8LOCALMAP0023___RUST_STD_INTERNAL_VAL3tls",
+      "samples": 8,
+      "percent": 0.34737299174989145
+    },
+    {
+      "symbol": "foster_body_1748",
+      "name": "strings",
+      "samples": 7,
+      "percent": 0.303951367781155
+    },
+    {
+      "symbol": "foster_rt_v5_string_concat",
+      "name": "foster_rt_v5_string_concat",
+      "samples": 7,
+      "percent": 0.303951367781155
+    },
+    {
+      "symbol": "foster_drop_l610",
+      "name": "foster_drop_l610",
+      "samples": 7,
+      "percent": 0.303951367781155
+    },
+    {
+      "symbol": "foster_drop_l349",
+      "name": "foster_drop_l349",
+      "samples": 7,
+      "percent": 0.303951367781155
+    },
+    {
+      "symbol": "foster_callable_l244",
+      "name": "foster_callable_l244",
+      "samples": 7,
+      "percent": 0.303951367781155
+    },
+    {
+      "symbol": "foster_drop_l612",
+      "name": "foster_drop_l612",
+      "samples": 6,
+      "percent": 0.26052974381241856
+    },
+    {
+      "symbol": "foster_drop_l611",
+      "name": "foster_drop_l611",
+      "samples": 6,
+      "percent": 0.26052974381241856
+    },
+    {
+      "symbol": "foster_rt_v5_string_constant",
+      "name": "foster_rt_v5_string_constant",
+      "samples": 6,
+      "percent": 0.26052974381241856
+    },
+    {
+      "symbol": "foster_body_1725",
+      "name": "StringCursor.restore",
+      "samples": 6,
+      "percent": 0.26052974381241856
+    },
+    {
+      "symbol": "foster_body_1803",
+      "name": "count_while$closure",
+      "samples": 6,
+      "percent": 0.26052974381241856
+    },
+    {
+      "symbol": "foster_body_1807",
+      "name": "map$closure",
+      "samples": 6,
+      "percent": 0.26052974381241856
+    },
+    {
+      "symbol": "foster_body_1809",
+      "name": "then$closure",
+      "samples": 6,
+      "percent": 0.26052974381241856
+    },
+    {
+      "symbol": "memset",
+      "name": "memset",
+      "samples": 5,
+      "percent": 0.21710811984368214
+    },
+    {
+      "symbol": "foster_body_1808",
+      "name": "map$closure",
+      "samples": 5,
+      "percent": 0.21710811984368214
+    },
+    {
+      "symbol": "foster_rt_v5_assert",
+      "name": "foster_rt_v5_assert",
+      "samples": 5,
+      "percent": 0.21710811984368214
+    },
+    {
+      "symbol": "foster_body_1777",
+      "name": "success",
+      "samples": 5,
+      "percent": 0.21710811984368214
+    },
+    {
+      "symbol": "foster_drop_l379",
+      "name": "foster_drop_l379",
+      "samples": 4,
+      "percent": 0.17368649587494572
+    },
+    {
+      "symbol": "foster_body_1766",
+      "name": "number_input",
+      "samples": 4,
+      "percent": 0.17368649587494572
+    },
+    {
+      "symbol": "foster_body_1776",
+      "name": "success",
+      "samples": 4,
+      "percent": 0.17368649587494572
+    },
+    {
+      "symbol": "foster_drop_l613",
+      "name": "foster_drop_l613",
+      "samples": 4,
+      "percent": 0.17368649587494572
+    },
+    {
+      "symbol": "foster_callable_l314",
+      "name": "foster_callable_l314",
+      "samples": 4,
+      "percent": 0.17368649587494572
+    },
+    {
+      "symbol": "_RNvMs1_NtCs899GHfEcFb5_9generator5stackINtB5_8StackBoxNCINvMs7_NtB7_8gen_implINtBZ_13GeneratorImplNtNtNtCs8xEFJqa6dYS_4core2io5error5ErrorNtNtCs28nxkNRkzoL_3may14coroutine_impl15EventSubscriberE9init_codeNCNvMNtB2g_4poolNtB3l_13CoroutinePool22create_dummy_coroutine0E0E10drop_innerB2g_",
+      "name": "_RNvMs1_NtCs899GHfEcFb5_9generator5stackINtB5_8StackBoxNCINvMs7_NtB7_8gen_implINtBZ_13GeneratorImplNtNtNtCs8xEFJqa6dYS_4core2io5error5ErrorNtNtCs28nxkNRkzoL_3may14coroutine_impl15EventSubscriberE9init_codeNCNvMNtB2g_4poolNtB3l_13CoroutinePool22create_dummy_coroutine0E0E10drop_innerB2g_",
+      "samples": 4,
+      "percent": 0.17368649587494572
+    },
+    {
+      "symbol": "foster_body_1722",
+      "name": "decode_bytes",
+      "samples": 4,
+      "percent": 0.17368649587494572
+    },
+    {
+      "symbol": "_RNvNtCs899GHfEcFb5_9generator2rt14get_local_data",
+      "name": "_RNvNtCs899GHfEcFb5_9generator2rt14get_local_data",
+      "samples": 4,
+      "percent": 0.17368649587494572
+    },
+    {
+      "symbol": "foster_body_1782",
+      "name": "value",
+      "samples": 3,
+      "percent": 0.13026487190620928
+    },
+    {
+      "symbol": "foster_body_1728",
+      "name": "StringCursor.boundary?",
+      "samples": 3,
+      "percent": 0.13026487190620928
+    },
+    {
+      "symbol": "foster_body_1726",
+      "name": "StringCursor.copy_text_span",
+      "samples": 3,
+      "percent": 0.13026487190620928
+    },
+    {
+      "symbol": "foster_body_1775",
+      "name": "success",
+      "samples": 3,
+      "percent": 0.13026487190620928
+    },
+    {
+      "symbol": "foster_body_1778",
+      "name": "success",
+      "samples": 3,
+      "percent": 0.13026487190620928
+    },
+    {
+      "symbol": "?mi_find_page@@YAPEAUmi_page_s@@PEAUmi_theap_s@@_K1@Z",
+      "name": "?mi_find_page@@YAPEAUmi_page_s@@PEAUmi_theap_s@@_K1@Z",
+      "samples": 3,
+      "percent": 0.13026487190620928
+    },
+    {
+      "symbol": "?mi_bin@@YA_K_K@Z",
+      "name": "?mi_bin@@YA_K_K@Z",
+      "samples": 3,
+      "percent": 0.13026487190620928
+    },
+    {
+      "symbol": "foster_body_1805",
+      "name": "long_value$closure",
+      "samples": 3,
+      "percent": 0.13026487190620928
+    },
+    {
+      "symbol": "foster_body_1798",
+      "name": "main$closure",
+      "samples": 3,
+      "percent": 0.13026487190620928
+    },
+    {
+      "symbol": "foster_callable_l633",
+      "name": "foster_callable_l633",
+      "samples": 3,
+      "percent": 0.13026487190620928
+    },
+    {
+      "symbol": "memcpy",
+      "name": "memcpy",
+      "samples": 3,
+      "percent": 0.13026487190620928
+    },
+    {
+      "symbol": "foster_body_1771",
+      "name": "reader",
+      "samples": 3,
+      "percent": 0.13026487190620928
+    },
+    {
+      "symbol": "foster_drop_l607",
+      "name": "foster_drop_l607",
+      "samples": 2,
+      "percent": 0.08684324793747286
+    },
+    {
+      "symbol": "foster_body_1812",
+      "name": "skip_then$closure",
+      "samples": 2,
+      "percent": 0.08684324793747286
+    },
+    {
+      "symbol": "foster_body_1724",
+      "name": "StringCursor.from",
+      "samples": 2,
+      "percent": 0.08684324793747286
+    },
+    {
+      "symbol": "foster_drop_l616",
+      "name": "foster_drop_l616",
+      "samples": 2,
+      "percent": 0.08684324793747286
+    },
+    {
+      "symbol": "?mi_theap_malloc_zero_aligned_at_overalloc@@YAPEAXQEAUmi_theap_s@@_K11_NPEA_K@Z",
+      "name": "?mi_theap_malloc_zero_aligned_at_overalloc@@YAPEAXQEAUmi_theap_s@@_K11_NPEA_K@Z",
+      "samples": 2,
+      "percent": 0.08684324793747286
+    },
+    {
+      "symbol": "?mi_theap_malloc_zero_aligned_at_generic@@YAPEAXQEAUmi_theap_s@@_K11_NPEA_K@Z",
+      "name": "?mi_theap_malloc_zero_aligned_at_generic@@YAPEAXQEAUmi_theap_s@@_K11_NPEA_K@Z",
+      "samples": 2,
+      "percent": 0.08684324793747286
+    },
+    {
+      "symbol": "foster_callable_l323",
+      "name": "foster_callable_l323",
+      "samples": 2,
+      "percent": 0.08684324793747286
+    },
+    {
+      "symbol": "foster_body_1811",
+      "name": "then_skip$closure",
+      "samples": 2,
+      "percent": 0.08684324793747286
+    },
+    {
+      "symbol": "foster_body_1801",
+      "name": "scan$closure",
+      "samples": 2,
+      "percent": 0.08684324793747286
+    },
+    {
+      "symbol": "foster_callable_l638",
+      "name": "foster_callable_l638",
+      "samples": 1,
+      "percent": 0.04342162396873643
+    },
+    {
+      "symbol": "foster_callable_l279",
+      "name": "foster_callable_l279",
+      "samples": 1,
+      "percent": 0.04342162396873643
+    },
+    {
+      "symbol": "_RNvCs1njKG4L9aB3_7___rustc14___rust_dealloc",
+      "name": "_RNvCs1njKG4L9aB3_7___rustc14___rust_dealloc",
+      "samples": 1,
+      "percent": 0.04342162396873643
+    },
+    {
+      "symbol": "foster_callable_l277",
+      "name": "foster_callable_l277",
+      "samples": 1,
+      "percent": 0.04342162396873643
+    },
+    {
+      "symbol": "foster_drop_l615",
+      "name": "foster_drop_l615",
+      "samples": 1,
+      "percent": 0.04342162396873643
+    },
+    {
+      "symbol": "foster_callable_l635",
+      "name": "foster_callable_l635",
+      "samples": 1,
+      "percent": 0.04342162396873643
+    },
+    {
+      "symbol": "foster_callable_l278",
+      "name": "foster_callable_l278",
+      "samples": 1,
+      "percent": 0.04342162396873643
+    },
+    {
+      "symbol": "foster_rt_v5_copy_bytes",
+      "name": "foster_rt_v5_copy_bytes",
+      "samples": 1,
+      "percent": 0.04342162396873643
+    },
+    {
+      "symbol": "foster_drop_l619",
+      "name": "foster_drop_l619",
+      "samples": 1,
+      "percent": 0.04342162396873643
+    },
+    {
+      "symbol": "?_mi_theap_malloc_zero@@YAPEAXPEAUmi_theap_s@@_K_NPEA_K@Z",
+      "name": "?_mi_theap_malloc_zero@@YAPEAXPEAUmi_theap_s@@_K_NPEA_K@Z",
+      "samples": 1,
+      "percent": 0.04342162396873643
+    },
+    {
+      "symbol": "NtOpenFile",
+      "name": "NtOpenFile",
+      "samples": 1,
+      "percent": 0.04342162396873643
+    },
+    {
+      "symbol": "RtlQueryPerformanceCounter",
+      "name": "RtlQueryPerformanceCounter",
+      "samples": 1,
+      "percent": 0.04342162396873643
+    },
+    {
+      "symbol": "foster_body_1755",
+      "name": "whitespace",
+      "samples": 1,
+      "percent": 0.04342162396873643
+    },
+    {
+      "symbol": "?_mi_malloc_generic@@YAPEAXPEAUmi_theap_s@@_K1PEA_K@Z",
+      "name": "?_mi_malloc_generic@@YAPEAXPEAUmi_theap_s@@_K1PEA_K@Z",
+      "samples": 1,
+      "percent": 0.04342162396873643
+    },
+    {
+      "symbol": "foster_drop_l621",
+      "name": "foster_drop_l621",
+      "samples": 1,
+      "percent": 0.04342162396873643
+    }
+  ]
+}

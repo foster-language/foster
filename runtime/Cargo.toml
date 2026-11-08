@@ -10,3 +10,4 @@ path = "src/lib.rs"
 [dependencies]
 foster-host = { path = "../host" }
 may = "=0.3.51"
+mimalloc = { version = "=0.1.52", default-features = false }

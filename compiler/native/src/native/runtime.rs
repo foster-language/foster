@@ -5,6 +5,10 @@ use super::*;
 #[path = "runtime_profile.rs"]
 mod profiling;
 
+#[cfg(test)]
+#[path = "allocator_test.rs"]
+mod allocator_test;
+
 fn main_source(
     result: NativeType,
     accepts_arguments: bool,
@@ -65,7 +69,10 @@ fn main_source(
         ""
     };
     format!(
-        r#"{declaration}
+        r#"#[global_allocator]
+static FOSTER_ALLOCATOR: NativeAllocator = NativeAllocator;
+
+{declaration}
 {release_declaration}
 
 fn main() {{

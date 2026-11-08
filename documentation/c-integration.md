@@ -62,7 +62,9 @@ environment before first use. Failed resolutions are not cached and can be retri
 
 Building always invokes the compiler. There is no bridge cache to become stale
 when a transitive header, compiler, source, or linked library changes. Running
-source, bytecode, or native executables never invokes the C compiler implicitly.
+an existing native executable or bytecode never invokes the bridge C compiler
+implicitly. Building native code may compile mimalloc
+when populating the native runtime cache; this is separate from bridge generation.
 
 ## Binding manifest
 

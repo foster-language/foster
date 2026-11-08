@@ -33,6 +33,7 @@ const LOCKFILE: &str = include_str!("../../../../runtime/native-build.lock");
 #[derive(serde::Serialize, serde::Deserialize)]
 struct Dependencies {
     may: PathBuf,
+    mimalloc: PathBuf,
     search_paths: BTreeSet<String>,
     archives: BTreeSet<PathBuf>,
 }
@@ -46,6 +47,7 @@ fn dependencies(directory: &Path) -> std::io::Result<Dependencies> {
 fn dependencies_complete(directory: &Path) -> bool {
     dependencies(directory).is_ok_and(|dependencies| {
         dependencies.may.is_file()
+            && dependencies.mimalloc.is_file()
             && dependencies.archives.iter().all(|path| path.is_file())
             && dependencies.search_paths.iter().all(|path| {
                 Path::new(path.split_once('=').map_or(path.as_str(), |(_, path)| path)).is_dir()
@@ -113,6 +115,7 @@ pub(super) fn library(
             let mut native_paths = BTreeSet::new();
             let mut archives = BTreeSet::new();
             let mut may = None;
+            let mut mimalloc = None;
             let mut runtime = None;
             for line in String::from_utf8_lossy(&result.stdout).lines() {
                 let Ok(message) = serde_json::from_str::<serde_json::Value>(line) else {
@@ -136,6 +139,9 @@ pub(super) fn library(
                             if message["target"]["name"] == "may" {
                                 may = Some(path.clone());
                             }
+                            if message["target"]["name"] == "mimalloc" {
+                                mimalloc = Some(path.clone());
+                            }
                             if message["target"]["name"] == "foster_native_runtime" {
                                 runtime = Some(path.clone());
                             }
@@ -146,6 +152,8 @@ pub(super) fn library(
             }
             let may =
                 may.ok_or_else(|| std::io::Error::other("Cargo did not produce a May archive"))?;
+            let mimalloc = mimalloc
+                .ok_or_else(|| std::io::Error::other("Cargo did not produce a mimalloc archive"))?;
             let runtime = runtime.ok_or_else(|| {
                 std::io::Error::other("Cargo did not produce the native runtime archive")
             })?;
@@ -154,6 +162,7 @@ pub(super) fn library(
                 directory.join("dependencies.json"),
                 serde_json::to_vec(&Dependencies {
                     may,
+                    mimalloc,
                     search_paths: native_paths,
                     archives,
                 })?,
@@ -174,6 +183,9 @@ pub(super) fn link_dependencies(command: &mut Command, library: &Path) -> Result
     command
         .arg("--extern")
         .arg(format!("may={}", dependencies.may.display()));
+    command
+        .arg("--extern")
+        .arg(format!("mimalloc={}", dependencies.mimalloc.display()));
     for path in dependencies.search_paths {
         command.arg("-L").arg(path);
     }
@@ -325,11 +337,14 @@ mod tests {
         let build = |directory: &Path, output: &Path| {
             builds.fetch_add(1, Ordering::SeqCst);
             let may = directory.join("libmay.rlib");
+            let mimalloc = directory.join("libmimalloc.rlib");
             fs::write(&may, b"dependency")?;
+            fs::write(&mimalloc, b"allocator")?;
             let metadata = Dependencies {
                 may: may.clone(),
+                mimalloc: mimalloc.clone(),
                 search_paths: BTreeSet::from([format!("dependency={}", directory.display())]),
-                archives: BTreeSet::from([may]),
+                archives: BTreeSet::from([may, mimalloc]),
             };
             fs::write(
                 directory.join("dependencies.json"),
@@ -361,6 +376,15 @@ mod tests {
         )
         .unwrap();
         assert_eq!(builds.load(Ordering::SeqCst), 2);
+        fs::remove_file(library.parent().unwrap().join("libmimalloc.rlib")).unwrap();
+        cached_library(
+            &temporary.path,
+            "dependencies",
+            dependencies_complete,
+            build,
+        )
+        .unwrap();
+        assert_eq!(builds.load(Ordering::SeqCst), 3);
     }
 
     #[test]

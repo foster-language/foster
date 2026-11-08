@@ -1,6 +1,32 @@
 //! Test-only implementations of the program-specific string hooks.
 use super::*;
 
+// An embedding application can supply its own allocator, independently of the
+// allocator selected by the compiler's generated executable entry shim.
+#[global_allocator]
+static HOST_ALLOCATOR: std::alloc::System = std::alloc::System;
+
+#[test]
+fn embedding_keeps_the_hosts_allocator_choice() {
+    use std::alloc::GlobalAlloc;
+    unsafe extern "C" {
+        fn mi_is_in_heap_region(pointer: *const std::ffi::c_void) -> bool;
+    }
+    let layout = Layout::from_size_align(128, 64).unwrap();
+    // SAFETY: allocations are checked before use and released with their paired
+    // allocator and original layout. The query accepts any pointer value.
+    unsafe {
+        let mimalloc = NativeAllocator.alloc_zeroed(layout);
+        assert!(!mimalloc.is_null());
+        assert!(mi_is_in_heap_region(mimalloc.cast()));
+        let host = foster_rt_v5_alloc(128, 64);
+        assert_ne!(host, 0);
+        assert!(!mi_is_in_heap_region(host as *const _));
+        foster_rt_v5_dealloc(host, 128, 64);
+        NativeAllocator.dealloc(mimalloc, layout);
+    }
+}
+
 #[test]
 fn inactive_poll_skips_control_and_cleanup_borrows_but_observes_failure() {
     let context = FosterContext::new();

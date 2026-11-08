@@ -12,6 +12,7 @@ path = "runtime.rs"
 
 [dependencies]
 may = "=0.3.51"
+mimalloc = { version = "=0.1.52", default-features = false }
 
 # Keep ABI exports together for linkers that see the Foster object after archives.
 [profile.dev]
