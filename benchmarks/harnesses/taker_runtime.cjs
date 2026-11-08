@@ -7,18 +7,30 @@ const assert=require('node:assert/strict');
 const options={};
 for(let i=2;i<process.argv.length;i++){
  const key=process.argv[i];
- assert(['--native-only','--compiler','--before-compiler','--output','--forks'].includes(key),`unknown option ${key}`);
+ assert(['--native-only','--compiler','--before-compiler','--taker','--before-taker','--output','--forks'].includes(key),`unknown option ${key}`);
  if(key==='--native-only')options[key]=true;
  else {assert(process.argv[i+1]&&!process.argv[i+1].startsWith('--'),`missing value for ${key}`);const value=process.argv[++i];if(key==='--forks'){assert(/^\d+$/.test(value)&&Number(value)>=1&&Number(value)<=99,'--forks must be an integer from 1 to 99');options[key]=Number(value);}else options[key]=path.resolve(value);}
 }
 const repo=path.resolve(__dirname, '..', '..'),exe=options['--compiler']||path.join(repo,'target/release/foster.exe');
 const output=options['--output']||path.join(repo,'target','research','taker-runtime-'+Date.now());
-const before=options['--before-compiler'];
+const taker=options['--taker']||path.resolve(repo,'../taker_foster');
+const beforeTaker=options['--before-taker'];
+const before=options['--before-compiler']||(beforeTaker?exe:undefined);
 const consumer=path.join(output,'consumer'),classes=path.join(output,'classes');
 for(const dir of [path.join(consumer,'src'),classes])fs.mkdirSync(dir,{recursive:true});
-const dependency=path.relative(consumer,path.resolve(repo,'../taker_foster')).replaceAll('\\','/');
+const dependency=path.relative(consumer,taker).replaceAll('\\','/');
 fs.writeFileSync(path.join(consumer,'foster.toml'),`[package]\nname = "runtime-benchmark"\n[dependencies]\ntaker = { path = "${dependency}" }\n`);
 fs.copyFileSync(path.join(__dirname,'../taker/main.fos'),path.join(consumer,'src/main.fos'));
+// A source-library comparison can use the same compiler for both snapshots.
+// Keep independent manifests so the baseline never resolves the updated library.
+const beforeConsumer=beforeTaker?path.join(output,'consumer-before'):consumer;
+if(beforeTaker){
+ fs.mkdirSync(path.join(beforeConsumer,'src'),{recursive:true});
+ const dependency=path.relative(beforeConsumer,beforeTaker).replaceAll('\\','/');
+ fs.writeFileSync(path.join(beforeConsumer,'foster.toml'),`[package]\nname = "runtime-benchmark"\n[dependencies]\ntaker = { path = "${dependency}" }\n`);
+ fs.copyFileSync(path.join(__dirname,'../taker/main.fos'),path.join(beforeConsumer,'src/main.fos'));
+}
+
 function run(command,args,log,env=process.env){return new Promise((resolve,reject)=>{const start=performance.now();let text='';const child=spawn(command,args,{cwd:repo,env,stdio:['ignore','pipe','pipe']});const timer=setTimeout(()=>child.kill(),180000);child.on('error',reject);child.stdout.on('data',b=>text+=b);child.stderr.on('data',b=>text+=b);child.on('close',code=>{clearTimeout(timer);if(log)fs.writeFileSync(path.join(output,log),text);resolve({code,text,wallMs:performance.now()-start});});});}
 function javaFiles(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?javaFiles(path.join(dir,e.name)):e.name.endsWith('.java')?[path.join(dir,e.name)]:[]);}
 function fosterFiles(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?fosterFiles(path.join(dir,e.name)):e.name.endsWith('.fos')?[path.join(dir,e.name)]:[]);}
@@ -34,9 +46,10 @@ const median=xs=>{const a=[...xs].sort((a,b)=>a-b),i=Math.floor(a.length/2);retu
  const native=await run(exe,['build',consumer,'--native','-o',path.join(output,'benchmark.exe')],'native-build.log',nativeEnv);
  if(options['--native-only']||before)assert.equal(native.code,0,native.text);
  let previous;
- if(before){previous=await run(before,['build',consumer,'--native','-o',path.join(output,'benchmark-before.exe')],'native-before-build.log',nativeEnv);assert.equal(previous.code,0,previous.text);}
- const inputs=[...sources,...fosterFiles(path.resolve(repo,'../taker_foster/src')),path.resolve(repo,'../taker_foster/foster.toml'),path.join(__dirname,'../taker/main.fos'),path.join(__dirname,'../taker/TakerSpeed.java')];
- const results={timestamp:new Date().toISOString(),cpu:os.cpus()[0].model.trim(),platform:`${os.platform()} ${os.release()} ${os.arch()}`,compilerSha256:hash(exe),beforeCompilerSha256:before?hash(before):undefined,sourceHashes:Object.fromEntries(inputs.sort().map(file=>[path.relative(repo,file).replaceAll('\\','/'),hash(file)])),javaVersion:(await run('java',['-version'])).text,nativeBuild:{code:native.code,wallMs:native.wallMs,error:native.text.split(/\r?\n/).filter(l=>l.startsWith('error:')).join('\n')},beforeNativeBuild:previous?{code:previous.code,wallMs:previous.wallMs}:undefined,forks:options['--forks']||3,samples:[]};
+ if(before){previous=await run(before,['build',beforeConsumer,'--native','-o',path.join(output,'benchmark-before.exe')],'native-before-build.log',nativeEnv);assert.equal(previous.code,0,previous.text);}
+ const inputs=[...sources,...fosterFiles(path.join(taker,'src')),path.join(taker,'foster.toml'),path.join(__dirname,'../taker/main.fos'),path.join(__dirname,'../taker/TakerSpeed.java')];
+ const beforeInputs=beforeTaker?[...sources,...fosterFiles(path.join(beforeTaker,'src')),path.join(beforeTaker,'foster.toml'),path.join(__dirname,'../taker/main.fos'),path.join(__dirname,'../taker/TakerSpeed.java')]:undefined;
+ const results={timestamp:new Date().toISOString(),cpu:os.cpus()[0].model.trim(),platform:`${os.platform()} ${os.release()} ${os.arch()}`,compilerSha256:hash(exe),beforeCompilerSha256:before?hash(before):undefined,sourceHashes:Object.fromEntries(inputs.sort().map(file=>[path.relative(repo,file).replaceAll('\\','/'),hash(file)])),beforeSourceHashes:beforeInputs?Object.fromEntries(beforeInputs.sort().map(file=>[path.relative(repo,file).replaceAll('\\','/'),hash(file)])):undefined,javaVersion:(await run('java',['-version'])).text,nativeBuild:{code:native.code,wallMs:native.wallMs,error:native.text.split(/\r?\n/).filter(l=>l.startsWith('error:')).join('\n')},beforeNativeBuild:previous?{code:previous.code,wallMs:previous.wallMs}:undefined,forks:options['--forks']||3,samples:[]};
  const backends=['java'];if(!options['--native-only'])backends.push('foster-vm');if(before)backends.push('foster-native-before');if(native.code===0)backends.push('foster-native');
  const save=()=>fs.writeFileSync(path.join(output,'results.json'),JSON.stringify(results,null,2)+'\n');
  for(let fork=0;fork<results.forks;fork++){

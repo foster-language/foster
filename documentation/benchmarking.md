@@ -264,8 +264,12 @@ native Foster and require native compilation to succeed. `--compiler PATH` choos
 compiler; `--before-compiler PATH` adds an older native compiler using the same current
 library sources; `--output DIRECTORY` selects the artifact directory. `--forks N` selects
 the number of fresh processes per backend (default three); increase it when small differences
-overlap process-to-process variability. The harness records
-source/compiler hashes and checks every emitted batch checksum. See the
+overlap process-to-process variability. For library-only comparisons, `--taker PATH`
+selects the updated Taker source project and `--before-taker PATH` selects a preserved
+baseline project. The baseline uses the current compiler unless `--before-compiler`
+is also supplied. The harness writes separate consumer manifests and records both
+source snapshots' hashes, keeping the baseline dependency independent of the update.
+The harness records source/compiler hashes and checks every emitted batch checksum. See the
 [inactive-cancellation comparison](../research/results/taker-inactive-cancellation.md),
 [current comparison and hotspot profile](../research/results/taker-current-profile.md),
 [context argument comparison](../research/results/taker-context-arguments.md),

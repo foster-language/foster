@@ -1,0 +1,5552 @@
+{
+  "timestamp": "2026-11-08T16:47:35.533Z",
+  "cpu": "AMD Ryzen 5 4500 6-Core Processor",
+  "platform": "win32 10.0.26300 x64",
+  "compilerSha256": "251a58729a6cc26ac1b23d391a7e2f508cdd5884bfb918047c034dd0bfd350f9",
+  "sourceHashes": {
+    "benchmarks/taker/TakerSpeed.java": "958125bc3733d09db5b8d2b66278566195aaf3698c3dd245e9a322017ea4c0e6",
+    "benchmarks/taker/main.fos": "3faf93205cd30e6deea7096fe5b4f03e805983b6320c564ba4322bece7d8ca33",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/ApplyBuilder.java": "b435f8fb012d4eaa1c715a273cd0ec4a8a6afcc25d11f361af4c70db34108ffc",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/CharPredicate.java": "541ca506730f847e73e215483d122ebe183e97ee2c9aa4dad2b88849cb1a7cd7",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/Context.java": "1db34d6359951904e207b445459627bd924c9b6410f234e5b869565a08524a4b",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/Failure.java": "1b51da219a8a1b17ddfaa04fe86f63e8d8573e30ef557db8413afa07b2dcab34",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/Input.java": "ce326aad89e4c0ced47564c987dd3f6fcf63e7c22f556ab9a2e7350ee5a382fe",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/Inputs.java": "457f946a3321ea5d4732b4d9d6510b950972fc81cd5b38c1a2d618daa3339b02",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/Located.java": "9e12db49fe888a50de0521d3e55fd8289e6c30b5b4a181068c2224a6a374bbb4",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/ParseDiagnostics.java": "af390df5871f8ce9862c6693405a44f44ddc9912dc74673effa55ed8abca47e8",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/Result.java": "d02c44d638487a6e7ebb0bb87737d5d18d12dbd2c2356af985c6b49db14566de",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/ResultType.java": "c3f98476bae871988f9fd3ae913c684c1c909a21967cee2d2dd8c5082d6953da",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/Taker.java": "a74a839d0c9f9b06f35b169acf478c532db2bbf73b315f9d9a2bd1e903c84a20",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/TextInput.java": "2d755a72b2f513890532c0d9fb5364ca5133e740002578be09d6f20315963908",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/CheckParser.java": "072845191fe58eb91c62893d7b7663272ab0aadcd497b5511e4dbae16102fee1",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/ContextState.java": "19529a5c5946f7555c62a9b4a623e39868d833e5628e2fdfacf14d34bfcc5905",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/Debug.java": "3566aea12c64c810c3b4930d54f3d12bd142bcd965660733b12dc7412701970a",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/Lookahead.java": "64743ff0a81bb8c2ab620e22eddb8af396343460e8d628278eacb6e600df246d",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/Memo.java": "7087d4f344f536b3e5a92fe1568af7e67f1a88e760a831ecdaeafda2f6832b2d",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/Pair.java": "04c62832516c51f1659c71bba5af6be0ba57889728ee2150d925d796717fdaf8",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/Recovery.java": "ba0a6244982f64e36262e7766b8dd7b4cfeb11548c8ee846ac17d1db957da999",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/Repetition.java": "cb51f314f42e91fe43d650431c25e59eda786289495d4b504e2570db8f4994e7",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/Transforms.java": "bc7c6629832756a0a3851889b3395b4fb973fcb4d12d0a03a06ab90a7930ea11",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/package-info.java": "3959b64797ec3801cb3ec628fe2e8a6652357d75e17274c696b0e4ce2a866c71",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/package-info.java": "c219eb13d051a504f50d37fd9baea7d29dfb8bec9f2aeec85ac7a29c541dcaf2",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/parsers/Chars.java": "7f666be63be48731a7f7de30ea16320eaa4da505690aecd9071057121db3fd91",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/parsers/Combinators.java": "d91e9ac70144e3818cfcaf6ebb4c14e0b27c5407467e58adda8c0309cda729b3",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/parsers/Csv.java": "6ca68c7228c497d88cc410ba0021e8f0e07ebbf1e5f0d8e9729db1b8a6183026",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/parsers/IsoDates.java": "7eb321da40fd4f778052a58ea0625d519ae24c3d209a664ff77deaedd6ed38e9",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/parsers/Lexical.java": "c601683d7e8910273221d4206107e8cca65e71bccc2ced9bb22270a515ac6e20",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/parsers/Numeric.java": "06eb245aeec4d39d3f66285cbe87a4472ad6ca2411dbe4e44879440d88862dac",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/parsers/TokensParser.java": "3201a5b33849ba2e8be3564e862c3c9b650eb111474272409250b284530eb6d2",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/parsers/package-info.java": "ac643f820781d790fb0ec2a7777f37c6d1850efc6c092ebcc9783269fcf1b52f",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/results/Match.java": "1cfb5fcc89172b8701995e129509fbbeb2117aacfce0cc5d5505e0c36246c16a",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/results/NoMatch.java": "d59a82717bfba440006754f2026b052dcbfb3e36db525ce6cafb7606391c409b",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/results/PartialMatch.java": "d2fab28ba3ba3e94dc218f8e70d7fa35d15793f3f2a5ad87f903e3e55ac2c41d",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/results/package-info.java": "166afd3d95b2a67ac0f80cb4a4ff4e0dc5299954a22cb418471dbe0341fee43f",
+    "../taker/taker/src/main/java/module-info.java": "8b4ea8d270ab305b9356ba46d55d0a8437d043bc768675de39dc7a61e4032c08",
+    "../taker_foster/foster.toml": "e5712a5901cb9aa50c78788f74ab0c7286d7fcc440927adcdc9be3ca99739662",
+    "../taker_foster/src/apply.fos": "e87594f3a773a3f6c5b70fccaa3cf9f40333f3d0b81276717a89869b0d3103d5",
+    "../taker_foster/src/chars.fos": "656c0735671d45c95063c9ef338eb0a6cd29eab018c50381ec84baca117635cb",
+    "../taker_foster/src/combinators.fos": "e504689b83d73d58c3b0aab47c10705049d1063aea818b10083b0c97bf98b5ad",
+    "../taker_foster/src/csv.fos": "997f931323a1b16bcccfaf9089e3c8decc079ef51bc28d8ac165f4ffc296d338",
+    "../taker_foster/src/diagnostics.fos": "6323d7fac7484fbbf26e13935b17666a736b6f3b05c574ecd58e32774b1aeb63",
+    "../taker_foster/src/iso_dates.fos": "a097b9a0502a5a1a2cf721c6e50648143a0d8b5a4e9da9b1ac8bfde019b091b1",
+    "../taker_foster/src/lexical.fos": "8b54c84ff59acaffee5d26e06c0bf2b7b34f5d194b7c0dea02bd26935df9d52f",
+    "../taker_foster/src/main.fos": "c81d1dbaa7c232d9abb33349519681663fb7e30cd036bd156bd51b82451ef70e",
+    "../taker_foster/src/numeric.fos": "331701ea65c92348d842313a76a493ec222cb5e53f417593cb836a06b74ee16b",
+    "../taker_foster/src/regex.fos": "4229c471875f036b9273730f66bb244d96eb26b0813b6275c7be96b4640b7c25",
+    "../taker_foster/src/taker.fos": "a1db5f957b07672834a642bd79723258906b76a119d3621993c46a12fec7927a",
+    "../taker_foster/src/tokens.fos": "5cadc932a1228bbf318f9dfd5f0c9c8500c5a94aee6ab11e27558d4281debbbf"
+  },
+  "javaVersion": "java version \"21\" 2023-09-19 LTS\r\nJava(TM) SE Runtime Environment (build 21+35-LTS-2513)\r\nJava HotSpot(TM) 64-Bit Server VM (build 21+35-LTS-2513, mixed mode, sharing)\r\n",
+  "nativeBuild": {
+    "code": 0,
+    "wallMs": 6647.485499999999,
+    "error": ""
+  },
+  "forks": 7,
+  "samples": [
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 107666000,
+      "checksum": 67108864,
+      "nsPerParse": 25.669574737548828
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 102725000,
+      "checksum": 67108864,
+      "nsPerParse": 24.491548538208008
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 115100800,
+      "checksum": 67108864,
+      "nsPerParse": 27.442169189453125
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 98577500,
+      "checksum": 67108864,
+      "nsPerParse": 23.502707481384277
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 97060100,
+      "checksum": 67108864,
+      "nsPerParse": 23.140931129455566
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 106833200,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.942039489746094
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 110684000,
+      "checksum": 258907651964928,
+      "nsPerParse": 52.77824401855469
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 103639500,
+      "checksum": 258907651964928,
+      "nsPerParse": 49.41916465759277
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 103163700,
+      "checksum": 258907651964928,
+      "nsPerParse": 49.19228553771973
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 110322300,
+      "checksum": 258907651964928,
+      "nsPerParse": 52.60577201843262
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 151123000,
+      "checksum": 67108864,
+      "nsPerParse": 576.4884948730469
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150473800,
+      "checksum": 67108864,
+      "nsPerParse": 574.0119934082031
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149569600,
+      "checksum": 67108864,
+      "nsPerParse": 570.562744140625
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 151681100,
+      "checksum": 67108864,
+      "nsPerParse": 578.6174774169922
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 152028300,
+      "checksum": 67108864,
+      "nsPerParse": 579.9419403076172
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 115643900,
+      "checksum": 129453825982464,
+      "nsPerParse": 110.28661727905273
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 119102000,
+      "checksum": 129453825982464,
+      "nsPerParse": 113.58451843261719
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 110991600,
+      "checksum": 129453825982464,
+      "nsPerParse": 105.84983825683594
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 123430900,
+      "checksum": 129453825982464,
+      "nsPerParse": 117.7128791809082
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 109225500,
+      "checksum": 129453825982464,
+      "nsPerParse": 104.16555404663086
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 96778000,
+      "checksum": 131072,
+      "nsPerParse": 11813.720703125
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 100028000,
+      "checksum": 131072,
+      "nsPerParse": 12210.44921875
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 97730100,
+      "checksum": 131072,
+      "nsPerParse": 11929.94384765625
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 97921900,
+      "checksum": 131072,
+      "nsPerParse": 11953.35693359375
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 102755200,
+      "checksum": 131072,
+      "nsPerParse": 12543.359375
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 166357700,
+      "checksum": 1011358015488,
+      "nsPerParse": 20307.33642578125
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 159004600,
+      "checksum": 1011358015488,
+      "nsPerParse": 19409.7412109375
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 148845700,
+      "checksum": 1011358015488,
+      "nsPerParse": 18169.64111328125
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 149978800,
+      "checksum": 1011358015488,
+      "nsPerParse": 18307.958984375
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 155953800,
+      "checksum": 1011358015488,
+      "nsPerParse": 19037.3291015625
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 113517500,
+      "checksum": 32768,
+      "nsPerParse": 886855.46875
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 114226200,
+      "checksum": 32768,
+      "nsPerParse": 892392.1875
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 116923800,
+      "checksum": 32768,
+      "nsPerParse": 913467.1875
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 118598200,
+      "checksum": 32768,
+      "nsPerParse": 926548.4375
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 115979400,
+      "checksum": 32768,
+      "nsPerParse": 906089.0625
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 126196600,
+      "checksum": 505679007744,
+      "nsPerParse": 30809.716796875
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 126404100,
+      "checksum": 505679007744,
+      "nsPerParse": 30860.3759765625
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 129395100,
+      "checksum": 505679007744,
+      "nsPerParse": 31590.6005859375
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 122224100,
+      "checksum": 505679007744,
+      "nsPerParse": 29839.8681640625
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 131628700,
+      "checksum": 505679007744,
+      "nsPerParse": 32135.9130859375
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 16384,
+      "elapsedNs": 193356100,
+      "checksum": 262144,
+      "nsPerParse": 11801.519775390625
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 16384,
+      "elapsedNs": 198079000,
+      "checksum": 262144,
+      "nsPerParse": 12089.78271484375
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 16384,
+      "elapsedNs": 192601000,
+      "checksum": 262144,
+      "nsPerParse": 11755.43212890625
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 16384,
+      "elapsedNs": 202800600,
+      "checksum": 262144,
+      "nsPerParse": 12377.96630859375
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 16384,
+      "elapsedNs": 200183000,
+      "checksum": 262144,
+      "nsPerParse": 12218.20068359375
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 161607000,
+      "checksum": 1011358015488,
+      "nsPerParse": 19727.4169921875
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 148293400,
+      "checksum": 1011358015488,
+      "nsPerParse": 18102.2216796875
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 154915400,
+      "checksum": 1011358015488,
+      "nsPerParse": 18910.5712890625
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 152739000,
+      "checksum": 1011358015488,
+      "nsPerParse": 18644.8974609375
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 149669200,
+      "checksum": 1011358015488,
+      "nsPerParse": 18270.166015625
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 128380000,
+      "checksum": 32768,
+      "nsPerParse": 1002968.75
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 112638900,
+      "checksum": 32768,
+      "nsPerParse": 879991.40625
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 121584100,
+      "checksum": 32768,
+      "nsPerParse": 949875.78125
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 121810000,
+      "checksum": 32768,
+      "nsPerParse": 951640.625
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 122995200,
+      "checksum": 32768,
+      "nsPerParse": 960900
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 130787500,
+      "checksum": 505679007744,
+      "nsPerParse": 31930.5419921875
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 129314200,
+      "checksum": 505679007744,
+      "nsPerParse": 31570.849609375
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 125081100,
+      "checksum": 505679007744,
+      "nsPerParse": 30537.3779296875
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 128570200,
+      "checksum": 505679007744,
+      "nsPerParse": 31389.208984375
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 123987400,
+      "checksum": 505679007744,
+      "nsPerParse": 30270.361328125
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 193820000,
+      "checksum": 134217728,
+      "nsPerParse": 23.105144500732422
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 200374900,
+      "checksum": 134217728,
+      "nsPerParse": 23.886549472808838
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 195896200,
+      "checksum": 134217728,
+      "nsPerParse": 23.352646827697754
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 200808200,
+      "checksum": 134217728,
+      "nsPerParse": 23.93820285797119
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 197239900,
+      "checksum": 134217728,
+      "nsPerParse": 23.51282835006714
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 113005000,
+      "checksum": 258907651964928,
+      "nsPerParse": 53.88498306274414
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 120715900,
+      "checksum": 258907651964928,
+      "nsPerParse": 57.56182670593262
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 111997200,
+      "checksum": 258907651964928,
+      "nsPerParse": 53.40442657470703
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 105850100,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.4732608795166
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 110321300,
+      "checksum": 258907651964928,
+      "nsPerParse": 52.605295181274414
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150960600,
+      "checksum": 67108864,
+      "nsPerParse": 575.8689880371094
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 153323500,
+      "checksum": 67108864,
+      "nsPerParse": 584.8827362060547
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 151616100,
+      "checksum": 67108864,
+      "nsPerParse": 578.3695220947266
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150883300,
+      "checksum": 67108864,
+      "nsPerParse": 575.5741119384766
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 155338900,
+      "checksum": 67108864,
+      "nsPerParse": 592.5708770751953
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 124283900,
+      "checksum": 129453825982464,
+      "nsPerParse": 118.52636337280273
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 113316700,
+      "checksum": 129453825982464,
+      "nsPerParse": 108.06722640991211
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 113396100,
+      "checksum": 129453825982464,
+      "nsPerParse": 108.14294815063477
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 107711200,
+      "checksum": 129453825982464,
+      "nsPerParse": 102.72140502929688
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 109729800,
+      "checksum": 129453825982464,
+      "nsPerParse": 104.64649200439453
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 96381200,
+      "checksum": 67108864,
+      "nsPerParse": 22.979068756103516
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 97314500,
+      "checksum": 67108864,
+      "nsPerParse": 23.201584815979004
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 94702700,
+      "checksum": 67108864,
+      "nsPerParse": 22.578883171081543
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 96672300,
+      "checksum": 67108864,
+      "nsPerParse": 23.04847240447998
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 100341400,
+      "checksum": 67108864,
+      "nsPerParse": 23.923254013061523
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 105845900,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.47125816345215
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 103245800,
+      "checksum": 258907651964928,
+      "nsPerParse": 49.2314338684082
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 104068600,
+      "checksum": 258907651964928,
+      "nsPerParse": 49.623775482177734
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 105107100,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.11897087097168
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 104636900,
+      "checksum": 258907651964928,
+      "nsPerParse": 49.89476203918457
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149744500,
+      "checksum": 67108864,
+      "nsPerParse": 571.2299346923828
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 154129400,
+      "checksum": 67108864,
+      "nsPerParse": 587.9570007324219
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 152547200,
+      "checksum": 67108864,
+      "nsPerParse": 581.92138671875
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150259900,
+      "checksum": 67108864,
+      "nsPerParse": 573.1960296630859
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 152198700,
+      "checksum": 67108864,
+      "nsPerParse": 580.5919647216797
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 110344100,
+      "checksum": 129453825982464,
+      "nsPerParse": 105.23233413696289
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 117827300,
+      "checksum": 129453825982464,
+      "nsPerParse": 112.36886978149414
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 107661900,
+      "checksum": 129453825982464,
+      "nsPerParse": 102.67438888549805
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 110212600,
+      "checksum": 129453825982464,
+      "nsPerParse": 105.10692596435547
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 107794600,
+      "checksum": 129453825982464,
+      "nsPerParse": 102.80094146728516
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 100798800,
+      "checksum": 131072,
+      "nsPerParse": 12304.541015625
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 103946700,
+      "checksum": 131072,
+      "nsPerParse": 12688.80615234375
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 98432600,
+      "checksum": 131072,
+      "nsPerParse": 12015.6982421875
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 99037700,
+      "checksum": 131072,
+      "nsPerParse": 12089.56298828125
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 102721900,
+      "checksum": 131072,
+      "nsPerParse": 12539.29443359375
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 149871800,
+      "checksum": 1011358015488,
+      "nsPerParse": 18294.8974609375
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 149858000,
+      "checksum": 1011358015488,
+      "nsPerParse": 18293.212890625
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 147920100,
+      "checksum": 1011358015488,
+      "nsPerParse": 18056.65283203125
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 152064200,
+      "checksum": 1011358015488,
+      "nsPerParse": 18562.5244140625
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 148389200,
+      "checksum": 1011358015488,
+      "nsPerParse": 18113.916015625
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 118984300,
+      "checksum": 32768,
+      "nsPerParse": 929564.84375
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 117801600,
+      "checksum": 32768,
+      "nsPerParse": 920325
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 113856200,
+      "checksum": 32768,
+      "nsPerParse": 889501.5625
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 119157800,
+      "checksum": 32768,
+      "nsPerParse": 930920.3125
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 125441600,
+      "checksum": 32768,
+      "nsPerParse": 980012.5
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 126319500,
+      "checksum": 505679007744,
+      "nsPerParse": 30839.7216796875
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 136270700,
+      "checksum": 505679007744,
+      "nsPerParse": 33269.2138671875
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 124978400,
+      "checksum": 505679007744,
+      "nsPerParse": 30512.3046875
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 121638300,
+      "checksum": 505679007744,
+      "nsPerParse": 29696.8505859375
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 122067800,
+      "checksum": 505679007744,
+      "nsPerParse": 29801.708984375
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 16384,
+      "elapsedNs": 203014500,
+      "checksum": 262144,
+      "nsPerParse": 12391.021728515625
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 16384,
+      "elapsedNs": 200332700,
+      "checksum": 262144,
+      "nsPerParse": 12227.337646484375
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 16384,
+      "elapsedNs": 196109600,
+      "checksum": 262144,
+      "nsPerParse": 11969.580078125
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 16384,
+      "elapsedNs": 205091600,
+      "checksum": 262144,
+      "nsPerParse": 12517.7978515625
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 16384,
+      "elapsedNs": 197590400,
+      "checksum": 262144,
+      "nsPerParse": 12059.9609375
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 154214400,
+      "checksum": 1011358015488,
+      "nsPerParse": 18825
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 153434200,
+      "checksum": 1011358015488,
+      "nsPerParse": 18729.7607421875
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 158015800,
+      "checksum": 1011358015488,
+      "nsPerParse": 19289.0380859375
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 155492200,
+      "checksum": 1011358015488,
+      "nsPerParse": 18980.9814453125
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 151190900,
+      "checksum": 1011358015488,
+      "nsPerParse": 18455.92041015625
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 120154900,
+      "checksum": 32768,
+      "nsPerParse": 938710.15625
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 113403000,
+      "checksum": 32768,
+      "nsPerParse": 885960.9375
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 117577700,
+      "checksum": 32768,
+      "nsPerParse": 918575.78125
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 118149100,
+      "checksum": 32768,
+      "nsPerParse": 923039.84375
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 114642900,
+      "checksum": 32768,
+      "nsPerParse": 895647.65625
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 125044100,
+      "checksum": 505679007744,
+      "nsPerParse": 30528.3447265625
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 128876200,
+      "checksum": 505679007744,
+      "nsPerParse": 31463.916015625
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 141229700,
+      "checksum": 505679007744,
+      "nsPerParse": 34479.9072265625
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 132580300,
+      "checksum": 505679007744,
+      "nsPerParse": 32368.2373046875
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 122998000,
+      "checksum": 505679007744,
+      "nsPerParse": 30028.80859375
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 194930000,
+      "checksum": 134217728,
+      "nsPerParse": 23.23746681213379
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 193658200,
+      "checksum": 134217728,
+      "nsPerParse": 23.085856437683105
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 194918000,
+      "checksum": 134217728,
+      "nsPerParse": 23.23603630065918
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 206393400,
+      "checksum": 134217728,
+      "nsPerParse": 24.604010581970215
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 198979300,
+      "checksum": 134217728,
+      "nsPerParse": 23.720180988311768
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 105772400,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.43621063232422
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 103456300,
+      "checksum": 258907651964928,
+      "nsPerParse": 49.33180809020996
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 113189200,
+      "checksum": 258907651964928,
+      "nsPerParse": 53.972816467285156
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 112736400,
+      "checksum": 258907651964928,
+      "nsPerParse": 53.75690460205078
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 106401800,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.736331939697266
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150520100,
+      "checksum": 67108864,
+      "nsPerParse": 574.1886138916016
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150831600,
+      "checksum": 67108864,
+      "nsPerParse": 575.3768920898438
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 151403600,
+      "checksum": 67108864,
+      "nsPerParse": 577.5588989257812
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 152239400,
+      "checksum": 67108864,
+      "nsPerParse": 580.7472229003906
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 155524200,
+      "checksum": 67108864,
+      "nsPerParse": 593.2777404785156
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 117946900,
+      "checksum": 129453825982464,
+      "nsPerParse": 112.48292922973633
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 127876700,
+      "checksum": 129453825982464,
+      "nsPerParse": 121.95272445678711
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 110670700,
+      "checksum": 129453825982464,
+      "nsPerParse": 105.54380416870117
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 112536900,
+      "checksum": 129453825982464,
+      "nsPerParse": 107.32355117797852
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 114605100,
+      "checksum": 129453825982464,
+      "nsPerParse": 109.29594039916992
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 194878100,
+      "checksum": 134217728,
+      "nsPerParse": 23.231279850006104
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 190965800,
+      "checksum": 134217728,
+      "nsPerParse": 22.764897346496582
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 193751100,
+      "checksum": 134217728,
+      "nsPerParse": 23.096930980682373
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 205607000,
+      "checksum": 134217728,
+      "nsPerParse": 24.51026439666748
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 208550800,
+      "checksum": 134217728,
+      "nsPerParse": 24.86119270324707
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 107002900,
+      "checksum": 258907651964928,
+      "nsPerParse": 51.022958755493164
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 104643300,
+      "checksum": 258907651964928,
+      "nsPerParse": 49.89781379699707
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 103830400,
+      "checksum": 258907651964928,
+      "nsPerParse": 49.51019287109375
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 111650100,
+      "checksum": 258907651964928,
+      "nsPerParse": 53.23891639709473
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 111220400,
+      "checksum": 258907651964928,
+      "nsPerParse": 53.034019470214844
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150409100,
+      "checksum": 67108864,
+      "nsPerParse": 573.7651824951172
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150790400,
+      "checksum": 67108864,
+      "nsPerParse": 575.2197265625
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150740700,
+      "checksum": 67108864,
+      "nsPerParse": 575.0301361083984
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 152588600,
+      "checksum": 67108864,
+      "nsPerParse": 582.0793151855469
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 151201300,
+      "checksum": 67108864,
+      "nsPerParse": 576.7871856689453
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 138951700,
+      "checksum": 129453825982464,
+      "nsPerParse": 132.51466751098633
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 143780200,
+      "checksum": 129453825982464,
+      "nsPerParse": 137.1194839477539
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 139943200,
+      "checksum": 129453825982464,
+      "nsPerParse": 133.46023559570312
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 137775300,
+      "checksum": 129453825982464,
+      "nsPerParse": 131.39276504516602
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 147687800,
+      "checksum": 129453825982464,
+      "nsPerParse": 140.84606170654297
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 16384,
+      "elapsedNs": 201712900,
+      "checksum": 262144,
+      "nsPerParse": 12311.578369140625
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 16384,
+      "elapsedNs": 210610100,
+      "checksum": 262144,
+      "nsPerParse": 12854.620361328125
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 16384,
+      "elapsedNs": 197340300,
+      "checksum": 262144,
+      "nsPerParse": 12044.696044921875
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 16384,
+      "elapsedNs": 197623900,
+      "checksum": 262144,
+      "nsPerParse": 12062.005615234375
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 16384,
+      "elapsedNs": 197870800,
+      "checksum": 262144,
+      "nsPerParse": 12077.0751953125
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 155097000,
+      "checksum": 1011358015488,
+      "nsPerParse": 18932.7392578125
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 151958100,
+      "checksum": 1011358015488,
+      "nsPerParse": 18549.57275390625
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 155144400,
+      "checksum": 1011358015488,
+      "nsPerParse": 18938.525390625
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 153061300,
+      "checksum": 1011358015488,
+      "nsPerParse": 18684.24072265625
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 157126400,
+      "checksum": 1011358015488,
+      "nsPerParse": 19180.46875
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 114117100,
+      "checksum": 32768,
+      "nsPerParse": 891539.84375
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 115213800,
+      "checksum": 32768,
+      "nsPerParse": 900107.8125
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 114537100,
+      "checksum": 32768,
+      "nsPerParse": 894821.09375
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 115163500,
+      "checksum": 32768,
+      "nsPerParse": 899714.84375
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 119263100,
+      "checksum": 32768,
+      "nsPerParse": 931742.96875
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 132728900,
+      "checksum": 505679007744,
+      "nsPerParse": 32404.5166015625
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 123092400,
+      "checksum": 505679007744,
+      "nsPerParse": 30051.85546875
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 125845300,
+      "checksum": 505679007744,
+      "nsPerParse": 30723.9501953125
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 123478300,
+      "checksum": 505679007744,
+      "nsPerParse": 30146.0693359375
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 129031800,
+      "checksum": 505679007744,
+      "nsPerParse": 31501.904296875
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 96681400,
+      "checksum": 131072,
+      "nsPerParse": 11801.9287109375
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 99506700,
+      "checksum": 131072,
+      "nsPerParse": 12146.81396484375
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 101665200,
+      "checksum": 131072,
+      "nsPerParse": 12410.302734375
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 99321100,
+      "checksum": 131072,
+      "nsPerParse": 12124.15771484375
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 96077400,
+      "checksum": 131072,
+      "nsPerParse": 11728.1982421875
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 155650000,
+      "checksum": 1011358015488,
+      "nsPerParse": 19000.244140625
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 149669700,
+      "checksum": 1011358015488,
+      "nsPerParse": 18270.22705078125
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 148359700,
+      "checksum": 1011358015488,
+      "nsPerParse": 18110.31494140625
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 147385300,
+      "checksum": 1011358015488,
+      "nsPerParse": 17991.36962890625
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 147077700,
+      "checksum": 1011358015488,
+      "nsPerParse": 17953.82080078125
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 115919800,
+      "checksum": 32768,
+      "nsPerParse": 905623.4375
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 118481600,
+      "checksum": 32768,
+      "nsPerParse": 925637.5
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 119461700,
+      "checksum": 32768,
+      "nsPerParse": 933294.53125
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 115625100,
+      "checksum": 32768,
+      "nsPerParse": 903321.09375
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 126697700,
+      "checksum": 32768,
+      "nsPerParse": 989825.78125
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 126206000,
+      "checksum": 505679007744,
+      "nsPerParse": 30812.01171875
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 134547400,
+      "checksum": 505679007744,
+      "nsPerParse": 32848.486328125
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 122329000,
+      "checksum": 505679007744,
+      "nsPerParse": 29865.478515625
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 137691600,
+      "checksum": 505679007744,
+      "nsPerParse": 33616.11328125
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 136955000,
+      "checksum": 505679007744,
+      "nsPerParse": 33436.279296875
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 99593800,
+      "checksum": 67108864,
+      "nsPerParse": 23.745012283325195
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 105274400,
+      "checksum": 67108864,
+      "nsPerParse": 25.09937286376953
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 106692800,
+      "checksum": 67108864,
+      "nsPerParse": 25.437545776367188
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 96529900,
+      "checksum": 67108864,
+      "nsPerParse": 23.014521598815918
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 99037600,
+      "checksum": 67108864,
+      "nsPerParse": 23.612403869628906
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 106862300,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.955915451049805
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 116417600,
+      "checksum": 258907651964928,
+      "nsPerParse": 55.512237548828125
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 109736500,
+      "checksum": 258907651964928,
+      "nsPerParse": 52.32644081115723
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 109980300,
+      "checksum": 258907651964928,
+      "nsPerParse": 52.44269371032715
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 111821900,
+      "checksum": 258907651964928,
+      "nsPerParse": 53.32083702087402
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 152871900,
+      "checksum": 67108864,
+      "nsPerParse": 583.1600189208984
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150882400,
+      "checksum": 67108864,
+      "nsPerParse": 575.5706787109375
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149758500,
+      "checksum": 67108864,
+      "nsPerParse": 571.2833404541016
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150675700,
+      "checksum": 67108864,
+      "nsPerParse": 574.7821807861328
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149168600,
+      "checksum": 67108864,
+      "nsPerParse": 569.0330505371094
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 112690200,
+      "checksum": 129453825982464,
+      "nsPerParse": 107.4697494506836
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 108896600,
+      "checksum": 129453825982464,
+      "nsPerParse": 103.85189056396484
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 109406100,
+      "checksum": 129453825982464,
+      "nsPerParse": 104.33778762817383
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 110535200,
+      "checksum": 129453825982464,
+      "nsPerParse": 105.41458129882812
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 107295300,
+      "checksum": 129453825982464,
+      "nsPerParse": 102.32477188110352
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 204298800,
+      "checksum": 134217728,
+      "nsPerParse": 24.35431480407715
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 191405500,
+      "checksum": 134217728,
+      "nsPerParse": 22.81731367111206
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 193066700,
+      "checksum": 134217728,
+      "nsPerParse": 23.01534414291382
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 215034200,
+      "checksum": 134217728,
+      "nsPerParse": 25.634074211120605
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 221794100,
+      "checksum": 134217728,
+      "nsPerParse": 26.43991708755493
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 107803200,
+      "checksum": 258907651964928,
+      "nsPerParse": 51.404571533203125
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 113273200,
+      "checksum": 258907651964928,
+      "nsPerParse": 54.01287078857422
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 117220400,
+      "checksum": 258907651964928,
+      "nsPerParse": 55.895042419433594
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 111513100,
+      "checksum": 258907651964928,
+      "nsPerParse": 53.1735897064209
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 110701700,
+      "checksum": 258907651964928,
+      "nsPerParse": 52.78668403625488
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149484800,
+      "checksum": 67108864,
+      "nsPerParse": 570.2392578125
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 153037800,
+      "checksum": 67108864,
+      "nsPerParse": 583.7928771972656
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149840700,
+      "checksum": 67108864,
+      "nsPerParse": 571.5969085693359
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 151613900,
+      "checksum": 67108864,
+      "nsPerParse": 578.3611297607422
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 154047000,
+      "checksum": 67108864,
+      "nsPerParse": 587.6426696777344
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 106073300,
+      "checksum": 129453825982464,
+      "nsPerParse": 101.15938186645508
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 108944600,
+      "checksum": 129453825982464,
+      "nsPerParse": 103.89766693115234
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 129858400,
+      "checksum": 129453825982464,
+      "nsPerParse": 123.84262084960938
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 105132400,
+      "checksum": 129453825982464,
+      "nsPerParse": 100.26206970214844
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 105492700,
+      "checksum": 129453825982464,
+      "nsPerParse": 100.60567855834961
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 99176900,
+      "checksum": 131072,
+      "nsPerParse": 12106.55517578125
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 103324900,
+      "checksum": 131072,
+      "nsPerParse": 12612.90283203125
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 98422200,
+      "checksum": 131072,
+      "nsPerParse": 12014.4287109375
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 95668800,
+      "checksum": 131072,
+      "nsPerParse": 11678.3203125
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 8192,
+      "elapsedNs": 101486300,
+      "checksum": 131072,
+      "nsPerParse": 12388.46435546875
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 163074000,
+      "checksum": 1011358015488,
+      "nsPerParse": 19906.494140625
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 163930200,
+      "checksum": 1011358015488,
+      "nsPerParse": 20011.0107421875
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 148829800,
+      "checksum": 1011358015488,
+      "nsPerParse": 18167.7001953125
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 147820000,
+      "checksum": 1011358015488,
+      "nsPerParse": 18044.43359375
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 8192,
+      "elapsedNs": 153819800,
+      "checksum": 1011358015488,
+      "nsPerParse": 18776.8310546875
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 123646400,
+      "checksum": 32768,
+      "nsPerParse": 965987.5
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 114360600,
+      "checksum": 32768,
+      "nsPerParse": 893442.1875
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 118746500,
+      "checksum": 32768,
+      "nsPerParse": 927707.03125
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 133943400,
+      "checksum": 32768,
+      "nsPerParse": 1046432.8125
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 128,
+      "elapsedNs": 131042100,
+      "checksum": 32768,
+      "nsPerParse": 1023766.40625
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 144415700,
+      "checksum": 505679007744,
+      "nsPerParse": 35257.7392578125
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 124919900,
+      "checksum": 505679007744,
+      "nsPerParse": 30498.0224609375
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 132687100,
+      "checksum": 505679007744,
+      "nsPerParse": 32394.3115234375
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 131448500,
+      "checksum": 505679007744,
+      "nsPerParse": 32091.9189453125
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 4096,
+      "elapsedNs": 130746400,
+      "checksum": 505679007744,
+      "nsPerParse": 31920.5078125
+    }
+  ],
+  "summary": [
+    {
+      "workload": "literal16",
+      "backend": "java",
+      "medianNs": 23.51282835006714,
+      "minForkMedianNs": 23.04847240447998,
+      "maxForkMedianNs": 24.491548538208008,
+      "forkMedianNs": [
+        24.491548538208008,
+        23.51282835006714,
+        23.04847240447998,
+        23.23746681213379,
+        23.231279850006104,
+        23.745012283325195,
+        24.35431480407715
+      ]
+    },
+    {
+      "workload": "literal16",
+      "backend": "foster-native",
+      "medianNs": 12106.55517578125,
+      "minForkMedianNs": 11953.35693359375,
+      "maxForkMedianNs": 12304.541015625,
+      "forkMedianNs": [
+        11953.35693359375,
+        12089.78271484375,
+        12304.541015625,
+        12227.337646484375,
+        12077.0751953125,
+        12124.15771484375,
+        12106.55517578125
+      ]
+    },
+    {
+      "workload": "integer9",
+      "backend": "java",
+      "medianNs": 51.022958755493164,
+      "minForkMedianNs": 49.89476203918457,
+      "maxForkMedianNs": 53.40442657470703,
+      "forkMedianNs": [
+        50.942039489746094,
+        53.40442657470703,
+        49.89476203918457,
+        50.736331939697266,
+        51.022958755493164,
+        52.44269371032715,
+        53.1735897064209
+      ]
+    },
+    {
+      "workload": "integer9",
+      "backend": "foster-native",
+      "medianNs": 18776.8310546875,
+      "minForkMedianNs": 18110.31494140625,
+      "maxForkMedianNs": 19037.3291015625,
+      "forkMedianNs": [
+        19037.3291015625,
+        18644.8974609375,
+        18293.212890625,
+        18825,
+        18932.7392578125,
+        18110.31494140625,
+        18776.8310546875
+      ]
+    },
+    {
+      "workload": "scan256",
+      "backend": "java",
+      "medianNs": 577.5588989257812,
+      "minForkMedianNs": 574.7821807861328,
+      "maxForkMedianNs": 580.5919647216797,
+      "forkMedianNs": [
+        576.4884948730469,
+        578.3695220947266,
+        580.5919647216797,
+        577.5588989257812,
+        575.2197265625,
+        574.7821807861328,
+        578.3611297607422
+      ]
+    },
+    {
+      "workload": "scan256",
+      "backend": "foster-native",
+      "medianNs": 925637.5,
+      "minForkMedianNs": 899714.84375,
+      "maxForkMedianNs": 965987.5,
+      "forkMedianNs": [
+        906089.0625,
+        951640.625,
+        929564.84375,
+        918575.78125,
+        899714.84375,
+        925637.5,
+        965987.5
+      ]
+    },
+    {
+      "workload": "trimmed_integer",
+      "backend": "java",
+      "medianNs": 108.06722640991211,
+      "minForkMedianNs": 101.15938186645508,
+      "maxForkMedianNs": 133.46023559570312,
+      "forkMedianNs": [
+        110.28661727905273,
+        108.06722640991211,
+        105.10692596435547,
+        109.29594039916992,
+        133.46023559570312,
+        104.33778762817383,
+        101.15938186645508
+      ]
+    },
+    {
+      "workload": "trimmed_integer",
+      "backend": "foster-native",
+      "medianNs": 31389.208984375,
+      "minForkMedianNs": 30512.3046875,
+      "maxForkMedianNs": 32848.486328125,
+      "forkMedianNs": [
+        30860.3759765625,
+        31389.208984375,
+        30512.3046875,
+        31463.916015625,
+        30723.9501953125,
+        32848.486328125,
+        32091.9189453125
+      ]
+    }
+  ],
+  "revision": "e1036ac697ab23145d51b529bbc7df0ce3aa9680",
+  "toolchain": {
+    "rustc": "1.98.1 (48a229cea 2026-09-01)",
+    "host": "x86_64-pc-windows-msvc",
+    "llvm": "22.1.8",
+    "cranelift": "0.134.3",
+    "rustcVerbose": "rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: x86_64-pc-windows-msvc\nrelease: 1.98.1\nLLVM version: 22.1.8",
+    "node": "v24.18.0"
+  },
+  "fosterLibrary": {
+    "revision": "cdf6b9682b2d39eef1453e2a933068408267a966",
+    "status": "M src/main.fos\n M src/taker.fos"
+  },
+  "javaLibrary": {
+    "revision": "f83dc3c349303bacad9edf5d19254c4424623e69",
+    "status": ""
+  },
+  "method": "Seven fresh sequential processes per backend, alternating backend order, five calibrated >=100ms measured batches per workload/process; median of process medians. Java 21 pinned, 2s JIT warmup/workload, 256MB heap. Foster two warmup batches after calibration. Matching fixed ASCII inputs, full consumption, scan predicates, and constant-time result-length checksums. Includes parsing and checksum accumulation; excludes compilation/startup/parser construction/validation/output. No builds, tests, or samplers ran during timing.",
+  "compiler": {
+    "file": "target/research/taker-refresh-2026-11-08/compiler.exe",
+    "bytes": 42566656,
+    "sha256": "251a58729a6cc26ac1b23d391a7e2f508cdd5884bfb918047c034dd0bfd350f9"
+  },
+  "harness": {
+    "file": "benchmarks/harnesses/taker_runtime.cjs",
+    "bytes": 7230,
+    "sha256": "c82a4785ab8bcb8f20deb8dbace5ad7b25c1a9df683c7f2e8a9780cbe495e926"
+  },
+  "cargoLock": {
+    "file": "Cargo.lock",
+    "bytes": 42897,
+    "sha256": "9a6e32f56384fed293d7402e3a9e3334e09b5617d309e1498626f9e3ed7ebf56"
+  },
+  "nativeExecutable": {
+    "file": "target/research/taker-refresh-2026-11-08/run/benchmark.exe",
+    "bytes": 1131008,
+    "sha256": "28d4cd73795436a20c935846d41a24a97d23095476e9df6dbf326add2528563b"
+  },
+  "standalone": {
+    "executable": {
+      "file": "../taker_foster/target/taker-native.exe",
+      "bytes": 1116672,
+      "sha256": "b6c2cc7b84b6c08613e0cfca9518673e07aca6c3b244e8b3e0903f7d0cec9aea"
+    },
+    "output": "[12, -3, 45]\n0",
+    "buildLog": {
+      "file": "target/research/taker-refresh-2026-11-08/standalone-build.log",
+      "bytes": 65,
+      "sha256": "c4cd730250bc96858cf4597c25267a9d0d0f04deceef23fc1c44fd382b7ebab4"
+    }
+  },
+  "runtimeSourceHashes": {
+    "runtime/src/host.rs": "6f61e7d196ed20da944ab7dec9b3e2f61c6ca180ab62896c5f1a8125bf308991",
+    "runtime/src/lib.rs": "6318e984adbb9b424f5e928aad7058299c7846b93ea5e5e0c4965d8f8a407b26",
+    "runtime/src/foreign.rs": "88c3d96c0c9e0e2c07b2a5b8851e780bc07e8264cfd63b3bab82ba7c79af0930"
+  },
+  "runtimeMatchesPrevious": true,
+  "compilerDiagnostics": {
+    "log": {
+      "file": "target/research/taker-refresh-2026-11-08/diagnostic/build.log",
+      "bytes": 3719,
+      "sha256": "60b96a67aede8faff2db895bbb45973ad150207af609ff3981aba17c42ec58a9"
+    },
+    "reports": [
+      {
+        "allocation_tracking": false,
+        "analysis": {
+          "body_hit_rate": 0,
+          "counters": {
+            "body.checked": 594,
+            "body.empty_checked": 2766,
+            "body.miss.no_session": 594,
+            "effects.caller_enqueued": 266,
+            "effects.derived": 860,
+            "effects.summary_changed": 450,
+            "ownership.iterations": 8,
+            "pipeline.runs": 1,
+            "shared.flow_analysis": 1603,
+            "types.iterations": 2,
+            "types.reused_initial": 1
+          },
+          "phases": {
+            "capture.effects": {
+              "calls": 1,
+              "inclusive_ms": 0.0644
+            },
+            "capture.modes": {
+              "calls": 1,
+              "inclusive_ms": 0.0083
+            },
+            "closures.validate": {
+              "calls": 1,
+              "inclusive_ms": 0.1707
+            },
+            "effects.validate": {
+              "calls": 2,
+              "inclusive_ms": 2.7362
+            },
+            "hir.lower": {
+              "calls": 1,
+              "inclusive_ms": 79.71119999999999
+            },
+            "ownership.lower": {
+              "calls": 8,
+              "inclusive_ms": 213.06920000000002
+            },
+            "ownership.provenance": {
+              "calls": 8,
+              "inclusive_ms": 248.50699999999998
+            },
+            "ownership.reborrow": {
+              "calls": 8,
+              "inclusive_ms": 12.2034
+            },
+            "ownership.requirements": {
+              "calls": 1,
+              "inclusive_ms": 8.8216
+            },
+            "ownership.summary": {
+              "calls": 8,
+              "inclusive_ms": 12.664599999999998
+            },
+            "ownership.total": {
+              "calls": 1,
+              "inclusive_ms": 670.4979
+            },
+            "ownership.validate": {
+              "calls": 1,
+              "inclusive_ms": 27.880300000000002
+            },
+            "shared.cleanup": {
+              "calls": 1,
+              "inclusive_ms": 2.1587
+            },
+            "shared.construction": {
+              "calls": 1,
+              "inclusive_ms": 119.8443
+            },
+            "shared.drops": {
+              "calls": 1,
+              "inclusive_ms": 70.8758
+            },
+            "shared.flow": {
+              "calls": 1603,
+              "inclusive_ms": 790.3455000000002
+            },
+            "shared.layouts": {
+              "calls": 1,
+              "inclusive_ms": 7.7073
+            },
+            "shared.seal": {
+              "calls": 1,
+              "inclusive_ms": 1606.1652
+            },
+            "shared.verify_construction": {
+              "calls": 1,
+              "inclusive_ms": 236.766
+            },
+            "types.body_check": {
+              "calls": 3360,
+              "inclusive_ms": 95.58980000000008
+            },
+            "types.cache_lookup": {
+              "calls": 3360,
+              "inclusive_ms": 0.5093999999999805
+            },
+            "types.cache_store": {
+              "calls": 3360,
+              "inclusive_ms": 0.8358999999999598
+            },
+            "types.capture_modes": {
+              "calls": 1,
+              "inclusive_ms": 0.0335
+            },
+            "types.declarations": {
+              "calls": 2,
+              "inclusive_ms": 85.0453
+            },
+            "types.effects": {
+              "calls": 2,
+              "inclusive_ms": 44.3783
+            },
+            "types.effects_validate": {
+              "calls": 1,
+              "inclusive_ms": 0.5003
+            },
+            "types.finish": {
+              "calls": 2,
+              "inclusive_ms": 60.66329999999999
+            },
+            "types.initial": {
+              "calls": 1,
+              "inclusive_ms": 374.4928
+            }
+          },
+          "total_ms": 3205.7338
+        },
+        "operation": "frontend",
+        "outcome": "ok",
+        "schema": 1
+      },
+      {
+        "allocation_tracking": false,
+        "analysis": {
+          "body_hit_rate": null,
+          "counters": {
+            "native.candidates.group": 2,
+            "native.candidates.signature": 2,
+            "native.polls.removed": 26,
+            "native.views.call": 7,
+            "shared.flow_analysis": 1630
+          },
+          "phases": {
+            "native.clone_layouts": {
+              "calls": 1,
+              "inclusive_ms": 0.30469999999999997
+            },
+            "native.layouts": {
+              "calls": 1,
+              "inclusive_ms": 0.28459999999999996
+            },
+            "native.lower": {
+              "calls": 118,
+              "inclusive_ms": 18.05890000000001
+            },
+            "native.prepare": {
+              "calls": 1,
+              "inclusive_ms": 2794.9169
+            },
+            "native.reachability": {
+              "calls": 1,
+              "inclusive_ms": 0.8342999999999999
+            },
+            "native.representations": {
+              "calls": 1,
+              "inclusive_ms": 37.785199999999996
+            },
+            "native.signatures": {
+              "calls": 1,
+              "inclusive_ms": 3.214
+            },
+            "shared.cse": {
+              "calls": 1603,
+              "inclusive_ms": 185.73399999999936
+            },
+            "shared.mutable_graph": {
+              "calls": 1,
+              "inclusive_ms": 14.8226
+            },
+            "shared.optimize": {
+              "calls": 1,
+              "inclusive_ms": 2097.7655
+            },
+            "shared.rebuild_flow": {
+              "calls": 1630,
+              "inclusive_ms": 781.5466999999985
+            }
+          },
+          "total_ms": 2794.9203
+        },
+        "operation": "native.prepare",
+        "outcome": "ok",
+        "schema": 1
+      },
+      {
+        "allocation_tracking": false,
+        "analysis": {
+          "body_hit_rate": null,
+          "counters": {
+            "native.candidates.group": 1,
+            "native.candidates.signature": 1
+          },
+          "phases": {
+            "native.emit": {
+              "calls": 1,
+              "inclusive_ms": 316.1528
+            },
+            "native.link": {
+              "calls": 1,
+              "inclusive_ms": 20005.6113
+            },
+            "native.linker": {
+              "calls": 1,
+              "inclusive_ms": 329.2642
+            },
+            "native.physical": {
+              "calls": 1,
+              "inclusive_ms": 40.838300000000004
+            },
+            "native.runtime_cache": {
+              "calls": 1,
+              "inclusive_ms": 19671.839500000002
+            }
+          },
+          "total_ms": 20362.6133
+        },
+        "operation": "native.build",
+        "outcome": "ok",
+        "schema": 1
+      }
+    ]
+  },
+  "nativeProfile": {
+    "method": "Seven fresh processes. Main-thread AMD64 instruction-pointer self samples resolved through verified linker-map generated-body ranges and local DbgHelp symbols. Requested 1ms interval, actual about 64Hz. Aggregate includes setup/warmup and adaptive iterations across four workloads; not inclusive costs, per-workload attribution, or throughput measurements. No inferred stacks because generated code lacks Windows unwind metadata.",
+    "samples": 2076,
+    "runs": [
+      {
+        "file": "target/research/taker-refresh-2026-11-08/profiles/ip-0.json",
+        "bytes": 19319,
+        "sha256": "38d27f3d8374a07f966d02fc2ea1303ae6df3ada704b94bebae2bfff6cbb1617",
+        "samples": 294,
+        "contextFailures": 0,
+        "elapsedMilliseconds": 4608,
+        "cpuMilliseconds": 4593,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-refresh-2026-11-08/profiles/ip-1.json",
+        "bytes": 20067,
+        "sha256": "26167bb8bd3801c8477312f3971c161387771f53f59942d951ab4bb99384f2da",
+        "samples": 291,
+        "contextFailures": 0,
+        "elapsedMilliseconds": 4560,
+        "cpuMilliseconds": 4531,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-refresh-2026-11-08/profiles/ip-2.json",
+        "bytes": 19385,
+        "sha256": "0ee25c441571d004a924a577b2ad9b7b9c613a1ec8e4e18a10a6b94e1344c84c",
+        "samples": 297,
+        "contextFailures": 0,
+        "elapsedMilliseconds": 4647,
+        "cpuMilliseconds": 4562,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-refresh-2026-11-08/profiles/ip-3.json",
+        "bytes": 19334,
+        "sha256": "0ca908cb5c880a98aef9198494a306c0705932c0ae07f6d5c5776161f46d654a",
+        "samples": 295,
+        "contextFailures": 0,
+        "elapsedMilliseconds": 4619,
+        "cpuMilliseconds": 4609,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-refresh-2026-11-08/profiles/ip-4.json",
+        "bytes": 20349,
+        "sha256": "3b16e55eb051454bd776c7a56a305fa3d2e565f5a1c2336a0442723ed373ab58",
+        "samples": 299,
+        "contextFailures": 0,
+        "elapsedMilliseconds": 4673,
+        "cpuMilliseconds": 4578,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-refresh-2026-11-08/profiles/ip-5.json",
+        "bytes": 20217,
+        "sha256": "373cda9ab37b5c4c29a09dbadc6c44b9efd43fcaf8be9f730af7ee8189071d71",
+        "samples": 305,
+        "contextFailures": 0,
+        "elapsedMilliseconds": 4761,
+        "cpuMilliseconds": 4609,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-refresh-2026-11-08/profiles/ip-6.json",
+        "bytes": 19822,
+        "sha256": "dc282b746ff0d0acc2479f5f6e90ced6fbff4dd5621be2a8d6fe21d8326393c5",
+        "samples": 295,
+        "contextFailures": 0,
+        "elapsedMilliseconds": 4621,
+        "cpuMilliseconds": 4562,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      }
+    ],
+    "groups": {
+      "named heap machinery": {
+        "samples": 511,
+        "percent": 24.61464354527938
+      },
+      "execution control": {
+        "samples": 540,
+        "percent": 26.01156069364162
+      },
+      "unresolved": {
+        "samples": 299,
+        "percent": 14.402697495183045
+      },
+      "other Foster bodies": {
+        "samples": 263,
+        "percent": 12.66859344894027
+      },
+      "other named runtime": {
+        "samples": 121,
+        "percent": 5.828516377649326
+      },
+      "StringCursor bodies": {
+        "samples": 241,
+        "percent": 11.608863198458574
+      },
+      "checked reference loads": {
+        "samples": 28,
+        "percent": 1.348747591522158
+      },
+      "grapheme segmentation": {
+        "samples": 73,
+        "percent": 3.516377649325626
+      }
+    },
+    "functions": [
+      {
+        "symbol": "foster_rt_v5_cancellation_point_in",
+        "samples": 437,
+        "percent": 21.05009633911368,
+        "group": "execution control"
+      },
+      {
+        "symbol": "RtlFreeHeap",
+        "samples": 203,
+        "percent": 9.778420038535646,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_rt_v5_failure_pending_in",
+        "samples": 93,
+        "percent": 4.479768786127168,
+        "group": "execution control"
+      },
+      {
+        "symbol": "RtlSizeHeap",
+        "samples": 86,
+        "percent": 4.142581888246628,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_body_1718",
+        "sourceFunction": 308,
+        "name": "grapheme_end",
+        "specialization": "Specialization([])",
+        "samples": 73,
+        "percent": 3.516377649325626,
+        "group": "grapheme segmentation"
+      },
+      {
+        "symbol": "GetProcessHeap",
+        "samples": 62,
+        "percent": 2.9865125240847785,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_body_1715",
+        "sourceFunction": 298,
+        "name": "StringCursor.next_scalar",
+        "specialization": "Specialization([])",
+        "samples": 52,
+        "percent": 2.504816955684008,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "foster_body_1714",
+        "sourceFunction": 297,
+        "name": "StringCursor.next",
+        "specialization": "Specialization([])",
+        "samples": 50,
+        "percent": 2.4084778420038537,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "foster_rt_v5_alloc",
+        "samples": 44,
+        "percent": 2.1194605009633913,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_body_1713",
+        "sourceFunction": 296,
+        "name": "StringCursor.boundary?",
+        "specialization": "Specialization([])",
+        "samples": 41,
+        "percent": 1.97495183044316,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "foster_body_1754",
+        "sourceFunction": 1530,
+        "name": "reader",
+        "specialization": "Specialization([])",
+        "samples": 40,
+        "percent": 1.9267822736030829,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678627c",
+        "samples": 34,
+        "percent": 1.6377649325626205,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1755",
+        "sourceFunction": 1534,
+        "name": "current_char",
+        "specialization": "Specialization([])",
+        "samples": 32,
+        "percent": 1.5414258188824663,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1757",
+        "sourceFunction": 1536,
+        "name": "skip",
+        "specialization": "Specialization([])",
+        "samples": 31,
+        "percent": 1.4932562620423893,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1716",
+        "sourceFunction": 299,
+        "name": "StringCursor.scalar",
+        "specialization": "Specialization([])",
+        "samples": 31,
+        "percent": 1.4932562620423893,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "foster_body_1710",
+        "sourceFunction": 291,
+        "name": "StringCursor.restore",
+        "specialization": "Specialization([])",
+        "samples": 30,
+        "percent": 1.4450867052023122,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "RtlAllocateHeap",
+        "samples": 30,
+        "percent": 1.4450867052023122,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "_RNvNtNtNtCse0R8cuyqEa_3std3sys5alloc7windows18process_heap_alloc",
+        "samples": 30,
+        "percent": 1.4450867052023122,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_body_1707",
+        "sourceFunction": 287,
+        "name": "cursor",
+        "specialization": "Specialization([])",
+        "samples": 28,
+        "percent": 1.348747591522158,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_rt_v5_ref_load_ptr",
+        "samples": 28,
+        "percent": 1.348747591522158,
+        "group": "checked reference loads"
+      },
+      {
+        "symbol": "foster_body_1709",
+        "sourceFunction": 290,
+        "name": "StringCursor.peek",
+        "specialization": "Specialization([])",
+        "samples": 26,
+        "percent": 1.252408477842004,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c3d",
+        "samples": 25,
+        "percent": 1.2042389210019269,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "strncpy",
+        "samples": 23,
+        "percent": 1.1078998073217727,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "foster_body_1750",
+        "sourceFunction": 1510,
+        "name": "signed_number",
+        "specialization": "Specialization([])",
+        "samples": 23,
+        "percent": 1.1078998073217727,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c35",
+        "samples": 22,
+        "percent": 1.0597302504816957,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1788",
+        "sourceFunction": 1644,
+        "name": "string_match$closure",
+        "specialization": "Specialization([])",
+        "samples": 21,
+        "percent": 1.0115606936416186,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678613d",
+        "samples": 20,
+        "percent": 0.9633911368015414,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_drop_l30",
+        "samples": 20,
+        "percent": 0.9633911368015414,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "_RNvCs1njKG4L9aB3_7___rustc18___rdl_alloc_zeroed",
+        "samples": 19,
+        "percent": 0.9152215799614644,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "memmove",
+        "samples": 18,
+        "percent": 0.8670520231213873,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "foster_rt_v5_dealloc",
+        "samples": 16,
+        "percent": 0.7707129094412332,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "_RNvCs1njKG4L9aB3_7___rustc13___rdl_dealloc",
+        "samples": 15,
+        "percent": 0.7225433526011561,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_body_1695",
+        "sourceFunction": 185,
+        "name": "List.copy_slice",
+        "specialization": "Specialization([(\"T\", Record { record: Idx::<Record>(190), arguments: [] })])",
+        "samples": 15,
+        "percent": 0.7225433526011561,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1702",
+        "sourceFunction": 279,
+        "name": "String.byte_length",
+        "specialization": "Specialization([])",
+        "samples": 15,
+        "percent": 0.7225433526011561,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_native_string",
+        "samples": 14,
+        "percent": 0.674373795761079,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "foster_body_1708",
+        "sourceFunction": 288,
+        "name": "StringCursor.from",
+        "specialization": "Specialization([])",
+        "samples": 9,
+        "percent": 0.43352601156069365,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "foster_drop_l192",
+        "samples": 9,
+        "percent": 0.43352601156069365,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "foster_drop_l32",
+        "samples": 9,
+        "percent": 0.43352601156069365,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786239",
+        "samples": 9,
+        "percent": 0.43352601156069365,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861c5",
+        "samples": 8,
+        "percent": 0.3853564547206166,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1756",
+        "sourceFunction": 1535,
+        "name": "eof?",
+        "specialization": "Specialization([])",
+        "samples": 7,
+        "percent": 0.3371868978805395,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785bdc",
+        "samples": 7,
+        "percent": 0.3371868978805395,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b2a",
+        "samples": 6,
+        "percent": 0.28901734104046245,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786225",
+        "samples": 6,
+        "percent": 0.28901734104046245,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c4e",
+        "samples": 6,
+        "percent": 0.28901734104046245,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_rt_v5_string_constant",
+        "samples": 6,
+        "percent": 0.28901734104046245,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "foster_body_1697",
+        "sourceFunction": 245,
+        "name": "String.copy",
+        "specialization": "Specialization([])",
+        "samples": 6,
+        "percent": 0.28901734104046245,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786081",
+        "samples": 5,
+        "percent": 0.24084778420038536,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786278",
+        "samples": 5,
+        "percent": 0.24084778420038536,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785bcb",
+        "samples": 5,
+        "percent": 0.24084778420038536,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786230",
+        "samples": 5,
+        "percent": 0.24084778420038536,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678621f",
+        "samples": 5,
+        "percent": 0.24084778420038536,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785bb7",
+        "samples": 5,
+        "percent": 0.24084778420038536,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "HeapFree",
+        "samples": 4,
+        "percent": 0.1926782273603083,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786275",
+        "samples": 4,
+        "percent": 0.1926782273603083,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1759",
+        "sourceFunction": 1537,
+        "name": "success",
+        "specialization": "Specialization([(\"A\", Integer)])",
+        "samples": 4,
+        "percent": 0.1926782273603083,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678623c",
+        "samples": 4,
+        "percent": 0.1926782273603083,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_rt_v5_string_concat",
+        "samples": 4,
+        "percent": 0.1926782273603083,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785aeb",
+        "samples": 4,
+        "percent": 0.1926782273603083,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786256",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1753",
+        "sourceFunction": 1529,
+        "name": "input",
+        "specialization": "Specialization([])",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786069",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c71",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b05",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_drop_l345",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ae1",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786216",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1787",
+        "sourceFunction": 1608,
+        "name": "count_while$closure",
+        "specialization": "Specialization([])",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1794",
+        "sourceFunction": 1663,
+        "name": "then$closure",
+        "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786361",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786207",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "_RNvMs1_NtCs899GHfEcFb5_9generator5stackINtB5_8StackBoxNCINvMs7_NtB7_8gen_implINtBZ_13GeneratorImplNtNtNtCs8xEFJqa6dYS_4core2io5error5ErrorNtNtCs28nxkNRkzoL_3may14coroutine_impl15EventSubscriberE9init_codeNCNvMNtB2g_4poolNtB3l_13CoroutinePool22create_dummy_coroutine0E0E10drop_innerB2g_",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "execution control"
+      },
+      {
+        "symbol": "foster_rt_v5_failure_state",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "execution control"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ae3",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786202",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c6f",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1792",
+        "sourceFunction": 1661,
+        "name": "map$closure",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Integer, Unit] }), (\"B\", Integer)])",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_rt_v5_assert",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "foster_body_1770",
+        "sourceFunction": 1542,
+        "name": "parse_all",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861cd",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786210",
+        "samples": 3,
+        "percent": 0.14450867052023122,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1733",
+        "sourceFunction": 330,
+        "name": "strings",
+        "specialization": "Specialization([])",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b0c",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678625b",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1769",
+        "sourceFunction": 1542,
+        "name": "parse_all",
+        "specialization": "Specialization([(\"A\", Integer)])",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1741",
+        "sourceFunction": 1443,
+        "name": "whitespace",
+        "specialization": "Specialization([])",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_rt_v5_code_point_string",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "foster_body_1760",
+        "sourceFunction": 1537,
+        "name": "success",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786266",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "_RNvCs1njKG4L9aB3_7___rustc14___rust_dealloc",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861bc",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678618a",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1762",
+        "sourceFunction": 1537,
+        "name": "success",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Integer, Unit] })])",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786233",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786152",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "_RNvCs1njKG4L9aB3_7___rustc11___rdl_alloc",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678622d",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1712",
+        "sourceFunction": 295,
+        "name": "StringCursor.empty?",
+        "specialization": "Specialization([])",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ac6",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c4b",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678605b",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ad0",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786156",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_drop_l603",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "foster_body_1732",
+        "sourceFunction": 329,
+        "name": "numbers",
+        "specialization": "Specialization([])",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678626e",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786083",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ba6",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786040",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "memcpy",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861e6",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c78",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785a76",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1699",
+        "sourceFunction": 247,
+        "name": "String.length",
+        "specialization": "Specialization([])",
+        "samples": 2,
+        "percent": 0.09633911368015415,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678606d",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786219",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678613f",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ae9",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786065",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786228",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786159",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ada",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1793",
+        "sourceFunction": 1663,
+        "name": "then$closure",
+        "specialization": "Specialization([(\"A\", Unit), (\"B\", Integer)])",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785adf",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ae7",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1789",
+        "sourceFunction": 1653,
+        "name": "long_value$closure",
+        "specialization": "Specialization([])",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785af5",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b31",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1768",
+        "sourceFunction": 1541,
+        "name": "parse",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1692",
+        "sourceFunction": 156,
+        "name": "List.contains?",
+        "specialization": "Specialization([(\"T\", CodePoint)])",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678617a",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786130",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1683",
+        "sourceFunction": 38,
+        "name": "Bytes.utf8_valid?",
+        "specialization": "Specialization([])",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1790",
+        "sourceFunction": 1661,
+        "name": "map$closure",
+        "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861f7",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b1e",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_native_string_share",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "foster_body_1706",
+        "sourceFunction": 284,
+        "name": "decode_bytes",
+        "specialization": "Specialization([])",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678607a",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861c9",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786235",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678620d",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ad5",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786035",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_body_1767",
+        "sourceFunction": 1541,
+        "name": "parse",
+        "specialization": "Specialization([(\"A\", Integer)])",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678620a",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786268",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "_RNvMs_NtCs899GHfEcFb5_9generator2rtNtB4_12ContextStack6co_ctx",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "execution control"
+      },
+      {
+        "symbol": "_RNvMs_NtCs899GHfEcFb5_9generator2rtNtB4_12ContextStack7current",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "execution control"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786272",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c63",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "_RNSNvNCNKNvNtCs28nxkNRkzoL_3may5local8LOCALMAP0023___RUST_STD_INTERNAL_VAL3tls",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "execution control"
+      },
+      {
+        "symbol": "foster_body_1717",
+        "sourceFunction": 300,
+        "name": "scalar_width",
+        "specialization": "Specialization([])",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "_RNvNtCs899GHfEcFb5_9generator2rt14get_local_data",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "execution control"
+      },
+      {
+        "symbol": "foster_body_1791",
+        "sourceFunction": 1661,
+        "name": "map$closure",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Unit, Integer] }), (\"B\", Integer)])",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1758",
+        "sourceFunction": 1537,
+        "name": "success",
+        "specialization": "Specialization([(\"A\", Unit)])",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785be1",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861a2",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c67",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_native_string_length",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861dd",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861ea",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_callable_l272",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785a78",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "foster_callable_l629",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "other named runtime"
+      },
+      {
+        "symbol": "foster_body_1761",
+        "sourceFunction": 1537,
+        "name": "success",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Unit, Integer] })])",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786192",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678619b",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678624b",
+        "samples": 1,
+        "percent": 0.04816955684007707,
+        "group": "unresolved"
+      }
+    ],
+    "symbolMapping": {
+      "file": "target/research/taker-refresh-2026-11-08/symbols.tsv",
+      "bytes": 6342,
+      "sha256": "7346254e989f38638231f14504a287d162f52b2ca1c860200c65ae1afb96cccb",
+      "functions": {
+        "1680": {
+          "sourceFunction": 28,
+          "name": "Bytes.copy",
+          "specialization": "Specialization([])"
+        },
+        "1681": {
+          "sourceFunction": 30,
+          "name": "Bytes.from",
+          "specialization": "Specialization([])"
+        },
+        "1682": {
+          "sourceFunction": 33,
+          "name": "Bytes.slice",
+          "specialization": "Specialization([])"
+        },
+        "1683": {
+          "sourceFunction": 38,
+          "name": "Bytes.utf8_valid?",
+          "specialization": "Specialization([])"
+        },
+        "1684": {
+          "sourceFunction": 46,
+          "name": "ByteBuffer.empty",
+          "specialization": "Specialization([])"
+        },
+        "1685": {
+          "sourceFunction": 48,
+          "name": "ByteBuffer.push",
+          "specialization": "Specialization([])"
+        },
+        "1686": {
+          "sourceFunction": 53,
+          "name": "ByteBuffer.freeze",
+          "specialization": "Specialization([])"
+        },
+        "1687": {
+          "sourceFunction": 82,
+          "name": "CodePoint.case_fold",
+          "specialization": "Specialization([])"
+        },
+        "1688": {
+          "sourceFunction": 84,
+          "name": "CodePoint.as_int",
+          "specialization": "Specialization([])"
+        },
+        "1689": {
+          "sourceFunction": 142,
+          "name": "Int.as_string",
+          "specialization": "Specialization([])"
+        },
+        "1690": {
+          "sourceFunction": 144,
+          "name": "unsigned_string",
+          "specialization": "Specialization([])"
+        },
+        "1691": {
+          "sourceFunction": 145,
+          "name": "negative_string",
+          "specialization": "Specialization([])"
+        },
+        "1692": {
+          "sourceFunction": 156,
+          "name": "List.contains?",
+          "specialization": "Specialization([(\"T\", CodePoint)])"
+        },
+        "1693": {
+          "sourceFunction": 157,
+          "name": "List.map",
+          "specialization": "Specialization([(\"T\", Record { record: Idx::<Record>(192), arguments: [] }), (\"U\", Record { record: Idx::<Record>(192), arguments: [] })])"
+        },
+        "1694": {
+          "sourceFunction": 185,
+          "name": "List.copy_slice",
+          "specialization": "Specialization([(\"T\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1695": {
+          "sourceFunction": 185,
+          "name": "List.copy_slice",
+          "specialization": "Specialization([(\"T\", Record { record: Idx::<Record>(190), arguments: [] })])"
+        },
+        "1696": {
+          "sourceFunction": 244,
+          "name": "String.as_string",
+          "specialization": "Specialization([])"
+        },
+        "1697": {
+          "sourceFunction": 245,
+          "name": "String.copy",
+          "specialization": "Specialization([])"
+        },
+        "1698": {
+          "sourceFunction": 246,
+          "name": "String.from_utf8",
+          "specialization": "Specialization([])"
+        },
+        "1699": {
+          "sourceFunction": 247,
+          "name": "String.length",
+          "specialization": "Specialization([])"
+        },
+        "1700": {
+          "sourceFunction": 268,
+          "name": "String.code_points",
+          "specialization": "Specialization([])"
+        },
+        "1701": {
+          "sourceFunction": 275,
+          "name": "String.case_fold",
+          "specialization": "Specialization([])"
+        },
+        "1702": {
+          "sourceFunction": 279,
+          "name": "String.byte_length",
+          "specialization": "Specialization([])"
+        },
+        "1703": {
+          "sourceFunction": 280,
+          "name": "StringBuilder.empty",
+          "specialization": "Specialization([])"
+        },
+        "1704": {
+          "sourceFunction": 282,
+          "name": "StringBuilder.push",
+          "specialization": "Specialization([])"
+        },
+        "1705": {
+          "sourceFunction": 283,
+          "name": "StringBuilder.finish",
+          "specialization": "Specialization([])"
+        },
+        "1706": {
+          "sourceFunction": 284,
+          "name": "decode_bytes",
+          "specialization": "Specialization([])"
+        },
+        "1707": {
+          "sourceFunction": 287,
+          "name": "cursor",
+          "specialization": "Specialization([])"
+        },
+        "1708": {
+          "sourceFunction": 288,
+          "name": "StringCursor.from",
+          "specialization": "Specialization([])"
+        },
+        "1709": {
+          "sourceFunction": 290,
+          "name": "StringCursor.peek",
+          "specialization": "Specialization([])"
+        },
+        "1710": {
+          "sourceFunction": 291,
+          "name": "StringCursor.restore",
+          "specialization": "Specialization([])"
+        },
+        "1711": {
+          "sourceFunction": 293,
+          "name": "StringCursor.copy_text_span",
+          "specialization": "Specialization([])"
+        },
+        "1712": {
+          "sourceFunction": 295,
+          "name": "StringCursor.empty?",
+          "specialization": "Specialization([])"
+        },
+        "1713": {
+          "sourceFunction": 296,
+          "name": "StringCursor.boundary?",
+          "specialization": "Specialization([])"
+        },
+        "1714": {
+          "sourceFunction": 297,
+          "name": "StringCursor.next",
+          "specialization": "Specialization([])"
+        },
+        "1715": {
+          "sourceFunction": 298,
+          "name": "StringCursor.next_scalar",
+          "specialization": "Specialization([])"
+        },
+        "1716": {
+          "sourceFunction": 299,
+          "name": "StringCursor.scalar",
+          "specialization": "Specialization([])"
+        },
+        "1717": {
+          "sourceFunction": 300,
+          "name": "scalar_width",
+          "specialization": "Specialization([])"
+        },
+        "1718": {
+          "sourceFunction": 308,
+          "name": "grapheme_end",
+          "specialization": "Specialization([])"
+        },
+        "1719": {
+          "sourceFunction": 309,
+          "name": "hex",
+          "specialization": "Specialization([])"
+        },
+        "1720": {
+          "sourceFunction": 310,
+          "name": "lower_bound",
+          "specialization": "Specialization([])"
+        },
+        "1721": {
+          "sourceFunction": 311,
+          "name": "range_value",
+          "specialization": "Specialization([])"
+        },
+        "1722": {
+          "sourceFunction": 312,
+          "name": "bit?",
+          "specialization": "Specialization([])"
+        },
+        "1723": {
+          "sourceFunction": 316,
+          "name": "change_case",
+          "specialization": "Specialization([])"
+        },
+        "1724": {
+          "sourceFunction": 317,
+          "name": "append_mapping",
+          "specialization": "Specialization([])"
+        },
+        "1725": {
+          "sourceFunction": 319,
+          "name": "properties",
+          "specialization": "Specialization([])"
+        },
+        "1726": {
+          "sourceFunction": 320,
+          "name": "lower",
+          "specialization": "Specialization([])"
+        },
+        "1727": {
+          "sourceFunction": 321,
+          "name": "upper",
+          "specialization": "Specialization([])"
+        },
+        "1728": {
+          "sourceFunction": 322,
+          "name": "fold",
+          "specialization": "Specialization([])"
+        },
+        "1729": {
+          "sourceFunction": 326,
+          "name": "grapheme_break",
+          "specialization": "Specialization([])"
+        },
+        "1730": {
+          "sourceFunction": 327,
+          "name": "extended_pictographic",
+          "specialization": "Specialization([])"
+        },
+        "1731": {
+          "sourceFunction": 328,
+          "name": "indic_conjunct_break",
+          "specialization": "Specialization([])"
+        },
+        "1732": {
+          "sourceFunction": 329,
+          "name": "numbers",
+          "specialization": "Specialization([])"
+        },
+        "1733": {
+          "sourceFunction": 330,
+          "name": "strings",
+          "specialization": "Specialization([])"
+        },
+        "1734": {
+          "sourceFunction": 331,
+          "name": "measure",
+          "specialization": "Specialization([])"
+        },
+        "1735": {
+          "sourceFunction": 332,
+          "name": "main",
+          "specialization": "Specialization([])"
+        },
+        "1736": {
+          "sourceFunction": 966,
+          "name": "Duration.from_nanoseconds",
+          "specialization": "Specialization([])"
+        },
+        "1737": {
+          "sourceFunction": 999,
+          "name": "MonotonicInstant.until",
+          "specialization": "Specialization([])"
+        },
+        "1738": {
+          "sourceFunction": 1003,
+          "name": "ContinuousClock.new",
+          "specialization": "Specialization([])"
+        },
+        "1739": {
+          "sourceFunction": 1004,
+          "name": "ContinuousClock.now",
+          "specialization": "Specialization([])"
+        },
+        "1740": {
+          "sourceFunction": 1437,
+          "name": "ascii_digit",
+          "specialization": "Specialization([])"
+        },
+        "1741": {
+          "sourceFunction": 1443,
+          "name": "whitespace",
+          "specialization": "Specialization([])"
+        },
+        "1742": {
+          "sourceFunction": 1451,
+          "name": "matching_prefix",
+          "specialization": "Specialization([])"
+        },
+        "1743": {
+          "sourceFunction": 1452,
+          "name": "scan",
+          "specialization": "Specialization([])"
+        },
+        "1744": {
+          "sourceFunction": 1453,
+          "name": "take_while",
+          "specialization": "Specialization([])"
+        },
+        "1745": {
+          "sourceFunction": 1455,
+          "name": "skip_while",
+          "specialization": "Specialization([])"
+        },
+        "1746": {
+          "sourceFunction": 1456,
+          "name": "count_while",
+          "specialization": "Specialization([])"
+        },
+        "1747": {
+          "sourceFunction": 1500,
+          "name": "string_match",
+          "specialization": "Specialization([])"
+        },
+        "1748": {
+          "sourceFunction": 1501,
+          "name": "string",
+          "specialization": "Specialization([])"
+        },
+        "1749": {
+          "sourceFunction": 1504,
+          "name": "trim_whitespace",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1750": {
+          "sourceFunction": 1510,
+          "name": "signed_number",
+          "specialization": "Specialization([])"
+        },
+        "1751": {
+          "sourceFunction": 1512,
+          "name": "long_value",
+          "specialization": "Specialization([])"
+        },
+        "1752": {
+          "sourceFunction": 1528,
+          "name": "Frame.copy",
+          "specialization": "Specialization([])"
+        },
+        "1753": {
+          "sourceFunction": 1529,
+          "name": "input",
+          "specialization": "Specialization([])"
+        },
+        "1754": {
+          "sourceFunction": 1530,
+          "name": "reader",
+          "specialization": "Specialization([])"
+        },
+        "1755": {
+          "sourceFunction": 1534,
+          "name": "current_char",
+          "specialization": "Specialization([])"
+        },
+        "1756": {
+          "sourceFunction": 1535,
+          "name": "eof?",
+          "specialization": "Specialization([])"
+        },
+        "1757": {
+          "sourceFunction": 1536,
+          "name": "skip",
+          "specialization": "Specialization([])"
+        },
+        "1758": {
+          "sourceFunction": 1537,
+          "name": "success",
+          "specialization": "Specialization([(\"A\", Unit)])"
+        },
+        "1759": {
+          "sourceFunction": 1537,
+          "name": "success",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1760": {
+          "sourceFunction": 1537,
+          "name": "success",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1761": {
+          "sourceFunction": 1537,
+          "name": "success",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Unit, Integer] })])"
+        },
+        "1762": {
+          "sourceFunction": 1537,
+          "name": "success",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Integer, Unit] })])"
+        },
+        "1763": {
+          "sourceFunction": 1538,
+          "name": "failure",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1764": {
+          "sourceFunction": 1538,
+          "name": "failure",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1765": {
+          "sourceFunction": 1540,
+          "name": "value",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1766": {
+          "sourceFunction": 1540,
+          "name": "value",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1767": {
+          "sourceFunction": 1541,
+          "name": "parse",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1768": {
+          "sourceFunction": 1541,
+          "name": "parse",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1769": {
+          "sourceFunction": 1542,
+          "name": "parse_all",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1770": {
+          "sourceFunction": 1542,
+          "name": "parse_all",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1771": {
+          "sourceFunction": 1545,
+          "name": "map",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1772": {
+          "sourceFunction": 1545,
+          "name": "map",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Unit, Integer] }), (\"B\", Integer)])"
+        },
+        "1773": {
+          "sourceFunction": 1545,
+          "name": "map",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Integer, Unit] }), (\"B\", Integer)])"
+        },
+        "1774": {
+          "sourceFunction": 1547,
+          "name": "then",
+          "specialization": "Specialization([(\"A\", Unit), (\"B\", Integer)])"
+        },
+        "1775": {
+          "sourceFunction": 1547,
+          "name": "then",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1776": {
+          "sourceFunction": 1548,
+          "name": "then_skip",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1777": {
+          "sourceFunction": 1549,
+          "name": "skip_then",
+          "specialization": "Specialization([(\"A\", Unit), (\"B\", Integer)])"
+        },
+        "1778": {
+          "sourceFunction": 1550,
+          "name": "between",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit), (\"C\", Unit)])"
+        },
+        "1779": {
+          "sourceFunction": 1565,
+          "name": "Failure.copy",
+          "specialization": "Specialization([])"
+        },
+        "1780": {
+          "sourceFunction": 1573,
+          "name": "main$closure",
+          "specialization": "Specialization([])"
+        },
+        "1781": {
+          "sourceFunction": 1574,
+          "name": "main$closure",
+          "specialization": "Specialization([])"
+        },
+        "1782": {
+          "sourceFunction": 1575,
+          "name": "main$closure",
+          "specialization": "Specialization([])"
+        },
+        "1783": {
+          "sourceFunction": 1576,
+          "name": "main$closure",
+          "specialization": "Specialization([])"
+        },
+        "1784": {
+          "sourceFunction": 1577,
+          "name": "main$closure",
+          "specialization": "Specialization([])"
+        },
+        "1785": {
+          "sourceFunction": 1606,
+          "name": "scan$closure",
+          "specialization": "Specialization([])"
+        },
+        "1786": {
+          "sourceFunction": 1607,
+          "name": "skip_while$closure",
+          "specialization": "Specialization([])"
+        },
+        "1787": {
+          "sourceFunction": 1608,
+          "name": "count_while$closure",
+          "specialization": "Specialization([])"
+        },
+        "1788": {
+          "sourceFunction": 1644,
+          "name": "string_match$closure",
+          "specialization": "Specialization([])"
+        },
+        "1789": {
+          "sourceFunction": 1653,
+          "name": "long_value$closure",
+          "specialization": "Specialization([])"
+        },
+        "1790": {
+          "sourceFunction": 1661,
+          "name": "map$closure",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1791": {
+          "sourceFunction": 1661,
+          "name": "map$closure",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Unit, Integer] }), (\"B\", Integer)])"
+        },
+        "1792": {
+          "sourceFunction": 1661,
+          "name": "map$closure",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Integer, Unit] }), (\"B\", Integer)])"
+        },
+        "1793": {
+          "sourceFunction": 1663,
+          "name": "then$closure",
+          "specialization": "Specialization([(\"A\", Unit), (\"B\", Integer)])"
+        },
+        "1794": {
+          "sourceFunction": 1663,
+          "name": "then$closure",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1795": {
+          "sourceFunction": 1664,
+          "name": "then_skip$closure",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1796": {
+          "sourceFunction": 1665,
+          "name": "skip_then$closure",
+          "specialization": "Specialization([(\"A\", Unit), (\"B\", Integer)])"
+        },
+        "1797": {
+          "sourceFunction": 1676,
+          "name": "Failure.copy$closure",
+          "specialization": "Specialization([])"
+        }
+      },
+      "tool": {
+        "file": "tools/profiling/native_symbols.rs",
+        "bytes": 1377,
+        "sha256": "8ea092c582b119e0e959d136eedcdffbed982fecd202a6e3869d32179c27ddd2"
+      },
+      "executable": {
+        "file": "target/research/taker-refresh-2026-11-08/native-symbols.exe",
+        "bytes": 21647872,
+        "sha256": "8606a6b72443657da27ae8a135a522dc95df9f09fbf6e63dc8523bbf97e40a37"
+      },
+      "matchingLibrary": {
+        "file": "target/release/libfoster.rlib",
+        "bytes": 34257502,
+        "sha256": "9fe0b22832f623e186efa7fa3c38fe75ad6beb34d91eb3e982f86a25a5e99237"
+      }
+    },
+    "executable": {
+      "file": "target/research/taker-refresh-2026-11-08/diagnostic/benchmark.exe",
+      "bytes": 1131008,
+      "sha256": "d1e5a451b53073a76c016d3dba5600b2f883b78cd0653ad3badac45318be3b24"
+    },
+    "linkerMap": {
+      "file": "target/research/taker-refresh-2026-11-08/diagnostic/native.map",
+      "bytes": 1155970,
+      "sha256": "fa467a9e90ea3c7fd1bdb0f1f96d9b8031cc8106667f2cbd72ba18182f19078c"
+    },
+    "fullPollBodySamples": 0
+  },
+  "nativeObject": {
+    "file": "target/research/taker-refresh-2026-11-08/diagnostic/profile-program.obj",
+    "sha256": "1231a74a6bbbde8b8a79ce712937485fc822d5dd6716b9b2c1ceb5577e69889a",
+    "textBytes": 349721,
+    "textSha256": "31605691a3dfa70f859129c12b1b28b80ee0ddaa4c5030f71b59be381c6f70bc",
+    "runtimeTextRelocations": {
+      "foster_rt_v5_dealloc": 550,
+      "foster_rt_v5_cancellation_point_in": 855,
+      "foster_rt_v5_alloc": 190,
+      "foster_rt_v5_copy_bytes": 5,
+      "foster_rt_v5_failure_pending_in": 1023,
+      "foster_rt_v5_failure_state": 170,
+      "foster_rt_v5_string_constant": 46,
+      "foster_rt_v5_assert": 15,
+      "foster_rt_v5_fail": 161,
+      "foster_rt_v5_code_point_string": 6,
+      "foster_rt_v5_string_concat": 18,
+      "foster_rt_v5_ref_load_ptr": 374,
+      "foster_rt_v5_write_string": 1,
+      "foster_rt_v5_write_newline": 1,
+      "foster_rt_v5_host_call_nullary": 1,
+      "foster_rt_v5_host_require_ok": 1,
+      "foster_rt_v5_host_integer": 1,
+      "foster_rt_v5_host_release": 2
+    }
+  },
+  "previousObjectComparison": {
+    "previous": {
+      "file": "target/research/taker-inactive-cancellation/diagnostic-after/profile-program.obj",
+      "sha256": "590f95486572e5047ad4298ee20d9fb241504eb700c8c80a8fb5703f8be9c81b",
+      "textBytes": 349721,
+      "textSha256": "332882bdd65e317618982f5e50515b877e549488902cabfe918ab07d98c49c95",
+      "runtimeTextRelocations": {
+        "foster_rt_v5_dealloc": 550,
+        "foster_rt_v5_cancellation_point_in": 855,
+        "foster_rt_v5_alloc": 190,
+        "foster_rt_v5_copy_bytes": 5,
+        "foster_rt_v5_failure_pending_in": 1023,
+        "foster_rt_v5_failure_state": 170,
+        "foster_rt_v5_string_constant": 46,
+        "foster_rt_v5_assert": 15,
+        "foster_rt_v5_fail": 161,
+        "foster_rt_v5_code_point_string": 6,
+        "foster_rt_v5_string_concat": 18,
+        "foster_rt_v5_ref_load_ptr": 374,
+        "foster_rt_v5_write_string": 1,
+        "foster_rt_v5_write_newline": 1,
+        "foster_rt_v5_host_call_nullary": 1,
+        "foster_rt_v5_host_require_ok": 1,
+        "foster_rt_v5_host_integer": 1,
+        "foster_rt_v5_host_release": 2
+      }
+    },
+    "textSizeDelta": 0,
+    "identicalText": false,
+    "identicalRuntimeRelocations": true
+  },
+  "javaDiagnostics": {
+    "method": "Separate Java 21 runs with identical classes/heap: one JFR profile plus GC log, and one PrintCompilation/PrintInlining capture. Includes JIT warmup and adaptive workloads. Allocation weights are sampled estimates, not exact counts or comparable per-parse totals. Native IP samples and Java JFR samples have different attribution and sampling rates.",
+    "files": {
+      "java.jfr": {
+        "file": "target/research/taker-refresh-2026-11-08/diagnostic/java.jfr",
+        "bytes": 1541413,
+        "sha256": "f7839b4ac38c93ea69c4b6b08f7995b96ad419d3acfc5b2378ecc5137f4afd3f"
+      },
+      "java-gc.log": {
+        "file": "target/research/taker-refresh-2026-11-08/diagnostic/java-gc.log",
+        "bytes": 119349,
+        "sha256": "160415b58c769b26c538ff52b7c7d20485f7e6080416bdb3dcb1c83eceed4c69"
+      },
+      "java-jfr-run.log": {
+        "file": "target/research/taker-refresh-2026-11-08/diagnostic/java-jfr-run.log",
+        "bytes": 1065,
+        "sha256": "a81a52eb3a4f3f4180dc4791500aa361fc3e8458479b73a3694381c6aa66b16d"
+      },
+      "java-events.json": {
+        "file": "target/research/taker-refresh-2026-11-08/diagnostic/java-events.json",
+        "bytes": 48328130,
+        "sha256": "11090cc26634dabca0c53f5ce22369aae1f4b0c71db353b4da0020bd786d2694"
+      },
+      "java-jfr-summary.txt": {
+        "file": "target/research/taker-refresh-2026-11-08/diagnostic/java-jfr-summary.txt",
+        "bytes": 11494,
+        "sha256": "0826fe64ca402529f968fb7f5d273644d85cc65a3fc81cb4c6bc9900f906b9dc"
+      },
+      "java-inlining.log": {
+        "file": "target/research/taker-refresh-2026-11-08/diagnostic/java-inlining.log",
+        "bytes": 397184,
+        "sha256": "61c534c5453550b58444bc659f497126d74e6dcb80d4fa0bfd5a5ba59a06ef72"
+      }
+    },
+    "eventCounts": {
+      "jdk.ObjectAllocationSample": 2630,
+      "jdk.GCPhasePause": 112,
+      "jdk.GarbageCollection": 112,
+      "jdk.ExecutionSample": 562
+    },
+    "mainThreadSamples": 562,
+    "topSelf": [
+      {
+        "method": "java.lang.String.charAt",
+        "samples": 280,
+        "percent": 49.8220640569395
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Numeric.lambda$longDigits$3",
+        "samples": 132,
+        "percent": 23.487544483985765
+      },
+      {
+        "method": "java.lang.String.length",
+        "samples": 53,
+        "percent": 9.430604982206406
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Lexical.skipCharacterWhitespace",
+        "samples": 41,
+        "percent": 7.295373665480427
+      },
+      {
+        "method": "io.github.parseworks.taker.Inputs.of",
+        "samples": 20,
+        "percent": 3.5587188612099645
+      },
+      {
+        "method": "io.github.parseworks.taker.Taker.apply",
+        "samples": 15,
+        "percent": 2.6690391459074734
+      },
+      {
+        "method": "java.lang.invoke.DirectMethodHandle.allocateInstance",
+        "samples": 12,
+        "percent": 2.1352313167259784
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Lexical.lambda$string$5",
+        "samples": 2,
+        "percent": 0.35587188612099646
+      },
+      {
+        "method": "TakerSpeed.numbers",
+        "samples": 2,
+        "percent": 0.35587188612099646
+      },
+      {
+        "method": "TakerSpeed.measure",
+        "samples": 2,
+        "percent": 0.35587188612099646
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Chars.lambda$takeWhile$0",
+        "samples": 2,
+        "percent": 0.35587188612099646
+      },
+      {
+        "method": "io.github.parseworks.taker.Inputs$BaseCharSequenceInput.current",
+        "samples": 1,
+        "percent": 0.17793594306049823
+      }
+    ],
+    "topInclusive": [
+      {
+        "method": "io.github.parseworks.taker.Taker.apply",
+        "samples": 473,
+        "percent": 84.16370106761566
+      },
+      {
+        "method": "io.github.parseworks.taker.Taker.parse",
+        "samples": 338,
+        "percent": 60.1423487544484
+      },
+      {
+        "method": "java.lang.String.charAt",
+        "samples": 280,
+        "percent": 49.8220640569395
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Numeric.lambda$longDigits$3",
+        "samples": 185,
+        "percent": 32.91814946619217
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Numeric$$Lambda+0x000002b520017240.2128029086.apply",
+        "samples": 185,
+        "percent": 32.91814946619217
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Chars.lambda$takeWhile$0",
+        "samples": 172,
+        "percent": 30.604982206405694
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Chars$$Lambda+0x000002b520015c10.1327536153.apply",
+        "samples": 172,
+        "percent": 30.604982206405694
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Numeric.lambda$static$2",
+        "samples": 149,
+        "percent": 26.512455516014235
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Numeric$$Lambda+0x000002b520017478.686466458.apply",
+        "samples": 137,
+        "percent": 24.377224199288257
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Lexical.lambda$string$5",
+        "samples": 112,
+        "percent": 19.9288256227758
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Lexical$$Lambda+0x000002b52000fbf0.431687661.apply",
+        "samples": 112,
+        "percent": 19.9288256227758
+      },
+      {
+        "method": "java.lang.String.length",
+        "samples": 53,
+        "percent": 9.430604982206406
+      },
+      {
+        "method": "java.lang.String.substring",
+        "samples": 53,
+        "percent": 9.430604982206406
+      },
+      {
+        "method": "java.lang.String.subSequence",
+        "samples": 53,
+        "percent": 9.430604982206406
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Lexical.lambda$trimWhitespace$1",
+        "samples": 51,
+        "percent": 9.07473309608541
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Lexical$$Lambda+0x000002b52001ed50.787738361.apply",
+        "samples": 49,
+        "percent": 8.718861209964412
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Lexical.skipCharacterWhitespace",
+        "samples": 42,
+        "percent": 7.473309608540926
+      },
+      {
+        "method": "io.github.parseworks.taker.Taker.parseAll",
+        "samples": 27,
+        "percent": 4.804270462633452
+      },
+      {
+        "method": "TakerSpeed.numbers",
+        "samples": 23,
+        "percent": 4.092526690391459
+      },
+      {
+        "method": "io.github.parseworks.taker.Inputs.of",
+        "samples": 20,
+        "percent": 3.5587188612099645
+      },
+      {
+        "method": "io.github.parseworks.taker.Input.of",
+        "samples": 20,
+        "percent": 3.5587188612099645
+      },
+      {
+        "method": "TakerSpeed.lambda$main$1",
+        "samples": 17,
+        "percent": 3.0249110320284696
+      },
+      {
+        "method": "java.lang.invoke.DirectMethodHandle.allocateInstance",
+        "samples": 12,
+        "percent": 2.1352313167259784
+      },
+      {
+        "method": "java.lang.invoke.DirectMethodHandle$Holder.newInvokeSpecial",
+        "samples": 12,
+        "percent": 2.1352313167259784
+      },
+      {
+        "method": "java.lang.invoke.Invokers$Holder.linkToTargetMethod",
+        "samples": 12,
+        "percent": 2.1352313167259784
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Numeric.longDigits",
+        "samples": 12,
+        "percent": 2.1352313167259784
+      },
+      {
+        "method": "TakerSpeed.lambda$main$4",
+        "samples": 6,
+        "percent": 1.0676156583629892
+      },
+      {
+        "method": "TakerSpeed.measure",
+        "samples": 4,
+        "percent": 0.7117437722419929
+      },
+      {
+        "method": "TakerSpeed.main",
+        "samples": 4,
+        "percent": 0.7117437722419929
+      },
+      {
+        "method": "TakerSpeed$$Lambda+0x000002b52001e6b8.745962066.applyAsLong",
+        "samples": 2,
+        "percent": 0.35587188612099646
+      },
+      {
+        "method": "TakerSpeed.strings",
+        "samples": 2,
+        "percent": 0.35587188612099646
+      },
+      {
+        "method": "TakerSpeed.lambda$main$3",
+        "samples": 2,
+        "percent": 0.35587188612099646
+      },
+      {
+        "method": "io.github.parseworks.taker.Inputs$BaseCharSequenceInput.current",
+        "samples": 1,
+        "percent": 0.17793594306049823
+      }
+    ],
+    "allocationSamples": [
+      {
+        "className": "io.github.parseworks.taker.Inputs$PlainCharSequenceInput",
+        "samples": 1285,
+        "estimatedBytes": 6334259664
+      },
+      {
+        "className": "io.github.parseworks.taker.results.Match",
+        "samples": 632,
+        "estimatedBytes": 5823745744
+      },
+      {
+        "className": "java.lang.Long",
+        "samples": 410,
+        "estimatedBytes": 3764898656
+      },
+      {
+        "className": "[B",
+        "samples": 106,
+        "estimatedBytes": 924832200
+      },
+      {
+        "className": "io.github.parseworks.taker.parsers.Numeric$$Lambda+0x000002b520017240.2128029086",
+        "samples": 160,
+        "estimatedBytes": 752176480
+      },
+      {
+        "className": "java.lang.String",
+        "samples": 28,
+        "estimatedBytes": 84284696
+      },
+      {
+        "className": "[Ljava.util.concurrent.ConcurrentHashMap$Node;",
+        "samples": 1,
+        "estimatedBytes": 21332416
+      },
+      {
+        "className": "io.github.parseworks.taker.Taker",
+        "samples": 2,
+        "estimatedBytes": 523136
+      },
+      {
+        "className": "jdk.internal.org.objectweb.asm.SymbolTable$Entry",
+        "samples": 1,
+        "estimatedBytes": 400560
+      }
+    ],
+    "gc": {
+      "collections": 112,
+      "pauseEvents": 112,
+      "totalPauseMs": 81.1655,
+      "maxPauseMs": 3.504
+    },
+    "hotInlinedMethods": [
+      {
+        "method": "io.github.parseworks.taker.Inputs$PlainCharSequenceInput::<init>",
+        "logOccurrences": 30
+      },
+      {
+        "method": "io.github.parseworks.taker.Inputs$BaseCharSequenceInput::<init>",
+        "logOccurrences": 30
+      },
+      {
+        "method": "io.github.parseworks.taker.Inputs$BaseCharSequenceInput::isEof",
+        "logOccurrences": 30
+      },
+      {
+        "method": "io.github.parseworks.taker.Inputs$PlainCharSequenceInput::at",
+        "logOccurrences": 23
+      },
+      {
+        "method": "io.github.parseworks.taker.results.Match::<init>",
+        "logOccurrences": 19
+      },
+      {
+        "method": "io.github.parseworks.taker.Inputs$BaseCharSequenceInput::skip",
+        "logOccurrences": 15
+      },
+      {
+        "method": "io.github.parseworks.taker.Taker::apply",
+        "logOccurrences": 11
+      },
+      {
+        "method": "io.github.parseworks.taker.results.Match::matches",
+        "logOccurrences": 11
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Lexical::lambda$string$5",
+        "logOccurrences": 9
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Lexical$$Lambda/0x00000233af00d028::apply",
+        "logOccurrences": 8
+      },
+      {
+        "method": "io.github.parseworks.taker.Inputs$BaseCharSequenceInput::current",
+        "logOccurrences": 8
+      },
+      {
+        "method": "io.github.parseworks.taker.Inputs::of",
+        "logOccurrences": 6
+      },
+      {
+        "method": "io.github.parseworks.taker.Inputs$BaseCharSequenceInput::next",
+        "logOccurrences": 6
+      },
+      {
+        "method": "io.github.parseworks.taker.Input::of",
+        "logOccurrences": 5
+      },
+      {
+        "method": "io.github.parseworks.taker.Taker::parse",
+        "logOccurrences": 5
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Lexical::skipCharacterWhitespace",
+        "logOccurrences": 4
+      },
+      {
+        "method": "io.github.parseworks.taker.Taker::parseAll",
+        "logOccurrences": 3
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Numeric::isAsciiDigit",
+        "logOccurrences": 3
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Numeric::longDigits",
+        "logOccurrences": 2
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Numeric$$Lambda/0x00000233af0166b0::<init>",
+        "logOccurrences": 2
+      },
+      {
+        "method": "io.github.parseworks.taker.Taker::<init>",
+        "logOccurrences": 2
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Numeric::lambda$static$2",
+        "logOccurrences": 1
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Numeric::lambda$longDigits$3",
+        "logOccurrences": 1
+      },
+      {
+        "method": "io.github.parseworks.taker.parsers.Lexical::lambda$trimWhitespace$1",
+        "logOccurrences": 1
+      }
+    ],
+    "inliningExamples": [
+      "                                  @ 28   io.github.parseworks.taker.Inputs$PlainCharSequenceInput::at (14 bytes)   inline (hot)",
+      "                                    @ 10   io.github.parseworks.taker.Inputs$PlainCharSequenceInput::<init> (8 bytes)   inline (hot)",
+      "                                      @ 4   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::<init> (20 bytes)   inline (hot)",
+      "                                @ 1   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::isEof (22 bytes)   inline (hot)",
+      "                              @ 41   io.github.parseworks.taker.results.Match::<init> (15 bytes)   inline (hot)",
+      "                              @ 1   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::isEof (22 bytes)   inline (hot)",
+      "                              @ 10   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::current (14 bytes)   inline (hot)",
+      "                              @ 22   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::next (32 bytes)   inline (hot)",
+      "                                @ 1   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::isEof (22 bytes)   inline (hot)",
+      "                                @ 28   io.github.parseworks.taker.Inputs$PlainCharSequenceInput::at (14 bytes)   inline (hot)",
+      "                                  @ 10   io.github.parseworks.taker.Inputs$PlainCharSequenceInput::<init> (8 bytes)   inline (hot)",
+      "                                    @ 4   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::<init> (20 bytes)   inline (hot)",
+      "                              @ 1   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::isEof (22 bytes)   inline (hot)",
+      "                              @ 8   io.github.parseworks.taker.parsers.Lexical::lambda$trimWhitespace$1 (47 bytes)   inline (hot)",
+      "                                @ 1   io.github.parseworks.taker.parsers.Lexical::skipCharacterWhitespace (33 bytes)   inline (hot)",
+      "                                  @ 1   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::isEof (22 bytes)   inline (hot)",
+      "                                  @ 10   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::current (14 bytes)   inline (hot)",
+      "                                  @ 22   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::next (32 bytes)   inline (hot)",
+      "                                    @ 1   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::isEof (22 bytes)   inline (hot)",
+      "                                    @ 28   io.github.parseworks.taker.Inputs$PlainCharSequenceInput::at (14 bytes)   inline (hot)",
+      "                                      @ 10   io.github.parseworks.taker.Inputs$PlainCharSequenceInput::<init> (8 bytes)   inline (hot)",
+      "                                        @ 4   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::<init> (20 bytes)   inline (hot)",
+      "                                  @ 1   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::isEof (22 bytes)   inline (hot)",
+      "                                @ 7   io.github.parseworks.taker.Taker::apply (14 bytes)   inline (hot)",
+      "                                @ 12   io.github.parseworks.taker.results.Match::matches (2 bytes)   inline (hot)",
+      "                                @ 26   io.github.parseworks.taker.parsers.Lexical::skipCharacterWhitespace (33 bytes)   inline (hot)",
+      "                                  @ 1   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::isEof (22 bytes)   inline (hot)",
+      "                                  @ 10   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::current (14 bytes)   inline (hot)",
+      "                                  @ 22   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::next (32 bytes)   inline (hot)",
+      "                                    @ 1   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::isEof (22 bytes)   inline (hot)",
+      "                                    @ 28   io.github.parseworks.taker.Inputs$PlainCharSequenceInput::at (14 bytes)   inline (hot)",
+      "                                      @ 10   io.github.parseworks.taker.Inputs$PlainCharSequenceInput::<init> (8 bytes)   inline (hot)",
+      "                                        @ 4   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::<init> (20 bytes)   inline (hot)",
+      "                                  @ 1   io.github.parseworks.taker.Inputs$BaseCharSequenceInput::isEof (22 bytes)   inline (hot)",
+      "                                @ 41   io.github.parseworks.taker.results.Match::<init> (15 bytes)   inline (hot)"
+    ],
+    "classHashes": {
+      "target/research/taker-refresh-2026-11-08/run/classes/TakerSpeed.class": "c1c42f49e59562ed44eb225210f5106c511d06f14ec1f707286bde60b3c8364f",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/ApplyBuilder$ApplyBuilder3.class": "25899190e8ac1dfb1b096596bca2432dd99ad26e33c6274b390f42af40e0fbb6",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/ApplyBuilder$ApplyBuilder4.class": "7bc86e5a04b636bb79d8948da3590c4bba37b6dbddd00fad0470f4d26950f812",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/ApplyBuilder$ApplyBuilder5.class": "3799a07915f295bf43160838ea2d43252984c221f1b48ced44b4ae437e799454",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/ApplyBuilder$Func3.class": "da0ee47d031248a885488c48eb5bdf6cdf1470cdcf92047fb8d568e928780df7",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/ApplyBuilder$Func4.class": "af36b52acf3a1873eed7f1953c78dcd7b28980948443d97e4f9a3a0b23f992f1",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/ApplyBuilder$Func5.class": "f94a17097e3ff86b12bd591eab86ef8ea0a6a328981cce955b66394690878a10",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/ApplyBuilder.class": "c7fdee043de3e640b46ae3dbf98e3306fd64ad9d2b7cb694464525fef9e7d057",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/CharPredicate$NamedCharPredicate.class": "df5d43b3282dfdc0fdd29babffa0939559613cc1862e73f38ddcc5b83d93a46b",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/CharPredicate.class": "df91fb6e34fb22acec99b2c2c65c4302ea4a52287ac5ee301acb8ee031269ff5",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/Context.class": "6c959e06bae61922fb3b45210869c031c2a0111723d914b8826141a844d4c0ea",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/Failure.class": "02292643d7c133e26ae9d515c3d1d7ac2c7adc8f3995f187757c03c074041118",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/Input.class": "e658d3cfe9034dc1f48d7859782b8219724dbc99addf6946deb72e2ef2647396",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/Inputs$BaseCharSequenceInput.class": "703db93efc08b8546fc31601c25493d73755ae1953cb842272f884840367cd5b",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/Inputs$ContextualCharSequenceInput.class": "a7271ebd0fd390fe3e7943c9dbe1596603e325eb5a180c6fe092ec90b6dfe95f",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/Inputs$PlainCharSequenceInput.class": "98307a16f6d285cce61c2f9c820edb656ea4e48179755e1e886d3be5b704c1ac",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/Inputs.class": "f9785adb4b2b6e6dc9b2a70598911dfbde602ef8c669688a0ac22ef324ab56c0",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/Located.class": "b68cae56521d23a1d5ba11c7f20536a692263ad9cda4bbdf371ec2baf69a7562",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/ParseDiagnostics$Cause.class": "5059652c85abe727534e2119305d8e0f0079d4c431357e71be899edc8b622946",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/ParseDiagnostics.class": "bc2c2a7db85575907459bf8f52a40a30dea9e2585ff013936a14aaede15feaf6",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/Result.class": "9cc5874dc8de56ddf367fba57536fb08145befef53fdec39064bede70105e2f9",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/ResultType.class": "aede742af8633753d18f920825c3aa72e3de43e7b988b78661b6df68454078e7",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/Taker$1.class": "b0769cdfffe2286f6147eba6782b791f8de260588f999fe2da45da666c771061",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/Taker.class": "39ae5cdf61bc35022a2163960788a94bec6450c846b1926638d2921617d5769b",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/TextInput.class": "76c0ad80b50e937d63dda8d2f31fb0532e21a65262c65306991dca6a0dfee42e",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/internal/CheckParser.class": "57d8d9b5ea8db06db8551a4250bb2aaa80de89f6061d8bfdae7d06f24dadd6d2",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/internal/ContextState$Find$Memo.class": "1b99909672651973e82b4b08256e3bc50a9d0c117e21bbac6e058015adaafa66",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/internal/ContextState$Find$Proceed.class": "d823984937718aa4a4d2580a08f0bad2d0260fcf0280da2f0a3a951e40c34ebb",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/internal/ContextState$Find$Recursion.class": "9b656d538f05147fdc4ab07aea802ff914bbec4c1a202e246e63eb8cefda7e5b",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/internal/ContextState$Find.class": "39f8487a7f14b55adc344dc09de94a3a556fb0ea21e58c7d0232a166c4a79a07",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/internal/ContextState.class": "60153537d548a859b6157115b3e6d92bdd44fba0919b27595c5f73b0beda6761",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/internal/Debug.class": "07e24ff5e1ea9f7d5364062e5218bfc4131d05a11725d8b611900d9bd2c7ce99",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/internal/Lookahead.class": "d3a9c94c8ac5aa5c8f031d56ae220b0b0c7ebb17a4fd7d09058e1cd4bd0c68a1",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/internal/Memo.class": "2cbffa1d89e42813258cd998709371b31589c351c74af53707f1a1958b95a072",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/internal/Pair.class": "e0a1225f55b3c1546ea8644823519015d63dc2b9d612c48795d0dc789461ec95",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/internal/Recovery.class": "8a2a7ccd36e6a943252d60ccbf07977853dfd44be61c7ea2b8450352da86ccb9",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/internal/Repetition.class": "872e4fb3f81beb69cb827b5e673a6da48009d0d65d79cff5c8addc76c1502fc7",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/internal/Transforms.class": "85e3acc39e82780b7799d37ddf8dab65e48a57b7f14831703bf9e88f223b5e60",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/parsers/Chars.class": "640115a30c6c2a082ad5ef332f275c5b089122635d06c0902bb963f10ad27598",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/parsers/Combinators.class": "c027371578289cda97d9cadcb38bfdfcf1a5e6c6090950977b6dd6e9ba7dbc78",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/parsers/Csv.class": "4fb00b7c09afe04842c8091cf5cee108ef2f89236a51989b932eea80b679a928",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/parsers/IsoDates.class": "0d30b5a6a3aef896ffc8a156703699f7e590018670c7827ebc9181c2f28fcdff",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/parsers/Lexical.class": "a460b2f762fb3e65842c5eb7c6d80de1d42ae9f90dec7cd294a4d88ec70adef0",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/parsers/Numeric.class": "92615f87decb1721b8c3885d505211dc08bb898d6d90229f050f80e8c59b97f4",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/parsers/TokensParser.class": "e5663a2d6837822290d488f554ab5a746ba566a7d06b1a3402aad229334e20ad",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/results/Match.class": "8f6277162c11079f36515aa069daca00949217fff1202aba185370d8bd69613c",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/results/NoMatch.class": "9ad1ad6e493e6c7e23a1f40fced2a3c198439cf760e0d42099ac7b2b53e97c60",
+      "target/research/taker-refresh-2026-11-08/run/classes/io/github/parseworks/taker/results/PartialMatch.class": "a16e92b30d2cb1f19a74c3da43aff2d3f9498812658eae96e551a8fcd3856ea1",
+      "target/research/taker-refresh-2026-11-08/run/classes/module-info.class": "dec621eed36da884a635606b26b2ff03406e5b2219304dad3cd243a222df722b"
+    },
+    "javaExecutable": {
+      "file": "C:/Program Files/Java/jdk-21/bin/java.exe",
+      "bytes": 54384,
+      "sha256": "7272cc277abdafc7fa9fdfad2ca04639824a2d31338cd7010cbcb4006ee7fba8"
+    },
+    "javacExecutable": {
+      "file": "C:/Program Files/Java/jdk-21/bin/javac.exe",
+      "bytes": 23664,
+      "sha256": "5f7e4770996ba9061723cf0f146b5d06a39030a22aa82e39efc58e084f7c6494"
+    }
+  },
+  "comparison": [
+    {
+      "workload": "literal16",
+      "nativeUs": 12.10655517578125,
+      "javaUs": 0.023512828350067138,
+      "nativeOverJava": 514.8914879798662,
+      "nativeRangeUs": [
+        11.95335693359375,
+        12.304541015625
+      ],
+      "javaRangeUs": [
+        0.02304847240447998,
+        0.024491548538208008
+      ],
+      "previousNativeUs": 12.09329833984375,
+      "changeFromHistoricalPercent": 0.10962134204381968
+    },
+    {
+      "workload": "integer9",
+      "nativeUs": 18.7768310546875,
+      "javaUs": 0.05102295875549316,
+      "nativeOverJava": 368.00749138574747,
+      "nativeRangeUs": [
+        18.11031494140625,
+        19.0373291015625
+      ],
+      "javaRangeUs": [
+        0.04989476203918457,
+        0.05340442657470703
+      ],
+      "previousNativeUs": 18.560888671875,
+      "changeFromHistoricalPercent": 1.163426959937075
+    },
+    {
+      "workload": "scan256",
+      "nativeUs": 925.6375,
+      "javaUs": 0.5775588989257813,
+      "nativeOverJava": 1602.6720421443083,
+      "nativeRangeUs": [
+        899.71484375,
+        965.9875
+      ],
+      "javaRangeUs": [
+        0.5747821807861329,
+        0.5805919647216797
+      ],
+      "previousNativeUs": 1096.86484375,
+      "changeFromHistoricalPercent": -15.610614628198128
+    },
+    {
+      "workload": "trimmed_integer",
+      "nativeUs": 31.389208984375,
+      "javaUs": 0.1080672264099121,
+      "nativeOverJava": 290.4600222209083,
+      "nativeRangeUs": [
+        30.5123046875,
+        32.848486328125
+      ],
+      "javaRangeUs": [
+        0.10115938186645508,
+        0.13346023559570314
+      ],
+      "previousNativeUs": 38.2179931640625,
+      "changeFromHistoricalPercent": -17.867982105635015
+    }
+  ],
+  "historicalComparisonCaution": "Previous inactive-cancellation report was measured in a different session; despite identical application/runtime hashes this is not a paired compiler A/B and cannot attribute changes to the recent refactors."
+}
