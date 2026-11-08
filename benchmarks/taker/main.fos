@@ -23,7 +23,8 @@ func strings(parser: &Taker<String>, text: &String, iterations: &Int) -> Int {
     let sum = 0
     let index = 0
     while index != iterations {
-        sum = sum + value(parse_all(parser, text)).length
+        // Fixed ASCII workloads: match Java's constant-time result-length checksum.
+        sum = sum + value(parse_all(parser, text)).byte_length()
         index = index + 1
     }
     sum

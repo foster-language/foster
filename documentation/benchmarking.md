@@ -266,11 +266,20 @@ library sources; `--output DIRECTORY` selects the artifact directory. `--forks N
 the number of fresh processes per backend (default three); increase it when small differences
 overlap process-to-process variability. The harness records
 source/compiler hashes and checks every emitted batch checksum. See the
+[inactive-cancellation comparison](../research/results/taker-inactive-cancellation.md),
+[current comparison and hotspot profile](../research/results/taker-current-profile.md),
 [context argument comparison](../research/results/taker-context-arguments.md),
 [CFG poll comparison](../research/results/taker-poll-placement.md),
 [context reuse comparison](../research/results/taker-frame-context.md),
 [profile-driven native comparison](../research/results/taker-native-context-profile.md), and
 [original measurements and scope](../research/results/taker-runtime.md).
+
+The timed string-result checksum uses `byte_length()` on the fixed ASCII workloads,
+matching Java's constant-time string-length checksum. Checksum accumulation is part of
+the timed loop; checksum validation and printing are outside it. Earlier reports used
+Foster's grapheme-counting `String.length` there and therefore included additional Unicode
+work. Those historical numbers describe that combined workload; use the current report
+for the corrected Java/native comparison.
 
 ## Shared scalar CSE measurements
 

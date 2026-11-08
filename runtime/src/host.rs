@@ -617,6 +617,7 @@ extern "C" fn foster_rt_v5_host_release(response: usize) -> u8 {
 struct FosterContext {
     failure: std::cell::RefCell<Option<String>>,
     cancellation: std::cell::RefCell<Option<Arc<remote_lifecycle::Control>>>,
+    cancellation_active: std::cell::Cell<bool>,
     cleanup: std::cell::RefCell<Vec<Option<String>>>,
     budget: std::cell::Cell<u16>,
     coroutine: bool,
@@ -627,6 +628,7 @@ impl FosterContext {
         Self {
             failure: std::cell::RefCell::new(None),
             cancellation: std::cell::RefCell::new(None),
+            cancellation_active: std::cell::Cell::new(false),
             cleanup: std::cell::RefCell::new(Vec::new()),
             budget: std::cell::Cell::new(1024),
             coroutine: may::coroutine::is_coroutine(),
@@ -638,6 +640,15 @@ impl FosterContext {
         if failure.is_none() {
             *failure = Some(message);
         }
+    }
+
+    fn set_cancellation(&self, control: Option<Arc<remote_lifecycle::Control>>) {
+        let active = control.is_some();
+        let previous = self.cancellation.replace(control);
+        // Publish the bit and release the slot borrow before dropping the old
+        // control: destroying its callback captures can reenter native code.
+        self.cancellation_active.set(active);
+        drop(previous);
     }
 
     fn pending(&self) -> u8 {
@@ -673,6 +684,14 @@ impl FosterContext {
                 may::coroutine::sleep(std::time::Duration::ZERO);
             }
         }
+        if !self.cancellation_active.get()
+            && EMBEDDING_CANCELLATION.with(|slot| slot.get().is_none())
+        {
+            // Probe state is checked on every poll: nested embedding/callback
+            // scopes can activate it after this frame acquired its handle.
+            // Pending failures still propagate, including during cleanup.
+            return self.pending();
+        }
         self.poll();
         self.pending()
     }
@@ -686,10 +705,12 @@ fn with_failure<T>(work: impl FnOnce(&std::cell::RefCell<Option<String>>) -> T) 
     FOSTER_CONTEXT.with(|context| work(&context.failure))
 }
 
-fn with_cancellation<T>(
-    work: impl FnOnce(&std::cell::RefCell<Option<Arc<remote_lifecycle::Control>>>) -> T,
-) -> T {
-    FOSTER_CONTEXT.with(|context| work(&context.cancellation))
+fn with_cancellation<T>(work: impl FnOnce(&Option<Arc<remote_lifecycle::Control>>) -> T) -> T {
+    FOSTER_CONTEXT.with(|context| work(&context.cancellation.borrow()))
+}
+
+fn set_cancellation(control: Option<Arc<remote_lifecycle::Control>>) {
+    FOSTER_CONTEXT.with(|context| context.set_cancellation(control));
 }
 
 fn foster_execution_failure(message: String) {
@@ -830,7 +851,7 @@ extern "C" fn foster_rt_v5_remote_spawn(state: u64, release: usize, borrowed: u8
     let control = Arc::new(remote_lifecycle::Control::default());
     let worker_control = control.clone();
     let worker = may::go_with!(1024 * 1024, move || {
-        with_cancellation(|slot| *slot.borrow_mut() = Some(worker_control.clone()));
+        set_cancellation(Some(worker_control.clone()));
         while let Ok(message) = receiver.recv() {
             if worker_control.error().is_some() || message.request.is_none() {
                 // SAFETY: The generated callback consumes the owned argument
@@ -856,7 +877,7 @@ extern "C" fn foster_rt_v5_remote_spawn(state: u64, release: usize, borrowed: u8
                 }
             }
         }
-        with_cancellation(|slot| slot.borrow_mut().take());
+        set_cancellation(None);
         // SAFETY: The worker is finished with its transferred state reference.
         // No message accesses it after this matching destructor runs.
         unsafe { foster_release_word(state, release) };
@@ -1002,7 +1023,6 @@ extern "C" fn foster_rt_v5_remote_release(remote: usize) -> u8 {
     // Detaching here never waits for an arbitrary host operation to return.
     let current_actor = with_cancellation(|current| {
         current
-            .borrow()
             .as_ref()
             .is_some_and(|current| Arc::ptr_eq(current, &control))
     });

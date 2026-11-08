@@ -3,6 +3,8 @@ static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::n
 static YIELDS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 static POLLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 static FINISHED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static INACTIVE_STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static STOP_INACTIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 unsafe extern "C" {
     fn foster_native_entry() -> i64;
@@ -62,5 +64,27 @@ fn main() {
         std::thread::yield_now();
     }
     foster_rt_v5_remote_release(peer);
+
+    // A coroutine without actor control takes the inactive path, but must still
+    // spend its scheduling budget. Only its yield can let this peer finish it.
+    YIELDS.store(0, std::sync::atomic::Ordering::SeqCst);
+    POLLS.store(0, std::sync::atomic::Ordering::SeqCst);
+    let inactive = may::go!(|| {
+        assert!(with_cancellation(|control| control.is_none()));
+        assert_eq!(unsafe { foster_native_entry() }, 0);
+        assert_eq!(
+            with_failure(|slot| slot.borrow_mut().take()),
+            Some("inactive peer completed".into())
+        );
+    });
+    while !INACTIVE_STARTED.load(std::sync::atomic::Ordering::SeqCst) {
+        std::thread::yield_now();
+    }
+    may::go!(|| STOP_INACTIVE.store(true, std::sync::atomic::Ordering::SeqCst))
+        .join()
+        .unwrap();
+    inactive.join().unwrap();
+    assert!(YIELDS.load(std::sync::atomic::Ordering::SeqCst) > 0);
+    assert!(POLLS.load(std::sync::atomic::Ordering::SeqCst) >= 1024);
     println!("generated polls remain fair and cancellable");
 }

@@ -2,6 +2,148 @@
 use super::*;
 
 #[test]
+fn inactive_poll_skips_control_and_cleanup_borrows_but_observes_failure() {
+    let context = FosterContext::new();
+    assert!(!context.coroutine);
+    assert!(EMBEDDING_CANCELLATION.with(|slot| slot.get().is_none()));
+    // A slow poll would panic on either borrow. The inactive path needs neither.
+    let _control = context.cancellation.borrow_mut();
+    let _cleanup = context.cleanup.borrow_mut();
+    assert_eq!(context.cancellation_point(), 0);
+    context.fail("pending failure".into());
+    assert_eq!(context.cancellation_point(), 1);
+}
+
+#[test]
+fn cached_inactive_context_observes_control_installation_and_removal() {
+    std::thread::spawn(|| {
+        let state = foster_rt_v5_failure_state();
+        assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);
+        let control = Arc::new(remote_lifecycle::Control::default());
+        set_cancellation(Some(control.clone()));
+        control.terminate(remote_lifecycle::RemoteError::Shutdown);
+        // Post-call reads cannot discover new cancellation.
+        assert_eq!(foster_rt_v5_failure_pending_in(state), 0);
+        assert_eq!(foster_rt_v5_cancellation_point_in(state), 1);
+        with_failure(|slot| {
+            slot.borrow_mut().take();
+        });
+        set_cancellation(None);
+        FOSTER_CONTEXT.with(|context| {
+            assert!(!context.cancellation_active.get());
+            let _control = context.cancellation.borrow_mut();
+            let _cleanup = context.cleanup.borrow_mut();
+            assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);
+        });
+    })
+    .join()
+    .unwrap();
+}
+
+#[test]
+fn cached_inactive_context_observes_nested_probe_activation_and_restoration() {
+    std::thread::spawn(|| {
+        static PROBES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        fn probe() -> bool {
+            PROBES.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            false
+        }
+        let state = foster_rt_v5_failure_state();
+        assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);
+        assert_eq!(
+            embedded_execution(probe, || {
+                assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);
+                assert_eq!(PROBES.load(std::sync::atomic::Ordering::SeqCst), 1);
+                assert_eq!(
+                    embedded_execution(
+                        || true,
+                        || {
+                            assert_eq!(foster_rt_v5_cancellation_point_in(state), 1);
+                        }
+                    ),
+                    Err("execution cancelled".into())
+                );
+                assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);
+                assert_eq!(PROBES.load(std::sync::atomic::Ordering::SeqCst), 2);
+                foster_rt_v5_begin_cleanup();
+                assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);
+                assert_eq!(PROBES.load(std::sync::atomic::Ordering::SeqCst), 2);
+                foster_rt_v5_end_cleanup();
+            }),
+            Ok(())
+        );
+        assert!(EMBEDDING_CANCELLATION.with(|slot| slot.get().is_none()));
+        FOSTER_CONTEXT.with(|context| {
+            let _cleanup = context.cleanup.borrow_mut();
+            assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);
+        });
+    })
+    .join()
+    .unwrap();
+}
+
+#[test]
+fn replacing_control_publishes_presence_before_reentrant_capture_drops() {
+    std::thread::spawn(|| {
+        struct Reenter {
+            state: usize,
+            active: bool,
+            drops: Arc<std::sync::atomic::AtomicUsize>,
+        }
+        impl Drop for Reenter {
+            fn drop(&mut self) {
+                FOSTER_CONTEXT.with(|context| {
+                    assert_eq!(context.cancellation_active.get(), self.active);
+                    assert!(context.cancellation.try_borrow().is_ok());
+                });
+                assert_eq!(foster_rt_v5_cancellation_point_in(self.state), 0);
+                self.drops.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            }
+        }
+        let state = foster_rt_v5_failure_state();
+        let drops = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let control = |active| {
+            let guard = Reenter {
+                state,
+                active,
+                drops: drops.clone(),
+            };
+            let control = Arc::new(remote_lifecycle::Control::default());
+            control.register(move |_| drop(guard)).unwrap();
+            control
+        };
+        set_cancellation(Some(control(true)));
+        set_cancellation(Some(control(false)));
+        assert_eq!(drops.load(std::sync::atomic::Ordering::SeqCst), 1);
+        set_cancellation(None);
+        assert_eq!(drops.load(std::sync::atomic::Ordering::SeqCst), 2);
+    })
+    .join()
+    .unwrap();
+}
+
+#[test]
+fn inactive_cleanup_polls_preserve_the_first_failure() {
+    std::thread::spawn(|| {
+        let state = foster_rt_v5_failure_state();
+        foster_execution_failure("original failure".into());
+        foster_rt_v5_begin_cleanup();
+        assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);
+        foster_execution_failure("cleanup failure".into());
+        assert_eq!(foster_rt_v5_cancellation_point_in(state), 1);
+        foster_rt_v5_end_cleanup();
+        assert_eq!(foster_rt_v5_cancellation_point_in(state), 1);
+        assert_eq!(
+            with_failure(|slot| slot.borrow_mut().take()),
+            Some("original failure".into())
+        );
+        assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);
+    })
+    .join()
+    .unwrap();
+}
+
+#[test]
 fn embedded_execution_recovers_failures_and_scopes_cancellation() {
     assert_eq!(
         embedded_execution(
@@ -32,7 +174,7 @@ fn embedded_execution_recovers_failures_and_scopes_cancellation() {
 fn cancellation_is_discovered_at_cleanup_safe_polls() {
     let control = Arc::new(remote_lifecycle::Control::default());
     control.terminate(remote_lifecycle::RemoteError::Shutdown);
-    with_cancellation(|slot| *slot.borrow_mut() = Some(control));
+    set_cancellation(Some(control));
 
     // A successful call's result is not yet registered in the caller's cleanup
     // set when this status check runs.
@@ -43,7 +185,7 @@ fn cancellation_is_discovered_at_cleanup_safe_polls() {
     assert_eq!(foster_rt_v5_cancellation_point(), 1);
     assert_eq!(foster_rt_v5_failure_pending(), 1);
 
-    with_cancellation(|slot| slot.borrow_mut().take());
+    set_cancellation(None);
     with_failure(|slot| slot.borrow_mut().take());
 }
 
@@ -246,7 +388,7 @@ fn context_polls_keep_actor_failures_isolated_across_scheduler_yields() {
         .map(|index| {
             may::go!(move || {
                 let control = Arc::new(remote_lifecycle::Control::default());
-                with_cancellation(|slot| *slot.borrow_mut() = Some(control.clone()));
+                set_cancellation(Some(control.clone()));
                 let state = foster_rt_v5_failure_state();
                 for _ in 0..2048 {
                     assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);

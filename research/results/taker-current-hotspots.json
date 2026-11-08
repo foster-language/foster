@@ -1,0 +1,4156 @@
+{
+  "revision": "3e8b68caf6d91090ddda3608c04aa843f3387d98",
+  "method": "Seven fresh sequential native processes per checksum version; main-thread AMD64 IP self samples resolved by linker-map ranges and DbgHelp. Requested 1ms interval, actual about 64Hz. No inferred call stacks; adaptive workloads prevent throughput inference from process CPU times. Symbol mappings come from matching optimized native preparation and match every foster_body symbol ID in the corresponding linker map.",
+  "legacy": {
+    "samples": 2281,
+    "runs": [
+      {
+        "file": "target/research/taker-current-profile/ip-0.json",
+        "sha256": "ba3224a8905b814ccc2f382fc0f5cf0746e645f98936778eef32b94c4af36920",
+        "samples": 338,
+        "contextFailures": 0,
+        "cpuMilliseconds": 5140,
+        "elapsedMilliseconds": 5312,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-current-profile/ip-1.json",
+        "sha256": "b4380be757a2f54a32360eb983002e9e432089850e2aa8bc18fc15e308dce49f",
+        "samples": 340,
+        "contextFailures": 0,
+        "cpuMilliseconds": 5125,
+        "elapsedMilliseconds": 5321,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-current-profile/ip-2.json",
+        "sha256": "346a9ebf173a60c881b98418c54bae6b43e0233f7b31e29c89ca89fc6b438291",
+        "samples": 351,
+        "contextFailures": 0,
+        "cpuMilliseconds": 5343,
+        "elapsedMilliseconds": 5465,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-current-profile/ip-3.json",
+        "sha256": "96cf5d0b4c2a3f0acb57a59793c8c934c96a757ea148abd2b56651dffee97f06",
+        "samples": 322,
+        "contextFailures": 0,
+        "cpuMilliseconds": 4859,
+        "elapsedMilliseconds": 5037,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-current-profile/ip-4.json",
+        "sha256": "78ddad3b5e9c960d2f5fda3d3645b7b6780b658565c0b24fd9cea5c0eb6ae3f7",
+        "samples": 325,
+        "contextFailures": 0,
+        "cpuMilliseconds": 4921,
+        "elapsedMilliseconds": 5076,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-current-profile/ip-5.json",
+        "sha256": "18e0f1d36accf5d3b1d14791273c8984c44c717206c5e8518c83b0a3928a3e6a",
+        "samples": 275,
+        "contextFailures": 0,
+        "cpuMilliseconds": 4296,
+        "elapsedMilliseconds": 4294,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-current-profile/ip-6.json",
+        "sha256": "7d1fbec6c2929da140929fcbffe9a716b152a549ad449cffbd067599a938d56f",
+        "samples": 330,
+        "contextFailures": 0,
+        "cpuMilliseconds": 5125,
+        "elapsedMilliseconds": 5147,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      }
+    ],
+    "executable": {
+      "file": "target/research/taker-current-profile/diagnostic/benchmark.exe",
+      "sha256": "3848738cd425f70c188482d636936774148e80b5696daa18b4a8425a1a38341d"
+    },
+    "linkerMap": {
+      "file": "target/research/taker-current-profile/diagnostic/native.map",
+      "sha256": "6616c3c7272acc5d9691e3e877122cd558e1bf0d0cd3cb79ee5c5147e837289f"
+    },
+    "groups": {
+      "cancellation body": {
+        "samples": 506,
+        "percent": 22.18325295922841
+      },
+      "StringCursor bodies": {
+        "samples": 197,
+        "percent": 8.636562911003946
+      },
+      "other": {
+        "samples": 390,
+        "percent": 17.09776413853573
+      },
+      "checked reference loads": {
+        "samples": 94,
+        "percent": 4.1209995615957915
+      },
+      "grapheme segmentation": {
+        "samples": 154,
+        "percent": 6.751424813678211
+      },
+      "failure reads": {
+        "samples": 100,
+        "percent": 4.384042086804033
+      },
+      "named heap machinery": {
+        "samples": 406,
+        "percent": 17.799210872424375
+      },
+      "other Foster bodies": {
+        "samples": 230,
+        "percent": 10.083296799649277
+      },
+      "poll wrapper": {
+        "samples": 192,
+        "percent": 8.417360806663744
+      },
+      "context acquisition": {
+        "samples": 8,
+        "percent": 0.35072336694432266
+      },
+      "context discovery": {
+        "samples": 4,
+        "percent": 0.17536168347216133
+      }
+    },
+    "executionControl": {
+      "classification": "foster_poll_cancellation|foster_rt_v5_(failure_|cancellation_point)|FosterContext|generator|LOCALMAP|LocalKey",
+      "samples": 810,
+      "percent": 35.51074090311267
+    },
+    "selfCounts": {
+      "_RNvMs1_CsiAQ1YD1V9gM_21foster_native_runtimeNtB5_13FosterContext4poll": 506,
+      "foster_body_1715": 25,
+      "unresolved+0x7ffdf6785b31": 2,
+      "foster_rt_v5_ref_load_ptr": 94,
+      "foster_body_1718": 154,
+      "foster_rt_v5_failure_pending_in": 100,
+      "foster_body_1714": 27,
+      "foster_body_1710": 29,
+      "RtlAllocateHeap": 25,
+      "RtlFreeHeap": 161,
+      "unresolved+0x7ffdf6785bb7": 3,
+      "foster_body_1788": 4,
+      "GetProcessHeap": 48,
+      "unresolved+0x7ffdf678621c": 1,
+      "foster_rt_v5_cancellation_point_in": 192,
+      "_RNvCs1njKG4L9aB3_7___rustc18___rdl_alloc_zeroed": 15,
+      "foster_body_1713": 55,
+      "foster_body_1692": 1,
+      "unresolved+0x7ffdf6786230": 3,
+      "foster_body_1707": 17,
+      "foster_body_1757": 42,
+      "unresolved+0x7ffdf678623c": 9,
+      "foster_body_1709": 13,
+      "foster_body_1755": 34,
+      "unresolved+0x7ffdf6785b2a": 8,
+      "unresolved+0x7ffdf6785ae9": 1,
+      "unresolved+0x7ffdf6786202": 2,
+      "unresolved+0x7ffdf678627c": 24,
+      "unresolved+0x7ffdf6786275": 5,
+      "foster_body_1759": 4,
+      "foster_body_1754": 34,
+      "foster_drop_l30": 14,
+      "strncpy": 24,
+      "foster_rt_v5_alloc": 36,
+      "unresolved+0x7ffdf678613d": 24,
+      "foster_body_1702": 7,
+      "RtlSizeHeap": 77,
+      "foster_native_string_length": 2,
+      "unresolved+0x7ffdf6786192": 3,
+      "foster_rt_v5_dealloc": 9,
+      "foster_body_1716": 32,
+      "unresolved+0x7ffdf6785c4b": 2,
+      "unresolved+0x7ffdf67861f7": 5,
+      "foster_callable_l319": 1,
+      "foster_body_1750": 22,
+      "memmove": 22,
+      "foster_drop_l32": 8,
+      "_RNvNtNtNtCse0R8cuyqEa_3std3sys5alloc7windows18process_heap_alloc": 16,
+      "unresolved+0x7ffdf6786251": 2,
+      "unresolved+0x7ffdf67861c5": 7,
+      "unresolved+0x7ffdf6785c3d": 18,
+      "unresolved+0x7ffdf6785c35": 18,
+      "foster_body_1708": 14,
+      "unresolved+0x7ffdf6785ac6": 1,
+      "foster_rt_v5_failure_state": 8,
+      "foster_drop_l603": 3,
+      "unresolved+0x7ffdf6785ad0": 1,
+      "foster_drop_l192": 12,
+      "unresolved+0x7ffdf6786222": 1,
+      "unresolved+0x7ffdf6785c78": 1,
+      "unresolved+0x7ffdf678613f": 1,
+      "unresolved+0x7ffdf6785aeb": 6,
+      "foster_body_1792": 1,
+      "foster_rt_v5_string_concat": 2,
+      "foster_body_1741": 5,
+      "foster_native_string": 5,
+      "unresolved+0x7ffdf6786272": 2,
+      "unresolved+0x7ffdf6786239": 4,
+      "foster_body_1717": 4,
+      "unresolved+0x7ffdf6785ae3": 4,
+      "foster_body_1770": 2,
+      "unresolved+0x7ffdf6786361": 1,
+      "unresolved+0x7ffdf6786156": 4,
+      "unresolved+0x7ffdf678620a": 1,
+      "unresolved+0x7ffdf678626e": 1,
+      "unresolved+0x7ffdf67861cd": 1,
+      "_RNvNtCs899GHfEcFb5_9generator2rt14get_local_data": 1,
+      "foster_body_1789": 3,
+      "unresolved+0x7ffdf678612e": 3,
+      "unresolved+0x7ffdf6786228": 2,
+      "foster_body_1697": 5,
+      "unresolved+0x7ffdf6785b05": 5,
+      "foster_body_1732": 1,
+      "unresolved+0x7ffdf6785c6f": 5,
+      "foster_body_1756": 3,
+      "_RNvCs1njKG4L9aB3_7___rustc13___rdl_dealloc": 17,
+      "memcpy": 2,
+      "foster_body_1765": 1,
+      "unresolved+0x7ffdf67861a2": 2,
+      "unresolved+0x7ffdf6785bdc": 6,
+      "foster_body_1699": 4,
+      "foster_body_1712": 2,
+      "unresolved+0x7ffdf678618a": 2,
+      "RtlGetSuiteMask": 1,
+      "unresolved+0x7ffdf6786248": 1,
+      "unresolved+0x7ffdf6785bcb": 3,
+      "foster_body_1791": 1,
+      "foster_body_1761": 4,
+      "foster_body_1758": 1,
+      "unresolved+0x7ffdf6786081": 3,
+      "unresolved+0x7ffdf6785ae1": 7,
+      "unresolved+0x7ffdf6786225": 2,
+      "foster_body_1688": 1,
+      "unresolved+0x7ffdf6785c71": 1,
+      "unresolved+0x7ffdf67861bc": 2,
+      "foster_drop_l605": 2,
+      "foster_body_1767": 4,
+      "foster_body_1695": 11,
+      "foster_body_1769": 6,
+      "unresolved+0x7ffdf67861ea": 1,
+      "unresolved+0x7ffdf6786159": 4,
+      "foster_body_1742": 3,
+      "unresolved+0x7ffdf6786278": 4,
+      "foster_drop_l354": 1,
+      "foster_native_string_share": 3,
+      "unresolved+0x7ffdf6785c5d": 1,
+      "HeapFree": 2,
+      "unresolved+0x7ffdf6785ae2": 1,
+      "foster_callable_l629": 1,
+      "unresolved+0x7ffdf678619b": 4,
+      "unresolved+0x7ffdf6785b1e": 3,
+      "unresolved+0x7ffdf6786083": 1,
+      "unresolved+0x7ffdf6785b21": 1,
+      "unresolved+0x7ffdf6786207": 2,
+      "_RNSNvNCNKNvNtCs28nxkNRkzoL_3may5local8LOCALMAP0023___RUST_STD_INTERNAL_VAL3tls": 3,
+      "unresolved+0x7ffdf67861e6": 2,
+      "unresolved+0x7ffdf6786253": 1,
+      "unresolved+0x7ffdf67861e2": 1,
+      "foster_rt_v5_copy_bytes": 1,
+      "RtlQueryWnfStateDataWithExplicitScope": 1,
+      "unresolved+0x7ffdf6786210": 1,
+      "unresolved+0x7ffdf678617a": 3,
+      "unresolved+0x7ffdf6785a70": 2,
+      "unresolved+0x7ffdf678605b": 2,
+      "foster_body_1787": 2,
+      "foster_rt_v5_assert": 7,
+      "unresolved+0x7ffdf6785a76": 3,
+      "unresolved+0x7ffdf6785bab": 3,
+      "foster_drop_l345": 1,
+      "foster_rt_v5_string_constant": 5,
+      "unresolved+0x7ffdf6785baf": 1,
+      "unresolved+0x7ffdf678622d": 2,
+      "unresolved+0x7ffdf6785ae5": 1,
+      "unresolved+0x7ffdf678603c": 1,
+      "_RNvCs1njKG4L9aB3_7___rustc14___rust_dealloc": 1,
+      "foster_body_1794": 1,
+      "unresolved+0x7ffdf67861c9": 1,
+      "unresolved+0x7ffdf6786219": 1,
+      "unresolved+0x7ffdf678603a": 1,
+      "foster_body_1790": 2,
+      "unresolved+0x7ffdf6786040": 1,
+      "NtDeviceIoControlFile": 1,
+      "NtCreateFile": 1,
+      "unresolved+0x7ffdf6785ad5": 1,
+      "unresolved+0x7ffdf6785b13": 2,
+      "unresolved+0x7ffdf6786256": 1,
+      "unresolved+0x7ffdf678625b": 1,
+      "foster_drop_l375": 1,
+      "0x7ffdcd06db00": 1,
+      "foster_drop_l606": 1,
+      "unresolved+0x7ffdf67861b5": 1,
+      "unresolved+0x7ffdcd06dc48": 1
+    },
+    "functions": [
+      {
+        "symbol": "_RNvMs1_CsiAQ1YD1V9gM_21foster_native_runtimeNtB5_13FosterContext4poll",
+        "count": 506,
+        "percent": 22.18325295922841,
+        "group": "cancellation body"
+      },
+      {
+        "symbol": "foster_rt_v5_cancellation_point_in",
+        "count": 192,
+        "percent": 8.417360806663744,
+        "group": "poll wrapper"
+      },
+      {
+        "symbol": "RtlFreeHeap",
+        "count": 161,
+        "percent": 7.058307759754493,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_body_1718",
+        "sourceFunction": 308,
+        "name": "grapheme_end",
+        "specialization": "Specialization([])",
+        "count": 154,
+        "percent": 6.751424813678211,
+        "group": "grapheme segmentation"
+      },
+      {
+        "symbol": "foster_rt_v5_failure_pending_in",
+        "count": 100,
+        "percent": 4.384042086804033,
+        "group": "failure reads"
+      },
+      {
+        "symbol": "foster_rt_v5_ref_load_ptr",
+        "count": 94,
+        "percent": 4.1209995615957915,
+        "group": "checked reference loads"
+      },
+      {
+        "symbol": "RtlSizeHeap",
+        "count": 77,
+        "percent": 3.3757124068391056,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_body_1713",
+        "sourceFunction": 296,
+        "name": "StringCursor.boundary?",
+        "specialization": "Specialization([])",
+        "count": 55,
+        "percent": 2.411223147742218,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "GetProcessHeap",
+        "count": 48,
+        "percent": 2.104340201665936,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_body_1757",
+        "sourceFunction": 1536,
+        "name": "skip",
+        "specialization": "Specialization([])",
+        "count": 42,
+        "percent": 1.841297676457694,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_rt_v5_alloc",
+        "count": 36,
+        "percent": 1.578255151249452,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_body_1755",
+        "sourceFunction": 1534,
+        "name": "current_char",
+        "specialization": "Specialization([])",
+        "count": 34,
+        "percent": 1.4905743095133712,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1754",
+        "sourceFunction": 1530,
+        "name": "reader",
+        "specialization": "Specialization([])",
+        "count": 34,
+        "percent": 1.4905743095133712,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1716",
+        "sourceFunction": 299,
+        "name": "StringCursor.scalar",
+        "specialization": "Specialization([])",
+        "count": 32,
+        "percent": 1.4028934677772906,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "foster_body_1710",
+        "sourceFunction": 291,
+        "name": "StringCursor.restore",
+        "specialization": "Specialization([])",
+        "count": 29,
+        "percent": 1.2713722051731697,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "foster_body_1714",
+        "sourceFunction": 297,
+        "name": "StringCursor.next",
+        "specialization": "Specialization([])",
+        "count": 27,
+        "percent": 1.183691363437089,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "foster_body_1715",
+        "sourceFunction": 298,
+        "name": "StringCursor.next_scalar",
+        "specialization": "Specialization([])",
+        "count": 25,
+        "percent": 1.0960105217010083,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "RtlAllocateHeap",
+        "count": 25,
+        "percent": 1.0960105217010083,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678627c",
+        "count": 24,
+        "percent": 1.052170100832968,
+        "group": "other"
+      },
+      {
+        "symbol": "strncpy",
+        "count": 24,
+        "percent": 1.052170100832968,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678613d",
+        "count": 24,
+        "percent": 1.052170100832968,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1750",
+        "sourceFunction": 1510,
+        "name": "signed_number",
+        "specialization": "Specialization([])",
+        "count": 22,
+        "percent": 0.9644892590968873,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "memmove",
+        "count": 22,
+        "percent": 0.9644892590968873,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c3d",
+        "count": 18,
+        "percent": 0.789127575624726,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c35",
+        "count": 18,
+        "percent": 0.789127575624726,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1707",
+        "sourceFunction": 287,
+        "name": "cursor",
+        "specialization": "Specialization([])",
+        "count": 17,
+        "percent": 0.7452871547566856,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "_RNvCs1njKG4L9aB3_7___rustc13___rdl_dealloc",
+        "count": 17,
+        "percent": 0.7452871547566856,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "_RNvNtNtNtCse0R8cuyqEa_3std3sys5alloc7windows18process_heap_alloc",
+        "count": 16,
+        "percent": 0.7014467338886453,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "_RNvCs1njKG4L9aB3_7___rustc18___rdl_alloc_zeroed",
+        "count": 15,
+        "percent": 0.657606313020605,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_drop_l30",
+        "count": 14,
+        "percent": 0.6137658921525647,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1708",
+        "sourceFunction": 288,
+        "name": "StringCursor.from",
+        "specialization": "Specialization([])",
+        "count": 14,
+        "percent": 0.6137658921525647,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "foster_body_1709",
+        "sourceFunction": 290,
+        "name": "StringCursor.peek",
+        "specialization": "Specialization([])",
+        "count": 13,
+        "percent": 0.5699254712845243,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "foster_drop_l192",
+        "count": 12,
+        "percent": 0.526085050416484,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1695",
+        "sourceFunction": 185,
+        "name": "List.copy_slice",
+        "specialization": "Specialization([(\"T\", Record { record: Idx::<Record>(190), arguments: [] })])",
+        "count": 11,
+        "percent": 0.48224462954844366,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678623c",
+        "count": 9,
+        "percent": 0.394563787812363,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_rt_v5_dealloc",
+        "count": 9,
+        "percent": 0.394563787812363,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b2a",
+        "count": 8,
+        "percent": 0.35072336694432266,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_drop_l32",
+        "count": 8,
+        "percent": 0.35072336694432266,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_rt_v5_failure_state",
+        "count": 8,
+        "percent": 0.35072336694432266,
+        "group": "context acquisition"
+      },
+      {
+        "symbol": "foster_body_1702",
+        "sourceFunction": 279,
+        "name": "String.byte_length",
+        "specialization": "Specialization([])",
+        "count": 7,
+        "percent": 0.30688294607628236,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861c5",
+        "count": 7,
+        "percent": 0.30688294607628236,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ae1",
+        "count": 7,
+        "percent": 0.30688294607628236,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_rt_v5_assert",
+        "count": 7,
+        "percent": 0.30688294607628236,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785aeb",
+        "count": 6,
+        "percent": 0.263042525208242,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785bdc",
+        "count": 6,
+        "percent": 0.263042525208242,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1769",
+        "sourceFunction": 1542,
+        "name": "parse_all",
+        "specialization": "Specialization([(\"A\", Integer)])",
+        "count": 6,
+        "percent": 0.263042525208242,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786275",
+        "count": 5,
+        "percent": 0.21920210434020165,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861f7",
+        "count": 5,
+        "percent": 0.21920210434020165,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1741",
+        "sourceFunction": 1443,
+        "name": "whitespace",
+        "specialization": "Specialization([])",
+        "count": 5,
+        "percent": 0.21920210434020165,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_native_string",
+        "count": 5,
+        "percent": 0.21920210434020165,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1697",
+        "sourceFunction": 245,
+        "name": "String.copy",
+        "specialization": "Specialization([])",
+        "count": 5,
+        "percent": 0.21920210434020165,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b05",
+        "count": 5,
+        "percent": 0.21920210434020165,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c6f",
+        "count": 5,
+        "percent": 0.21920210434020165,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_rt_v5_string_constant",
+        "count": 5,
+        "percent": 0.21920210434020165,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1788",
+        "sourceFunction": 1644,
+        "name": "string_match$closure",
+        "specialization": "Specialization([])",
+        "count": 4,
+        "percent": 0.17536168347216133,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1759",
+        "sourceFunction": 1537,
+        "name": "success",
+        "specialization": "Specialization([(\"A\", Integer)])",
+        "count": 4,
+        "percent": 0.17536168347216133,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786239",
+        "count": 4,
+        "percent": 0.17536168347216133,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1717",
+        "sourceFunction": 300,
+        "name": "scalar_width",
+        "specialization": "Specialization([])",
+        "count": 4,
+        "percent": 0.17536168347216133,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ae3",
+        "count": 4,
+        "percent": 0.17536168347216133,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786156",
+        "count": 4,
+        "percent": 0.17536168347216133,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1699",
+        "sourceFunction": 247,
+        "name": "String.length",
+        "specialization": "Specialization([])",
+        "count": 4,
+        "percent": 0.17536168347216133,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1761",
+        "sourceFunction": 1537,
+        "name": "success",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Unit, Integer] })])",
+        "count": 4,
+        "percent": 0.17536168347216133,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1767",
+        "sourceFunction": 1541,
+        "name": "parse",
+        "specialization": "Specialization([(\"A\", Integer)])",
+        "count": 4,
+        "percent": 0.17536168347216133,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786159",
+        "count": 4,
+        "percent": 0.17536168347216133,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786278",
+        "count": 4,
+        "percent": 0.17536168347216133,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678619b",
+        "count": 4,
+        "percent": 0.17536168347216133,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785bb7",
+        "count": 3,
+        "percent": 0.131521262604121,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786230",
+        "count": 3,
+        "percent": 0.131521262604121,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786192",
+        "count": 3,
+        "percent": 0.131521262604121,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_drop_l603",
+        "count": 3,
+        "percent": 0.131521262604121,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1789",
+        "sourceFunction": 1653,
+        "name": "long_value$closure",
+        "specialization": "Specialization([])",
+        "count": 3,
+        "percent": 0.131521262604121,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678612e",
+        "count": 3,
+        "percent": 0.131521262604121,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1756",
+        "sourceFunction": 1535,
+        "name": "eof?",
+        "specialization": "Specialization([])",
+        "count": 3,
+        "percent": 0.131521262604121,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785bcb",
+        "count": 3,
+        "percent": 0.131521262604121,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786081",
+        "count": 3,
+        "percent": 0.131521262604121,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1742",
+        "sourceFunction": 1451,
+        "name": "matching_prefix",
+        "specialization": "Specialization([])",
+        "count": 3,
+        "percent": 0.131521262604121,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_native_string_share",
+        "count": 3,
+        "percent": 0.131521262604121,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b1e",
+        "count": 3,
+        "percent": 0.131521262604121,
+        "group": "other"
+      },
+      {
+        "symbol": "_RNSNvNCNKNvNtCs28nxkNRkzoL_3may5local8LOCALMAP0023___RUST_STD_INTERNAL_VAL3tls",
+        "count": 3,
+        "percent": 0.131521262604121,
+        "group": "context discovery"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678617a",
+        "count": 3,
+        "percent": 0.131521262604121,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785a76",
+        "count": 3,
+        "percent": 0.131521262604121,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785bab",
+        "count": 3,
+        "percent": 0.131521262604121,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b31",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786202",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_native_string_length",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c4b",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786251",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_rt_v5_string_concat",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786272",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1770",
+        "sourceFunction": 1542,
+        "name": "parse_all",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786228",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "memcpy",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861a2",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1712",
+        "sourceFunction": 295,
+        "name": "StringCursor.empty?",
+        "specialization": "Specialization([])",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678618a",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786225",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861bc",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_drop_l605",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "HeapFree",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786207",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861e6",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785a70",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678605b",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1787",
+        "sourceFunction": 1608,
+        "name": "count_while$closure",
+        "specialization": "Specialization([])",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678622d",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1790",
+        "sourceFunction": 1661,
+        "name": "map$closure",
+        "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b13",
+        "count": 2,
+        "percent": 0.08768084173608066,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678621c",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1692",
+        "sourceFunction": 156,
+        "name": "List.contains?",
+        "specialization": "Specialization([(\"T\", CodePoint)])",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ae9",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_callable_l319",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ac6",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ad0",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786222",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c78",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678613f",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1792",
+        "sourceFunction": 1661,
+        "name": "map$closure",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Integer, Unit] }), (\"B\", Integer)])",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786361",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678620a",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678626e",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861cd",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "_RNvNtCs899GHfEcFb5_9generator2rt14get_local_data",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "context discovery"
+      },
+      {
+        "symbol": "foster_body_1732",
+        "sourceFunction": 329,
+        "name": "numbers",
+        "specialization": "Specialization([])",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1765",
+        "sourceFunction": 1540,
+        "name": "value",
+        "specialization": "Specialization([(\"A\", Integer)])",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "RtlGetSuiteMask",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786248",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1791",
+        "sourceFunction": 1661,
+        "name": "map$closure",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Unit, Integer] }), (\"B\", Integer)])",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1758",
+        "sourceFunction": 1537,
+        "name": "success",
+        "specialization": "Specialization([(\"A\", Unit)])",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1688",
+        "sourceFunction": 84,
+        "name": "CodePoint.as_int",
+        "specialization": "Specialization([])",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c71",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861ea",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_drop_l354",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c5d",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ae2",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_callable_l629",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786083",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b21",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786253",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861e2",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_rt_v5_copy_bytes",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "RtlQueryWnfStateDataWithExplicitScope",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786210",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_drop_l345",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785baf",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ae5",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678603c",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "_RNvCs1njKG4L9aB3_7___rustc14___rust_dealloc",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1794",
+        "sourceFunction": 1663,
+        "name": "then$closure",
+        "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861c9",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786219",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678603a",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786040",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "NtDeviceIoControlFile",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "NtCreateFile",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ad5",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786256",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678625b",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_drop_l375",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "0x7ffdcd06db00",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_drop_l606",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861b5",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdcd06dc48",
+        "count": 1,
+        "percent": 0.04384042086804033,
+        "group": "other"
+      }
+    ],
+    "symbolMapping": {
+      "file": "target/research/taker-current-profile/symbols.tsv",
+      "sha256": "7346254e989f38638231f14504a287d162f52b2ca1c860200c65ae1afb96cccb",
+      "functions": {
+        "1680": {
+          "sourceFunction": 28,
+          "name": "Bytes.copy",
+          "specialization": "Specialization([])"
+        },
+        "1681": {
+          "sourceFunction": 30,
+          "name": "Bytes.from",
+          "specialization": "Specialization([])"
+        },
+        "1682": {
+          "sourceFunction": 33,
+          "name": "Bytes.slice",
+          "specialization": "Specialization([])"
+        },
+        "1683": {
+          "sourceFunction": 38,
+          "name": "Bytes.utf8_valid?",
+          "specialization": "Specialization([])"
+        },
+        "1684": {
+          "sourceFunction": 46,
+          "name": "ByteBuffer.empty",
+          "specialization": "Specialization([])"
+        },
+        "1685": {
+          "sourceFunction": 48,
+          "name": "ByteBuffer.push",
+          "specialization": "Specialization([])"
+        },
+        "1686": {
+          "sourceFunction": 53,
+          "name": "ByteBuffer.freeze",
+          "specialization": "Specialization([])"
+        },
+        "1687": {
+          "sourceFunction": 82,
+          "name": "CodePoint.case_fold",
+          "specialization": "Specialization([])"
+        },
+        "1688": {
+          "sourceFunction": 84,
+          "name": "CodePoint.as_int",
+          "specialization": "Specialization([])"
+        },
+        "1689": {
+          "sourceFunction": 142,
+          "name": "Int.as_string",
+          "specialization": "Specialization([])"
+        },
+        "1690": {
+          "sourceFunction": 144,
+          "name": "unsigned_string",
+          "specialization": "Specialization([])"
+        },
+        "1691": {
+          "sourceFunction": 145,
+          "name": "negative_string",
+          "specialization": "Specialization([])"
+        },
+        "1692": {
+          "sourceFunction": 156,
+          "name": "List.contains?",
+          "specialization": "Specialization([(\"T\", CodePoint)])"
+        },
+        "1693": {
+          "sourceFunction": 157,
+          "name": "List.map",
+          "specialization": "Specialization([(\"T\", Record { record: Idx::<Record>(192), arguments: [] }), (\"U\", Record { record: Idx::<Record>(192), arguments: [] })])"
+        },
+        "1694": {
+          "sourceFunction": 185,
+          "name": "List.copy_slice",
+          "specialization": "Specialization([(\"T\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1695": {
+          "sourceFunction": 185,
+          "name": "List.copy_slice",
+          "specialization": "Specialization([(\"T\", Record { record: Idx::<Record>(190), arguments: [] })])"
+        },
+        "1696": {
+          "sourceFunction": 244,
+          "name": "String.as_string",
+          "specialization": "Specialization([])"
+        },
+        "1697": {
+          "sourceFunction": 245,
+          "name": "String.copy",
+          "specialization": "Specialization([])"
+        },
+        "1698": {
+          "sourceFunction": 246,
+          "name": "String.from_utf8",
+          "specialization": "Specialization([])"
+        },
+        "1699": {
+          "sourceFunction": 247,
+          "name": "String.length",
+          "specialization": "Specialization([])"
+        },
+        "1700": {
+          "sourceFunction": 268,
+          "name": "String.code_points",
+          "specialization": "Specialization([])"
+        },
+        "1701": {
+          "sourceFunction": 275,
+          "name": "String.case_fold",
+          "specialization": "Specialization([])"
+        },
+        "1702": {
+          "sourceFunction": 279,
+          "name": "String.byte_length",
+          "specialization": "Specialization([])"
+        },
+        "1703": {
+          "sourceFunction": 280,
+          "name": "StringBuilder.empty",
+          "specialization": "Specialization([])"
+        },
+        "1704": {
+          "sourceFunction": 282,
+          "name": "StringBuilder.push",
+          "specialization": "Specialization([])"
+        },
+        "1705": {
+          "sourceFunction": 283,
+          "name": "StringBuilder.finish",
+          "specialization": "Specialization([])"
+        },
+        "1706": {
+          "sourceFunction": 284,
+          "name": "decode_bytes",
+          "specialization": "Specialization([])"
+        },
+        "1707": {
+          "sourceFunction": 287,
+          "name": "cursor",
+          "specialization": "Specialization([])"
+        },
+        "1708": {
+          "sourceFunction": 288,
+          "name": "StringCursor.from",
+          "specialization": "Specialization([])"
+        },
+        "1709": {
+          "sourceFunction": 290,
+          "name": "StringCursor.peek",
+          "specialization": "Specialization([])"
+        },
+        "1710": {
+          "sourceFunction": 291,
+          "name": "StringCursor.restore",
+          "specialization": "Specialization([])"
+        },
+        "1711": {
+          "sourceFunction": 293,
+          "name": "StringCursor.copy_text_span",
+          "specialization": "Specialization([])"
+        },
+        "1712": {
+          "sourceFunction": 295,
+          "name": "StringCursor.empty?",
+          "specialization": "Specialization([])"
+        },
+        "1713": {
+          "sourceFunction": 296,
+          "name": "StringCursor.boundary?",
+          "specialization": "Specialization([])"
+        },
+        "1714": {
+          "sourceFunction": 297,
+          "name": "StringCursor.next",
+          "specialization": "Specialization([])"
+        },
+        "1715": {
+          "sourceFunction": 298,
+          "name": "StringCursor.next_scalar",
+          "specialization": "Specialization([])"
+        },
+        "1716": {
+          "sourceFunction": 299,
+          "name": "StringCursor.scalar",
+          "specialization": "Specialization([])"
+        },
+        "1717": {
+          "sourceFunction": 300,
+          "name": "scalar_width",
+          "specialization": "Specialization([])"
+        },
+        "1718": {
+          "sourceFunction": 308,
+          "name": "grapheme_end",
+          "specialization": "Specialization([])"
+        },
+        "1719": {
+          "sourceFunction": 309,
+          "name": "hex",
+          "specialization": "Specialization([])"
+        },
+        "1720": {
+          "sourceFunction": 310,
+          "name": "lower_bound",
+          "specialization": "Specialization([])"
+        },
+        "1721": {
+          "sourceFunction": 311,
+          "name": "range_value",
+          "specialization": "Specialization([])"
+        },
+        "1722": {
+          "sourceFunction": 312,
+          "name": "bit?",
+          "specialization": "Specialization([])"
+        },
+        "1723": {
+          "sourceFunction": 316,
+          "name": "change_case",
+          "specialization": "Specialization([])"
+        },
+        "1724": {
+          "sourceFunction": 317,
+          "name": "append_mapping",
+          "specialization": "Specialization([])"
+        },
+        "1725": {
+          "sourceFunction": 319,
+          "name": "properties",
+          "specialization": "Specialization([])"
+        },
+        "1726": {
+          "sourceFunction": 320,
+          "name": "lower",
+          "specialization": "Specialization([])"
+        },
+        "1727": {
+          "sourceFunction": 321,
+          "name": "upper",
+          "specialization": "Specialization([])"
+        },
+        "1728": {
+          "sourceFunction": 322,
+          "name": "fold",
+          "specialization": "Specialization([])"
+        },
+        "1729": {
+          "sourceFunction": 326,
+          "name": "grapheme_break",
+          "specialization": "Specialization([])"
+        },
+        "1730": {
+          "sourceFunction": 327,
+          "name": "extended_pictographic",
+          "specialization": "Specialization([])"
+        },
+        "1731": {
+          "sourceFunction": 328,
+          "name": "indic_conjunct_break",
+          "specialization": "Specialization([])"
+        },
+        "1732": {
+          "sourceFunction": 329,
+          "name": "numbers",
+          "specialization": "Specialization([])"
+        },
+        "1733": {
+          "sourceFunction": 330,
+          "name": "strings",
+          "specialization": "Specialization([])"
+        },
+        "1734": {
+          "sourceFunction": 331,
+          "name": "measure",
+          "specialization": "Specialization([])"
+        },
+        "1735": {
+          "sourceFunction": 332,
+          "name": "main",
+          "specialization": "Specialization([])"
+        },
+        "1736": {
+          "sourceFunction": 966,
+          "name": "Duration.from_nanoseconds",
+          "specialization": "Specialization([])"
+        },
+        "1737": {
+          "sourceFunction": 999,
+          "name": "MonotonicInstant.until",
+          "specialization": "Specialization([])"
+        },
+        "1738": {
+          "sourceFunction": 1003,
+          "name": "ContinuousClock.new",
+          "specialization": "Specialization([])"
+        },
+        "1739": {
+          "sourceFunction": 1004,
+          "name": "ContinuousClock.now",
+          "specialization": "Specialization([])"
+        },
+        "1740": {
+          "sourceFunction": 1437,
+          "name": "ascii_digit",
+          "specialization": "Specialization([])"
+        },
+        "1741": {
+          "sourceFunction": 1443,
+          "name": "whitespace",
+          "specialization": "Specialization([])"
+        },
+        "1742": {
+          "sourceFunction": 1451,
+          "name": "matching_prefix",
+          "specialization": "Specialization([])"
+        },
+        "1743": {
+          "sourceFunction": 1452,
+          "name": "scan",
+          "specialization": "Specialization([])"
+        },
+        "1744": {
+          "sourceFunction": 1453,
+          "name": "take_while",
+          "specialization": "Specialization([])"
+        },
+        "1745": {
+          "sourceFunction": 1455,
+          "name": "skip_while",
+          "specialization": "Specialization([])"
+        },
+        "1746": {
+          "sourceFunction": 1456,
+          "name": "count_while",
+          "specialization": "Specialization([])"
+        },
+        "1747": {
+          "sourceFunction": 1500,
+          "name": "string_match",
+          "specialization": "Specialization([])"
+        },
+        "1748": {
+          "sourceFunction": 1501,
+          "name": "string",
+          "specialization": "Specialization([])"
+        },
+        "1749": {
+          "sourceFunction": 1504,
+          "name": "trim_whitespace",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1750": {
+          "sourceFunction": 1510,
+          "name": "signed_number",
+          "specialization": "Specialization([])"
+        },
+        "1751": {
+          "sourceFunction": 1512,
+          "name": "long_value",
+          "specialization": "Specialization([])"
+        },
+        "1752": {
+          "sourceFunction": 1528,
+          "name": "Frame.copy",
+          "specialization": "Specialization([])"
+        },
+        "1753": {
+          "sourceFunction": 1529,
+          "name": "input",
+          "specialization": "Specialization([])"
+        },
+        "1754": {
+          "sourceFunction": 1530,
+          "name": "reader",
+          "specialization": "Specialization([])"
+        },
+        "1755": {
+          "sourceFunction": 1534,
+          "name": "current_char",
+          "specialization": "Specialization([])"
+        },
+        "1756": {
+          "sourceFunction": 1535,
+          "name": "eof?",
+          "specialization": "Specialization([])"
+        },
+        "1757": {
+          "sourceFunction": 1536,
+          "name": "skip",
+          "specialization": "Specialization([])"
+        },
+        "1758": {
+          "sourceFunction": 1537,
+          "name": "success",
+          "specialization": "Specialization([(\"A\", Unit)])"
+        },
+        "1759": {
+          "sourceFunction": 1537,
+          "name": "success",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1760": {
+          "sourceFunction": 1537,
+          "name": "success",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1761": {
+          "sourceFunction": 1537,
+          "name": "success",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Unit, Integer] })])"
+        },
+        "1762": {
+          "sourceFunction": 1537,
+          "name": "success",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Integer, Unit] })])"
+        },
+        "1763": {
+          "sourceFunction": 1538,
+          "name": "failure",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1764": {
+          "sourceFunction": 1538,
+          "name": "failure",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1765": {
+          "sourceFunction": 1540,
+          "name": "value",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1766": {
+          "sourceFunction": 1540,
+          "name": "value",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1767": {
+          "sourceFunction": 1541,
+          "name": "parse",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1768": {
+          "sourceFunction": 1541,
+          "name": "parse",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1769": {
+          "sourceFunction": 1542,
+          "name": "parse_all",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1770": {
+          "sourceFunction": 1542,
+          "name": "parse_all",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1771": {
+          "sourceFunction": 1545,
+          "name": "map",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1772": {
+          "sourceFunction": 1545,
+          "name": "map",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Unit, Integer] }), (\"B\", Integer)])"
+        },
+        "1773": {
+          "sourceFunction": 1545,
+          "name": "map",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Integer, Unit] }), (\"B\", Integer)])"
+        },
+        "1774": {
+          "sourceFunction": 1547,
+          "name": "then",
+          "specialization": "Specialization([(\"A\", Unit), (\"B\", Integer)])"
+        },
+        "1775": {
+          "sourceFunction": 1547,
+          "name": "then",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1776": {
+          "sourceFunction": 1548,
+          "name": "then_skip",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1777": {
+          "sourceFunction": 1549,
+          "name": "skip_then",
+          "specialization": "Specialization([(\"A\", Unit), (\"B\", Integer)])"
+        },
+        "1778": {
+          "sourceFunction": 1550,
+          "name": "between",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit), (\"C\", Unit)])"
+        },
+        "1779": {
+          "sourceFunction": 1565,
+          "name": "Failure.copy",
+          "specialization": "Specialization([])"
+        },
+        "1780": {
+          "sourceFunction": 1573,
+          "name": "main$closure",
+          "specialization": "Specialization([])"
+        },
+        "1781": {
+          "sourceFunction": 1574,
+          "name": "main$closure",
+          "specialization": "Specialization([])"
+        },
+        "1782": {
+          "sourceFunction": 1575,
+          "name": "main$closure",
+          "specialization": "Specialization([])"
+        },
+        "1783": {
+          "sourceFunction": 1576,
+          "name": "main$closure",
+          "specialization": "Specialization([])"
+        },
+        "1784": {
+          "sourceFunction": 1577,
+          "name": "main$closure",
+          "specialization": "Specialization([])"
+        },
+        "1785": {
+          "sourceFunction": 1606,
+          "name": "scan$closure",
+          "specialization": "Specialization([])"
+        },
+        "1786": {
+          "sourceFunction": 1607,
+          "name": "skip_while$closure",
+          "specialization": "Specialization([])"
+        },
+        "1787": {
+          "sourceFunction": 1608,
+          "name": "count_while$closure",
+          "specialization": "Specialization([])"
+        },
+        "1788": {
+          "sourceFunction": 1644,
+          "name": "string_match$closure",
+          "specialization": "Specialization([])"
+        },
+        "1789": {
+          "sourceFunction": 1653,
+          "name": "long_value$closure",
+          "specialization": "Specialization([])"
+        },
+        "1790": {
+          "sourceFunction": 1661,
+          "name": "map$closure",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1791": {
+          "sourceFunction": 1661,
+          "name": "map$closure",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Unit, Integer] }), (\"B\", Integer)])"
+        },
+        "1792": {
+          "sourceFunction": 1661,
+          "name": "map$closure",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Integer, Unit] }), (\"B\", Integer)])"
+        },
+        "1793": {
+          "sourceFunction": 1663,
+          "name": "then$closure",
+          "specialization": "Specialization([(\"A\", Unit), (\"B\", Integer)])"
+        },
+        "1794": {
+          "sourceFunction": 1663,
+          "name": "then$closure",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1795": {
+          "sourceFunction": 1664,
+          "name": "then_skip$closure",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1796": {
+          "sourceFunction": 1665,
+          "name": "skip_then$closure",
+          "specialization": "Specialization([(\"A\", Unit), (\"B\", Integer)])"
+        },
+        "1797": {
+          "sourceFunction": 1676,
+          "name": "Failure.copy$closure",
+          "specialization": "Specialization([])"
+        }
+      }
+    }
+  },
+  "corrected": {
+    "samples": 2463,
+    "runs": [
+      {
+        "file": "target/research/taker-current-profile/corrected-ip-0.json",
+        "sha256": "52fe6c6e50009f3368e0f6556f0daf8b2b64b0bb61c0e93e004088ff6f068fdf",
+        "samples": 356,
+        "contextFailures": 0,
+        "cpuMilliseconds": 5375,
+        "elapsedMilliseconds": 5550,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-current-profile/corrected-ip-1.json",
+        "sha256": "5cb7ae677c959984b5df90f449c0286ab79bbf91853572e394f98e0eb40440e8",
+        "samples": 355,
+        "contextFailures": 0,
+        "cpuMilliseconds": 5390,
+        "elapsedMilliseconds": 5550,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-current-profile/corrected-ip-2.json",
+        "sha256": "cd565e85f4e8eb031f0f673288b1c24df99b6b8db9051d91bae8e025f5d07579",
+        "samples": 349,
+        "contextFailures": 0,
+        "cpuMilliseconds": 5218,
+        "elapsedMilliseconds": 5461,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-current-profile/corrected-ip-3.json",
+        "sha256": "82bb5e068db8bb1070d0283bc256fafb775989d17e4698d6fa33a54b2b21c3ad",
+        "samples": 358,
+        "contextFailures": 0,
+        "cpuMilliseconds": 5406,
+        "elapsedMilliseconds": 5585,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-current-profile/corrected-ip-4.json",
+        "sha256": "e7a40e6874d9f5a97179fc3216656cc09a599222e56b4e59b6ccbf8bb1b7f967",
+        "samples": 345,
+        "contextFailures": 0,
+        "cpuMilliseconds": 5406,
+        "elapsedMilliseconds": 5388,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-current-profile/corrected-ip-5.json",
+        "sha256": "5cdc4ce9b547f8d05afc70c01c7ea88ca1766651b0b9a945c71816f65aaaf2bc",
+        "samples": 348,
+        "contextFailures": 0,
+        "cpuMilliseconds": 5453,
+        "elapsedMilliseconds": 5451,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      },
+      {
+        "file": "target/research/taker-current-profile/corrected-ip-6.json",
+        "sha256": "2ae2bdd18dbbc1d82939ed3665c828b1d99f82632e6205320ff11b463da72ac0",
+        "samples": 352,
+        "contextFailures": 0,
+        "cpuMilliseconds": 5484,
+        "elapsedMilliseconds": 5502,
+        "requestedIntervalMilliseconds": 1,
+        "mapFunctionSymbols": 2817
+      }
+    ],
+    "executable": {
+      "file": "target/research/taker-current-profile/diagnostic-corrected/benchmark.exe",
+      "sha256": "0ce8b4074ae04831c984979772711f290be65049a52edcdf5e48a7cc30397795"
+    },
+    "linkerMap": {
+      "file": "target/research/taker-current-profile/diagnostic-corrected/native.map",
+      "sha256": "a413a03643ecca410cb5b138b55313a2761757990735af2ac011d41d3984e8b9"
+    },
+    "groups": {
+      "named heap machinery": {
+        "samples": 494,
+        "percent": 20.05684125050751
+      },
+      "StringCursor bodies": {
+        "samples": 242,
+        "percent": 9.825416159155502
+      },
+      "failure reads": {
+        "samples": 111,
+        "percent": 4.5066991473812426
+      },
+      "other": {
+        "samples": 430,
+        "percent": 17.458384084449857
+      },
+      "poll wrapper": {
+        "samples": 180,
+        "percent": 7.3081607795371495
+      },
+      "other Foster bodies": {
+        "samples": 290,
+        "percent": 11.77425903369874
+      },
+      "cancellation body": {
+        "samples": 511,
+        "percent": 20.747056435241575
+      },
+      "grapheme segmentation": {
+        "samples": 134,
+        "percent": 5.440519691433211
+      },
+      "checked reference loads": {
+        "samples": 60,
+        "percent": 2.43605359317905
+      },
+      "context discovery": {
+        "samples": 7,
+        "percent": 0.2842062525375558
+      },
+      "context acquisition": {
+        "samples": 4,
+        "percent": 0.16240357287860333
+      }
+    },
+    "executionControl": {
+      "classification": "foster_poll_cancellation|foster_rt_v5_(failure_|cancellation_point)|FosterContext|generator|LOCALMAP|LocalKey",
+      "samples": 813,
+      "percent": 33.00852618757612
+    },
+    "selfCounts": {
+      "_RNvNtNtNtCse0R8cuyqEa_3std3sys5alloc7windows18process_heap_alloc": 18,
+      "foster_body_1715": 55,
+      "foster_rt_v5_failure_pending_in": 111,
+      "_RNvCs1njKG4L9aB3_7___rustc18___rdl_alloc_zeroed": 14,
+      "unresolved+0x7ffdf678613d": 20,
+      "RtlSizeHeap": 91,
+      "GetProcessHeap": 54,
+      "foster_rt_v5_alloc": 39,
+      "foster_rt_v5_cancellation_point_in": 180,
+      "foster_body_1716": 50,
+      "unresolved+0x7ffdf67861ac": 1,
+      "unresolved+0x7ffdf6785a70": 3,
+      "foster_body_1768": 2,
+      "foster_body_1753": 2,
+      "unresolved+0x7ffdf678622d": 3,
+      "RtlFreeHeap": 210,
+      "unresolved+0x7ffdf67861b5": 1,
+      "_RNvCs1njKG4L9aB3_7___rustc13___rdl_dealloc": 24,
+      "_RNvMs1_CsiAQ1YD1V9gM_21foster_native_runtimeNtB5_13FosterContext4poll": 511,
+      "unresolved+0x7ffdf678620a": 3,
+      "foster_body_1714": 42,
+      "foster_rt_v5_dealloc": 11,
+      "unresolved+0x7ffdf6785ae3": 5,
+      "unresolved+0x7ffdf6785ae1": 4,
+      "foster_rt_v5_string_constant": 12,
+      "RtlAllocateHeap": 30,
+      "unresolved+0x7ffdf6786192": 7,
+      "unresolved+0x7ffdf6785c35": 23,
+      "foster_body_1788": 22,
+      "foster_drop_l30": 15,
+      "unresolved+0x7ffdf6786256": 5,
+      "foster_body_1757": 53,
+      "foster_native_string": 12,
+      "unresolved+0x7ffdf6786268": 1,
+      "foster_body_1750": 17,
+      "foster_body_1707": 23,
+      "foster_body_1710": 27,
+      "unresolved+0x7ffdf6785bcb": 4,
+      "unresolved+0x7ffdf6785b1e": 2,
+      "HeapFree": 3,
+      "unresolved+0x7ffdf6786230": 11,
+      "unresolved+0x7ffdf678627c": 23,
+      "unresolved+0x7ffdf6786361": 5,
+      "foster_body_1717": 8,
+      "memmove": 11,
+      "foster_body_1754": 34,
+      "foster_body_1755": 24,
+      "unresolved+0x7ffdf6785ad0": 3,
+      "foster_body_1702": 7,
+      "foster_drop_l32": 10,
+      "foster_body_1709": 17,
+      "foster_body_1713": 39,
+      "unresolved+0x7ffdf6786159": 2,
+      "unresolved+0x7ffdf6785a78": 1,
+      "unresolved+0x7ffdf6785ae7": 3,
+      "foster_body_1718": 134,
+      "foster_drop_l603": 3,
+      "foster_rt_v5_ref_load_ptr": 60,
+      "unresolved+0x7ffdf678623c": 6,
+      "_RNvMs_NtCs899GHfEcFb5_9generator2rtNtB4_12ContextStack7current": 3,
+      "foster_drop_l345": 1,
+      "unresolved+0x7ffdf6785c3d": 12,
+      "foster_body_1756": 8,
+      "unresolved+0x7ffdf67861c9": 1,
+      "memcpy": 3,
+      "unresolved+0x7ffdf678607c": 1,
+      "unresolved+0x7ffdf6786040": 2,
+      "unresolved+0x7ffdf6786225": 3,
+      "unresolved+0x7ffdf678625b": 3,
+      "unresolved+0x7ffdf6786278": 2,
+      "foster_body_1697": 7,
+      "unresolved+0x7ffdf6785c6f": 4,
+      "unresolved+0x7ffdf678621c": 2,
+      "foster_body_1708": 9,
+      "strncpy": 27,
+      "foster_body_1759": 5,
+      "foster_body_1695": 19,
+      "unresolved+0x7ffdf678621f": 4,
+      "unresolved+0x7ffdf6785ae9": 1,
+      "unresolved+0x7ffdf67861cd": 1,
+      "_RNSNvNCNKNvNtCs28nxkNRkzoL_3may5local8LOCALMAP0023___RUST_STD_INTERNAL_VAL3tls": 1,
+      "unresolved+0x7ffdf6785aeb": 11,
+      "unresolved+0x7ffdf6785b13": 1,
+      "unresolved+0x7ffdf67861ee": 1,
+      "unresolved+0x7ffdf6785bb7": 1,
+      "_RNvCs1njKG4L9aB3_7___rustc19___rust_alloc_zeroed": 1,
+      "foster_body_1766": 1,
+      "unresolved+0x7ffdf6786082": 2,
+      "unresolved+0x7ffdf6785c95": 1,
+      "unresolved+0x7ffdf6786239": 3,
+      "unresolved+0x7ffdf6785a76": 2,
+      "foster_rt_v5_assert": 8,
+      "foster_native_string_share": 7,
+      "unresolved+0x7ffdf678607a": 1,
+      "unresolved+0x7ffdf6785b05": 3,
+      "unresolved+0x7ffdf6785c63": 1,
+      "unresolved+0x7ffdf6785b2a": 13,
+      "unresolved+0x7ffdf67861c5": 4,
+      "unresolved+0x7ffdf6785bdc": 12,
+      "unresolved+0x7ffdf678614c": 1,
+      "foster_body_1699": 3,
+      "foster_rt_v5_failure_state": 4,
+      "unresolved+0x7ffdf6785ac6": 3,
+      "foster_body_1742": 3,
+      "unresolved+0x7ffdf6786251": 1,
+      "unresolved+0x7ffdf6786156": 2,
+      "unresolved+0x7ffdf678619b": 5,
+      "foster_body_1793": 3,
+      "foster_body_1794": 4,
+      "foster_body_1741": 4,
+      "unresolved+0x7ffdf67861bc": 2,
+      "unresolved+0x7ffdf6786202": 4,
+      "foster_body_1762": 3,
+      "unresolved+0x7ffdf6786275": 2,
+      "foster_body_1732": 3,
+      "_RNvMs1_NtCs899GHfEcFb5_9generator5stackINtB5_8StackBoxNCINvMs7_NtB7_8gen_implINtBZ_13GeneratorImplNtNtNtCs8xEFJqa6dYS_4core2io5error5ErrorNtNtCs28nxkNRkzoL_3may14coroutine_impl15EventSubscriberE9init_codeNCNvMNtB2g_4poolNtB3l_13CoroutinePool22create_dummy_coroutine0E0E10drop_innerB2g_": 2,
+      "unresolved+0x7ffdf6785b0c": 2,
+      "foster_body_1770": 1,
+      "foster_rt_v5_string_concat": 5,
+      "foster_body_1760": 1,
+      "foster_body_1769": 2,
+      "unresolved+0x7ffdf6785bc6": 1,
+      "foster_body_1765": 2,
+      "foster_drop_l192": 6,
+      "foster_rt_v5_copy_bytes": 1,
+      "foster_body_1712": 3,
+      "foster_body_1683": 2,
+      "_RNvCs1njKG4L9aB3_7___rustc14___rust_dealloc": 1,
+      "foster_body_1796": 1,
+      "unresolved+0x7ffdf6786069": 2,
+      "foster_callable_l236": 3,
+      "foster_body_1758": 3,
+      "foster_body_1787": 5,
+      "foster_rt_v5_code_point_string": 1,
+      "unresolved+0x7ffdf67861a2": 2,
+      "foster_body_1733": 1,
+      "unresolved+0x7ffdf6786207": 1,
+      "foster_body_1740": 4,
+      "unresolved+0x7ffdf6785b31": 2,
+      "foster_native_string_length": 2,
+      "unresolved+0x7ffdf67861ea": 1,
+      "unresolved+0x7ffdf6785c38": 1,
+      "unresolved+0x7ffdf678618a": 1,
+      "unresolved+0x7ffdf6786035": 1,
+      "unresolved+0x7ffdf6786081": 3,
+      "unresolved+0x7ffdf678603c": 2,
+      "foster_callable_l633": 1,
+      "foster_body_1791": 1,
+      "unresolved+0x7ffdf6785c4b": 1,
+      "unresolved+0x7ffdf6786258": 1,
+      "unresolved+0x7ffdf6786080": 1,
+      "unresolved+0x7ffdf6786272": 1,
+      "foster_drop_l375": 1,
+      "unresolved+0x7ffdf6786222": 1,
+      "foster_drop_l354": 2,
+      "foster_body_1681": 1,
+      "unresolved+0x7ffdf678624b": 2,
+      "foster_body_1688": 3,
+      "unresolved+0x7ffdf67861e6": 2,
+      "unresolved+0x7ffdf678617a": 1,
+      "foster_callable_l625": 1,
+      "foster_body_1792": 1,
+      "foster_body_1790": 3,
+      "_RNvMs_NtCs899GHfEcFb5_9generator2rtNtB4_12ContextStack6co_ctx": 1,
+      "unresolved+0x7ffdf684e378": 1,
+      "unresolved+0x7ffdf6785b00": 1,
+      "unresolved+0x7ffdf6786084": 1,
+      "unresolved+0x7ffdf6785c78": 2,
+      "unresolved+0x7ffdf678604b": 1,
+      "RtlTryEnterCriticalSection": 1,
+      "unresolved+0x7ffdf678612e": 1,
+      "foster_body_1767": 3,
+      "foster_callable_l627": 1,
+      "unresolved+0x7ffdf6786228": 1,
+      "foster_drop_l605": 2,
+      "foster_body_1789": 1,
+      "unresolved+0x7ffdf6786233": 1,
+      "unresolved+0x7ffdf67861f7": 1,
+      "foster_drop_l606": 1,
+      "unresolved+0x7ffdf6786210": 1,
+      "unresolved+0x7ffdf6785adf": 1,
+      "unresolved+0x7ffdf678605b": 1,
+      "unresolved+0x7ffdf6786083": 1
+    },
+    "functions": [
+      {
+        "symbol": "_RNvMs1_CsiAQ1YD1V9gM_21foster_native_runtimeNtB5_13FosterContext4poll",
+        "count": 511,
+        "percent": 20.747056435241575,
+        "group": "cancellation body"
+      },
+      {
+        "symbol": "RtlFreeHeap",
+        "count": 210,
+        "percent": 8.526187576126675,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_rt_v5_cancellation_point_in",
+        "count": 180,
+        "percent": 7.3081607795371495,
+        "group": "poll wrapper"
+      },
+      {
+        "symbol": "foster_body_1718",
+        "sourceFunction": 308,
+        "name": "grapheme_end",
+        "specialization": "Specialization([])",
+        "count": 134,
+        "percent": 5.440519691433211,
+        "group": "grapheme segmentation"
+      },
+      {
+        "symbol": "foster_rt_v5_failure_pending_in",
+        "count": 111,
+        "percent": 4.5066991473812426,
+        "group": "failure reads"
+      },
+      {
+        "symbol": "RtlSizeHeap",
+        "count": 91,
+        "percent": 3.694681282988226,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_rt_v5_ref_load_ptr",
+        "count": 60,
+        "percent": 2.43605359317905,
+        "group": "checked reference loads"
+      },
+      {
+        "symbol": "foster_body_1715",
+        "sourceFunction": 298,
+        "name": "StringCursor.next_scalar",
+        "specialization": "Specialization([])",
+        "count": 55,
+        "percent": 2.233049127080796,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "GetProcessHeap",
+        "count": 54,
+        "percent": 2.192448233861145,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_body_1757",
+        "sourceFunction": 1536,
+        "name": "skip",
+        "specialization": "Specialization([])",
+        "count": 53,
+        "percent": 2.151847340641494,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1716",
+        "sourceFunction": 299,
+        "name": "StringCursor.scalar",
+        "specialization": "Specialization([])",
+        "count": 50,
+        "percent": 2.0300446609825418,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "foster_body_1714",
+        "sourceFunction": 297,
+        "name": "StringCursor.next",
+        "specialization": "Specialization([])",
+        "count": 42,
+        "percent": 1.705237515225335,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "foster_rt_v5_alloc",
+        "count": 39,
+        "percent": 1.5834348355663825,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_body_1713",
+        "sourceFunction": 296,
+        "name": "StringCursor.boundary?",
+        "specialization": "Specialization([])",
+        "count": 39,
+        "percent": 1.5834348355663825,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "foster_body_1754",
+        "sourceFunction": 1530,
+        "name": "reader",
+        "specialization": "Specialization([])",
+        "count": 34,
+        "percent": 1.3804303694681284,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "RtlAllocateHeap",
+        "count": 30,
+        "percent": 1.218026796589525,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_body_1710",
+        "sourceFunction": 291,
+        "name": "StringCursor.restore",
+        "specialization": "Specialization([])",
+        "count": 27,
+        "percent": 1.0962241169305724,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "strncpy",
+        "count": 27,
+        "percent": 1.0962241169305724,
+        "group": "other"
+      },
+      {
+        "symbol": "_RNvCs1njKG4L9aB3_7___rustc13___rdl_dealloc",
+        "count": 24,
+        "percent": 0.97442143727162,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_body_1755",
+        "sourceFunction": 1534,
+        "name": "current_char",
+        "specialization": "Specialization([])",
+        "count": 24,
+        "percent": 0.97442143727162,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c35",
+        "count": 23,
+        "percent": 0.9338205440519691,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1707",
+        "sourceFunction": 287,
+        "name": "cursor",
+        "specialization": "Specialization([])",
+        "count": 23,
+        "percent": 0.9338205440519691,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678627c",
+        "count": 23,
+        "percent": 0.9338205440519691,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1788",
+        "sourceFunction": 1644,
+        "name": "string_match$closure",
+        "specialization": "Specialization([])",
+        "count": 22,
+        "percent": 0.8932196508323184,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678613d",
+        "count": 20,
+        "percent": 0.8120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1695",
+        "sourceFunction": 185,
+        "name": "List.copy_slice",
+        "specialization": "Specialization([(\"T\", Record { record: Idx::<Record>(190), arguments: [] })])",
+        "count": 19,
+        "percent": 0.7714169711733658,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "_RNvNtNtNtCse0R8cuyqEa_3std3sys5alloc7windows18process_heap_alloc",
+        "count": 18,
+        "percent": 0.730816077953715,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "foster_body_1750",
+        "sourceFunction": 1510,
+        "name": "signed_number",
+        "specialization": "Specialization([])",
+        "count": 17,
+        "percent": 0.6902151847340642,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1709",
+        "sourceFunction": 290,
+        "name": "StringCursor.peek",
+        "specialization": "Specialization([])",
+        "count": 17,
+        "percent": 0.6902151847340642,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "foster_drop_l30",
+        "count": 15,
+        "percent": 0.6090133982947625,
+        "group": "other"
+      },
+      {
+        "symbol": "_RNvCs1njKG4L9aB3_7___rustc18___rdl_alloc_zeroed",
+        "count": 14,
+        "percent": 0.5684125050751117,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b2a",
+        "count": 13,
+        "percent": 0.5278116118554608,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_rt_v5_string_constant",
+        "count": 12,
+        "percent": 0.48721071863581,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_native_string",
+        "count": 12,
+        "percent": 0.48721071863581,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c3d",
+        "count": 12,
+        "percent": 0.48721071863581,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785bdc",
+        "count": 12,
+        "percent": 0.48721071863581,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_rt_v5_dealloc",
+        "count": 11,
+        "percent": 0.4466098254161592,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786230",
+        "count": 11,
+        "percent": 0.4466098254161592,
+        "group": "other"
+      },
+      {
+        "symbol": "memmove",
+        "count": 11,
+        "percent": 0.4466098254161592,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785aeb",
+        "count": 11,
+        "percent": 0.4466098254161592,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_drop_l32",
+        "count": 10,
+        "percent": 0.4060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1708",
+        "sourceFunction": 288,
+        "name": "StringCursor.from",
+        "specialization": "Specialization([])",
+        "count": 9,
+        "percent": 0.3654080389768575,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "foster_body_1717",
+        "sourceFunction": 300,
+        "name": "scalar_width",
+        "specialization": "Specialization([])",
+        "count": 8,
+        "percent": 0.32480714575720665,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1756",
+        "sourceFunction": 1535,
+        "name": "eof?",
+        "specialization": "Specialization([])",
+        "count": 8,
+        "percent": 0.32480714575720665,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_rt_v5_assert",
+        "count": 8,
+        "percent": 0.32480714575720665,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786192",
+        "count": 7,
+        "percent": 0.2842062525375558,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1702",
+        "sourceFunction": 279,
+        "name": "String.byte_length",
+        "specialization": "Specialization([])",
+        "count": 7,
+        "percent": 0.2842062525375558,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1697",
+        "sourceFunction": 245,
+        "name": "String.copy",
+        "specialization": "Specialization([])",
+        "count": 7,
+        "percent": 0.2842062525375558,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_native_string_share",
+        "count": 7,
+        "percent": 0.2842062525375558,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678623c",
+        "count": 6,
+        "percent": 0.243605359317905,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_drop_l192",
+        "count": 6,
+        "percent": 0.243605359317905,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ae3",
+        "count": 5,
+        "percent": 0.20300446609825415,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786256",
+        "count": 5,
+        "percent": 0.20300446609825415,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786361",
+        "count": 5,
+        "percent": 0.20300446609825415,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1759",
+        "sourceFunction": 1537,
+        "name": "success",
+        "specialization": "Specialization([(\"A\", Integer)])",
+        "count": 5,
+        "percent": 0.20300446609825415,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678619b",
+        "count": 5,
+        "percent": 0.20300446609825415,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_rt_v5_string_concat",
+        "count": 5,
+        "percent": 0.20300446609825415,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1787",
+        "sourceFunction": 1608,
+        "name": "count_while$closure",
+        "specialization": "Specialization([])",
+        "count": 5,
+        "percent": 0.20300446609825415,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ae1",
+        "count": 4,
+        "percent": 0.16240357287860333,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785bcb",
+        "count": 4,
+        "percent": 0.16240357287860333,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c6f",
+        "count": 4,
+        "percent": 0.16240357287860333,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678621f",
+        "count": 4,
+        "percent": 0.16240357287860333,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861c5",
+        "count": 4,
+        "percent": 0.16240357287860333,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_rt_v5_failure_state",
+        "count": 4,
+        "percent": 0.16240357287860333,
+        "group": "context acquisition"
+      },
+      {
+        "symbol": "foster_body_1794",
+        "sourceFunction": 1663,
+        "name": "then$closure",
+        "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])",
+        "count": 4,
+        "percent": 0.16240357287860333,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1741",
+        "sourceFunction": 1443,
+        "name": "whitespace",
+        "specialization": "Specialization([])",
+        "count": 4,
+        "percent": 0.16240357287860333,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786202",
+        "count": 4,
+        "percent": 0.16240357287860333,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1740",
+        "sourceFunction": 1437,
+        "name": "ascii_digit",
+        "specialization": "Specialization([])",
+        "count": 4,
+        "percent": 0.16240357287860333,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785a70",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678622d",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678620a",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other"
+      },
+      {
+        "symbol": "HeapFree",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "named heap machinery"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ad0",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ae7",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_drop_l603",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other"
+      },
+      {
+        "symbol": "_RNvMs_NtCs899GHfEcFb5_9generator2rtNtB4_12ContextStack7current",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "context discovery"
+      },
+      {
+        "symbol": "memcpy",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786225",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678625b",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786239",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b05",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1699",
+        "sourceFunction": 247,
+        "name": "String.length",
+        "specialization": "Specialization([])",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ac6",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1742",
+        "sourceFunction": 1451,
+        "name": "matching_prefix",
+        "specialization": "Specialization([])",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1793",
+        "sourceFunction": 1663,
+        "name": "then$closure",
+        "specialization": "Specialization([(\"A\", Unit), (\"B\", Integer)])",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1762",
+        "sourceFunction": 1537,
+        "name": "success",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Integer, Unit] })])",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1732",
+        "sourceFunction": 329,
+        "name": "numbers",
+        "specialization": "Specialization([])",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1712",
+        "sourceFunction": 295,
+        "name": "StringCursor.empty?",
+        "specialization": "Specialization([])",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "StringCursor bodies"
+      },
+      {
+        "symbol": "foster_callable_l236",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1758",
+        "sourceFunction": 1537,
+        "name": "success",
+        "specialization": "Specialization([(\"A\", Unit)])",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786081",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1688",
+        "sourceFunction": 84,
+        "name": "CodePoint.as_int",
+        "specialization": "Specialization([])",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1790",
+        "sourceFunction": 1661,
+        "name": "map$closure",
+        "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1767",
+        "sourceFunction": 1541,
+        "name": "parse",
+        "specialization": "Specialization([(\"A\", Integer)])",
+        "count": 3,
+        "percent": 0.1218026796589525,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1768",
+        "sourceFunction": 1541,
+        "name": "parse",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1753",
+        "sourceFunction": 1529,
+        "name": "input",
+        "specialization": "Specialization([])",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b1e",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786159",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786040",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786278",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678621c",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786082",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785a76",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786156",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861bc",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786275",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "_RNvMs1_NtCs899GHfEcFb5_9generator5stackINtB5_8StackBoxNCINvMs7_NtB7_8gen_implINtBZ_13GeneratorImplNtNtNtCs8xEFJqa6dYS_4core2io5error5ErrorNtNtCs28nxkNRkzoL_3may14coroutine_impl15EventSubscriberE9init_codeNCNvMNtB2g_4poolNtB3l_13CoroutinePool22create_dummy_coroutine0E0E10drop_innerB2g_",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "context discovery"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b0c",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1769",
+        "sourceFunction": 1542,
+        "name": "parse_all",
+        "specialization": "Specialization([(\"A\", Integer)])",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1765",
+        "sourceFunction": 1540,
+        "name": "value",
+        "specialization": "Specialization([(\"A\", Integer)])",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1683",
+        "sourceFunction": 38,
+        "name": "Bytes.utf8_valid?",
+        "specialization": "Specialization([])",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786069",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861a2",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b31",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_native_string_length",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678603c",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_drop_l354",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678624b",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861e6",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c78",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_drop_l605",
+        "count": 2,
+        "percent": 0.08120178643930166,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861ac",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861b5",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786268",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785a78",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_drop_l345",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861c9",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678607c",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785ae9",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861cd",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "_RNSNvNCNKNvNtCs28nxkNRkzoL_3may5local8LOCALMAP0023___RUST_STD_INTERNAL_VAL3tls",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "context discovery"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b13",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861ee",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785bb7",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "_RNvCs1njKG4L9aB3_7___rustc19___rust_alloc_zeroed",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1766",
+        "sourceFunction": 1540,
+        "name": "value",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c95",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678607a",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c63",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678614c",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786251",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1770",
+        "sourceFunction": 1542,
+        "name": "parse_all",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_body_1760",
+        "sourceFunction": 1537,
+        "name": "success",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785bc6",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_rt_v5_copy_bytes",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "_RNvCs1njKG4L9aB3_7___rustc14___rust_dealloc",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1796",
+        "sourceFunction": 1665,
+        "name": "skip_then$closure",
+        "specialization": "Specialization([(\"A\", Unit), (\"B\", Integer)])",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "foster_rt_v5_code_point_string",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1733",
+        "sourceFunction": 330,
+        "name": "strings",
+        "specialization": "Specialization([])",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786207",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861ea",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c38",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678618a",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786035",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_callable_l633",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1791",
+        "sourceFunction": 1661,
+        "name": "map$closure",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Unit, Integer] }), (\"B\", Integer)])",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785c4b",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786258",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786080",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786272",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_drop_l375",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786222",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1681",
+        "sourceFunction": 30,
+        "name": "Bytes.from",
+        "specialization": "Specialization([])",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678617a",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_callable_l625",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1792",
+        "sourceFunction": 1661,
+        "name": "map$closure",
+        "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Integer, Unit] }), (\"B\", Integer)])",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "_RNvMs_NtCs899GHfEcFb5_9generator2rtNtB4_12ContextStack6co_ctx",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "context discovery"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf684e378",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785b00",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786084",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678604b",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "RtlTryEnterCriticalSection",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678612e",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_callable_l627",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786228",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_body_1789",
+        "sourceFunction": 1653,
+        "name": "long_value$closure",
+        "specialization": "Specialization([])",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other Foster bodies"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786233",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf67861f7",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "foster_drop_l606",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786210",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6785adf",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf678605b",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      },
+      {
+        "symbol": "unresolved+0x7ffdf6786083",
+        "count": 1,
+        "percent": 0.04060089321965083,
+        "group": "other"
+      }
+    ],
+    "symbolMapping": {
+      "file": "target/research/taker-current-profile/corrected-symbols.tsv",
+      "sha256": "7346254e989f38638231f14504a287d162f52b2ca1c860200c65ae1afb96cccb",
+      "functions": {
+        "1680": {
+          "sourceFunction": 28,
+          "name": "Bytes.copy",
+          "specialization": "Specialization([])"
+        },
+        "1681": {
+          "sourceFunction": 30,
+          "name": "Bytes.from",
+          "specialization": "Specialization([])"
+        },
+        "1682": {
+          "sourceFunction": 33,
+          "name": "Bytes.slice",
+          "specialization": "Specialization([])"
+        },
+        "1683": {
+          "sourceFunction": 38,
+          "name": "Bytes.utf8_valid?",
+          "specialization": "Specialization([])"
+        },
+        "1684": {
+          "sourceFunction": 46,
+          "name": "ByteBuffer.empty",
+          "specialization": "Specialization([])"
+        },
+        "1685": {
+          "sourceFunction": 48,
+          "name": "ByteBuffer.push",
+          "specialization": "Specialization([])"
+        },
+        "1686": {
+          "sourceFunction": 53,
+          "name": "ByteBuffer.freeze",
+          "specialization": "Specialization([])"
+        },
+        "1687": {
+          "sourceFunction": 82,
+          "name": "CodePoint.case_fold",
+          "specialization": "Specialization([])"
+        },
+        "1688": {
+          "sourceFunction": 84,
+          "name": "CodePoint.as_int",
+          "specialization": "Specialization([])"
+        },
+        "1689": {
+          "sourceFunction": 142,
+          "name": "Int.as_string",
+          "specialization": "Specialization([])"
+        },
+        "1690": {
+          "sourceFunction": 144,
+          "name": "unsigned_string",
+          "specialization": "Specialization([])"
+        },
+        "1691": {
+          "sourceFunction": 145,
+          "name": "negative_string",
+          "specialization": "Specialization([])"
+        },
+        "1692": {
+          "sourceFunction": 156,
+          "name": "List.contains?",
+          "specialization": "Specialization([(\"T\", CodePoint)])"
+        },
+        "1693": {
+          "sourceFunction": 157,
+          "name": "List.map",
+          "specialization": "Specialization([(\"T\", Record { record: Idx::<Record>(192), arguments: [] }), (\"U\", Record { record: Idx::<Record>(192), arguments: [] })])"
+        },
+        "1694": {
+          "sourceFunction": 185,
+          "name": "List.copy_slice",
+          "specialization": "Specialization([(\"T\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1695": {
+          "sourceFunction": 185,
+          "name": "List.copy_slice",
+          "specialization": "Specialization([(\"T\", Record { record: Idx::<Record>(190), arguments: [] })])"
+        },
+        "1696": {
+          "sourceFunction": 244,
+          "name": "String.as_string",
+          "specialization": "Specialization([])"
+        },
+        "1697": {
+          "sourceFunction": 245,
+          "name": "String.copy",
+          "specialization": "Specialization([])"
+        },
+        "1698": {
+          "sourceFunction": 246,
+          "name": "String.from_utf8",
+          "specialization": "Specialization([])"
+        },
+        "1699": {
+          "sourceFunction": 247,
+          "name": "String.length",
+          "specialization": "Specialization([])"
+        },
+        "1700": {
+          "sourceFunction": 268,
+          "name": "String.code_points",
+          "specialization": "Specialization([])"
+        },
+        "1701": {
+          "sourceFunction": 275,
+          "name": "String.case_fold",
+          "specialization": "Specialization([])"
+        },
+        "1702": {
+          "sourceFunction": 279,
+          "name": "String.byte_length",
+          "specialization": "Specialization([])"
+        },
+        "1703": {
+          "sourceFunction": 280,
+          "name": "StringBuilder.empty",
+          "specialization": "Specialization([])"
+        },
+        "1704": {
+          "sourceFunction": 282,
+          "name": "StringBuilder.push",
+          "specialization": "Specialization([])"
+        },
+        "1705": {
+          "sourceFunction": 283,
+          "name": "StringBuilder.finish",
+          "specialization": "Specialization([])"
+        },
+        "1706": {
+          "sourceFunction": 284,
+          "name": "decode_bytes",
+          "specialization": "Specialization([])"
+        },
+        "1707": {
+          "sourceFunction": 287,
+          "name": "cursor",
+          "specialization": "Specialization([])"
+        },
+        "1708": {
+          "sourceFunction": 288,
+          "name": "StringCursor.from",
+          "specialization": "Specialization([])"
+        },
+        "1709": {
+          "sourceFunction": 290,
+          "name": "StringCursor.peek",
+          "specialization": "Specialization([])"
+        },
+        "1710": {
+          "sourceFunction": 291,
+          "name": "StringCursor.restore",
+          "specialization": "Specialization([])"
+        },
+        "1711": {
+          "sourceFunction": 293,
+          "name": "StringCursor.copy_text_span",
+          "specialization": "Specialization([])"
+        },
+        "1712": {
+          "sourceFunction": 295,
+          "name": "StringCursor.empty?",
+          "specialization": "Specialization([])"
+        },
+        "1713": {
+          "sourceFunction": 296,
+          "name": "StringCursor.boundary?",
+          "specialization": "Specialization([])"
+        },
+        "1714": {
+          "sourceFunction": 297,
+          "name": "StringCursor.next",
+          "specialization": "Specialization([])"
+        },
+        "1715": {
+          "sourceFunction": 298,
+          "name": "StringCursor.next_scalar",
+          "specialization": "Specialization([])"
+        },
+        "1716": {
+          "sourceFunction": 299,
+          "name": "StringCursor.scalar",
+          "specialization": "Specialization([])"
+        },
+        "1717": {
+          "sourceFunction": 300,
+          "name": "scalar_width",
+          "specialization": "Specialization([])"
+        },
+        "1718": {
+          "sourceFunction": 308,
+          "name": "grapheme_end",
+          "specialization": "Specialization([])"
+        },
+        "1719": {
+          "sourceFunction": 309,
+          "name": "hex",
+          "specialization": "Specialization([])"
+        },
+        "1720": {
+          "sourceFunction": 310,
+          "name": "lower_bound",
+          "specialization": "Specialization([])"
+        },
+        "1721": {
+          "sourceFunction": 311,
+          "name": "range_value",
+          "specialization": "Specialization([])"
+        },
+        "1722": {
+          "sourceFunction": 312,
+          "name": "bit?",
+          "specialization": "Specialization([])"
+        },
+        "1723": {
+          "sourceFunction": 316,
+          "name": "change_case",
+          "specialization": "Specialization([])"
+        },
+        "1724": {
+          "sourceFunction": 317,
+          "name": "append_mapping",
+          "specialization": "Specialization([])"
+        },
+        "1725": {
+          "sourceFunction": 319,
+          "name": "properties",
+          "specialization": "Specialization([])"
+        },
+        "1726": {
+          "sourceFunction": 320,
+          "name": "lower",
+          "specialization": "Specialization([])"
+        },
+        "1727": {
+          "sourceFunction": 321,
+          "name": "upper",
+          "specialization": "Specialization([])"
+        },
+        "1728": {
+          "sourceFunction": 322,
+          "name": "fold",
+          "specialization": "Specialization([])"
+        },
+        "1729": {
+          "sourceFunction": 326,
+          "name": "grapheme_break",
+          "specialization": "Specialization([])"
+        },
+        "1730": {
+          "sourceFunction": 327,
+          "name": "extended_pictographic",
+          "specialization": "Specialization([])"
+        },
+        "1731": {
+          "sourceFunction": 328,
+          "name": "indic_conjunct_break",
+          "specialization": "Specialization([])"
+        },
+        "1732": {
+          "sourceFunction": 329,
+          "name": "numbers",
+          "specialization": "Specialization([])"
+        },
+        "1733": {
+          "sourceFunction": 330,
+          "name": "strings",
+          "specialization": "Specialization([])"
+        },
+        "1734": {
+          "sourceFunction": 331,
+          "name": "measure",
+          "specialization": "Specialization([])"
+        },
+        "1735": {
+          "sourceFunction": 332,
+          "name": "main",
+          "specialization": "Specialization([])"
+        },
+        "1736": {
+          "sourceFunction": 966,
+          "name": "Duration.from_nanoseconds",
+          "specialization": "Specialization([])"
+        },
+        "1737": {
+          "sourceFunction": 999,
+          "name": "MonotonicInstant.until",
+          "specialization": "Specialization([])"
+        },
+        "1738": {
+          "sourceFunction": 1003,
+          "name": "ContinuousClock.new",
+          "specialization": "Specialization([])"
+        },
+        "1739": {
+          "sourceFunction": 1004,
+          "name": "ContinuousClock.now",
+          "specialization": "Specialization([])"
+        },
+        "1740": {
+          "sourceFunction": 1437,
+          "name": "ascii_digit",
+          "specialization": "Specialization([])"
+        },
+        "1741": {
+          "sourceFunction": 1443,
+          "name": "whitespace",
+          "specialization": "Specialization([])"
+        },
+        "1742": {
+          "sourceFunction": 1451,
+          "name": "matching_prefix",
+          "specialization": "Specialization([])"
+        },
+        "1743": {
+          "sourceFunction": 1452,
+          "name": "scan",
+          "specialization": "Specialization([])"
+        },
+        "1744": {
+          "sourceFunction": 1453,
+          "name": "take_while",
+          "specialization": "Specialization([])"
+        },
+        "1745": {
+          "sourceFunction": 1455,
+          "name": "skip_while",
+          "specialization": "Specialization([])"
+        },
+        "1746": {
+          "sourceFunction": 1456,
+          "name": "count_while",
+          "specialization": "Specialization([])"
+        },
+        "1747": {
+          "sourceFunction": 1500,
+          "name": "string_match",
+          "specialization": "Specialization([])"
+        },
+        "1748": {
+          "sourceFunction": 1501,
+          "name": "string",
+          "specialization": "Specialization([])"
+        },
+        "1749": {
+          "sourceFunction": 1504,
+          "name": "trim_whitespace",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1750": {
+          "sourceFunction": 1510,
+          "name": "signed_number",
+          "specialization": "Specialization([])"
+        },
+        "1751": {
+          "sourceFunction": 1512,
+          "name": "long_value",
+          "specialization": "Specialization([])"
+        },
+        "1752": {
+          "sourceFunction": 1528,
+          "name": "Frame.copy",
+          "specialization": "Specialization([])"
+        },
+        "1753": {
+          "sourceFunction": 1529,
+          "name": "input",
+          "specialization": "Specialization([])"
+        },
+        "1754": {
+          "sourceFunction": 1530,
+          "name": "reader",
+          "specialization": "Specialization([])"
+        },
+        "1755": {
+          "sourceFunction": 1534,
+          "name": "current_char",
+          "specialization": "Specialization([])"
+        },
+        "1756": {
+          "sourceFunction": 1535,
+          "name": "eof?",
+          "specialization": "Specialization([])"
+        },
+        "1757": {
+          "sourceFunction": 1536,
+          "name": "skip",
+          "specialization": "Specialization([])"
+        },
+        "1758": {
+          "sourceFunction": 1537,
+          "name": "success",
+          "specialization": "Specialization([(\"A\", Unit)])"
+        },
+        "1759": {
+          "sourceFunction": 1537,
+          "name": "success",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1760": {
+          "sourceFunction": 1537,
+          "name": "success",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1761": {
+          "sourceFunction": 1537,
+          "name": "success",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Unit, Integer] })])"
+        },
+        "1762": {
+          "sourceFunction": 1537,
+          "name": "success",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Integer, Unit] })])"
+        },
+        "1763": {
+          "sourceFunction": 1538,
+          "name": "failure",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1764": {
+          "sourceFunction": 1538,
+          "name": "failure",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1765": {
+          "sourceFunction": 1540,
+          "name": "value",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1766": {
+          "sourceFunction": 1540,
+          "name": "value",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1767": {
+          "sourceFunction": 1541,
+          "name": "parse",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1768": {
+          "sourceFunction": 1541,
+          "name": "parse",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1769": {
+          "sourceFunction": 1542,
+          "name": "parse_all",
+          "specialization": "Specialization([(\"A\", Integer)])"
+        },
+        "1770": {
+          "sourceFunction": 1542,
+          "name": "parse_all",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(29), arguments: [] })])"
+        },
+        "1771": {
+          "sourceFunction": 1545,
+          "name": "map",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1772": {
+          "sourceFunction": 1545,
+          "name": "map",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Unit, Integer] }), (\"B\", Integer)])"
+        },
+        "1773": {
+          "sourceFunction": 1545,
+          "name": "map",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Integer, Unit] }), (\"B\", Integer)])"
+        },
+        "1774": {
+          "sourceFunction": 1547,
+          "name": "then",
+          "specialization": "Specialization([(\"A\", Unit), (\"B\", Integer)])"
+        },
+        "1775": {
+          "sourceFunction": 1547,
+          "name": "then",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1776": {
+          "sourceFunction": 1548,
+          "name": "then_skip",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1777": {
+          "sourceFunction": 1549,
+          "name": "skip_then",
+          "specialization": "Specialization([(\"A\", Unit), (\"B\", Integer)])"
+        },
+        "1778": {
+          "sourceFunction": 1550,
+          "name": "between",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit), (\"C\", Unit)])"
+        },
+        "1779": {
+          "sourceFunction": 1565,
+          "name": "Failure.copy",
+          "specialization": "Specialization([])"
+        },
+        "1780": {
+          "sourceFunction": 1573,
+          "name": "main$closure",
+          "specialization": "Specialization([])"
+        },
+        "1781": {
+          "sourceFunction": 1574,
+          "name": "main$closure",
+          "specialization": "Specialization([])"
+        },
+        "1782": {
+          "sourceFunction": 1575,
+          "name": "main$closure",
+          "specialization": "Specialization([])"
+        },
+        "1783": {
+          "sourceFunction": 1576,
+          "name": "main$closure",
+          "specialization": "Specialization([])"
+        },
+        "1784": {
+          "sourceFunction": 1577,
+          "name": "main$closure",
+          "specialization": "Specialization([])"
+        },
+        "1785": {
+          "sourceFunction": 1606,
+          "name": "scan$closure",
+          "specialization": "Specialization([])"
+        },
+        "1786": {
+          "sourceFunction": 1607,
+          "name": "skip_while$closure",
+          "specialization": "Specialization([])"
+        },
+        "1787": {
+          "sourceFunction": 1608,
+          "name": "count_while$closure",
+          "specialization": "Specialization([])"
+        },
+        "1788": {
+          "sourceFunction": 1644,
+          "name": "string_match$closure",
+          "specialization": "Specialization([])"
+        },
+        "1789": {
+          "sourceFunction": 1653,
+          "name": "long_value$closure",
+          "specialization": "Specialization([])"
+        },
+        "1790": {
+          "sourceFunction": 1661,
+          "name": "map$closure",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1791": {
+          "sourceFunction": 1661,
+          "name": "map$closure",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Unit, Integer] }), (\"B\", Integer)])"
+        },
+        "1792": {
+          "sourceFunction": 1661,
+          "name": "map$closure",
+          "specialization": "Specialization([(\"A\", Record { record: Idx::<Record>(195), arguments: [Integer, Unit] }), (\"B\", Integer)])"
+        },
+        "1793": {
+          "sourceFunction": 1663,
+          "name": "then$closure",
+          "specialization": "Specialization([(\"A\", Unit), (\"B\", Integer)])"
+        },
+        "1794": {
+          "sourceFunction": 1663,
+          "name": "then$closure",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1795": {
+          "sourceFunction": 1664,
+          "name": "then_skip$closure",
+          "specialization": "Specialization([(\"A\", Integer), (\"B\", Unit)])"
+        },
+        "1796": {
+          "sourceFunction": 1665,
+          "name": "skip_then$closure",
+          "specialization": "Specialization([(\"A\", Unit), (\"B\", Integer)])"
+        },
+        "1797": {
+          "sourceFunction": 1676,
+          "name": "Failure.copy$closure",
+          "specialization": "Specialization([])"
+        }
+      }
+    }
+  },
+  "mappingTool": {
+    "file": "tools/profiling/native_symbols.rs",
+    "sha256": "8ea092c582b119e0e959d136eedcdffbed982fecd202a6e3869d32179c27ddd2",
+    "library": {
+      "file": "target/release/deps/libfoster-a6eed526780cba85.rlib",
+      "sha256": "fbff3f0890af942e32c46cbc7dfc518e0d2b551441c0a0fed3e4560bcd07adee"
+    }
+  }
+}

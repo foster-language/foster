@@ -44,6 +44,23 @@ linking only, it requests `native.map` and saves `profile-program.obj` beside th
 Use a workspace-local `FOSTER_NATIVE_CACHE_DIR` when collecting diagnostic artifacts.
 Keep traces and executables under ignored `target/research/` directories.
 
+### Map generated bodies back to Foster functions
+
+`native_symbols.rs` is a standalone diagnostic using the matching built Foster
+library. It prepares the same consumer project with optimization enabled and emits
+TSV rows containing generated function ID, source function ID, name, and specialization.
+Compile it with `rustc --edition=2024 -O`, the matching `libfoster-*.rlib` as
+`--extern foster=PATH`, and `-L dependency=target/release/deps`. Supply the same
+native library search paths as that Cargo build; Windows also needs the matching
+`windows_x86_64_msvc` crate's `lib` directory. Run the resulting executable with
+the consumer project directory as its argument.
+
+The generated IDs follow the current native specialization allocator, not a stable
+public numbering scheme. Use matching compiler/library artifacts, source inputs,
+and optimization mode, and verify that all IDs exactly match the `foster_body_*`
+symbols in the diagnostic linker map. This lets self-sample reports name the
+Foster methods rather than only reporting generated numeric symbols.
+
 The sampler uses Microsoft's [GetThreadContext](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getthreadcontext)
 and [SymFromAddr](https://learn.microsoft.com/en-us/windows/win32/api/dbghelp/nf-dbghelp-symfromaddr)
 APIs. [Taker profiling results](../../research/results/taker-native-context-profile.md)

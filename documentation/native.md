@@ -198,6 +198,15 @@ Main, actor requests, callbacks, and stored function-pointer adapters acquire th
 context at entry. The coroutine flag is captured when the context is created. The context remains stable
 across suspension and coroutine-local map growth. No field borrow crosses an embedding
 cancellation callback or scheduling yield.
+Generated polls first account for the coroutine's scheduling budget. When no actor
+cancellation control is installed and the current embedding probe is absent, they
+skip the full cancellation body and read pending failure status directly. A presence
+bit in the owning context is updated by the control-slot setter; read-only access
+cannot leave it stale. Probe presence is read on every poll, so a handle acquired
+before a nested embedding or callback scope still observes immediate activation.
+Active controls/probes keep their existing per-poll checks. Cleanup suppression,
+first-failure preservation, and the 1024-poll scheduling budget are unchanged,
+including for coroutines without actor control.
 Generated poll branches reuse the cancellation helper's returned failure status, avoiding
 a second failure query while preserving the same live-value cleanup path.
 Post-call failure checks only observe failures already raised by the call. Cancellation

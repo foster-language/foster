@@ -517,7 +517,7 @@ func main() -> Int {
                 .unwrap();
             assert!(artifact.runtime_strings.is_empty());
             let source = runtime_source()
-                .replace("fn cancellation_point(&self) -> u8 {", "fn cancellation_point(&self) -> u8 { STARTED.store(true, std::sync::atomic::Ordering::SeqCst); POLLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);")
+                .replace("fn cancellation_point(&self) -> u8 {", "fn cancellation_point(&self) -> u8 { STARTED.store(true, std::sync::atomic::Ordering::SeqCst); POLLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst); if self.coroutine && !self.cancellation_active.get() { INACTIVE_STARTED.store(true, std::sync::atomic::Ordering::SeqCst); if STOP_INACTIVE.load(std::sync::atomic::Ordering::SeqCst) { self.fail(\"inactive peer completed\".into()); } }")
                 .replace("may::coroutine::sleep(std::time::Duration::ZERO);", "YIELDS.fetch_add(1, std::sync::atomic::Ordering::SeqCst); may::coroutine::sleep(std::time::Duration::ZERO);")
                 + include_str!("poll_fairness_test.rs");
             let executable = temporary.path.join(format!(

@@ -27,7 +27,7 @@ here. Its package tests cover scanning independently of the production Rust lexe
 | Library algorithms | [Collection measurements](results/library-algorithms.md) |
 | Embedded library | [Bundled-library comparison](results/bundled-library.md) |
 | LSP | [Snapshot comparison](results/lsp-snapshots.md), [library comparison](results/lsp-libraries.md), [earlier investigation](results/lsp-performance.md) |
-| Application parsing | [Context arguments across calls](results/taker-context-arguments.md), [CFG poll coalescing](results/taker-poll-placement.md), [context reuse across polls](results/taker-frame-context.md), [profile-driven native Taker fix](results/taker-native-context-profile.md), [scalar-replacement comparison](results/taker-runtime-scalar-replacement.md), [original comparison](results/taker-runtime.md) |
+| Application parsing | [Inactive-cancellation fast path](results/taker-inactive-cancellation.md), [current comparison and hotspots](results/taker-current-profile.md), [context arguments across calls](results/taker-context-arguments.md), [CFG poll coalescing](results/taker-poll-placement.md), [context reuse across polls](results/taker-frame-context.md), [profile-driven native Taker fix](results/taker-native-context-profile.md), [scalar-replacement comparison](results/taker-runtime-scalar-replacement.md), [original comparison](results/taker-runtime.md) |
 
 Start new local investigations under ignored `target/research/<name>/`. Build all
 variants before measuring and avoid running builds or correctness tests during
