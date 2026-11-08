@@ -424,6 +424,7 @@ impl Checker<'_> {
             let initial_substitutions = self.substitutions.clone();
             let initial_next_variable = self.next_variable;
             let mut matched = None;
+            let mut permission_failures = Vec::new();
             for (actual_method, receiver_groups) in actual_methods {
                 self.substitutions = initial_substitutions.clone();
                 self.next_variable = initial_next_variable;
@@ -464,6 +465,16 @@ impl Checker<'_> {
                     kind: crate::ast::EffectKind::Read,
                     target: crate::ast::GroupPath::root("self"),
                 });
+                for required in &effects {
+                    let explanation = crate::types::permissions::PermissionExplanation::check(
+                        required,
+                        &allowed_effects,
+                    );
+                    if !explanation.is_granted() {
+                        permission_failures
+                            .push(explanation.note("The implementation", "the interface contract"));
+                    }
+                }
                 if parameters.len() != required.parameters.len()
                     || !parameters
                         .iter()
@@ -487,14 +498,18 @@ impl Checker<'_> {
             let Some((substitutions, next_variable)) = matched else {
                 self.substitutions = initial_substitutions;
                 self.next_variable = initial_next_variable;
-                return Err(self.error(
+                let mut error = self.error(
                     function,
                     format!(
                         "type `{}` has an incompatible implementation of method `{}`",
                         self.describe(&actual),
                         method.name
                     ),
-                ));
+                );
+                permission_failures.sort();
+                permission_failures.dedup();
+                error.notes.extend(permission_failures);
+                return Err(error);
             };
             self.substitutions = substitutions;
             self.next_variable = next_variable;

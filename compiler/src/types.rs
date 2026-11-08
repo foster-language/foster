@@ -9,6 +9,7 @@ pub type TypeId = Idx<Type>;
 
 pub mod calls;
 mod dispatch;
+pub mod permissions;
 
 #[cfg(test)]
 mod parameter_tests;

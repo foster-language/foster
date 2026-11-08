@@ -30,6 +30,9 @@ pub(super) struct EffectDerivation<'a, 'hir> {
     pub(super) suspends: bool,
     summaries: Option<&'a DerivedEffects>,
     pub(super) dependencies: HashSet<FunctionId>,
+    /// Collected only while explaining a rejected explicit permission bound.
+    pub(super) permission_calls: Option<Vec<(ExprId, crate::ast::Effect)>>,
+    current_call: Option<ExprId>,
 }
 
 impl<'a, 'hir> EffectDerivation<'a, 'hir> {
@@ -143,6 +146,8 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
             suspends: false,
             summaries: None,
             dependencies: HashSet::new(),
+            permission_calls: None,
+            current_call: None,
         }
     }
 
@@ -229,6 +234,9 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
             kind,
             target: group,
         };
+        if let (Some(callee), Some(calls)) = (self.current_call, &mut self.permission_calls) {
+            calls.push((callee, effect.clone()));
+        }
         if effects_are_subset(std::slice::from_ref(&effect), &self.derived) {
             return;
         }
@@ -616,6 +624,12 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
     }
 
     fn walk_call(&mut self, callee: ExprId, arguments: &[ExprId]) {
+        let previous = self.current_call.replace(callee);
+        self.walk_call_effects(callee, arguments);
+        self.current_call = previous;
+    }
+
+    fn walk_call_effects(&mut self, callee: ExprId, arguments: &[ExprId]) {
         if let Some(Ty::Callable { effects, .. }) = self
             .checker
             .expressions

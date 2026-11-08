@@ -277,9 +277,19 @@ impl Checker<'_> {
                     ),
                 ));
             }
-            self.coerce_constraint(expected.clone(), actual.clone(), caller).map_err(|error| self.error(caller,
-                format!("implementation constraint for `{}` is not satisfied: `{}` must satisfy `{}` ({})",
-                    definition.name, self.describe(&actual), self.describe(&expected), error.message)))?;
+            self.coerce_constraint(expected.clone(), actual.clone(), caller).map_err(|error| {
+                let mut outer = self.error(caller,
+                    format!("implementation constraint for `{}` is not satisfied: `{}` must satisfy `{}` ({})",
+                        definition.name, self.describe(&actual), self.describe(&expected), error.message));
+                outer.notes = error.notes;
+                // Byte ranges belong to their source module. Keep foreign
+                // context in the qualified message/notes, not caller labels.
+                if error.source_module == outer.source_module {
+                    outer.labels = error.labels;
+                }
+                outer.help = error.help;
+                outer
+            })?;
         }
         Ok(())
     }

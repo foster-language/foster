@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 mod annotations;
+mod boundaries;
 mod calls;
 mod composition;
 mod constants;
@@ -485,12 +486,47 @@ impl<'a> Checker<'a> {
                     .map(|effect| format!("{} {}", effect_kind_name(effect.kind), effect.target))
                     .collect::<Vec<_>>()
                     .join(", ");
-                return Err(self.error(
+                let mut error = self.error(
                     function,
                     format!("function body requires undeclared effect(s): {missing}"),
                 )
                 .with_note("An explicit effect clause is an upper bound on the body, including effects required by calls it makes.")
-                .with_help("keep the body within the declared permissions, or add the required effects to the declaration if they are part of the intended contract"));
+                .with_help("keep the body within the declared permissions, or add the required effects to the declaration if they are part of the intended contract");
+                for required in actual {
+                    let explanation = crate::types::permissions::PermissionExplanation::check(
+                        required,
+                        &definition.effects,
+                    );
+                    if !explanation.is_granted() {
+                        error.notes.push(
+                            explanation
+                                .note("The body or a call it makes", "the enclosing contract"),
+                        );
+                    }
+                }
+                // Explain an actual substituted call requirement, using the
+                // converged derivation and its caller-origin mapping. This is
+                // error-path evidence only; it cannot alter inferred effects.
+                let mut derivation =
+                    EffectDerivation::with_summaries(self, function, &self.derived_effects);
+                derivation.permission_calls = Some(Vec::new());
+                derivation.walk_statements(&definition.body);
+                for (callee, required) in derivation.permission_calls.take().unwrap() {
+                    let explanation = crate::types::permissions::PermissionExplanation::check(
+                        &required,
+                        &definition.effects,
+                    );
+                    if !explanation.is_granted() {
+                        error = self.error_at_expression(
+                            error,
+                            function,
+                            callee,
+                            explanation.note("This call", "the enclosing contract"),
+                        );
+                        break;
+                    }
+                }
+                return Err(error);
             }
             let is_entry =
                 definition.name == "main" && self.hir.modules[definition.module].name == "main";

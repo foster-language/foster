@@ -184,6 +184,40 @@ A remote method call enqueues work and returns a future; it does not itself susp
 Evaluating `await` derives suspension. Owned remote arguments cross as messages. Borrow-mode remote
 arguments are call-scoped read-only loans whose read effects map back to the caller's group.
 
+## Verification at abstraction boundaries
+
+Permission checking and permission explanations share the same relation in
+`types::permissions::PermissionExplanation`. The result identifies the required
+effect, a covering grant (or the closest insufficient ancestor grant), and whether
+the permission comes through a borrowed-capture capability. Interface conversion
+checks implementation effects against the exposed method contract; callable
+conversion checks effects after aligning parameter groups. Suspension and parameter
+ownership modes are checked separately. `mut` and `reshape` permit the existing
+descendant-extraction operation, but neither permits consuming that owner itself.
+
+Callable result provenance is checked before argument origins collapse into a
+caller group. This includes references nested in corresponding record/enum generic
+arguments and sequence/future wrappers, as well as direct reference results.
+Callback parameter contracts are checked contravariantly. Partial application keeps
+the supplied operands' captured effects and dependencies; reborrowing keeps the
+original storage group. A broader published upper bound remains valid, and calls
+must respect that bound even when the selected implementation is purer.
+
+For a missing permission, diagnostics explain both sides of the decision and, when
+available, label the call whose substituted effect requires the access:
+
+```text
+This call requires `reshape` access to `owner`; the enclosing contract grants
+`mut` access to `owner`. That grant does not cover the required operation.
+```
+
+This permission explanation is separate from a loan diagnostic. A call with
+sufficient permission can still invalidate a live borrow; the loan diagnostic
+continues to identify its origin, invalidation, and later use. Finalized call plans
+retain callee effects and bound caller places, and ownership analysis resolves
+those places through MIR provenance. Type abstraction does not replace that storage
+or authorize discarding its dependencies.
+
 ## Closure effects
 
 Lowered closures retain the storage origins of their captures. Capture seeding records the

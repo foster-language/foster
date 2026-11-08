@@ -27,50 +27,6 @@ impl Checker<'_> {
         Ty::Variable(variable)
     }
 
-    pub(super) fn check_callable_result_origins(
-        &self,
-        expected: &Ty,
-        actual: &Ty,
-        function: FunctionId,
-    ) -> Result<(), FosterError> {
-        fn result(ty: &Ty) -> Option<&Ty> {
-            match ty {
-                Ty::Callable { result, .. } | Ty::Function(_, result) => Some(result),
-                _ => None,
-            }
-        }
-        let (Some(expected_result), Some(actual_result)) = (result(expected), result(actual))
-        else {
-            return Ok(());
-        };
-        if let (Ty::Reference(expected_group, _), Ty::Reference(actual_group, _)) =
-            (expected_result, actual_result)
-            && expected_group != "_"
-            && expected_group != FRAME_GROUP
-        {
-            for (parameter, allowed) in actual.parameter_types().zip(expected.parameter_types()) {
-                if let Ty::Reference(group, _) = parameter
-                    && (group == actual_group
-                        || group == "_"
-                        || actual_group == "_"
-                        || group == FRAME_GROUP
-                        || actual_group == FRAME_GROUP)
-                    && let Ty::Reference(allowed, _) = allowed
-                    && allowed != "_"
-                    && allowed != FRAME_GROUP
-                    && allowed != expected_group
-                {
-                    return Err(self.error(function, "callable result provenance is incompatible: result may borrow an argument excluded by the expected reference group"));
-                }
-            }
-        }
-        for (expected, actual) in expected.parameter_types().zip(actual.parameter_types()) {
-            // Parameter callable contracts are contravariant.
-            self.check_callable_result_origins(actual, expected, function)?;
-        }
-        self.check_callable_result_origins(expected_result, actual_result, function)
-    }
-
     pub(super) fn unify(
         &mut self,
         left: Ty,
@@ -245,6 +201,23 @@ impl Checker<'_> {
                         .cloned()
                         .collect::<Vec<_>>();
                     if !missing.is_empty() {
+                        for effect in &missing {
+                            let explanation =
+                                crate::types::permissions::PermissionExplanation::callable(
+                                    effect,
+                                    &a_effects,
+                                    b_params.iter().filter_map(|p| match &p.ty {
+                                        Ty::Reference(group, _) => Some(group.as_str()),
+                                        _ => None,
+                                    }),
+                                );
+                            error.notes.push(
+                                explanation.note(
+                                    "The supplied callback",
+                                    "the expected callable contract",
+                                ),
+                            );
+                        }
                         error.notes.push(format!(
                             "The supplied callback requires effect(s) [{}], which the expected callable contract does not permit.",
                             describe_callable_effects(&missing)
