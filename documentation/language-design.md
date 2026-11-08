@@ -1540,6 +1540,16 @@ belong to the current compilation. Inferred interprocedural result dependencies
 remain ownership-analysis evidence; physical layouts and ABI adapters remain
 backend decisions. Both backends retain independent executable verification.
 
+Shared SSA optimizations submit candidate graphs through one publication operation.
+Replacing a function registers its invalidated evidence. Publication validates SSA,
+source metadata, and write bindings; rebuilds flow, place, projection, and cleanup
+evidence; and propagates result-schema refinements to dependent callers. Each pass
+supplies its own preservation proof: scalar replacement can eliminate proven
+non-escaping records, while method expansion retains the caller's storage identities
+and the general optimizer tracks remapped values and blocks. A failed check discards
+the candidate without changing the original shared program. Unaffected evidence is
+reused when its graph and dependencies remain unchanged.
+
 
 ## Numeric conversions
 

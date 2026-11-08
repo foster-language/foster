@@ -1,7 +1,9 @@
 //! Escape analysis and scalar replacement of complete plain records across SSA edges.
 use super::SharedProgram;
+#[cfg(test)]
+use crate::codegen::flow;
 use crate::codegen::{
-    flow::{self, Site, ValueFact},
+    flow::{Site, ValueFact},
     ir::{self, Instruction as I, PortableInstruction as P, Value},
     metadata::Constant,
     types::ExecutableType as E,
@@ -12,6 +14,7 @@ use crate::{
     types::{DEINIT_SLOT, NominalTypeId},
 };
 use std::collections::{HashMap, HashSet};
+#[cfg(test)]
 use std::sync::Arc;
 
 const MAX_FIELDS: usize = 32;
@@ -396,7 +399,7 @@ fn analyze(shared: &SharedProgram, id: crate::hir::FunctionId) -> Analysis {
 
 /// Keep eliminated record IDs as unowned Unit placeholders until the ordinary
 /// scalar optimizer compacts them. This leaves all surviving SSA identities stable.
-pub(super) fn run(mut shared: SharedProgram) -> Result<SharedProgram, FosterError> {
+pub(super) fn run(shared: SharedProgram) -> Result<SharedProgram, FosterError> {
     let Some(unit) = shared
         .metadata()
         .constants
@@ -406,12 +409,13 @@ pub(super) fn run(mut shared: SharedProgram) -> Result<SharedProgram, FosterErro
     else {
         return Ok(shared);
     };
-    let before = shared.clone();
+    let before = &shared;
+    let mut graph = shared.rewritten_graph();
     let mut changed = Vec::new();
     let mut ids = shared.program.bodies.keys().copied().collect::<Vec<_>>();
     ids.sort();
     for id in ids {
-        let analysis = analyze(&before, id);
+        let analysis = analyze(before, id);
         if analysis.origins.is_empty() {
             continue;
         }
@@ -583,63 +587,56 @@ pub(super) fn run(mut shared: SharedProgram) -> Result<SharedProgram, FosterErro
         writes.retain(|destination, source| {
             !eliminated.contains(destination) && !eliminated.contains(source)
         });
-        body.verify(&shared.signatures).map_err(|e| {
-            FosterError::runtime(format!("invalid scalar replacement in {}: {e}", body.name))
-        })?;
-        let facts = flow::analyze(
-            before.metadata(),
-            &shared.schemas,
-            &shared.schemas[&id],
-            &body,
-            &writes,
-        )?;
-        for index in original.values.len()..body.values.len() {
-            if body.values.hint(index).is_some()
-                || facts.values[index].iter().any(|ty| scalar(ty).is_none())
-            {
-                return Err(FosterError::runtime(
-                    "scalar replacement introduced managed storage",
-                ));
-            }
-        }
-        Arc::make_mut(&mut shared.program).bodies.insert(id, body);
-        shared.facts.insert(id, Arc::new(facts));
-        shared.write_bindings.insert(id, writes);
+        graph.replace_function(id, body, writes);
         changed.push((id, eliminated));
     }
     if changed.is_empty() {
-        return Ok(before);
+        return Ok(shared);
     }
-    shared.preserve_storage()?;
-    for (id, eliminated) in changed {
-        if before.places(id).references() != shared.places(id).references()
-            || before.places(id).borrowed() != shared.places(id).borrowed()
-        {
-            return Err(FosterError::runtime(
-                "scalar replacement changed a retained reference binding",
-            ));
-        }
-        let original = &before.program.bodies[&id];
-        for index in 0..original.values.len() {
-            let value = original.values.value(index).unwrap();
-            if eliminated.contains(&value) {
-                continue;
+    shared.publish_rewrite(graph, |before, shared| {
+        for (id, eliminated) in changed {
+            let original = &before.program.bodies[&id];
+            let body = &shared.program.bodies[&id];
+            for index in original.values.len()..body.values.len() {
+                if body.values.hint(index).is_some()
+                    || shared.facts(id).values[index]
+                        .iter()
+                        .any(|ty| scalar(ty).is_none())
+                {
+                    return Err(FosterError::runtime(
+                        "scalar replacement introduced managed storage",
+                    ));
+                }
             }
-            if before.places(id).place(value) != shared.places(id).place(value)
-                || shared
-                    .facts(id)
-                    .value_types(value)
-                    .iter()
-                    .any(|ty| !before.facts(id).value_types(value).contains(ty))
+            if before.places(id).references() != shared.places(id).references()
+                || before.places(id).borrowed() != shared.places(id).borrowed()
             {
-                return Err(FosterError::runtime(format!(
-                    "scalar replacement changed retained storage in {}",
-                    original.name
-                )));
+                return Err(FosterError::runtime(
+                    "scalar replacement changed a retained reference binding",
+                ));
+            }
+            let original = &before.program.bodies[&id];
+            for index in 0..original.values.len() {
+                let value = original.values.value(index).unwrap();
+                if eliminated.contains(&value) {
+                    continue;
+                }
+                if before.places(id).place(value) != shared.places(id).place(value)
+                    || shared
+                        .facts(id)
+                        .value_types(value)
+                        .iter()
+                        .any(|ty| !before.facts(id).value_types(value).contains(ty))
+                {
+                    return Err(FosterError::runtime(format!(
+                        "scalar replacement changed retained storage in {}",
+                        original.name
+                    )));
+                }
             }
         }
-    }
-    Ok(shared)
+        Ok(())
+    })
 }
 
 #[cfg(test)]

@@ -1,14 +1,13 @@
 //! Inline bounded, straight-line borrowed record methods without introducing storage.
 use super::SharedProgram;
 use crate::codegen::{
-    flow::{self, Site, ValueFact},
+    flow::{Site, ValueFact},
     ir::{self, Instruction as I, PortableInstruction as P},
     optimizer,
     types::ExecutableType as E,
 };
 use crate::{error::FosterError, hir::FunctionId};
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
 
 fn scalar(ty: &E) -> bool {
     matches!(
@@ -101,7 +100,7 @@ fn eligible(shared: &SharedProgram, id: FunctionId) -> bool {
 
 /// The expansion keeps every caller SSA identity and control-flow edge. Its only
 /// new values are scalar temporaries; the receiver remains the caller's place.
-pub(super) fn run(mut shared: SharedProgram) -> Result<SharedProgram, FosterError> {
+pub(super) fn run(shared: SharedProgram) -> Result<SharedProgram, FosterError> {
     let candidates = shared
         .program
         .bodies
@@ -112,7 +111,8 @@ pub(super) fn run(mut shared: SharedProgram) -> Result<SharedProgram, FosterErro
     if candidates.is_empty() {
         return Ok(shared);
     }
-    let before = shared.clone();
+    let before = &shared;
+    let mut graph = shared.rewritten_graph();
     let mut changed = Vec::new();
     let mut ids = shared.program.bodies.keys().copied().collect::<Vec<_>>();
     ids.sort();
@@ -220,64 +220,58 @@ pub(super) fn run(mut shared: SharedProgram) -> Result<SharedProgram, FosterErro
             continue;
         }
         body.values = values.finish();
-        body.verify(&shared.signatures).map_err(|e| {
-            FosterError::runtime(format!("invalid method inlining in {}: {e}", body.name))
-        })?;
-        let facts = flow::analyze(
-            &shared.program.metadata,
-            &shared.schemas,
-            &shared.schemas[&id],
-            &body,
-            &shared.write_bindings[&id],
-        )?;
-        for index in original.values.len()..body.values.len() {
-            if body.values.hint(index).is_some() || !facts.values[index].iter().all(scalar) {
-                return Err(FosterError::runtime(format!(
-                    "method inlining introduced non-scalar storage in {}",
-                    body.name
-                )));
-            }
-        }
-        Arc::make_mut(&mut shared.program).bodies.insert(id, body);
-        shared.facts.insert(id, Arc::new(facts));
+        graph.replace_function(id, body, shared.write_bindings[&id].clone());
         changed.push(id);
     }
     if changed.is_empty() {
-        return Ok(before);
+        return Ok(shared);
     }
-    shared.preserve_storage()?;
-    for id in changed {
-        // The caller's existing owners, references, shapes, and cleanup bindings
-        // must survive the expansion exactly; only scalar temporaries were added.
-        let old = &before.program.bodies[&id];
-        if before.places(id).references() != shared.places(id).references()
-            || before.places(id).borrowed() != shared.places(id).borrowed()
-            || before.write_bindings(id) != shared.write_bindings(id)
-        {
-            return Err(FosterError::runtime(format!(
-                "method inlining changed original reference bindings in {}",
-                old.name
-            )));
-        }
-        for index in 0..old.values.len() {
-            let value = old.values.value(index).unwrap();
-            // An inlined assertion can make formerly opaque failure paths
-            // unreachable. Retained facts may narrow, but never gain a shape.
-            if shared
-                .facts(id)
-                .value_types(value)
-                .iter()
-                .any(|ty| !before.facts(id).value_types(value).contains(ty))
-                || before.places(id).place(value) != shared.places(id).place(value)
+    shared.publish_rewrite(graph, |before, shared| {
+        for id in changed {
+            let original = &before.program.bodies[&id];
+            let body = &shared.program.bodies[&id];
+            for index in original.values.len()..body.values.len() {
+                if body.values.hint(index).is_some()
+                    || !shared.facts(id).values[index].iter().all(scalar)
+                {
+                    return Err(FosterError::runtime(format!(
+                        "method inlining introduced non-scalar storage in {}",
+                        body.name
+                    )));
+                }
+            }
+            // The caller's existing owners, references, shapes, and cleanup bindings
+            // must survive the expansion exactly; only scalar temporaries were added.
+            let old = &before.program.bodies[&id];
+            if before.places(id).references() != shared.places(id).references()
+                || before.places(id).borrowed() != shared.places(id).borrowed()
+                || before.write_bindings(id) != shared.write_bindings(id)
             {
                 return Err(FosterError::runtime(format!(
-                    "method inlining changed original storage in {}",
+                    "method inlining changed original reference bindings in {}",
                     old.name
                 )));
             }
+            for index in 0..old.values.len() {
+                let value = old.values.value(index).unwrap();
+                // An inlined assertion can make formerly opaque failure paths
+                // unreachable. Retained facts may narrow, but never gain a shape.
+                if shared
+                    .facts(id)
+                    .value_types(value)
+                    .iter()
+                    .any(|ty| !before.facts(id).value_types(value).contains(ty))
+                    || before.places(id).place(value) != shared.places(id).place(value)
+                {
+                    return Err(FosterError::runtime(format!(
+                        "method inlining changed original storage in {}",
+                        old.name
+                    )));
+                }
+            }
         }
-    }
-    Ok(shared)
+        Ok(())
+    })
 }
 
 #[cfg(test)]
