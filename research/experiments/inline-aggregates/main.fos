@@ -1,0 +1,93 @@
+import std.time.ContinuousClock
+import core.int
+
+type Point {
+    x: Int, y: Int
+}
+type Frame {
+    point: Point, tag: Int
+}
+
+func inspect(frame: &Frame) -> Int {
+    let index = 0
+    while index < 1 {
+        index = index + 1
+    }
+    frame.point.x + frame.point.y + frame.tag
+}
+
+func fresh(iterations: &Int) -> Int {
+    let total = 0
+    let index = 0
+    while index < iterations {
+        let value = index.modulo(8) + 17
+        let frame = Frame {
+            point: Point {
+                x: value, y: value + 1
+            }, tag: 1
+        }
+        total = total + frame.point.x + frame.point.y + frame.tag
+        index = index + 1
+    }
+    total
+}
+
+func borrowed(iterations: &Int) -> Int {
+    let total = 0
+    let index = 0
+    while index < iterations {
+        let value = index.modulo(8) + 17
+        let frame = Frame {
+            point: Point {
+                x: value, y: value + 1
+            }, tag: 1
+        }
+        total = total + inspect(frame)
+        index = index + 1
+    }
+    total
+}
+
+func scalar(iterations: &Int) -> Int {
+    let total = 0
+    let index = 0
+    while index < iterations {
+        total = total + 2 * (index.modulo(8) + 17) + 2
+        index = index + 1
+    }
+    total
+}
+
+func measure(name: &String, workload: &func(&Int) -> Int) {
+    let clock = ContinuousClock.new()
+    let iterations = 8
+    loop {
+        let start = clock.now()
+        let sum = workload(iterations)
+        let elapsed = start.until(clock.now()).total_nanoseconds()
+        assert(sum == 43 * iterations)
+        break if elapsed >= 100000000
+        iterations = iterations * 2
+    }
+    let warm = 0
+    while warm < 2 {
+        assert(workload(iterations) == 43 * iterations)
+        warm = warm + 1
+    }
+    let sample = 0
+    while sample < 5 {
+        let start = clock.now()
+        let sum = workload(iterations)
+        let elapsed = start.until(clock.now()).total_nanoseconds()
+        assert(sum == 43 * iterations)
+        println("""%name%,%iterations%,%elapsed%,%sum%""")
+        sample = sample + 1
+    }
+}
+
+func main() -> Int {
+    measure("fresh", fresh)
+    measure("borrowed", borrowed)
+    measure("scalar", scalar)
+    42
+}

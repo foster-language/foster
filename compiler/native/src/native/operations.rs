@@ -261,22 +261,32 @@ pub(super) fn runtime_call_with_cleanup(
             // explicit ABI prefix; never depend on Rust's private RefCell layout.
             // This mutable load must remain observable across runtime calls.
             let flags = builder.ins().load(
-                types::I8,
+                types::I16,
                 super::MemFlagsData::trusted(),
                 state,
                 abi::poll_state::POLL_FLAGS_OFFSET,
             );
             let slow = builder.create_block();
+            let schedule = builder.create_block();
             let done = builder.create_block();
             builder.append_block_param(done, types::I8);
             let clear = builder.ins().iconst(types::I8, 0);
             builder.ins().brif(flags, slow, &[], done, &[clear.into()]);
             builder.switch_to_block(slow);
             builder.set_cold_block(slow);
+            // An existing failure goes directly to cleanup, without spending a
+            // scheduling tick or invoking a cancellation callback.
+            let failed = inline_failure_pending(builder, state);
+            let yes = builder.ins().iconst(types::I8, 1);
+            builder
+                .ins()
+                .brif(failed, done, &[yes.into()], schedule, &[]);
+            builder.switch_to_block(schedule);
+            builder.set_cold_block(schedule);
             let reference = runtime_reference(
                 builder,
                 module,
-                abi::POLL_SLOW_V1,
+                abi::SCHEDULE_V1,
                 &ir::Signature {
                     parameters: vec![NativeType::Opaque],
                     result: NativeType::Bool,
@@ -284,7 +294,8 @@ pub(super) fn runtime_call_with_cleanup(
             )?;
             let call = builder.ins().call(reference, &[state]);
             builder.failure_polls.push(call);
-            let pending = builder.inst_results(call)[0];
+            // Cancellation, callbacks and suspension may have changed the slot.
+            let pending = inline_failure_pending(builder, state);
             builder.ins().jump(done, &[pending.into()]);
             builder.switch_to_block(done);
             let result = builder.block_params(done)[0];
@@ -378,7 +389,7 @@ fn acquire_failure_state(
         let state = runtime_call(
             builder,
             module,
-            abi::FAILURE_STATE,
+            abi::EXECUTION_STATE_V2,
             &ir::Signature {
                 parameters: vec![],
                 result: NativeType::Opaque,
@@ -437,6 +448,11 @@ pub(super) fn propagate_native_failure_with_cleanup(
     cleanup: &[(super::cleanup::CleanupSource, super::FuncId)],
 ) -> Result<(), FosterError> {
     let state = acquire_failure_state(builder, module)?;
+    if builder.context_is_shared {
+        let pending = inline_failure_pending(builder, state);
+        propagate_native_failure_status(builder, module, pending, cleanup);
+        return Ok(());
+    }
     let pending = runtime_call(
         builder,
         module,
@@ -456,22 +472,40 @@ pub(super) fn propagate_native_failure_with_cleanup(
     Ok(())
 }
 
+fn inline_failure_pending(builder: &mut FunctionBuilder<'_>, state: ClifValue) -> ClifValue {
+    // Observation only: no scheduler, cancellation callback, or budget update.
+    // The versioned execution-state getter guarantees this prefix's layout.
+    builder.ins().load(
+        types::I8,
+        super::MemFlagsData::trusted(),
+        state,
+        abi::poll_state::FAILURE_PENDING_OFFSET,
+    )
+}
+
 fn propagate_native_failure_status(
     builder: &mut FunctionBuilder<'_>,
     module: &mut PhysicalModule,
     pending: ClifValue,
     cleanup: &[(super::cleanup::CleanupSource, super::FuncId)],
 ) {
-    let failed = builder.create_block();
-    let continuation = builder.create_block();
-    builder.ins().brif(pending, failed, &[], continuation, &[]);
-    builder.switch_to_block(failed);
-    for (value, release) in cleanup
+    let actions = cleanup
         .iter()
         .chain(builder.cleanup())
         .copied()
-        .collect::<Vec<_>>()
-    {
+        .collect::<Vec<_>>();
+    let existing = builder.failure_return(&actions);
+    let failed = existing.unwrap_or_else(|| builder.create_block());
+    let continuation = builder.create_block();
+    builder.ins().brif(pending, failed, &[], continuation, &[]);
+    if existing.is_some() {
+        builder.switch_to_block(continuation);
+        return;
+    }
+    builder.remember_failure_return(actions.clone(), failed);
+    builder.switch_to_block(failed);
+    builder.set_cold_block(failed);
+    for (value, release) in actions {
         let value = match value {
             super::cleanup::CleanupSource::Value(value) => value,
             super::cleanup::CleanupSource::Home(home) => {
@@ -521,6 +555,7 @@ pub(super) fn fail_if_with_cleanup(
         .ins()
         .brif(condition, failed, &[], continuation, &[]);
     builder.switch_to_block(failed);
+    builder.set_cold_block(failed);
     let kind = builder.ins().iconst(types::I64, kind);
     runtime_call_with_cleanup(
         builder,

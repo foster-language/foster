@@ -20,12 +20,17 @@ here. Its package tests cover scanning independently of the production Rust lexe
 | Native storage/cleanup | [Cleanup comparison](results/native_cleanup.md) |
 | Native allocator | [Production mimalloc default and fresh Taker comparison](results/taker-mimalloc-default.md), [isolated System/mimalloc timings, memory, and profiles](results/taker-mimalloc.md) |
 | Inline native polling | [Inactive fast path, preservation tests, Taker timings, and new hotspots](results/taker-inline-poll.md) |
+| Failure observation and scheduling | [Separate state, preservation tests, Taker timings, and hotspots](results/taker-failure-scheduling.md) |
+| Specialized actor budgets | [Coroutine-only scheduling path, cancellation/fairness tests, and paired Taker comparisons](results/taker-actor-budget.md) |
+| Ordinary Taker regression | [Deterministic failure cleanup, independent-build comparison, and actor preservation](results/taker-actor-regression.md) |
 | Native runtime and polling | [Runtime profile](results/native-runtime-profile.md), [status reuse](results/native-poll-status-reuse.md) |
 | Native compilation routes | [Route analysis](results/native_route_analysis.md) |
 | Compiler/optimizer cost | [Compiler measurements](results/compiler-optimizer.md) |
 | Borrowed method inlining | [Paired runtime/build measurements](results/method-inlining.md) |
 | Temporary record scalar replacement | [Escape analysis, allocation census, and timings](results/record-scalar-replacement.md) |
 | Record scalar replacement across control flow | [Branch/loop/join correctness and paired timings](results/record-cfg-scalar-replacement.md) |
+| Caller-provided native result storage | [Fresh owned records, preservation tests, and paired benchmarks](results/native-result-storage.md) |
+| Local inline aggregate fields | [Contiguous parent/child storage, boundary tests, and paired benchmarks](results/native-inline-aggregates.md) |
 | Library algorithms | [Collection measurements](results/library-algorithms.md) |
 | Embedded library | [Bundled-library comparison](results/bundled-library.md) |
 | LSP | [Snapshot comparison](results/lsp-snapshots.md), [library comparison](results/lsp-libraries.md), [earlier investigation](results/lsp-performance.md) |

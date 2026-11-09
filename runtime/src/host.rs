@@ -621,7 +621,7 @@ struct NativeFailureSlot {
 
 struct NativeFailureMut<'a> {
     value: std::cell::RefMut<'a, Option<String>>,
-    flags: &'a std::cell::Cell<u8>,
+    pending: &'a std::cell::Cell<u8>,
 }
 
 impl std::ops::Deref for NativeFailureMut<'_> {
@@ -637,22 +637,18 @@ impl std::ops::DerefMut for NativeFailureMut<'_> {
 }
 impl Drop for NativeFailureMut<'_> {
     fn drop(&mut self) {
-        let flags = self.flags.get();
-        self.flags.set(if self.value.is_some() {
-            flags | POLL_FAILURE
-        } else {
-            flags & !POLL_FAILURE
-        });
+        self.pending.set(u8::from(self.value.is_some()));
     }
 }
 impl NativeFailureSlot {
+    #[cfg(test)]
     fn borrow(&self) -> std::cell::Ref<'_, Option<String>> {
         self.value.borrow()
     }
     fn borrow_mut(&self) -> NativeFailureMut<'_> {
         NativeFailureMut {
             value: self.value.borrow_mut(),
-            flags: &self.native_poll.flags,
+            pending: &self.native_poll.failure_pending,
         }
     }
     fn replace(&self, value: Option<String>) -> Option<String> {
@@ -682,10 +678,11 @@ impl FosterContext {
         Self {
             failure: NativeFailureSlot {
                 native_poll: NativePollState {
-                    flags: std::cell::Cell::new(
+                    scheduling_flags: std::cell::Cell::new(
                         if coroutine { POLL_COROUTINE } else { 0 }
                             | if probe { POLL_PROBE } else { 0 },
                     ),
+                    failure_pending: std::cell::Cell::new(0),
                 },
                 value: std::cell::RefCell::new(None),
             },
@@ -698,11 +695,12 @@ impl FosterContext {
     }
 
     fn poll_flag(&self, mask: u8, enabled: bool) {
-        let flags = self.failure.native_poll.flags.get();
-        self.failure
-            .native_poll
-            .flags
-            .set(if enabled { flags | mask } else { flags & !mask });
+        let flags = self.failure.native_poll.scheduling_flags.get();
+        self.failure.native_poll.scheduling_flags.set(if enabled {
+            flags | mask
+        } else {
+            flags & !mask
+        });
     }
 
     fn refresh_probe(&self) {
@@ -730,7 +728,9 @@ impl FosterContext {
     }
 
     fn pending(&self) -> u8 {
-        u8::from(self.failure.borrow().is_some())
+        // Mutations publish on borrow release, before native code can reenter.
+        // Observation uses the same bit as generated code and has no callbacks.
+        self.failure.native_poll.failure_pending.get()
     }
 
     fn poll(&self) {
@@ -752,25 +752,57 @@ impl FosterContext {
         }
     }
 
-    fn cancellation_point(&self) -> u8 {
+    #[inline]
+    fn spend_actor_budget(&self) -> bool {
+        let remaining = self.budget.get() - 1;
+        self.budget
+            .set(if remaining == 0 { 1024 } else { remaining });
+        if remaining == 0 {
+            self.yield_actor();
+            return true;
+        }
+        false
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn yield_actor(&self) {
+        // A timer suspension also gives globally awakened actors a turn.
+        may::coroutine::sleep(std::time::Duration::ZERO);
+    }
+
+    #[inline(always)]
+    fn actor_budget_point(&self) {
+        // Generated callers select this only for a coroutine with no control or
+        // published probe. No callback can install a control before the yield.
+        // Always consult the current worker's probe: prefix probe state can be
+        // stale after migration. After yielding, also recheck installed control.
+        let yielded = self.spend_actor_budget();
+        if yielded || EMBEDDING_CANCELLATION.with(|slot| slot.get().is_some()) {
+            self.poll();
+        }
+    }
+
+    fn scheduling_point(&self) {
         if self.coroutine {
-            let remaining = self.budget.get() - 1;
-            self.budget
-                .set(if remaining == 0 { 1024 } else { remaining });
-            if remaining == 0 {
-                // A timer suspension also gives globally awakened actors a turn.
-                may::coroutine::sleep(std::time::Duration::ZERO);
-            }
+            self.spend_actor_budget();
         }
         if !self.cancellation_active.get()
             && EMBEDDING_CANCELLATION.with(|slot| slot.get().is_none())
         {
             // Probe state is checked on every poll: nested embedding/callback
             // scopes can activate it after this frame acquired its handle.
-            // Pending failures still propagate, including during cleanup.
-            return self.pending();
+            // Failure observation is the caller's separate responsibility.
+            return;
         }
         self.poll();
+    }
+
+    fn cancellation_point(&self) -> u8 {
+        if self.pending() != 0 {
+            return 1;
+        }
+        self.scheduling_point();
         self.pending()
     }
 }
@@ -804,7 +836,9 @@ extern "C" fn foster_rt_v5_failure_pending() -> u8 {
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn foster_rt_v5_failure_state() -> usize {
+extern "C" fn foster_rt_v5_execution_state_v2() -> usize {
+    // This versioned getter is also the link-time guard for direct prefix reads,
+    // including failure-only paths with no scheduling calls.
     // May boxes each context, so map growth does not move it. The context
     // lives until the ordinary thread or coroutine exits. Generated code
     // keeps this borrowed handle only in its current native invocation: never
@@ -818,7 +852,7 @@ extern "C" fn foster_rt_v5_failure_pending_in(state: usize) -> u8 {
     // remains live across calls and coroutine suspension. No RefCell borrow is
     // held across a call; callbacks and cleanup can update the same slot.
     let context = unsafe { &*(state as *const FosterContext) };
-    u8::from(context.failure.borrow().is_some())
+    context.pending()
 }
 
 fn foster_poll_cancellation() {
@@ -857,11 +891,28 @@ extern "C" fn foster_rt_v5_cancellation_point_in(state: usize) -> u8 {
     unsafe { &*(state as *const FosterContext) }.cancellation_point()
 }
 
-// A distinct import makes objects which read the v1 prefix fail to link against
-// older runtimes, whose opaque context layout did not have that prefix.
+// Scheduling/cancellation can publish a failure, but does not observe or return
+// it. The caller separately checks the pending bit before and after this service.
 #[unsafe(no_mangle)]
-extern "C" fn foster_rt_v5_poll_slow_v1(state: usize) -> u8 {
-    foster_rt_v5_cancellation_point_in(state)
+extern "C" fn foster_rt_v5_schedule_v1(state: usize) -> u8 {
+    // SAFETY: the invocation borrows its live, coroutine-owned execution context.
+    let context = unsafe { &*(state as *const FosterContext) };
+    // Keep dispatch behind the existing native entry, so generated bodies do
+    // not acquire extra blocks or register pressure just to select a service.
+    if context.failure.native_poll.scheduling_flags.get() == POLL_COROUTINE {
+        context.actor_budget_point();
+        0
+    } else {
+        context.scheduling_point();
+        0
+    }
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn foster_rt_v5_actor_budget_v1(state: usize) -> u8 {
+    // SAFETY: generated code checked the live context's coroutine-only flags.
+    unsafe { &*(state as *const FosterContext) }.actor_budget_point();
+    0
 }
 
 type FosterRemoteCallback = unsafe extern "C" fn(u64, usize, u8) -> u64;

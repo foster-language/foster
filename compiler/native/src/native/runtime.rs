@@ -287,6 +287,197 @@ fn link_source(
 #[cfg(test)]
 mod tests {
     #[test]
+    fn fresh_result_storage_executes_and_reclaims_in_both_modes() {
+        check_contract_result_allocations(
+            include_str!("../../../../tests/fixtures/programs/native_result_storage.fos"),
+            "42",
+            "result-storage",
+        );
+        check_contract_result_allocations(
+            include_str!(
+                "../../../../tests/fixtures/programs/native_result_storage_boundaries.fos"
+            ),
+            "99\n42",
+            "result-storage-boundaries",
+        );
+    }
+
+    #[test]
+    fn fresh_result_storage_eliminates_allocations_and_survives_cancellation() {
+        check_stack_placement_allocations(
+            include_str!("../../../../tests/fixtures/programs/native_result_storage.fos"),
+            7,
+            "result-storage",
+        );
+    }
+
+    #[test]
+    fn inline_aggregates_eliminate_allocations_and_preserve_actor_cancellation() {
+        check_stack_placement_allocations(
+            include_str!("../../../../tests/fixtures/programs/native_inline_aggregates.fos"),
+            14,
+            "inline-aggregate",
+        );
+    }
+
+    #[test]
+    fn inline_aggregate_boundaries_preserve_snapshots_borrows_moves_and_cleanup() {
+        check_contract_result_allocations(
+            include_str!(
+                "../../../../tests/fixtures/programs/native_inline_aggregate_boundaries.fos"
+            ),
+            "99\n42",
+            "inline-aggregate-boundaries",
+        );
+    }
+
+    fn check_stack_placement_allocations(program: &str, allocations: usize, label: &str) {
+        let compilation = crate::compile(program).unwrap();
+        assert_eq!(crate::vm::run(&compilation).unwrap().to_string(), "42");
+        let temporary = TemporaryDirectory::create().unwrap();
+        for optimize in [false, true] {
+            let options = CompileOptions { optimize };
+            let artifact = prepare_with_options(&compilation, options)
+                .unwrap()
+                .compile_object(options)
+                .unwrap();
+            let source = track_allocations(entry_source(artifact.result, artifact.accepts_arguments, &artifact.runtime_strings, artifact.releases_result))
+                .replace("let pointer = unsafe { alloc_zeroed(layout) };", "ALLOCATIONS.fetch_add(1, std::sync::atomic::Ordering::SeqCst); let pointer = unsafe { alloc_zeroed(layout) };")
+                .replace("fn main() {", r#"
+static ALLOCATIONS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+static PROBES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+static LIMIT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+fn cancel() -> bool { PROBES.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= LIMIT.load(std::sync::atomic::Ordering::SeqCst) }
+fn main() {
+"#)
+                .replace("let value = unsafe { foster_native_entry() };", &format!(r#"
+let mut cancelled = 0;
+let mut completed = 0;
+for limit in 0..128 {{
+    LIMIT.store(limit, std::sync::atomic::Ordering::SeqCst);
+    PROBES.store(0, std::sync::atomic::Ordering::SeqCst);
+    match embedded_execution(cancel, || unsafe {{ foster_native_entry() }}) {{
+        Err(message) => {{ assert_eq!(message, "execution cancelled"); cancelled += 1; }}
+        Ok(value) => {{ assert_eq!(value, 42); completed += 1; }}
+    }}
+    check_reclamation();
+}}
+assert!(cancelled > 2 && completed > 0);
+ALLOCATIONS.store(0, std::sync::atomic::Ordering::SeqCst);
+let value = unsafe {{ foster_native_entry() }};
+assert_eq!(ALLOCATIONS.load(std::sync::atomic::Ordering::SeqCst), {});
+check_reclamation();
+ALLOCATIONS.store(0, std::sync::atomic::Ordering::SeqCst);
+may::config().set_workers(1);
+let actor = may::go!(|| {{
+    let result = unsafe {{ foster_native_entry() }};
+    foster_runtime_check_execution();
+    result
+}}).join().unwrap();
+assert_eq!(actor, 42);
+assert_eq!(ALLOCATIONS.load(std::sync::atomic::Ordering::SeqCst), {});
+check_reclamation();
+"#, if optimize { 0 } else { allocations }, if optimize { 0 } else { allocations }));
+            let executable = temporary.path.join(format!(
+                "{label}-cancel-{optimize}{}",
+                std::env::consts::EXE_SUFFIX
+            ));
+            link_source(artifact, &executable, options, &source, None).unwrap();
+            let output = Command::new(executable).output().unwrap();
+            assert!(
+                output.status.success(),
+                "optimized={optimize}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "42");
+        }
+    }
+
+    #[test]
+    fn entry_poll_cancellation_releases_live_bindings_in_reverse_order() {
+        let compilation = crate::compile(include_str!(
+            "../../../../tests/fixtures/programs/native_poll_order.fos"
+        ))
+        .unwrap();
+        let temporary = TemporaryDirectory::create().unwrap();
+        for optimize in [false, true] {
+            let options = CompileOptions { optimize };
+            let artifact = prepare_with_options(&compilation, options)
+                .unwrap()
+                .compile_object(options)
+                .unwrap();
+            let source = track_allocations(entry_source(artifact.result, artifact.accepts_arguments, &artifact.runtime_strings, artifact.releases_result))
+                .replace("fn main() {", r#"
+static PROBES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+fn cancel_at_loop() -> bool { PROBES.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1 }
+fn main() {
+"#)
+                .replace("let value = unsafe { foster_native_entry() };", r#"
+assert_eq!(embedded_execution(cancel_at_loop, || unsafe { foster_native_entry() }), Err("execution cancelled".into()));
+assert_eq!(PROBES.load(std::sync::atomic::Ordering::SeqCst), 2, "cleanup must not invoke the probe");
+check_reclamation();
+let value = 42;
+"#);
+            let executable = temporary.path.join(format!(
+                "entry-poll-order-{optimize}{}",
+                std::env::consts::EXE_SUFFIX
+            ));
+            link_source(artifact, &executable, options, &source, None).unwrap();
+            let output = Command::new(executable).output().unwrap();
+            assert!(
+                output.status.success(),
+                "optimized={optimize}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert_eq!(
+                String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"),
+                "3\n2\n1\n42\n"
+            );
+        }
+    }
+
+    #[test]
+    fn owned_call_results_are_registered_before_cancellation_can_be_discovered() {
+        let compilation = crate::compile("type Owner { value: Int, retained: String }\nfunc make() -> Owner { Owner { value: 42, retained: \"owned\" } }\nfunc main() -> Owner { make() }").unwrap();
+        let temporary = TemporaryDirectory::create().unwrap();
+        for optimize in [false, true] {
+            let options = CompileOptions { optimize };
+            let artifact = prepare_with_options(&compilation, options)
+                .unwrap()
+                .compile_object(options)
+                .unwrap();
+            assert!(artifact.releases_result);
+            let source = track_allocations(entry_source(artifact.result, artifact.accepts_arguments, &artifact.runtime_strings, artifact.releases_result))
+                .replace("let pointer = unsafe { alloc_zeroed(layout) };", "let pointer = unsafe { alloc_zeroed(layout) }; REQUESTED.store(true, std::sync::atomic::Ordering::SeqCst);")
+                .replace("fn main() {", r#"
+static REQUESTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static DISCOVERED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+fn probe() -> bool {
+    let requested = REQUESTED.load(std::sync::atomic::Ordering::SeqCst);
+    if requested { DISCOVERED.fetch_add(1, std::sync::atomic::Ordering::SeqCst); }
+    requested
+}
+fn main() {
+    EMBEDDING_CANCELLATION.with(|slot| slot.set(Some(probe)));
+    FOSTER_CONTEXT.with(FosterContext::refresh_probe);
+"#)
+                .replace("check_reclamation();", "check_reclamation(); assert!(REQUESTED.load(std::sync::atomic::Ordering::SeqCst)); assert_eq!(DISCOVERED.load(std::sync::atomic::Ordering::SeqCst), 0);");
+            let executable = temporary.path.join(format!(
+                "owned-result-observation-{optimize}{}",
+                std::env::consts::EXE_SUFFIX
+            ));
+            link_source(artifact, &executable, options, &source, None).unwrap();
+            let output = Command::new(executable).output().unwrap();
+            assert!(
+                output.status.success(),
+                "optimized={optimize}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert!(String::from_utf8_lossy(&output.stdout).contains("42"));
+        }
+    }
+
+    #[test]
     fn compiled_program_uses_installed_host_provider_and_preserves_cleanup() {
         let compilation = crate::compile(
             r#"
@@ -471,8 +662,8 @@ func main() -> Int {
                 .compile_object(options)
                 .unwrap();
             let source = entry_source(artifact.result, artifact.accepts_arguments, &artifact.runtime_strings, artifact.releases_result)
-                .replace("extern \"C\" fn foster_rt_v5_failure_state() -> usize {", "extern \"C\" fn foster_rt_v5_failure_state() -> usize { let pointer = FOSTER_CONTEXT.with(|c| std::ptr::from_ref(c) as usize); CONTEXTS.lock().unwrap().insert(pointer);")
-                .replace("extern \"C\" fn foster_rt_v5_cancellation_point_in(state: usize) -> u8 {", "extern \"C\" fn foster_rt_v5_cancellation_point_in(state: usize) -> u8 { assert_eq!(state, FOSTER_CONTEXT.with(|c| std::ptr::from_ref(c) as usize));")
+                .replace("extern \"C\" fn foster_rt_v5_execution_state_v2() -> usize {", "extern \"C\" fn foster_rt_v5_execution_state_v2() -> usize { let pointer = FOSTER_CONTEXT.with(|c| std::ptr::from_ref(c) as usize); CONTEXTS.lock().unwrap().insert(pointer);")
+                .replace("extern \"C\" fn foster_rt_v5_schedule_v1(state: usize) -> u8 {", "extern \"C\" fn foster_rt_v5_schedule_v1(state: usize) -> u8 { assert_eq!(state, FOSTER_CONTEXT.with(|c| std::ptr::from_ref(c) as usize));")
                 .replace("fn main() {", "static CONTEXTS: std::sync::Mutex<std::collections::BTreeSet<usize>> = std::sync::Mutex::new(std::collections::BTreeSet::new());\nfn main() { may::config().set_workers(1); std::thread::spawn(|| { std::thread::sleep(std::time::Duration::from_secs(20)); std::process::abort(); });")
                 .replace("extern \"C\" fn foster_rt_v5_failure_pending_in(state: usize) -> u8 {", "extern \"C\" fn foster_rt_v5_failure_pending_in(state: usize) -> u8 { assert_eq!(state, FOSTER_CONTEXT.with(|c| std::ptr::from_ref(c) as usize));")
                 .replace("let value = unsafe { foster_native_entry() };", "let value = unsafe { foster_native_entry() }; assert!(CONTEXTS.lock().unwrap().len() >= 2);");
@@ -502,7 +693,7 @@ func main() -> Int {
                 .compile_object(options)
                 .unwrap();
             let source = entry_source(artifact.result, artifact.accepts_arguments, &artifact.runtime_strings, artifact.releases_result)
-                .replace("extern \"C\" fn foster_rt_v5_failure_state() -> usize {", "extern \"C\" fn foster_rt_v5_failure_state() -> usize { ACQUIRES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
+                .replace("extern \"C\" fn foster_rt_v5_execution_state_v2() -> usize {", "extern \"C\" fn foster_rt_v5_execution_state_v2() -> usize { ACQUIRES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
                 .replace("fn main() {", "static ACQUIRES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nfn main() {")
                 .replace("let value = unsafe { foster_native_entry() };", "ACQUIRES.store(0, std::sync::atomic::Ordering::Relaxed); let value = unsafe { foster_native_entry() }; assert_eq!(ACQUIRES.load(std::sync::atomic::Ordering::Relaxed), 1);");
             let executable = temporary.path.join(format!(
@@ -532,7 +723,8 @@ func main() -> Int {
                 .unwrap();
             assert!(artifact.runtime_strings.is_empty());
             let source = runtime_source()
-                .replace("fn cancellation_point(&self) -> u8 {", "fn cancellation_point(&self) -> u8 { STARTED.store(true, std::sync::atomic::Ordering::SeqCst); POLLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst); if self.coroutine && !self.cancellation_active.get() { INACTIVE_STARTED.store(true, std::sync::atomic::Ordering::SeqCst); if STOP_INACTIVE.load(std::sync::atomic::Ordering::SeqCst) { self.fail(\"inactive peer completed\".into()); } }")
+                .replace("fn scheduling_point(&self) {", "fn scheduling_point(&self) { STARTED.store(true, std::sync::atomic::Ordering::SeqCst); POLLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst); if self.coroutine && !self.cancellation_active.get() { INACTIVE_STARTED.store(true, std::sync::atomic::Ordering::SeqCst); if STOP_INACTIVE.load(std::sync::atomic::Ordering::SeqCst) { self.fail(\"inactive peer completed\".into()); } }")
+                .replace("fn actor_budget_point(&self) {", "fn actor_budget_point(&self) { STARTED.store(true, std::sync::atomic::Ordering::SeqCst); POLLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst); INACTIVE_STARTED.store(true, std::sync::atomic::Ordering::SeqCst); if STOP_INACTIVE.load(std::sync::atomic::Ordering::SeqCst) { self.fail(\"inactive peer completed\".into()); }")
                 .replace("may::coroutine::sleep(std::time::Duration::ZERO);", "YIELDS.fetch_add(1, std::sync::atomic::Ordering::SeqCst); may::coroutine::sleep(std::time::Duration::ZERO);")
                 + include_str!("poll_fairness_test.rs");
             let executable = temporary.path.join(format!(
@@ -568,7 +760,7 @@ func main() -> Int {
                 .compile_object(options)
                 .unwrap();
             let source = entry_source(artifact.result, artifact.accepts_arguments, &artifact.runtime_strings, artifact.releases_result)
-                .replace("fn cancellation_point(&self) -> u8 {", "fn cancellation_point(&self) -> u8 { POLLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
+                .replace("fn scheduling_point(&self) {", "fn scheduling_point(&self) { POLLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
                 // Count logical polls through the slow path, rather than only
                 // the subset needing runtime handling in ordinary execution.
                 .replace("fn main() {", "static POLLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nfn main() { EMBEDDING_CANCELLATION.with(|s| s.set(Some(|| false))); FOSTER_CONTEXT.with(FosterContext::refresh_probe);")
@@ -615,8 +807,8 @@ func main() -> Int {
                 .compile_object(options)
                 .unwrap();
             let source = entry_source(artifact.result, artifact.accepts_arguments, &artifact.runtime_strings, artifact.releases_result)
-                .replace("extern \"C\" fn foster_rt_v5_failure_state() -> usize {", "extern \"C\" fn foster_rt_v5_failure_state() -> usize { ACQUIRES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
-                .replace("fn cancellation_point(&self) -> u8 {", "fn cancellation_point(&self) -> u8 { POLLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
+                .replace("extern \"C\" fn foster_rt_v5_execution_state_v2() -> usize {", "extern \"C\" fn foster_rt_v5_execution_state_v2() -> usize { ACQUIRES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
+                .replace("fn scheduling_point(&self) {", "fn scheduling_point(&self) { POLLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
                 .replace("extern \"C\" fn foster_rt_v5_cancellation_point() -> u8 {", "extern \"C\" fn foster_rt_v5_cancellation_point() -> u8 { DIRECT_POLLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
                 .replace("fn main() {", "static ACQUIRES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nstatic POLLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nstatic DIRECT_POLLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nfn main() { EMBEDDING_CANCELLATION.with(|s| s.set(Some(|| false))); FOSTER_CONTEXT.with(FosterContext::refresh_probe);")
                 .replace("let value = unsafe { foster_native_entry() };", "ACQUIRES.store(0, std::sync::atomic::Ordering::Relaxed); POLLS.store(0, std::sync::atomic::Ordering::Relaxed); DIRECT_POLLS.store(0, std::sync::atomic::Ordering::Relaxed); let value = unsafe { foster_native_entry() }; assert_eq!(ACQUIRES.load(std::sync::atomic::Ordering::Relaxed), 1); assert_eq!(DIRECT_POLLS.load(std::sync::atomic::Ordering::Relaxed), 0); assert!(POLLS.load(std::sync::atomic::Ordering::Relaxed) >= 1000);");
@@ -658,8 +850,8 @@ func main() -> Int {
                 .replace("fn main() {", "fn main() { EMBEDDING_CANCELLATION.with(|s| s.set(Some(|| false))); FOSTER_CONTEXT.with(FosterContext::refresh_probe);")
                 .replace("fn pending(&self) -> u8 {",
                     "fn pending(&self) -> u8 { QUERIES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);")
-                .replace("fn cancellation_point(&self) -> u8 {", r#"
-fn cancellation_point(&self) -> u8 {
+                .replace("fn scheduling_point(&self) {", r#"
+fn scheduling_point(&self) {
     let poll = POLLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
     if poll == 20 && std::env::var_os("FOSTER_TEST_POLL_FAILURE").is_some() {
         assert!(!LIVE.lock().unwrap().is_empty(), "expected a live record at failure");
@@ -673,9 +865,9 @@ let value = unsafe { foster_native_entry() };
 let polls = POLLS.load(std::sync::atomic::Ordering::Relaxed);
 assert!(polls >= 20);
 let queries = QUERIES.load(std::sync::atomic::Ordering::Relaxed);
-// Record lifetime operations may query failure separately from loop polls.
-assert!((polls..=polls + 2).contains(&queries),
-    "polls must not duplicate failure queries: {queries} queries, {polls} polls");
+// Body failures are observed directly; only boundary adapters may query Rust.
+assert!(queries <= 2,
+    "scheduling must not query failure: {queries} queries, {polls} service calls");
 check_reclamation();
 "#);
             let source = format!(

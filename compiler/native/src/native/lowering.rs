@@ -14,8 +14,11 @@ pub(super) fn lower_native_ir(
     module: &mut PhysicalModule,
     prepared: &NativeFunction,
     backend: &NativeBackend<'_>,
+    result_constructor: Option<ir::Value>,
 ) -> Result<(), FosterError> {
     let function = &prepared.ir;
+    let placement = &backend.result_placements[&prepared.instance.ir_function];
+    let inline = &backend.inline_aggregates[&prepared.instance.ir_function];
     // Address-taken locals are memory-backed. A call can replace an aggregate
     // as well as mutate a scalar without producing a new SSA definition.
     let referenced_homes = function
@@ -65,6 +68,17 @@ pub(super) fn lower_native_ir(
         .collect::<Vec<_>>();
 
     builder.switch_to_block(prologue);
+    for cluster in &inline.clusters {
+        let slot = builder.create_sized_stack_slot(StackSlotData::new(
+            StackSlotKind::ExplicitSlot,
+            cluster.size,
+            cluster.align.trailing_zeros() as u8,
+        ));
+        for &(object, offset) in &cluster.objects {
+            let address = builder.ins().stack_addr(pointer_type, slot, offset as i32);
+            builder.inline_destinations.insert(object, address);
+        }
+    }
     // Initialize each storage home once, before installing incoming arguments.
     // Synthetic SSA seeds must never overwrite those arguments.
     for (home, ty) in &prepared.home_types {
@@ -77,6 +91,12 @@ pub(super) fn lower_native_ir(
             .stack_store(pointer_type, zero, homes[home], 0);
     }
     let mut function_parameters = builder.block_params(prologue).to_vec();
+    if let Some(constructor) = result_constructor {
+        builder.result_destination = Some((
+            constructor,
+            function_parameters.pop().expect("result destination"),
+        ));
+    }
     builder.failure_state = Some(function_parameters.pop().expect("hidden execution context"));
     builder.context_is_shared = true;
     if function.parameters.len() != function_parameters.len() {
@@ -150,7 +170,17 @@ pub(super) fn lower_native_ir(
                     values.insert(operand, loaded);
                 }
             }
-            let effects = &prepared.ownership()[index][instruction_index];
+            let mut effects =
+                placement.omit_trivial_storage(&prepared.ownership()[index][instruction_index]);
+            effects = inline.omit_trivial_storage(&effects);
+            if instruction
+                .destinations()
+                .iter()
+                .any(|v| placement.is_stack(*v) || inline.is_stack(*v))
+            {
+                effects.retain_result = None;
+            }
+            let effects = &effects;
             set_failure_path(builder, &effects.failure, &values, &homes, backend);
             if let ir::Instruction::Portable(ir::PortableInstruction::MatchPattern {
                 destination,
@@ -214,19 +244,52 @@ pub(super) fn lower_native_ir(
                 )?;
                 continue;
             }
-            let result = lower_native_instruction(
-                builder,
-                module,
-                instruction,
-                NativeLowering {
-                    function,
-                    ownership: effects,
-                    values: &values,
-                    homes: &homes,
-                    mutable_parameter_homes,
-                    backend,
-                },
-            )?;
+            let projected = instruction
+                .destinations()
+                .first()
+                .and_then(|v| inline.projections.get(v))
+                .copied();
+            let result = if let Some(origin) = projected {
+                Some(builder.inline_destinations[&origin])
+            } else if let ir::Instruction::Call {
+                destination,
+                arguments,
+                ..
+            } = &instruction.instruction
+                && let Some(target) = placement.calls.get(destination)
+            {
+                let layout = backend.fresh_results[target].layout;
+                let physical = backend.objects.layouts.physical.get(layout);
+                let slot = builder.create_sized_stack_slot(StackSlotData::new(
+                    StackSlotKind::ExplicitSlot,
+                    physical.size,
+                    physical.align.trailing_zeros() as u8,
+                ));
+                let address = builder.ins().stack_addr(pointer_type, slot, 0);
+                let mut args = arguments.iter().map(|v| values[v]).collect::<Vec<_>>();
+                args.push(super::operations::context_argument(builder, module)?);
+                args.push(address);
+                let target =
+                    module.declare_func_in_func(backend.result_functions[target], builder.func);
+                let call = builder.ins().call(target, &args);
+                propagate_native_failure(builder, module)?;
+                Some(builder.inst_results(call)[0])
+            } else {
+                lower_native_instruction(
+                    builder,
+                    module,
+                    instruction,
+                    NativeLowering {
+                        function,
+                        ownership: effects,
+                        values: &values,
+                        homes: &homes,
+                        mutable_parameter_homes,
+                        backend,
+                        inline_aggregates: inline,
+                    },
+                )?
+            };
             if let Some((source, layout)) = effects.retain_source {
                 backend.objects.retain(builder, values[&source], layout);
             }

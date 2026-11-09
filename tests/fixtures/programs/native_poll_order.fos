@@ -1,0 +1,27 @@
+type Owner {
+    value: Int
+}
+
+impl Owner {
+    func deinit() -> () {
+        println(self.value)
+    }
+}
+
+func main() -> Int {
+    let first = Owner {
+        value: 1
+    }
+    let second = Owner {
+        value: 2
+    }
+    let third = Owner {
+        value: 3
+    }
+    let index = 0
+    while index < 100 {
+        assert(first.value + second.value + third.value == 6)
+        index = index + 1
+    }
+    42
+}

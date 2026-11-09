@@ -149,7 +149,14 @@ pub(in crate::native) fn lower_shared_to_native_ir(
         let poll = values.allocate(NativeType::Bool, None);
         failure_cleanup.values.insert(
             (block_index, 0),
-            owned_home_values(&state, reference_homes).collect(),
+            // Match instruction-site cleanup's reverse owner order. Hash-map
+            // iteration here changes destructor order and register allocation
+            // even on the successful path through this entry poll.
+            owned_home_values(&state, reference_homes)
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .rev()
+                .collect(),
         );
         instructions.push(ir::Instruction::RuntimeCall {
             destination: poll,

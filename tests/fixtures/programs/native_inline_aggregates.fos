@@ -1,0 +1,30 @@
+type Point {
+    x: Int, y: Int
+}
+type Frame {
+    point: Point, tag: Int
+}
+
+func pulse(value: Int) -> Int {
+    let index = 0
+    while index < 1 {
+        index = index + 1
+    }
+    value
+}
+
+func main() -> Int {
+    let total = 0
+    let index = 0
+    while index < 7 {
+        let frame = Frame {
+            point: Point {
+                x: index, y: index + 1
+            },
+            tag: pulse(1)
+        }
+        total = total + pulse(frame.point.x) + frame.point.y + frame.tag
+        index = index + 1
+    }
+    total - 14
+}

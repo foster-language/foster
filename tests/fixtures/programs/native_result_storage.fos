@@ -1,0 +1,24 @@
+type Pair {
+    left: Int, right: Int
+}
+
+func make(value: Int) -> Pair {
+    let index = 0
+    while index < 1 {
+        index = index + 1
+    }
+    Pair {
+        left: value, right: value + index
+    }
+}
+
+func main() -> Int {
+    let total = 0
+    let index = 0
+    while index < 7 {
+        let pair = make(index)
+        total = total + pair.left + pair.right
+        index = index + 1
+    }
+    total - 7
+}

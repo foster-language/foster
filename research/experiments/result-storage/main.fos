@@ -1,0 +1,90 @@
+import std.time.ContinuousClock
+import core.int
+
+type Pair {
+    left: Int, right: Int
+}
+
+func make(value: Int) -> Pair {
+    let index = 0
+    while index < 1 {
+        index = index + 1
+    }
+    Pair {
+        left: value, right: value + index
+    }
+}
+
+func inspect(pair: &Pair) -> Int {
+    let index = 0
+    while index < 1 {
+        index = index + 1
+    }
+    pair.left + pair.right + index
+}
+
+func fresh(iterations: &Int) -> Int {
+    let total = 0
+    let index = 0
+    while index < iterations {
+        let pair = make(20)
+        total = total + pair.left + pair.right + 1
+        index = index + 1
+    }
+    total
+}
+
+func borrowed(iterations: &Int) -> Int {
+    let total = 0
+    let index = 0
+    while index < iterations {
+        let pair = make(20)
+        total = total + inspect(pair)
+        index = index + 1
+    }
+    total
+}
+
+func scalar(iterations: &Int) -> Int {
+    let total = 0
+    let index = 0
+    while index < iterations {
+        total = total + 42
+        index = index + 1
+    }
+    total
+}
+
+func measure(name: &String, workload: &func(&Int) -> Int) {
+    let clock = ContinuousClock.new()
+    let iterations = 1
+    loop {
+        let start = clock.now()
+        let sum = workload(iterations)
+        let elapsed = start.until(clock.now()).total_nanoseconds()
+        assert(sum == 42 * iterations)
+        break if elapsed >= 100000000
+        iterations = iterations * 2
+    }
+    let warm = 0
+    while warm < 2 {
+        assert(workload(iterations) == 42 * iterations)
+        warm = warm + 1
+    }
+    let sample = 0
+    while sample < 5 {
+        let start = clock.now()
+        let sum = workload(iterations)
+        let elapsed = start.until(clock.now()).total_nanoseconds()
+        assert(sum == 42 * iterations)
+        println("""%name%,%iterations%,%elapsed%,%sum%""")
+        sample = sample + 1
+    }
+}
+
+func main() -> Int {
+    measure("fresh", fresh)
+    measure("borrowed", borrowed)
+    measure("scalar", scalar)
+    42
+}

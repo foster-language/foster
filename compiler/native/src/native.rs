@@ -57,6 +57,7 @@ use handles::{
 mod host;
 use host::{NativeHostArguments, lower_native_host_intrinsic};
 mod inference;
+mod inline_aggregates;
 use inference::{
     dereference_native_type, field_type, infer_value_types, native_intrinsic_result_type,
     native_verification_type,
@@ -93,6 +94,7 @@ mod contract_results;
 mod erasure;
 mod reference_results;
 mod representation;
+mod result_storage;
 use representation::{
     concrete_native_type, instruction_layout_type, native_builtin_result_types, native_type,
     record_uses_dynamic_dispatch, specialized_executable_type,
@@ -190,6 +192,10 @@ struct NativeBackend<'a> {
     ir: NativeIrEnvironment<'a>,
     functions: &'a HashMap<FunctionId, FuncId>,
     context_functions: &'a HashMap<FunctionId, FuncId>,
+    result_functions: &'a HashMap<FunctionId, FuncId>,
+    fresh_results: &'a HashMap<FunctionId, result_storage::FreshResult>,
+    result_placements: &'a HashMap<FunctionId, result_storage::Placement>,
+    inline_aggregates: &'a HashMap<FunctionId, inline_aggregates::Plan>,
     callable_thunks: &'a HashMap<(LayoutId, Option<LayoutId>), FuncId>,
     remote_thunks: &'a HashMap<FunctionId, FuncId>,
     release_thunks: &'a HashMap<LayoutId, FuncId>,
@@ -210,6 +216,7 @@ struct NativeLowering<'a, 'backend> {
     homes: &'a HashMap<u16, StackSlot>,
     mutable_parameter_homes: &'a HashSet<u16>,
     backend: &'a NativeBackend<'backend>,
+    inline_aggregates: &'a inline_aggregates::Plan,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]

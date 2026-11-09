@@ -160,6 +160,10 @@ pub(super) fn lower(
         .map_err(|error| {
             native_error(format!("cannot configure Cranelift optimization: {error}"))
         })?;
+    // Keep entry-point fetch alignment stable as cold cleanup tails change size.
+    flag_builder
+        .set("log2_min_function_alignment", "4")
+        .map_err(|error| native_error(format!("cannot align native functions: {error}")))?;
     let isa_builder = cranelift_native::builder()
         .map_err(|error| native_error(format!("host architecture is not supported: {error}")))?;
     let isa = isa_builder
@@ -221,6 +225,74 @@ pub(super) fn lower(
         logical: layouts,
         physical: physical_layouts,
     };
+    let fresh_results = if options.optimize {
+        prepared
+            .functions
+            .iter()
+            .filter_map(|f| {
+                super::result_storage::fresh(f, native_layouts)
+                    .map(|result| (f.instance.ir_function, result))
+            })
+            .collect::<HashMap<_, _>>()
+    } else {
+        HashMap::new()
+    };
+    // Declare a placement body only when at least one verified call site can
+    // supply storage. Context-free, erased and escaping calls retain their ABI.
+    let result_placements = prepared
+        .functions
+        .iter()
+        .map(|f| {
+            (
+                f.instance.ir_function,
+                super::result_storage::Placement::analyze(f, &fresh_results),
+            )
+        })
+        .collect::<HashMap<_, _>>();
+    let used_results = prepared
+        .functions
+        .iter()
+        .flat_map(|f| {
+            result_placements[&f.instance.ir_function]
+                .calls
+                .values()
+                .copied()
+        })
+        .collect::<HashSet<_>>();
+    let inline_aggregates = prepared
+        .functions
+        .iter()
+        .map(|f| {
+            (
+                f.instance.ir_function,
+                if options.optimize {
+                    super::inline_aggregates::Plan::analyze(f, native_layouts)
+                } else {
+                    super::inline_aggregates::Plan::default()
+                },
+            )
+        })
+        .collect::<HashMap<_, _>>();
+    let mut result_ids = HashMap::new();
+    for function in &prepared.functions {
+        let target = function.instance.ir_function;
+        if !used_results.contains(&target) {
+            continue;
+        }
+        let mut signature =
+            super::machine::context_signature(&mut module, &function_types[&target]);
+        signature
+            .params
+            .push(AbiParam::new(module.target_config().pointer_type()));
+        let id = module
+            .declare_function(
+                &format!("foster_result_{}", target.into_raw().into_u32()),
+                Linkage::Local,
+                &signature,
+            )
+            .map_err(|e| native_error(format!("cannot declare result storage body: {e}")))?;
+        result_ids.insert(target, id);
+    }
     let drop_ids = declare_layout_destructors(&mut module, physical_layouts)?;
     let callable_thunks =
         declare_callable_thunks(&mut module, native_layouts, instance_ids, function_types)?;
@@ -249,6 +321,10 @@ pub(super) fn lower(
         ir: prepared.environment(),
         functions: &native_ids,
         context_functions: &context_ids,
+        result_functions: &result_ids,
+        fresh_results: &fresh_results,
+        result_placements: &result_placements,
+        inline_aggregates: &inline_aggregates,
         callable_thunks: &callable_thunks,
         remote_thunks: &remote_thunks,
         release_thunks: &release_thunks,
@@ -265,6 +341,7 @@ pub(super) fn lower(
             function,
             context_ids[&function.instance.ir_function],
             &backend,
+            None,
         )?;
         super::thunks::define_context_entry(
             &mut module,
@@ -272,6 +349,19 @@ pub(super) fn lower(
             native_ids[&function.instance.ir_function],
             &backend,
         )?;
+    }
+    // Append placement variants after the ordinary bodies instead of inserting
+    // new copies between existing functions and perturbing their code placement.
+    for function in &prepared.functions {
+        if let Some(id) = result_ids.get(&function.instance.ir_function) {
+            define_function(
+                &mut module,
+                function,
+                *id,
+                &backend,
+                Some(fresh_results[&function.instance.ir_function].constructor),
+            )?;
+        }
     }
     define_callable_thunks(&mut module, &backend)?;
     define_remote_thunks(&mut module, &backend)?;

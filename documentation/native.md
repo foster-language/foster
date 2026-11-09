@@ -407,6 +407,27 @@ program. Optimized preparation copies the graph on mutation and shares immutable
 unchanged functions; changed functions receive fresh analysis evidence. Native preparation copies
 the layout registry because specialization adds layouts. The retained canonical graph still allows
 the other optimization mode to be prepared without reconstructing bytecode or repeating the frontend.
+Optimized direct calls can use a private result-destination ABI for freshly constructed
+owned records. The caller provides a distinct stack slot when the complete result contains
+only primitive scalar fields, has no custom destructor, and all aliases remain in one block
+with only value field reads, moves, and drops. Construction must directly supply the sole
+return and be followed only by trivial scalar drops. Storage is bounded to 4 KiB per result
+and 16 KiB per caller. This placement removes allocation and reference-count operations;
+it does not reconstruct an incoming item or change a borrow's origin. Borrowed, escaping,
+indirect, deferred, managed-field, and destructor-bearing results retain the ordinary ABI.
+Cancellation before construction leaves no owned result to clean up; cancellation after
+the call discards only trivial stack storage. Existing polls and context passing remain.
+
+Optimized local nested records can also share one contiguous stack region. A complete,
+nonescaping parent and its scalar-only child records are constructed directly at stable
+addresses in that region, preserving evaluation order and field snapshots. Normal field
+pointer slots remain; this does not change the global object ABI. All aliases and read-only
+field projections must stay in one block, with no mutation, consuming extraction, escaping
+borrow, call argument, or CFG transfer. Nontrivial cleanup, managed child contents, generic
+records, and deeper nesting retain boxed storage. Placement is bounded to 4 KiB per region
+and 16 KiB per function, separately from caller-provided result storage. Only the proven
+trivial owners' physical retain/release actions are omitted; other cleanup and polls remain.
+
 Cranelift performs machine-specific optimization after native representation and ABI lowering.
 Native preparation infers SSA representations and contract views first, then finalizes field
 storage and physical layouts. ABI lowering and verification use that frozen registry;

@@ -707,7 +707,29 @@ pub(super) fn lower_portable_native(
             let PhysicalKind::Record { fields, .. } = &physical.kind else {
                 return Err(native_error("record has a non-record physical layout"));
             };
-            let object = objects.allocate(builder, module, layout)?;
+            let supplied = builder
+                .inline_destinations
+                .get(destination)
+                .copied()
+                .or_else(|| {
+                    builder
+                        .result_destination
+                        .filter(|(value, _)| value == destination)
+                        .map(|(_, address)| address)
+                });
+            let object = if let Some(address) = supplied {
+                super::ownership::initialize_object(
+                    builder,
+                    module,
+                    address,
+                    layout,
+                    objects.layouts.physical,
+                    objects.descriptors,
+                );
+                address
+            } else {
+                objects.allocate(builder, module, layout)?
+            };
             for (index, field) in fields.iter().enumerate() {
                 let Some((_, source)) =
                     values_to_store.iter().find(|(name, _)| name == &field.name)
@@ -735,6 +757,7 @@ pub(super) fn lower_portable_native(
                 };
                 let value = get(source);
                 if let Some(pointee) = objects.layouts.managed_layout(function.value_type(*source))
+                    && !context.inline_aggregates.is_stack(*source)
                 {
                     objects.retain(builder, value, pointee);
                 }

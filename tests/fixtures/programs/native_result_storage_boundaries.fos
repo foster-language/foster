@@ -1,0 +1,53 @@
+import core.string.String
+
+type Pair {
+    left: Int, right: Int
+}
+type Holder {
+    pair: Pair, text: String
+}
+type Watched {
+    value: Int
+}
+
+impl Watched {
+    func deinit() -> () {
+        assert(self.value == 42)
+        println(99)
+    }
+}
+
+func make(value: Int) -> Pair {
+    Pair {
+        left: value, right: value + 1
+    }
+}
+func watched() -> Watched {
+    Watched {
+        value: 42
+    }
+}
+func forward(value: Pair) -> Pair {
+    move value
+}
+func borrowed(value: &Pair) -> &[value] Pair {
+    & value
+}
+
+func main() -> Int {
+    let original = make(20)
+    let view = borrowed(original)
+    assert(view.left == 20)
+    let forwarded = forward(move original)
+    let factory = make
+    let indirect = factory(20)
+    let wrapped = Holder {
+        pair: make(20), text: "retained"
+    }
+    let observer = watched()
+    assert(observer.value == 42)
+    assert(forwarded.left + indirect.right == 41)
+    let fresh = make(20)
+    assert(fresh.left + fresh.right == 41)
+    wrapped.pair.left + wrapped.pair.right + 1
+}

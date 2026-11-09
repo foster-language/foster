@@ -1,0 +1,67 @@
+import core.string.String
+
+type Point {
+    x: Int, y: Int
+}
+type Frame {
+    point: Point, tag: Int
+}
+type TextFrame {
+    point: Point, text: String
+}
+type Watched {
+    value: Int
+}
+
+impl Watched {
+    func deinit() -> () {
+        assert(self.value == 42)
+        println(99)
+    }
+}
+
+func bump(value: &Int) -> Int [mut value] {
+    value = value + 1
+    1
+}
+
+func borrow(frame: &Frame) -> &[frame] Point {
+    & frame.point
+}
+func forward(frame: Frame) -> Frame {
+    move frame
+}
+
+func main() -> Int {
+    let observer = Watched {
+        value: 42
+    }
+    let value = 20
+    let local = Frame {
+        point: Point {
+            x: value, y: 21
+        },
+        tag: bump(value)
+    }
+    assert(value == 21)
+    assert(local.point.x == 20)
+    assert(local.point.y + local.tag == 22)
+    let boxed = Frame {
+        point: Point {
+            x: 20, y: 21
+        }, tag: 1
+    }
+    let view = borrow(boxed)
+    assert(view.x == 20)
+    boxed.point.x = 21
+    let transferred = forward(move boxed)
+    let point = move transferred.point
+    let text = TextFrame {
+        point: Point {
+            x: 20, y: 21
+        }, text: "owned"
+    }
+    assert(text.point.y == 21)
+    assert(observer.value == 42)
+    point.x + point.y
+}

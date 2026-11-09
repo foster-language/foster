@@ -455,16 +455,8 @@ impl NativeProgram<'_> {
                         || effects.store.is_some()
                         || !effects.overwrites.is_empty()
                     {
-                        // Rendering must not expose randomized live-home map iteration.
-                        // Keep the execution plan's cleanup order unchanged.
-                        let mut effects = effects.clone();
-                        effects
-                            .failure
-                            .releases
-                            .sort_by_key(|release| match release.source {
-                                OwnershipSource::Value(value) => (0, value.index()),
-                                OwnershipSource::Home(home) => (1, usize::from(home)),
-                            });
+                        // Show the verified execution order, not a separately
+                        // sorted view that could hide unstable failure plans.
                         writeln!(output, "; ownership b{block}:{instruction} {effects:?}").unwrap();
                     }
                 }

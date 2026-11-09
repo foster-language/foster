@@ -14,8 +14,13 @@ fn instrument(mut source: String, census: bool) -> String {
     if census {
         source = replace_once(
             source,
-            "fn cancellation_point(&self) -> u8 {",
-            "fn cancellation_point(&self) -> u8 { PROFILE_POLLS.fetch_add(1, PROFILE_ORDER);",
+            "fn scheduling_point(&self) {",
+            "fn scheduling_point(&self) { PROFILE_POLLS.fetch_add(1, PROFILE_ORDER);",
+        );
+        source = replace_once(
+            source,
+            "fn actor_budget_point(&self) {",
+            "fn actor_budget_point(&self) { PROFILE_POLLS.fetch_add(1, PROFILE_ORDER);",
         );
         source = replace_once(
             source,
@@ -129,12 +134,16 @@ fn profile_native_runtime() {
                 // workloads only. Never a supported runtime/optimization mode.
                 shim = replace_once(
                     shim,
-                    "fn cancellation_point(&self) -> u8 {",
-                    "fn profile_original_cancellation_point(&self) -> u8 {",
+                    "fn scheduling_point(&self) {",
+                    "fn profile_original_scheduling_point(&self) {",
                 );
-                shim.push_str(
-                    "\nimpl FosterContext { fn cancellation_point(&self) -> u8 { 0 } }\n",
+                shim.push_str("\nimpl FosterContext { fn scheduling_point(&self) {} }\n");
+                shim = replace_once(
+                    shim,
+                    "fn actor_budget_point(&self) {",
+                    "fn profile_original_actor_budget_point(&self) {",
                 );
+                shim.push_str("\nimpl FosterContext { fn actor_budget_point(&self) {} }\n");
             }
             let executable =
                 output.join(format!("{name}-mode{mode}{}", std::env::consts::EXE_SUFFIX));

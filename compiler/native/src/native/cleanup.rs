@@ -9,7 +9,7 @@ pub(super) struct FailureCleanup {
 
 /// Keep the active instruction's cleanup with the builder so failures inside nested
 /// lowering helpers use the same ownership boundary as direct calls and assertions.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) enum CleanupSource {
     Value(ClifValue),
     Home(StackSlot),
@@ -60,9 +60,26 @@ pub(super) struct NativeBuilder<'a> {
     pub failure_polls: Vec<cranelift_codegen::ir::Inst>,
     pub uncached_failure: Option<cranelift_codegen::ir::FuncRef>,
     pub uncached_poll: Option<cranelift_codegen::ir::FuncRef>,
+    failure_returns: HashMap<Vec<(CleanupSource, FuncId)>, ClifBlock>,
+    pub result_destination: Option<(ir::Value, ClifValue)>,
+    pub inline_destinations: HashMap<ir::Value, ClifValue>,
 }
 
 impl<'a> NativeBuilder<'a> {
+    /// Reuse only identical ordered physical actions. SSA sources keep exact
+    /// value identity; homes are reloaded at the taken edge after any mutation.
+    pub fn failure_return(&self, cleanup: &[(CleanupSource, FuncId)]) -> Option<ClifBlock> {
+        self.failure_returns.get(cleanup).copied()
+    }
+
+    pub fn remember_failure_return(
+        &mut self,
+        cleanup: Vec<(CleanupSource, FuncId)>,
+        block: ClifBlock,
+    ) {
+        self.failure_returns.insert(cleanup, block);
+    }
+
     /// Bind an already verified instruction failure path to physical operands.
     /// Nested lowering never adds or removes owners from this path.
     pub fn set_cleanup(&mut self, cleanup: Vec<(CleanupSource, FuncId)>) {
@@ -85,6 +102,9 @@ impl<'a> NativeBuilder<'a> {
             failure_polls: Vec::new(),
             uncached_failure: None,
             uncached_poll: None,
+            failure_returns: HashMap::new(),
+            result_destination: None,
+            inline_destinations: HashMap::new(),
         }
     }
 

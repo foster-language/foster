@@ -7,13 +7,120 @@ use super::*;
 static HOST_ALLOCATOR: std::alloc::System = std::alloc::System;
 
 #[test]
+fn actor_budget_preserves_exact_ticks_and_observes_current_worker_probe() {
+    may::go!(|| {
+        let state = foster_rt_v5_execution_state_v2();
+        let budget = || FOSTER_CONTEXT.with(|c| c.budget.get());
+        assert_eq!(budget(), 1024);
+        for _ in 0..1023 {
+            assert_eq!(foster_rt_v5_actor_budget_v1(state), 0);
+        }
+        assert_eq!(budget(), 1);
+        assert_eq!(foster_rt_v5_actor_budget_v1(state), 0);
+        assert_eq!(budget(), 1024);
+        // A migration can leave the context's snapshot without the worker probe.
+        EMBEDDING_CANCELLATION.with(|s| s.set(Some(|| true)));
+        assert_eq!(foster_rt_v5_actor_budget_v1(state), 0);
+        EMBEDDING_CANCELLATION.with(|s| s.set(None));
+        assert_eq!(budget(), 1023);
+        assert_eq!(foster_rt_v5_failure_pending_in(state), 1);
+        assert_eq!(
+            with_failure(|s| s.borrow_mut().take()).as_deref(),
+            Some("execution cancelled")
+        );
+        assert_eq!(foster_rt_v5_failure_pending_in(state), 0);
+        fn install_cancelled_control() -> bool {
+            let control = Arc::new(remote_lifecycle::Control::default());
+            control.terminate(remote_lifecycle::RemoteError::Shutdown);
+            set_cancellation(Some(control));
+            false
+        }
+        EMBEDDING_CANCELLATION.with(|s| s.set(Some(install_cancelled_control)));
+        assert_eq!(foster_rt_v5_actor_budget_v1(state), 0);
+        EMBEDDING_CANCELLATION.with(|s| s.set(None));
+        assert_eq!(foster_rt_v5_failure_pending_in(state), 1);
+        set_cancellation(None);
+        with_failure(|s| s.borrow_mut().take());
+    })
+    .join()
+    .unwrap();
+}
+
+#[test]
+fn failure_observation_neither_polls_cancellation_nor_spends_actor_budget() {
+    may::go!(|| {
+        static PROBES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        fn probe() -> bool {
+            PROBES.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            false
+        }
+        let state = foster_rt_v5_execution_state_v2();
+        let budget = || FOSTER_CONTEXT.with(|context| context.budget.get());
+        assert_eq!(
+            embedded_execution(probe, || {
+                let initial = budget();
+                for _ in 0..20 {
+                    assert_eq!(foster_rt_v5_failure_pending(), 0);
+                    assert_eq!(foster_rt_v5_failure_pending_in(state), 0);
+                }
+                assert_eq!(budget(), initial);
+                assert_eq!(PROBES.load(std::sync::atomic::Ordering::SeqCst), 0);
+                assert_eq!(foster_rt_v5_schedule_v1(state), 0);
+                assert_eq!(budget(), initial - 1);
+                assert_eq!(PROBES.load(std::sync::atomic::Ordering::SeqCst), 1);
+                foster_execution_failure("already failed".into());
+                assert_eq!(foster_rt_v5_cancellation_point_in(state), 1);
+                assert_eq!(budget(), initial - 1);
+                assert_eq!(PROBES.load(std::sync::atomic::Ordering::SeqCst), 1);
+                foster_rt_v5_begin_cleanup();
+                assert_eq!(foster_rt_v5_failure_pending_in(state), 0);
+                assert_eq!(foster_rt_v5_schedule_v1(state), 0);
+                assert_eq!(budget(), initial - 2);
+                assert_eq!(PROBES.load(std::sync::atomic::Ordering::SeqCst), 1);
+                foster_rt_v5_end_cleanup();
+                assert_eq!(foster_rt_v5_failure_pending_in(state), 1);
+                assert_eq!(
+                    with_failure(|slot| slot.borrow_mut().take()).as_deref(),
+                    Some("already failed")
+                );
+            }),
+            Ok(())
+        );
+    })
+    .join()
+    .unwrap();
+}
+
+#[test]
+fn scheduling_publishes_cancellation_for_separate_failure_observation() {
+    std::thread::spawn(|| {
+        let state = foster_rt_v5_execution_state_v2();
+        assert_eq!(
+            embedded_execution(
+                || true,
+                || {
+                    assert_eq!(foster_rt_v5_failure_pending_in(state), 0);
+                    // The service returns no failure status, even when it publishes one.
+                    assert_eq!(foster_rt_v5_schedule_v1(state), 0);
+                    assert_eq!(foster_rt_v5_failure_pending_in(state), 1);
+                }
+            ),
+            Err("execution cancelled".into())
+        );
+        assert_eq!(foster_rt_v5_failure_pending_in(state), 0);
+    })
+    .join()
+    .unwrap();
+}
+
+#[test]
 fn inline_poll_prefix_tracks_failure_cleanup_probes_and_unwind() {
     std::thread::spawn(|| {
-        let state = foster_rt_v5_failure_state();
+        let state = foster_rt_v5_execution_state_v2();
         let flags = || {
             // SAFETY: this invocation owns a live ordinary-thread context. The
             // generated fast path uses the same ABI prefix load.
-            unsafe { (*(state as *const NativePollState)).flags.get() }
+            unsafe { (*(state as *const NativePollState)).flags() }
         };
         assert_eq!(flags(), 0);
         foster_execution_failure("original".into());
@@ -45,7 +152,7 @@ fn inline_poll_prefix_tracks_failure_cleanup_probes_and_unwind() {
             *slot.borrow_mut() = Some("callback-visible".into());
             // Publication happens at the mutable borrow's end, before reentry.
             assert_eq!(flags(), POLL_FAILURE);
-            assert_eq!(foster_rt_v5_poll_slow_v1(state), 1);
+            assert_eq!(foster_rt_v5_cancellation_point_in(state), 1);
             slot.replace(None);
             assert_eq!(flags(), 0);
         });
@@ -59,7 +166,7 @@ fn inline_poll_prefix_tracks_failure_cleanup_probes_and_unwind() {
                             || true,
                             || {
                                 assert_eq!(flags(), POLL_PROBE);
-                                assert_eq!(foster_rt_v5_poll_slow_v1(state), 1);
+                                assert_eq!(foster_rt_v5_cancellation_point_in(state), 1);
                                 assert_eq!(flags(), POLL_PROBE | POLL_FAILURE);
                             }
                         ),
@@ -77,7 +184,7 @@ fn inline_poll_prefix_tracks_failure_cleanup_probes_and_unwind() {
         std::thread::spawn(move || control.terminate(remote_lifecycle::RemoteError::Shutdown))
             .join()
             .unwrap();
-        assert_eq!(foster_rt_v5_poll_slow_v1(state), 1);
+        assert_eq!(foster_rt_v5_cancellation_point_in(state), 1);
         assert_eq!(flags(), POLL_CONTROL | POLL_FAILURE);
         set_cancellation(None);
         with_failure(|slot| {
@@ -126,7 +233,7 @@ fn inactive_poll_skips_control_and_cleanup_borrows_but_observes_failure() {
 #[test]
 fn cached_inactive_context_observes_control_installation_and_removal() {
     std::thread::spawn(|| {
-        let state = foster_rt_v5_failure_state();
+        let state = foster_rt_v5_execution_state_v2();
         assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);
         let control = Arc::new(remote_lifecycle::Control::default());
         set_cancellation(Some(control.clone()));
@@ -157,7 +264,7 @@ fn cached_inactive_context_observes_nested_probe_activation_and_restoration() {
             PROBES.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             false
         }
-        let state = foster_rt_v5_failure_state();
+        let state = foster_rt_v5_execution_state_v2();
         assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);
         assert_eq!(
             embedded_execution(probe, || {
@@ -204,7 +311,7 @@ fn replacing_control_publishes_presence_before_reentrant_capture_drops() {
                 FOSTER_CONTEXT.with(|context| {
                     assert_eq!(context.cancellation_active.get(), self.active);
                     assert_eq!(
-                        context.failure.native_poll.flags.get() & POLL_CONTROL != 0,
+                        context.failure.native_poll.flags() & POLL_CONTROL != 0,
                         self.active
                     );
                     assert!(context.cancellation.try_borrow().is_ok());
@@ -213,7 +320,7 @@ fn replacing_control_publishes_presence_before_reentrant_capture_drops() {
                 self.drops.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             }
         }
-        let state = foster_rt_v5_failure_state();
+        let state = foster_rt_v5_execution_state_v2();
         let drops = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let control = |active| {
             let guard = Reenter {
@@ -238,7 +345,7 @@ fn replacing_control_publishes_presence_before_reentrant_capture_drops() {
 #[test]
 fn inactive_cleanup_polls_preserve_the_first_failure() {
     std::thread::spawn(|| {
-        let state = foster_rt_v5_failure_state();
+        let state = foster_rt_v5_execution_state_v2();
         foster_execution_failure("original failure".into());
         foster_rt_v5_begin_cleanup();
         assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);
@@ -384,7 +491,7 @@ fn coroutine_failures_survive_yields_without_leaking_to_other_contexts() {
                 .map(|index| {
                     may::go!(move || {
                         assert!(may::coroutine::is_coroutine());
-                        let state = foster_rt_v5_failure_state();
+                        let state = foster_rt_v5_execution_state_v2();
                         assert_eq!(foster_rt_v5_failure_pending(), 0);
                         assert_eq!(foster_rt_v5_failure_pending_in(state), 0);
                         let expected = format!("actor {index}");
@@ -392,7 +499,7 @@ fn coroutine_failures_survive_yields_without_leaking_to_other_contexts() {
                         for _ in 0..32 {
                             may::coroutine::yield_now();
                             assert_eq!(foster_rt_v5_failure_pending_in(state), 1);
-                            assert_eq!(foster_rt_v5_failure_state(), state);
+                            assert_eq!(foster_rt_v5_execution_state_v2(), state);
                             with_failure(|slot| {
                                 assert_eq!(slot.borrow().as_deref(), Some(expected.as_str()));
                             });
@@ -431,12 +538,12 @@ fn cached_failure_state_survives_map_growth_and_nested_execution() {
         may::coroutine_local! { static GROWTH_B: u8 = 2 }
         may::coroutine_local! { static GROWTH_C: u8 = 3 }
         may::coroutine_local! { static GROWTH_D: u8 = 4 }
-        let state = foster_rt_v5_failure_state();
+        let state = foster_rt_v5_execution_state_v2();
         GROWTH_A.with(|_| ());
         GROWTH_B.with(|_| ());
         GROWTH_C.with(|_| ());
         GROWTH_D.with(|_| ());
-        assert_eq!(foster_rt_v5_failure_state(), state);
+        assert_eq!(foster_rt_v5_execution_state_v2(), state);
         assert_eq!(foster_rt_v5_failure_pending_in(state), 0);
         let result = embedded_execution(
             || false,
@@ -487,7 +594,7 @@ fn cancellation_probe_can_reenter_execution_and_cleanup() {
     }
     assert_eq!(
         embedded_execution(probe, || {
-            let state = foster_rt_v5_failure_state();
+            let state = foster_rt_v5_execution_state_v2();
             assert_eq!(foster_rt_v5_cancellation_point_in(state), 1);
         }),
         Err("execution cancelled".into())
@@ -502,7 +609,7 @@ fn context_polls_keep_actor_failures_isolated_across_scheduler_yields() {
             may::go!(move || {
                 let control = Arc::new(remote_lifecycle::Control::default());
                 set_cancellation(Some(control.clone()));
-                let state = foster_rt_v5_failure_state();
+                let state = foster_rt_v5_execution_state_v2();
                 for _ in 0..2048 {
                     assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);
                 }
@@ -514,7 +621,7 @@ fn context_polls_keep_actor_failures_isolated_across_scheduler_yields() {
                     assert_eq!(foster_rt_v5_cancellation_point_in(state), 0);
                 }
                 foster_rt_v5_end_cleanup();
-                assert_eq!(foster_rt_v5_failure_state(), state);
+                assert_eq!(foster_rt_v5_execution_state_v2(), state);
                 assert_eq!(foster_rt_v5_cancellation_point_in(state), 1);
                 with_failure(|slot| assert_eq!(slot.borrow().as_deref(), Some(expected.as_str())));
             })

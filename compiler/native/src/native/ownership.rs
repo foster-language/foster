@@ -742,6 +742,26 @@ pub(super) fn allocate_object(
         },
         &[size, align],
     )?;
+    initialize_object(
+        builder,
+        module,
+        object,
+        layout,
+        physical_layouts,
+        descriptors,
+    );
+    Ok(object)
+}
+
+pub(super) fn initialize_object(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    object: ClifValue,
+    layout: LayoutId,
+    physical_layouts: &PhysicalRegistry,
+    descriptors: &HashMap<LayoutId, DataId>,
+) {
+    let physical = physical_layouts.get(layout);
     let pointer_type = module.target_config().pointer_type();
     let descriptor = module.declare_data_in_func(descriptors[&layout], builder.func);
     let descriptor = builder.ins().symbol_value(pointer_type, descriptor);
@@ -776,7 +796,6 @@ pub(super) fn allocate_object(
             );
         }
     }
-    Ok(object)
 }
 
 pub(super) fn retain_object(

@@ -178,6 +178,7 @@ pub(super) fn define_function(
     prepared: &NativeFunction,
     native_id: FuncId,
     backend: &NativeBackend<'_>,
+    result_constructor: Option<ir::Value>,
 ) -> Result<(), FosterError> {
     let instance = &prepared.instance;
     let function = &backend.ir.program.functions[&instance.key.function];
@@ -187,10 +188,17 @@ pub(super) fn define_function(
         module,
         &backend.ir.function_types[&instance.ir_function],
     );
+    if result_constructor.is_some() {
+        context
+            .func
+            .signature
+            .params
+            .push(super::AbiParam::new(module.target_config().pointer_type()));
+    }
     let mut builder_context = FunctionBuilderContext::new();
     {
         let mut builder = FunctionBuilder::new(&mut context.func, &mut builder_context);
-        lower_native_ir(&mut builder, module, prepared, backend)?;
+        lower_native_ir(&mut builder, module, prepared, backend, result_constructor)?;
         builder.finalize(frontend_config);
     }
     module

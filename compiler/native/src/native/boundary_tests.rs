@@ -2,6 +2,297 @@ use super::*;
 use crate::compiler::profile::collect_counters as collect;
 
 #[test]
+fn inline_aggregates_embed_child_addresses_in_one_region() {
+    let compilation = crate::compile(include_str!(
+        "../../../../tests/fixtures/programs/native_inline_aggregates.fos"
+    ))
+    .unwrap();
+    for optimize in [false, true] {
+        let prepared = prepare_with_options(&compilation, CompileOptions { optimize }).unwrap();
+        let main = prepared
+            .functions
+            .iter()
+            .find(|f| f.ir.name == "main")
+            .unwrap();
+        let layouts = NativeLayouts {
+            metadata: &prepared.program.metadata,
+            logical: &prepared.layouts,
+            physical: &prepared.physical_layouts,
+        };
+        let plan = super::inline_aggregates::Plan::analyze(main, layouts);
+        assert_eq!(plan.clusters.len(), 1, "{}", prepared.emit_ir());
+        let cluster = &plan.clusters[0];
+        assert_eq!(cluster.objects.len(), 2);
+        assert_eq!(cluster.objects[0].1, 0);
+        assert!(cluster.objects[1].1 > 0 && cluster.objects[1].1 < cluster.size);
+        let physical = prepared.physical_ir().unwrap();
+        let body = physical
+            .functions()
+            .iter()
+            .find(|f| {
+                physical
+                    .module
+                    .declarations()
+                    .get_function_decl(f.id())
+                    .name
+                    .as_deref()
+                    == Some(
+                        format!(
+                            "foster_body_{}",
+                            main.instance.ir_function.into_raw().into_u32()
+                        )
+                        .as_str(),
+                    )
+            })
+            .unwrap();
+        let mut allocations = 0;
+        for (_, imported) in &body.ir().dfg.ext_funcs {
+            let cranelift_codegen::ir::ExternalName::User(name) = imported.name else {
+                continue;
+            };
+            let id = FuncId::from_u32(body.ir().params.user_named_funcs()[name].index);
+            allocations += usize::from(
+                physical
+                    .module
+                    .declarations()
+                    .get_function_decl(id)
+                    .name
+                    .as_deref()
+                    == Some(abi::ALLOC),
+            );
+        }
+        assert_eq!(allocations, 2 * usize::from(!optimize));
+        assert_eq!(
+            body.ir()
+                .sized_stack_slots
+                .iter()
+                .filter(|(_, slot)| slot.size == cluster.size)
+                .count(),
+            usize::from(optimize)
+        );
+    }
+}
+
+#[test]
+fn fresh_result_storage_uses_a_private_destination_abi() {
+    let compilation = crate::compile(include_str!(
+        "../../../../tests/fixtures/programs/native_result_storage.fos"
+    ))
+    .unwrap();
+    for optimize in [false, true] {
+        let prepared = prepare_with_options(&compilation, CompileOptions { optimize }).unwrap();
+        let physical = prepared.physical_ir().unwrap();
+        let bodies = physical
+            .functions()
+            .iter()
+            .filter(|f| {
+                physical
+                    .module
+                    .declarations()
+                    .get_function_decl(f.id())
+                    .name
+                    .as_deref()
+                    .is_some_and(|n| n.starts_with("foster_result_"))
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            bodies.len(),
+            usize::from(optimize),
+            "{}",
+            prepared.emit_ir()
+        );
+        for body in bodies {
+            assert_eq!(
+                body.ir().signature.params.len(),
+                3,
+                "argument, context, destination"
+            );
+            for (_, imported) in &body.ir().dfg.ext_funcs {
+                let cranelift_codegen::ir::ExternalName::User(name) = imported.name else {
+                    continue;
+                };
+                let target = FuncId::from_u32(body.ir().params.user_named_funcs()[name].index);
+                assert_ne!(
+                    physical
+                        .module
+                        .declarations()
+                        .get_function_decl(target)
+                        .name
+                        .as_deref(),
+                    Some(abi::ALLOC),
+                    "placement body must not allocate"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn emitted_native_function_entries_are_sixteen_byte_aligned() {
+    use cranelift_object::object::{Object, ObjectSymbol, SymbolKind};
+    let compilation = crate::compile(include_str!(
+        "../../../../tests/fixtures/programs/native_poll_order.fos"
+    ))
+    .unwrap();
+    for optimize in [false, true] {
+        let artifact = prepare_with_options(&compilation, CompileOptions { optimize })
+            .unwrap()
+            .compile_object(CompileOptions { optimize })
+            .unwrap();
+        let object = cranelift_object::object::File::parse(artifact.bytes.as_slice()).unwrap();
+        let mut functions = 0;
+        for symbol in object
+            .symbols()
+            .filter(|s| s.is_definition() && s.kind() == SymbolKind::Text)
+        {
+            assert_eq!(
+                symbol.address() % 16,
+                0,
+                "unaligned function {:?}; optimized={optimize}",
+                symbol.name()
+            );
+            functions += 1;
+        }
+        assert!(functions >= 2, "must inspect emitted function definitions");
+    }
+}
+
+#[test]
+fn failure_exits_are_cold_while_successful_returns_stay_hot() {
+    use cranelift_codegen::ir::{InstructionData, Opcode, ValueDef};
+    let compilation = crate::compile(include_str!(
+        "../../../../tests/fixtures/programs/native_poll_order.fos"
+    ))
+    .unwrap();
+    for optimize in [false, true] {
+        let prepared = prepare_with_options(&compilation, CompileOptions { optimize }).unwrap();
+        let main = prepared
+            .functions()
+            .iter()
+            .find(|f| f.ir().name == "main")
+            .unwrap();
+        let symbol = format!(
+            "foster_body_{}",
+            main.instance.ir_function.into_raw().into_u32()
+        );
+        let physical = prepared.physical_ir().unwrap();
+        let main = physical
+            .functions()
+            .iter()
+            .find(|f| {
+                physical
+                    .module
+                    .declarations()
+                    .get_function_decl(f.id())
+                    .name
+                    .as_deref()
+                    == Some(symbol.as_str())
+            })
+            .unwrap();
+        let body = main.ir();
+        let (mut failures, mut successes, mut shared, mut empty, mut owned) =
+            (0, 0, false, false, false);
+        for block in body.layout.blocks() {
+            let Some(last) = body.layout.last_inst(block) else {
+                continue;
+            };
+            if body.dfg.insts[last].opcode() != Opcode::Return {
+                continue;
+            }
+            let value = body.dfg.resolve_aliases(body.dfg.inst_args(last)[0]);
+            let ValueDef::Result(inst, _) = body.dfg.value_def(value) else {
+                continue;
+            };
+            let InstructionData::UnaryImm {
+                opcode: Opcode::Iconst,
+                imm,
+            } = body.dfg.insts[inst]
+            else {
+                continue;
+            };
+            if imm.bits() == 0 {
+                assert!(body.layout.is_cold(block), "failure return must be cold");
+                failures += 1;
+                let calls = body
+                    .layout
+                    .block_insts(block)
+                    .filter(|i| body.dfg.insts[*i].opcode() == Opcode::Call)
+                    .count();
+                empty |= calls == 0;
+                owned |= calls == 3;
+                let predecessors = body
+                    .layout
+                    .blocks()
+                    .filter(|predecessor| {
+                        let Some(term) = body.layout.last_inst(*predecessor) else {
+                            return false;
+                        };
+                        body.dfg.insts[term]
+                            .branch_destination(&body.dfg.jump_tables, &body.dfg.exception_tables)
+                            .iter()
+                            .any(|edge| edge.block(&body.dfg.value_lists) == block)
+                    })
+                    .count();
+                shared |= predecessors > 1;
+            } else if imm.bits() == 42 {
+                assert!(
+                    !body.layout.is_cold(block),
+                    "successful return must remain hot"
+                );
+                successes += 1;
+            }
+        }
+        assert!(
+            failures > 0 && successes > 0,
+            "must inspect both paths; optimized={optimize}"
+        );
+        assert!(
+            shared,
+            "identical cleanup plans must share a failure return"
+        );
+        assert!(
+            empty && owned,
+            "empty and live-owner cleanup plans must remain distinct"
+        );
+    }
+}
+
+#[test]
+fn fresh_preparations_preserve_failure_cfg_and_native_object_bytes() {
+    let compilation = crate::compile(include_str!(
+        "../../../../tests/fixtures/programs/native_poll_order.fos"
+    ))
+    .unwrap();
+    for optimize in [false, true] {
+        let options = CompileOptions { optimize };
+        let emit = || {
+            let prepared = prepare_with_options(&compilation, options).unwrap();
+            let native = prepared.emit_ir();
+            let physical = prepared.physical_ir().unwrap();
+            let rendered = physical.emit_ir();
+            let bytes = physical.emit_object().unwrap().bytes;
+            (native, rendered, bytes)
+        };
+        let expected = emit();
+        for _ in 0..8 {
+            let actual = emit();
+            assert!(
+                actual.0 == expected.0,
+                "fresh preparation changed ownership plan; optimized={optimize}"
+            );
+            assert!(
+                actual.1 == expected.1,
+                "fresh preparation changed failure CFG; optimized={optimize}"
+            );
+            assert!(
+                actual.2 == expected.2,
+                "fresh preparation changed native code; optimized={optimize}"
+            );
+        }
+    }
+}
+
+#[test]
 fn native_lowering_uses_shared_places_independently_of_allocation_hints() {
     for source in [
         include_str!("../../../../tests/fixtures/programs/shared_contract_storage.fos"),
@@ -115,7 +406,7 @@ fn generated_static_calls_forward_the_incoming_context_parameter() {
                 ));
                 assert_ne!(
                     target,
-                    abi::FAILURE_STATE,
+                    abi::EXECUTION_STATE_V2,
                     "generated body must use its parameter"
                 );
                 if target.starts_with("foster_body_") {

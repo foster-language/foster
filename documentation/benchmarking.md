@@ -21,13 +21,22 @@ of the cached runtime build. C library allocation APIs are not overridden.
 Embedding the runtime in a Rust host leaves the host's global allocator choice
 intact; the VM and compiler do not select mimalloc merely by linking the runtime.
 
-Native body polls read a versioned context-state prefix directly. Ordinary
-execution with no pending failure, cancellation control, or embedding probe
-continues without a runtime call. Actor contexts retain the runtime poll and its
-1024-poll scheduling budget; active controls and embedding probes also use that
-handler. Poll placement and post-call failure checks are unchanged. The prefix
-is shared by runtime and compiler ABI declarations, and a distinct slow-handler
-symbol prevents linking its readers against a runtime with an older layout.
+Native bodies observe failures directly from a versioned context-state prefix,
+including after calls. Observation never invokes cancellation callbacks or
+spends a scheduling tick. At existing poll sites, an already-pending failure goes
+directly to cleanup. Otherwise, actors and active controls/probes use a separate
+scheduling/cancellation service, followed by a fresh failure observation. Actor
+timeslicing retains its 1024-poll budget. Ordinary inactive execution needs no
+runtime call. Poll placement and owned-result registration boundaries remain
+unchanged. A versioned execution-context getter prevents prefix readers from
+linking against a runtime with an older layout.
+
+At actor poll sites, a context with only coroutine activity uses a specialized
+budget service. It skips the general context-kind and cancellation-control
+checks, but still checks the current worker's embedding probe on every poll.
+Budget exhaustion takes a cold timer-yield path and then rechecks cancellation,
+including controls installed by reentry. Active controls or published probes use
+the general service. Both services publish failures for a separate observation.
 
 ## Correctness gates
 
