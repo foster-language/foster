@@ -1,0 +1,66 @@
+[
+  {
+    "iterations": 1000,
+    "managedPlacementSites": [],
+    "managedResultStorage": false,
+    "requestedBytesIncludingParserSetup": 863304,
+    "requestsIncludingParserSetup": 24008,
+    "workload": "literal16"
+  },
+  {
+    "iterations": 1000,
+    "managedPlacementSites": [],
+    "managedResultStorage": true,
+    "requestedBytesIncludingParserSetup": 863304,
+    "requestsIncludingParserSetup": 24008,
+    "workload": "literal16"
+  },
+  {
+    "iterations": 1000,
+    "managedPlacementSites": [],
+    "managedResultStorage": false,
+    "requestedBytesIncludingParserSetup": 742177,
+    "requestsIncludingParserSetup": 20005,
+    "workload": "integer9"
+  },
+  {
+    "iterations": 1000,
+    "managedPlacementSites": [],
+    "managedResultStorage": true,
+    "requestedBytesIncludingParserSetup": 742177,
+    "requestsIncludingParserSetup": 20005,
+    "workload": "integer9"
+  },
+  {
+    "iterations": 1000,
+    "managedPlacementSites": [],
+    "managedResultStorage": false,
+    "requestedBytesIncludingParserSetup": 1872528,
+    "requestsIncludingParserSetup": 39007,
+    "workload": "scan256"
+  },
+  {
+    "iterations": 1000,
+    "managedPlacementSites": [],
+    "managedResultStorage": true,
+    "requestedBytesIncludingParserSetup": 1872528,
+    "requestsIncludingParserSetup": 39007,
+    "workload": "scan256"
+  },
+  {
+    "iterations": 1000,
+    "managedPlacementSites": [],
+    "managedResultStorage": false,
+    "requestedBytesIncludingParserSetup": 4999526,
+    "requestsIncludingParserSetup": 128033,
+    "workload": "trimmed_integer"
+  },
+  {
+    "iterations": 1000,
+    "managedPlacementSites": [],
+    "managedResultStorage": true,
+    "requestedBytesIncludingParserSetup": 4999526,
+    "requestsIncludingParserSetup": 128033,
+    "workload": "trimmed_integer"
+  }
+]

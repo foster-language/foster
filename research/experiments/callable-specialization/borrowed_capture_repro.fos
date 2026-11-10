@@ -1,0 +1,16 @@
+// Pre-existing native defect: a concrete closure borrowed through an effectful
+// erased callable contract is viewed as a wrapper without representation conversion.
+// The VM returns 42; the pre-specialization native compiler can access invalid memory.
+func invoke(callback: &func(&Int) -> Int [mut $captures], value: &Int) -> Int {
+    callback(value)
+}
+func main() -> Int {
+    let calls = 0
+    let callback = [& calls] (value: &Int) -> {
+        calls = calls + 1
+        value
+    }
+    assert(invoke(callback, 42) == 42)
+    assert(calls == 1)
+    42
+}

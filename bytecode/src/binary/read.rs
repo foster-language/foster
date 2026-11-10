@@ -229,6 +229,7 @@ impl<'a> Reader<'a> {
             };
         }
         Ok(match self.u8()? {
+            35 => Instruction::KeepAlive { register: r!() },
             0 => Instruction::Drop { register: r!() },
             1 => Instruction::LoadConstant {
                 destination: r!(),

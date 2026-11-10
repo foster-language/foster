@@ -102,6 +102,31 @@ impl ObjectRuntime<'_> {
         module: &mut PhysicalModule,
         layout: LayoutId,
     ) -> Result<ClifValue, FosterError> {
+        if let Some(region) = builder.allocation_region
+            && builder.region_layouts.contains(&layout)
+        {
+            let (object, flag) = super::call_regions::allocate(
+                builder,
+                module,
+                region,
+                self.layouts.physical.get(layout),
+            )?;
+            initialize_object(
+                builder,
+                module,
+                object,
+                layout,
+                self.layouts.physical,
+                self.descriptors,
+            );
+            builder.ins().store(
+                MemFlagsData::trusted(),
+                flag,
+                object,
+                self.layouts.physical.get(layout).header.flags_offset as i32,
+            );
+            return Ok(object);
+        }
         allocate_object(
             builder,
             module,
@@ -146,11 +171,12 @@ impl ObjectRuntime<'_> {
 pub(super) fn declare_layout_destructors(
     module: &mut PhysicalModule,
     layouts: &PhysicalRegistry,
+    in_place: Option<&HashSet<LayoutId>>,
 ) -> Result<HashMap<LayoutId, FuncId>, FosterError> {
     layouts
         .layouts()
         .iter()
-        .filter(|layout| layout.materialized)
+        .filter(|layout| layout.materialized && in_place.is_none_or(|ids| ids.contains(&layout.id)))
         .map(|layout| {
             let signature = signature(
                 module,
@@ -159,7 +185,11 @@ pub(super) fn declare_layout_destructors(
                     result: NativeType::Unit,
                 },
             );
-            let name = format!("foster_drop_l{}", layout.id.0);
+            let name = if in_place.is_some() {
+                format!("foster_drop_in_place_l{}", layout.id.0)
+            } else {
+                format!("foster_drop_l{}", layout.id.0)
+            };
             let function = module
                 .declare_function(&name, Linkage::Local, &signature)
                 .map_err(|error| native_error(format!("cannot declare `{name}`: {error}")))?;
@@ -172,14 +202,14 @@ pub(super) fn declare_release_thunks(
     module: &mut PhysicalModule,
     layouts: NativeLayouts<'_>,
     exported_result: Option<LayoutId>,
+    in_place: Option<&HashSet<LayoutId>>,
 ) -> Result<HashMap<LayoutId, FuncId>, FosterError> {
     let mut result = HashMap::new();
-    for layout in layouts
-        .physical
-        .layouts()
-        .iter()
-        .filter(|layout| layout.materialized && layouts.is_managed(layout.id))
-    {
+    for layout in layouts.physical.layouts().iter().filter(|layout| {
+        layout.materialized
+            && layouts.is_managed(layout.id)
+            && in_place.is_none_or(|ids| ids.contains(&layout.id))
+    }) {
         let thunk_signature = signature(
             module,
             &ir::Signature {
@@ -187,8 +217,10 @@ pub(super) fn declare_release_thunks(
                 result: NativeType::Unit,
             },
         );
-        let exported = exported_result == Some(layout.id);
-        let name = if exported {
+        let exported = in_place.is_none() && exported_result == Some(layout.id);
+        let name = if in_place.is_some() {
+            format!("foster_release_in_place_l{}", layout.id.0)
+        } else if exported {
             "foster_native_release_result".to_owned()
         } else {
             format!("foster_release_l{}", layout.id.0)
@@ -213,15 +245,55 @@ pub(super) fn define_layout_destructors(
     module: &mut PhysicalModule,
     layouts: NativeLayouts<'_>,
     destructors: &HashMap<LayoutId, FuncId>,
+    in_place_destructors: &HashMap<LayoutId, FuncId>,
     environment: NativeIrEnvironment<'_>,
     functions: &HashMap<FunctionId, FuncId>,
     descriptors: &HashMap<LayoutId, DataId>,
+    region_layouts: &HashSet<LayoutId>,
+) -> Result<(), FosterError> {
+    define_destructors(
+        module,
+        layouts,
+        destructors,
+        destructors,
+        environment,
+        functions,
+        descriptors,
+        true,
+        region_layouts,
+    )?;
+    define_destructors(
+        module,
+        layouts,
+        in_place_destructors,
+        destructors,
+        environment,
+        functions,
+        descriptors,
+        false,
+        region_layouts,
+    )
+}
+
+/// The same field cleanup emits both heap and caller-storage destructors. The
+/// latter omit only their own final deallocation; nested objects use heap drops.
+#[allow(clippy::too_many_arguments)]
+fn define_destructors(
+    module: &mut PhysicalModule,
+    layouts: NativeLayouts<'_>,
+    destinations: &HashMap<LayoutId, FuncId>,
+    destructors: &HashMap<LayoutId, FuncId>,
+    environment: NativeIrEnvironment<'_>,
+    functions: &HashMap<FunctionId, FuncId>,
+    descriptors: &HashMap<LayoutId, DataId>,
+    deallocate: bool,
+    region_layouts: &HashSet<LayoutId>,
 ) -> Result<(), FosterError> {
     for layout in layouts
         .physical
         .layouts()
         .iter()
-        .filter(|layout| layout.materialized)
+        .filter(|layout| layout.materialized && destinations.contains_key(&layout.id))
     {
         let mut context = module.make_context();
         context.func.signature = signature(
@@ -518,29 +590,51 @@ pub(super) fn define_layout_destructors(
                 },
                 DropPlan::Trivial => {}
             }
-            let size = builder.ins().iconst(types::I64, i64::from(layout.size));
-            let align = builder.ins().iconst(types::I64, i64::from(layout.align));
-            runtime_call(
-                &mut builder,
-                module,
-                abi::DEALLOC,
-                &ir::Signature {
-                    parameters: vec![
-                        NativeType::Object(layout.id),
-                        NativeType::Int,
-                        NativeType::Int,
-                    ],
-                    result: NativeType::Unit,
-                },
-                &[object, size, align],
-            )?;
+            if deallocate {
+                let finish = if region_layouts.contains(&layout.id) {
+                    let flags = builder.ins().load(
+                        types::I32,
+                        MemFlagsData::trusted(),
+                        object,
+                        layout.header.flags_offset as i32,
+                    );
+                    let scoped = builder.ins().band_imm_s(flags, super::call_regions::FLAG);
+                    let heap = builder.create_block();
+                    let finish = builder.create_block();
+                    builder.ins().brif(scoped, finish, &[], heap, &[]);
+                    builder.switch_to_block(heap);
+                    Some(finish)
+                } else {
+                    None
+                };
+                let size = builder.ins().iconst(types::I64, i64::from(layout.size));
+                let align = builder.ins().iconst(types::I64, i64::from(layout.align));
+                runtime_call(
+                    &mut builder,
+                    module,
+                    abi::DEALLOC,
+                    &ir::Signature {
+                        parameters: vec![
+                            NativeType::Object(layout.id),
+                            NativeType::Int,
+                            NativeType::Int,
+                        ],
+                        result: NativeType::Unit,
+                    },
+                    &[object, size, align],
+                )?;
+                if let Some(finish) = finish {
+                    builder.ins().jump(finish, &[]);
+                    builder.switch_to_block(finish);
+                }
+            }
             let unit = builder.ins().iconst(types::I8, 0);
             builder.ins().return_(&[unit]);
             builder.seal_all_blocks();
             builder.finalize(frontend_config);
         }
         module
-            .plan_function(destructors[&layout.id], &mut context)
+            .plan_function(destinations[&layout.id], &mut context)
             .map_err(|error| {
                 native_error(format!(
                     "cannot compile destructor for l{}: {error}",

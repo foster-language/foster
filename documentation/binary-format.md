@@ -1,6 +1,6 @@
 # Foster compiled bytecode format
 
-Format version 45; encoding and decoding use `foster::vm::{encode_program, decode_program}`.
+Format version 46; encoding and decoding use `foster::vm::{encode_program, decode_program}`.
 
 The Foster bytecode format (`.fbc`) is a deterministic, portable representation of the register
 VM `Program` produced after shared-SSA sealing, de-SSA lowering, optimization, drop insertion, and
@@ -30,7 +30,7 @@ tags, truncation and trailing data, and invokes the VM verifier before returning
 | Field | Encoding | Meaning |
 | --- | --- | --- |
 | magic | 8 bytes | ASCII `FOSTERBC` |
-| version | `u16` | `45` |
+| version | `u16` | `46` |
 | flags | `u16` | `0`; reserved |
 | constants | `vector<Constant>` | global constant pool |
 | functions | `vector<(FunctionId, Function)>` | sorted by ID |
@@ -146,6 +146,10 @@ releasing initialized fields. Source ownership checking prevents incomplete reco
 or being read as complete values. Native record layouts reserve initialization bytes before their
 payload and apply the same cleanup rule.
 
+`KeepAlive` preserves a scope owner through VM register optimization and lifetime lowering.
+It has no runtime storage effect; empty ownership homes are permitted. Loop-carried managed
+SSA parameters retain these uses even when edge copies coalesce into self-copies.
+
 Each starts with its opcode. `R` is a register, `F` a function ID, and `regs` a register vector.
 
 | Op | Instruction | Operands in encoded order |
@@ -185,10 +189,11 @@ Each starts with its opcode. `R` is a register, `F` a function ID, and `regs` a 
 | 32 | MakeFieldReference | `R destination, ExecutableType pointee, R object, string field` |
 | 33 | Assert | `R condition, optional<R> message` |
 | 34 | MakeWholeReference | `R destination, ExecutableType pointee, R object` |
+| 35 | KeepAlive | `R` |
 
 ## Compatibility and canonical form
 
-Version 45 readers accept only version 45 with zero flags. C bridge packet intrinsics
+Version 46 readers accept only version 46 with zero flags. C bridge packet intrinsics
 (tags 65, 66, 68 through 71, 76, 78, and 79) use `Bytes` for packet inputs and results;
 paths, schemas, and callback signature identifiers remain `String`. Rebuild older bytecode
 and compiled libraries with the current compiler. Intrinsics include binary64

@@ -1,5 +1,6 @@
 //! Conservative placement evidence for fresh owned results. No language-level
-//! ownership decision is changed: only trivial, unobservable storage is removed.
+//! ownership decision is changed. Managed contents retain their cleanup; only
+//! the proven local result's backing allocation is removed.
 use super::*;
 
 #[derive(Clone, Copy)]
@@ -7,6 +8,7 @@ pub(super) struct FreshResult {
     pub layout: LayoutId,
     pub constructor: ir::Value,
     size: u32,
+    pub managed_contents: bool,
 }
 
 pub(super) fn fresh(function: &NativeFunction, layouts: NativeLayouts<'_>) -> Option<FreshResult> {
@@ -27,30 +29,25 @@ pub(super) fn fresh(function: &NativeFunction, layouts: NativeLayouts<'_>) -> Op
     let LayoutKind::Record { record, .. } = layouts.logical.get(layout).kind else {
         return None;
     };
-    if !layouts.metadata.records[&record].fields().iter().all(|f| {
-        matches!(
-            f.ty,
-            ExecutableType::Unit
-                | ExecutableType::Bool
-                | ExecutableType::Integer
-                | ExecutableType::Float
-                | ExecutableType::CodePoint
-                | ExecutableType::Byte
-        )
-    }) {
+    if layouts.metadata.records[&record].interface {
         return None;
     }
-    if physical.size > 4096 || fields.iter().any(|f| f.value.pointee.is_some()) {
+    if physical.size > 4096 {
         return None;
     }
-    let mut returns = function.ir.blocks.iter().filter_map(|b| {
-        if let ir::Terminator::Return(v) = b.terminator {
-            Some((b, v))
-        } else {
-            None
-        }
-    });
-    let (block, returned) = returns.next()?;
+    let mut returns = function
+        .ir
+        .blocks
+        .iter()
+        .enumerate()
+        .filter_map(|(index, b)| {
+            if let ir::Terminator::Return(v) = b.terminator {
+                Some((index, b, v))
+            } else {
+                None
+            }
+        });
+    let (block_index, block, returned) = returns.next()?;
     if returns.next().is_some() {
         return None;
     }
@@ -59,12 +56,49 @@ pub(super) fn fresh(function: &NativeFunction, layouts: NativeLayouts<'_>) -> Op
         ir::Instruction::Portable(Instruction::MakeRecord { destination, fields: initialized, .. })
             if *destination == returned && initialized.len() == fields.len())
     })?;
+    // Supplied-result cleanup is keyed by this fresh SSA identity. An exposed
+    // home or an implicit overwrite could instead refer to earlier storage and
+    // introduce fallible cleanup at the constructor itself; keep that ABI on
+    // the heap rather than conflating the two ownership phases.
+    if !function.ownership()[block_index][index]
+        .overwrites
+        .is_empty()
+        || function
+            .ir
+            .values
+            .hint(returned.index())
+            .is_some_and(|home| optimization::addressable_homes(&function.ir).contains(&home))
+    {
+        return None;
+    }
+    let ir::Instruction::Portable(Instruction::MakeRecord {
+        fields: initialized,
+        ..
+    }) = &block.instructions[index].instruction
+    else {
+        unreachable!()
+    };
+    // Adapting a field can allocate, call user code, or fail. Until construction
+    // has a partial-initialization ABI, require exact representations so the
+    // caller's slot is either untouched or fully initialized on return.
+    if !initialized.iter().all(|(name, value)| {
+        fields
+            .iter()
+            .find(|f| f.name == *name)
+            .is_some_and(|f| function.ir.value_type(*value) == dispatch::field_native_type(f.value))
+    }) {
+        return None;
+    }
     // Construction must be the last operation that can fail. No borrowed view,
     // incoming identity, deferred field, or post-construction user code is accepted.
+    // A field-source release is safe here: MakeRecord has retained that exact
+    // representation in the result, so releasing the temporary cannot run its
+    // final destructor. Unrelated managed releases retain the heap fallback.
     if block.instructions[index + 1..].iter().any(|e| {
         !matches!(e.instruction,
         ir::Instruction::Portable(Instruction::Drop { value })
-            if !matches!(function.ir.value_type(value), NativeType::Object(_) | NativeType::String))
+            if !matches!(function.ir.value_type(value), NativeType::Object(_) | NativeType::String)
+                || initialized.iter().any(|(_, field)| *field == value))
     }) {
         return None;
     }
@@ -72,6 +106,9 @@ pub(super) fn fresh(function: &NativeFunction, layouts: NativeLayouts<'_>) -> Op
         layout,
         constructor: returned,
         size: physical.size,
+        managed_contents: fields
+            .iter()
+            .any(|f| f.value.pointee.is_some_and(|p| layouts.is_managed(p))),
     })
 }
 
@@ -80,6 +117,8 @@ pub(super) struct Placement {
     pub calls: HashMap<ir::Value, FunctionId>,
     values: HashSet<ir::Value>,
     homes: HashSet<u16>,
+    managed_values: HashSet<ir::Value>,
+    managed_homes: HashSet<u16>,
 }
 
 impl Placement {
@@ -106,10 +145,17 @@ impl Placement {
                 loop {
                     let size = aliases.len();
                     for e in &block.instructions {
-                        if let ir::Instruction::Portable(Instruction::Move {
-                            destination,
-                            source,
-                        }) = e.instruction
+                        if let ir::Instruction::Portable(
+                            Instruction::Move {
+                                destination,
+                                source,
+                            }
+                            | Instruction::MoveOut {
+                                destination,
+                                source,
+                                by_reference: false,
+                            },
+                        ) = e.instruction
                             && aliases.contains(&source)
                         {
                             aliases.insert(destination);
@@ -119,44 +165,95 @@ impl Placement {
                         break;
                     }
                 }
-                // Every use must stay in this block; no call, reference, capture,
-                // comparison, field store, return, or CFG edge can expose identity.
+                // Field addresses stay local too. They are not root identities
+                // for cleanup: moving a field out still produces an ordinary
+                // independently owned child, while its old slot becomes empty.
+                let mut projections = HashSet::new();
+                loop {
+                    let size = projections.len();
+                    for e in &block.instructions {
+                        match e.instruction {
+                            ir::Instruction::Portable(Instruction::MakeFieldReference {
+                                destination,
+                                object,
+                                ..
+                            })
+                            | ir::Instruction::Portable(Instruction::LoadField {
+                                destination,
+                                object,
+                                by_reference: true,
+                                ..
+                            }) if aliases.contains(&object) || projections.contains(&object) => {
+                                projections.insert(destination);
+                            }
+                            ir::Instruction::Portable(
+                                Instruction::Move {
+                                    destination,
+                                    source,
+                                }
+                                | Instruction::MoveOut {
+                                    destination,
+                                    source,
+                                    by_reference: false,
+                                },
+                            ) if projections.contains(&source) => {
+                                projections.insert(destination);
+                            }
+                            _ => {}
+                        }
+                    }
+                    if size == projections.len() {
+                        break;
+                    }
+                }
+                let local = |v: &ir::Value| aliases.contains(v) || projections.contains(v);
+                // Every use stays in this block. Calls, whole-root references,
+                // captures, comparisons, field stores and CFG edges cannot
+                // expose either the root or an address into its storage.
                 let safe = function.ir.blocks.iter().all(|b| {
                     b.instructions.iter().all(|e| {
-                        if !e.operands().iter().any(|v| aliases.contains(v)) {
+                        if !e.operands().iter().any(&local) {
                             return true;
                         }
                         std::ptr::eq(b, block)
                             && match &e.instruction {
                                 ir::Instruction::Portable(Instruction::Move { source, .. }) => {
-                                    aliases.contains(source)
+                                    local(source)
                                 }
-                                ir::Instruction::Portable(Instruction::LoadField {
-                                    object,
+                                ir::Instruction::Portable(Instruction::MoveOut {
+                                    source,
                                     by_reference: false,
                                     ..
-                                }) => aliases.contains(object),
+                                }) => local(source),
+                                ir::Instruction::Portable(Instruction::LoadField {
+                                    object,
+                                    ..
+                                })
+                                | ir::Instruction::Portable(Instruction::MakeFieldReference {
+                                    object,
+                                    ..
+                                }) => local(object),
+                                ir::Instruction::Portable(Instruction::MoveOut {
+                                    source,
+                                    by_reference: true,
+                                    ..
+                                }) => projections.contains(source),
                                 ir::Instruction::Portable(Instruction::Drop { value }) => {
-                                    aliases.contains(value)
+                                    local(value)
                                 }
                                 _ => false,
                             }
                     }) && match &b.terminator {
-                        ir::Terminator::Return(v) => !aliases.contains(v),
-                        ir::Terminator::Jump { arguments, .. } => {
-                            !arguments.iter().any(|v| aliases.contains(v))
-                        }
+                        ir::Terminator::Return(v) => !local(v),
+                        ir::Terminator::Jump { arguments, .. } => !arguments.iter().any(&local),
                         ir::Terminator::Branch {
                             condition,
                             then_arguments,
                             else_arguments,
                             ..
                         } => {
-                            !aliases.contains(condition)
-                                && !then_arguments
-                                    .iter()
-                                    .chain(else_arguments)
-                                    .any(|v| aliases.contains(v))
+                            !local(condition)
+                                && !then_arguments.iter().chain(else_arguments).any(&local)
                         }
                         ir::Terminator::Unreachable => true,
                     }
@@ -199,8 +296,13 @@ impl Placement {
                     continue;
                 }
                 result.calls.insert(destination, target);
-                result.values.extend(aliases);
-                result.homes.extend(homes);
+                if fresh[&target].managed_contents {
+                    result.managed_values.extend(aliases);
+                    result.managed_homes.extend(homes);
+                } else {
+                    result.values.extend(aliases);
+                    result.homes.extend(homes);
+                }
                 // Each site has a distinct fixed slot, including in loops.
                 storage_bytes += fresh[&target].size;
             }
@@ -212,8 +314,15 @@ impl Placement {
         omit_trivial_storage(effects, &self.values, &self.homes)
     }
 
-    pub fn is_stack(&self, value: ir::Value) -> bool {
+    pub fn is_trivial_stack(&self, value: ir::Value) -> bool {
         self.values.contains(&value)
+    }
+
+    pub fn stack_cleanup(&self, source: OwnershipSource) -> bool {
+        match source {
+            OwnershipSource::Value(v) => self.managed_values.contains(&v),
+            OwnershipSource::Home(h) => self.managed_homes.contains(&h),
+        }
     }
 }
 
@@ -245,6 +354,33 @@ pub(super) fn omit_trivial_storage(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn managed_result_storage_places_string_list_and_variant_fixture() {
+        let compilation = crate::compile(include_str!(
+            "../../../../tests/fixtures/programs/native_managed_result_fields.fos"
+        ))
+        .unwrap();
+        let prepared = prepare(&compilation).unwrap();
+        let layouts = NativeLayouts {
+            metadata: &prepared.program.metadata,
+            logical: &prepared.layouts,
+            physical: &prepared.physical_layouts,
+        };
+        let fresh = prepared
+            .functions
+            .iter()
+            .filter_map(|f| super::fresh(f, layouts).map(|r| (f.instance.ir_function, r)))
+            .collect::<HashMap<_, _>>();
+        let main = prepared
+            .functions
+            .iter()
+            .find(|f| f.ir.name == "read_packet")
+            .unwrap();
+        let plan = Placement::analyze(main, &fresh);
+        assert_eq!(plan.calls.len(), 1, "{}", prepared.emit_ir());
+        assert!(plan.calls.values().all(|f| fresh[f].managed_contents));
+    }
 
     #[test]
     fn result_storage_rejects_observable_and_escaping_storage() {
@@ -310,13 +446,13 @@ mod tests {
     }
 
     #[test]
-    fn fresh_result_proof_excludes_original_items_and_nontrivial_cleanup() {
+    fn fresh_result_proof_excludes_original_items_custom_root_cleanup_and_partial_initialization() {
         for source in [
             "type Item { value: Int }\nfunc make(item: Item) -> Item { move item }\nfunc main() -> Int { make(Item { value: 42 }).value }",
             "type Item { value: Int }\nfunc make(item: &Item) -> &[item] Item { & item }\nfunc main() -> Int { let item = Item { value: 42 }\nmake(item).value }",
             "type Item { value: Int }\nimpl Item { func deinit() -> () { assert(self.value == 42) } }\nfunc make() -> Item { Item { value: 42 } }\nfunc main() -> Int { make().value }",
-            "import core.string.String\ntype Item { value: Int, text: String }\nfunc make() -> Item { Item { value: 42, text: \"owned\" } }\nfunc main() -> Int { make().value }",
             "type Item { value: Int }\nfunc make() -> Item { let item = Item { value: ?? }\nitem.value = 42\nmove item }\nfunc main() -> Int { make().value }",
+            "type Child { value: Int }\nimpl Child { func deinit() -> () { assert(self.value == 42) } }\ntype Bundle { child: Child }\nfunc make() -> Bundle { let unrelated = Child { value: 42 }\nBundle { child: Child { value: 42 } } }\nfunc main() -> Int { make().child.value }",
         ] {
             let compilation = crate::compile(source).unwrap();
             let prepared =
@@ -336,6 +472,77 @@ mod tests {
                 "{}",
                 prepared.emit_ir()
             );
+        }
+    }
+
+    #[test]
+    fn managed_result_storage_preserves_cleanup_and_rejects_escaping_roots() {
+        let prefix = "type Child { value: Int }\nimpl Child { func deinit() -> () { assert(self.value == 20) } }\ntype Bundle { child: Child, tag: Int }\nfunc make() -> Bundle { Bundle { child: Child { value: 20 }, tag: 22 } }\n";
+        for (tail, expected) in [
+            (
+                "func main() -> Int { let bundle = make()\nbundle.child.value + bundle.tag }",
+                1,
+            ),
+            (
+                "func main() -> Int { let bundle = make()\nlet alias = move bundle\nalias.child.value + alias.tag }",
+                1,
+            ),
+            ("func main() -> Bundle { make() }", 0),
+            (
+                "func main() -> Int { let bundle = make()\nlet view = & bundle.child\nview.value + bundle.tag }",
+                1,
+            ),
+            (
+                "func take(child: &Child) -> Int { child.value }\nfunc main() -> Int { let bundle = make()\ntake(bundle.child) + bundle.tag }",
+                1,
+            ),
+            (
+                "func take(value: &Int) -> Int { value = value + 1\nvalue }\nfunc main() -> Int { let bundle = make()\ntake(bundle.tag) + bundle.child.value }",
+                0,
+            ),
+            (
+                "func take(bundle: Bundle) -> Int { bundle.child.value + bundle.tag }\nfunc main() -> Int { take(make()) }",
+                0,
+            ),
+            (
+                "func main() -> Int { let bundle = make()\nlet view = & bundle\nview.child.value + view.tag }",
+                0,
+            ),
+            (
+                "type Outer { bundle: Bundle }\nfunc main() -> Int { let outer = Outer { bundle: make() }\nouter.bundle.tag + outer.bundle.child.value }",
+                0,
+            ),
+        ] {
+            let compilation = crate::compile(&format!("{prefix}{tail}")).unwrap();
+            let prepared =
+                prepare_with_options(&compilation, CompileOptions { optimize: false }).unwrap();
+            let layouts = NativeLayouts {
+                metadata: &prepared.program.metadata,
+                logical: &prepared.layouts,
+                physical: &prepared.physical_layouts,
+            };
+            let fresh = prepared
+                .functions
+                .iter()
+                .filter_map(|f| super::fresh(f, layouts).map(|r| (f.instance.ir_function, r)))
+                .collect::<HashMap<_, _>>();
+            let make = prepared
+                .functions
+                .iter()
+                .find(|f| f.ir.name == "make")
+                .unwrap();
+            assert!(
+                fresh[&make.instance.ir_function].managed_contents,
+                "{}",
+                prepared.emit_ir()
+            );
+            let main = prepared
+                .functions
+                .iter()
+                .find(|f| f.ir.name == "main")
+                .unwrap();
+            let plan = Placement::analyze(main, &fresh);
+            assert_eq!(plan.calls.len(), expected, "{tail}\n{}", prepared.emit_ir());
         }
     }
 }

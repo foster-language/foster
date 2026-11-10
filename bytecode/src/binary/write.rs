@@ -215,6 +215,10 @@ impl Writer {
     }
     pub(super) fn instruction(&mut self, i: &Instruction) -> Result<(), BinaryError> {
         match i {
+            Instruction::KeepAlive { register } => {
+                self.u8(35);
+                self.reg(*register);
+            }
             Instruction::Drop { register } => {
                 self.u8(0);
                 self.reg(*register);

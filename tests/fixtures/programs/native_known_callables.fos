@@ -1,0 +1,52 @@
+type Token {
+    value: Int
+}
+impl Token {
+    func deinit() -> () {
+        println(77)
+    }
+}
+
+func apply(parser: &func(&Int) -> Int, value: &Int) -> Int {
+    parser(value)
+}
+func apply_changing(parser: func(&Int) -> Int [mut $captures], value: &Int) -> Int {
+    parser(value)
+}
+func scalar(offset: &Int, subtract: &Bool) -> func(&Int) -> Int {
+    branch {
+        subtract -> (value: &Int) -> value - offset
+        _ -> (value: &Int) -> value + offset
+    }
+}
+func managed() -> func(&Int) -> Int {
+    let held = Token {
+        value: 40
+    }
+    (value: &Int) -> value + held.value
+}
+func main() -> Int {
+    let plus = scalar(2, false)
+    let minus = scalar(2, true)
+    let index = 0
+    while index < 10 {
+        assert(apply(plus, 40) == 42)
+        assert(apply(minus, 44) == 42)
+        index = index + 1
+    }
+    let calls = 0
+    let changing = [& calls] (value: &Int) -> {
+        calls = calls + 1
+        value
+    }
+    assert(apply_changing(move changing, 42) == 42)
+    assert(calls == 1)
+    :owned {
+        let parser = managed()
+        assert(apply(parser, 2) == 42)
+        assert(apply(parser, 2) == 42)
+        println(10)
+    }
+    println(11)
+    42
+}

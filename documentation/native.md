@@ -22,6 +22,16 @@ is the default; `--no-optimize` disables shared SSA, Cranelift, and linker optim
 Optimized native compilation removes redundant scalar copies and block parameters, threads
 jump-only blocks, and reserves addressable stack storage for values used by reference.
 Ownership operations, checked arithmetic, and cancellation behavior remain intact.
+Erased callable invocations have bounded fast paths for reachable closure targets with
+matching native signatures. Code and environment-descriptor guards preserve the original
+indirect ABI as a fallback, including reference adapters. Selected targets share the caller's
+execution context. Small acyclic scalar closure bodies can be inlined with every original
+poll retained; managed captures keep their original environment and per-invocation cleanup.
+Callable storage exposed by a checked reference uses the uniform callable representation
+before the reference is created. Verified storage identities select this representation;
+stack-allocation hints do not. Borrowed effectful callable parameters therefore keep the
+caller's binding and original capture environment, including mutation, reborrowing, and
+replacement under the ordinary ownership and effect rules.
 The [31-workload comparison](../research/results/native_cleanup.md) measured 30.4% less
 runtime across 14 benchmark families, with native build times roughly unchanged.
 VM bytecode remains unchanged.
@@ -427,6 +437,48 @@ borrow, call argument, or CFG transfer. Nontrivial cleanup, managed child conten
 records, and deeper nesting retain boxed storage. Placement is bounded to 4 KiB per region
 and 16 KiB per function, separately from caller-provided result storage. Only the proven
 trivial owners' physical retain/release actions are omitted; other cleanup and polls remain.
+
+Optimized fixed-size local records can also use a bounded invocation-scope arena. One
+stack-backed region packs eligible constructors at distinct, aligned offsets, bounded to
+4 KiB per record and 16 KiB per invocation, separately from the placement budgets above.
+Eligibility uses the sealed shared storage places, excludes incoming borrowed groups,
+and follows owned moves separately from dependent field borrows. Every use, including
+failure-only cleanup, must stay within one native block; returns, captures, call arguments,
+whole-root borrows, mutation, CFG transfers, and ambiguous reused homes retain heap storage. Scalar reads
+through local field borrows are permitted. Complete construction requires exact field
+representations so no fallible ABI adaptation can leave partial arena contents.
+
+Arena placement preserves reference counts, release order, failure/cancellation cleanup,
+and destruction of owned fields. Its release functions omit only the root's backing
+deallocation; independently allocated children retain their ordinary heap cleanup.
+Records with custom root destructors or deferred fields retain heap storage. Arenas do
+not embed owned children, merge language storage groups, or relocate escaping values.
+Bytes remain reserved until the invocation exits; a constructor site can reuse its offset
+on a subsequent loop iteration only because its storage group cannot cross a block edge.
+The first version adds no runtime arena allocator, object pool, or VM representation change.
+
+Optimized calls can also borrow a bounded caller-owned region when the complete
+returned object graph stays in one caller block. Verified storage places establish
+the local result group; moves, projected references, extraction calls, failure-only
+owners, and physical home reuse are checked before selecting a site. Returned
+graphs, cross-block owners, publishing stores, foreign services, and remote sends
+retain heap storage. A fixed-point call summary rejects callees that can publish
+managed values through incoming storage, including possible callable targets.
+
+Private regional bodies forward the invocation-borrowed region through static
+calls and bounded guarded callable dispatch. Fixed-size records and variants of
+at most 4 KiB can use its 16 KiB backing storage; dynamic buffer data and custom
+root destructors keep heap allocation. At most two region sites are selected per
+function. Exhaustion falls back to the ordinary zeroed heap allocator. Existing
+caller-result slots retain their independent placement and cleanup policy.
+
+Objects retain their descriptors, reference counts, identity, and field cleanup.
+An internal header bit marks region backing; ordinary recursive destruction still
+runs at the original ownership boundary and skips only the marked object's final
+deallocation. Independent heap children are released normally. The region itself
+has no ownership or destructor obligation and is reused only after the proven-local
+result graph is dead. Public native entries and erased callable ABIs are unchanged;
+this optimization does not change language storage groups or the VM representation.
 
 Cranelift performs machine-specific optimization after native representation and ABI lowering.
 Native preparation infers SSA representations and contract views first, then finalizes field

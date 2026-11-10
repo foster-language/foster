@@ -929,6 +929,18 @@ pub(super) fn lower_portable_native(
                     result,
                     None,
                 )?;
+                let specialized = super::callable_specialization::guarded(
+                    builder,
+                    module,
+                    code,
+                    environment,
+                    &lowered[1..],
+                    &ir::Signature {
+                        parameters: abi_parameters[1..].to_vec(),
+                        result,
+                    },
+                    backend,
+                )?;
                 let signature = signature(
                     module,
                     &ir::Signature {
@@ -939,48 +951,27 @@ pub(super) fn lower_portable_native(
                 let signature = builder.func.import_signature(signature);
                 let call = builder.ins().call_indirect(signature, code, &lowered);
                 propagate_native_failure(builder, module)?;
-                return Ok(Some(builder.inst_results(call)[0]));
+                let result = builder.inst_results(call)[0];
+                if let Some(done) = specialized {
+                    builder.ins().jump(done, &[result.into()]);
+                    builder.switch_to_block(done);
+                    return Ok(Some(builder.block_params(done)[0]));
+                }
+                return Ok(Some(result));
             }
-            let LayoutKind::Closure {
-                function: target,
-                specialization,
-                ..
-            } = &objects.layouts.logical.get(layout).kind
-            else {
+            let LayoutKind::Closure { .. } = &objects.layouts.logical.get(layout).kind else {
                 return Err(native_error("dynamic call target is not a closure layout"));
             };
-            let target = backend.ir.instances[&SpecializationKey {
-                function: *target,
-                substitutions: specialization.clone(),
-            }];
-            let physical = objects.layouts.physical.get(layout);
-            let PhysicalKind::Closure { captures, .. } = &physical.kind else {
-                return Err(native_error(
-                    "dynamic call target is not a physical closure",
-                ));
-            };
-            let closure = get(callee);
-            let mut lowered = Vec::with_capacity(captures.len() + arguments.len());
-            for field in captures {
-                let value =
-                    load_physical_value(builder, module, closure, field.offset, field.value);
-                if let Some(pointee) = field.value.pointee
-                    && objects.layouts.is_managed(pointee)
-                {
-                    objects.retain(builder, value, pointee);
-                }
-                lowered.push(value);
-            }
-            lowered.extend(arguments.iter().map(get));
-            // A concrete closure layout identifies one verified function and
-            // specialization. Its stored boundary pointer remains context-free
-            // for escaped uses; this known target can share the caller's handle.
-            lowered.push(super::operations::context_argument(builder, module)?);
-            let target =
-                module.declare_func_in_func(backend.context_functions[&target], builder.func);
-            let call = builder.ins().call(target, &lowered);
-            propagate_native_failure(builder, module)?;
-            Ok(Some(builder.inst_results(call)[0]))
+            let ordinary = arguments.iter().map(get).collect::<Vec<_>>();
+            super::callable_specialization::invoke(
+                builder,
+                module,
+                layout,
+                get(callee),
+                &ordinary,
+                backend,
+            )
+            .map(Some)
         }
         ir::PortableInstruction::CallContractMethod {
             destination,
@@ -1477,6 +1468,54 @@ pub(super) fn lower_portable_native(
                     let (object, data) =
                         allocate_native_bytes(builder, module, objects, result_layout, length)?;
                     copy_native_bytes(builder, module, data, source_data, length)?;
+                    object
+                }
+                NativeIntrinsic::Inline(NativeInlineIntrinsic::BytesSlice) => {
+                    let NativeType::Object(result_layout) = function.value_type(*destination)
+                    else {
+                        return Err(native_error("Bytes slice result has no object layout"));
+                    };
+                    let NativeType::Object(source_layout) = function.value_type(arguments[0])
+                    else {
+                        return Err(native_error("Bytes.slice requires native Bytes"));
+                    };
+                    let (data_offset, length_offset) = native_bytes_layout(source_layout, objects)?;
+                    let word = module.target_config().pointer_type();
+                    let length = builder.ins().load(
+                        word,
+                        MemFlagsData::trusted(),
+                        lowered[0],
+                        length_offset as i32,
+                    );
+                    // Unsigned comparisons reject negative bounds as well as oversized ones.
+                    // Check before subtraction or pointer arithmetic, including empty ranges.
+                    let reversed =
+                        builder
+                            .ins()
+                            .icmp(IntCC::UnsignedGreaterThan, lowered[1], lowered[2]);
+                    let beyond = builder
+                        .ins()
+                        .icmp(IntCC::UnsignedGreaterThan, lowered[2], length);
+                    let invalid = builder.ins().bor(reversed, beyond);
+                    fail_if(
+                        builder,
+                        module,
+                        invalid,
+                        abi::failure::INDEX_OUT_OF_BOUNDS,
+                        lowered[2],
+                        length,
+                    )?;
+                    let source = builder.ins().load(
+                        word,
+                        MemFlagsData::trusted(),
+                        lowered[0],
+                        data_offset as i32,
+                    );
+                    let count = builder.ins().isub(lowered[2], lowered[1]);
+                    let (object, data) =
+                        allocate_native_bytes(builder, module, objects, result_layout, count)?;
+                    let source = builder.ins().iadd(source, lowered[1]);
+                    copy_native_bytes(builder, module, data, source, count)?;
                     object
                 }
                 NativeIntrinsic::Inline(NativeInlineIntrinsic::BytesToList) => {

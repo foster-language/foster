@@ -13,6 +13,10 @@ mod allocator_test;
 #[path = "inline_poll_test.rs"]
 mod inline_poll_test;
 
+#[cfg(test)]
+#[path = "managed_result_census.rs"]
+mod managed_result_census;
+
 fn main_source(
     result: NativeType,
     accepts_arguments: bool,
@@ -287,6 +291,198 @@ fn link_source(
 #[cfg(test)]
 mod tests {
     #[test]
+    fn managed_result_storage_callee_failure_after_construction_cleans_contents_only() {
+        let program = r#"
+type Child { value: Int }
+impl Child { func deinit() -> () { assert(self.value == 42) } }
+type Bundle { child: Child, tag: Int }
+func make() -> Bundle {
+    let index = 0
+    while index < 1 { index = index + 1 }
+    Bundle { child: Child { value: 42 }, tag: 42 }
+}
+func main() -> Int { let bundle = make()
+bundle.tag }
+"#;
+        let compilation = crate::compile(program).unwrap();
+        let temporary = TemporaryDirectory::create().unwrap();
+        for optimize in [false, true] {
+            let options = CompileOptions { optimize };
+            let prepared = prepare_with_options(&compilation, options).unwrap();
+            if optimize {
+                let layouts = NativeLayouts {
+                    metadata: &prepared.program.metadata,
+                    logical: &prepared.layouts,
+                    physical: &prepared.physical_layouts,
+                };
+                let fresh = prepared
+                    .functions
+                    .iter()
+                    .filter_map(|f| {
+                        super::super::result_storage::fresh(f, layouts)
+                            .map(|r| (f.instance.ir_function, r))
+                    })
+                    .collect::<HashMap<_, _>>();
+                let main = prepared
+                    .functions
+                    .iter()
+                    .find(|f| f.ir.name == "main")
+                    .unwrap();
+                let placement = super::super::result_storage::Placement::analyze(main, &fresh);
+                assert!(
+                    placement
+                        .calls
+                        .values()
+                        .any(|id| fresh[id].managed_contents),
+                    "{}",
+                    prepared.emit_ir()
+                );
+            }
+            let artifact = prepared.compile_object(options).unwrap();
+            let source = track_allocations(entry_source(artifact.result, artifact.accepts_arguments, &artifact.runtime_strings, artifact.releases_result))
+                .replace("let pointer = unsafe { alloc_zeroed(layout) };", "let pointer = unsafe { alloc_zeroed(layout) }; if ARMED.swap(false, std::sync::atomic::Ordering::SeqCst) { foster_execution_failure(\"injected result failure\".into()); }")
+                .replace("fn main() {", "static ARMED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);\nfn main() {")
+                .replace("let value = unsafe { foster_native_entry() };", "ARMED.store(true, std::sync::atomic::Ordering::SeqCst); let value = unsafe { foster_native_entry() }; assert!(!ARMED.load(std::sync::atomic::Ordering::SeqCst));");
+            let executable = temporary.path.join(format!(
+                "managed-result-postconstruct-failure-{optimize}{}",
+                std::env::consts::EXE_SUFFIX
+            ));
+            link_source(artifact, &executable, options, &source, None).unwrap();
+            let output = Command::new(executable).output().unwrap();
+            assert_eq!(
+                output.status.code(),
+                Some(2),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert!(
+                String::from_utf8_lossy(&output.stderr).contains("injected result failure"),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
+    }
+
+    #[test]
+    fn managed_result_storage_reduces_allocations_and_preserves_cancellation() {
+        check_placement_allocation_counts(
+            include_str!("../../../../tests/fixtures/programs/native_managed_result_storage.fos"),
+            14,
+            7,
+            "managed-result-storage",
+        );
+    }
+
+    #[test]
+    fn managed_result_storage_preserves_child_identity_borrows_and_escape_fallbacks() {
+        check_contract_result_allocations(
+            include_str!(
+                "../../../../tests/fixtures/programs/native_managed_result_boundaries.fos"
+            ),
+            "20\n5\n4\n3\n42\n42",
+            "managed-result-boundaries",
+        );
+    }
+
+    #[test]
+    fn managed_result_storage_preserves_string_list_and_variant_field_moves() {
+        check_contract_result_allocations(
+            include_str!("../../../../tests/fixtures/programs/native_managed_result_fields.fos"),
+            "42",
+            "managed-result-fields",
+        );
+    }
+
+    #[test]
+    fn managed_result_storage_reclaims_callee_and_caller_failures_without_freeing_slots() {
+        let temporary = TemporaryDirectory::create().unwrap();
+        for value in [0, 1, 42] {
+            let expression = if value == 1 {
+                "bundle.tag / (bundle.tag - 42)"
+            } else {
+                "bundle.tag"
+            };
+            let program = format!(
+                r#"
+type Child {{ value: Int }}
+impl Child {{ func deinit() -> () {{ println(self.value)
+assert(false, "child cleanup failed") }} }}
+type Bundle {{ child: Child, tag: Int }}
+func make(value: Int) -> Bundle {{
+    let child = Child {{ value }}
+    assert(value != 0, "before result construction")
+    Bundle {{ child: move child, tag: 42 }}
+}}
+func main() -> Int {{ let bundle = make({value})
+{expression} }}
+"#
+            );
+            let compilation = crate::compile(&program).unwrap();
+            let expected = if value == 0 {
+                "before result construction"
+            } else if value == 1 {
+                "invalid integer division"
+            } else {
+                "child cleanup failed"
+            };
+            let vm_error = crate::vm::run(&compilation).unwrap_err().to_string();
+            assert!(
+                vm_error.contains(if value == 1 { "division" } else { expected }),
+                "{vm_error}"
+            );
+            for optimize in [false, true] {
+                let options = CompileOptions { optimize };
+                let prepared = prepare_with_options(&compilation, options).unwrap();
+                if optimize {
+                    let layouts = NativeLayouts {
+                        metadata: &prepared.program.metadata,
+                        logical: &prepared.layouts,
+                        physical: &prepared.physical_layouts,
+                    };
+                    let make = prepared
+                        .functions
+                        .iter()
+                        .find(|f| f.ir.name == "make")
+                        .unwrap();
+                    assert!(
+                        super::super::result_storage::fresh(make, layouts).is_some(),
+                        "{}",
+                        prepared.emit_ir()
+                    );
+                }
+                let artifact = prepared.compile_object(options).unwrap();
+                let source = track_allocations(entry_source(
+                    artifact.result,
+                    artifact.accepts_arguments,
+                    &artifact.runtime_strings,
+                    artifact.releases_result,
+                ));
+                let executable = temporary.path.join(format!(
+                    "managed-result-failure-{value}-{optimize}{}",
+                    std::env::consts::EXE_SUFFIX
+                ));
+                link_source(artifact, &executable, options, &source, None).unwrap();
+                let output = Command::new(executable).output().unwrap();
+                assert_eq!(
+                    output.status.code(),
+                    Some(2),
+                    "{}",
+                    String::from_utf8_lossy(&output.stderr)
+                );
+                assert!(
+                    String::from_utf8_lossy(&output.stderr).contains(expected),
+                    "{}",
+                    String::from_utf8_lossy(&output.stderr)
+                );
+                assert_eq!(
+                    String::from_utf8_lossy(&output.stdout).trim(),
+                    value.to_string()
+                );
+            }
+        }
+    }
+
+    #[test]
     fn fresh_result_storage_executes_and_reclaims_in_both_modes() {
         check_contract_result_allocations(
             include_str!("../../../../tests/fixtures/programs/native_result_storage.fos"),
@@ -332,6 +528,15 @@ mod tests {
     }
 
     fn check_stack_placement_allocations(program: &str, allocations: usize, label: &str) {
+        check_placement_allocation_counts(program, allocations, 0, label);
+    }
+
+    fn check_placement_allocation_counts(
+        program: &str,
+        allocations: usize,
+        optimized_allocations: usize,
+        label: &str,
+    ) {
         let compilation = crate::compile(program).unwrap();
         assert_eq!(crate::vm::run(&compilation).unwrap().to_string(), "42");
         let temporary = TemporaryDirectory::create().unwrap();
@@ -353,7 +558,7 @@ fn main() {
                 .replace("let value = unsafe { foster_native_entry() };", &format!(r#"
 let mut cancelled = 0;
 let mut completed = 0;
-for limit in 0..128 {{
+for limit in (0..128).chain(std::iter::once(usize::MAX)) {{
     LIMIT.store(limit, std::sync::atomic::Ordering::SeqCst);
     PROBES.store(0, std::sync::atomic::Ordering::SeqCst);
     match embedded_execution(cancel, || unsafe {{ foster_native_entry() }}) {{
@@ -369,6 +574,18 @@ assert_eq!(ALLOCATIONS.load(std::sync::atomic::Ordering::SeqCst), {});
 check_reclamation();
 ALLOCATIONS.store(0, std::sync::atomic::Ordering::SeqCst);
 may::config().set_workers(1);
+may::go!(|| {{
+    for limit in [0, 1, 2, 3, 5, 8, 13, 21, usize::MAX] {{
+        LIMIT.store(limit, std::sync::atomic::Ordering::SeqCst);
+        PROBES.store(0, std::sync::atomic::Ordering::SeqCst);
+        match embedded_execution(cancel, || unsafe {{ foster_native_entry() }}) {{
+            Err(message) => assert_eq!(message, "execution cancelled"),
+            Ok(value) => assert_eq!(value, 42),
+        }}
+        check_reclamation();
+    }}
+}}).join().unwrap();
+ALLOCATIONS.store(0, std::sync::atomic::Ordering::SeqCst);
 let actor = may::go!(|| {{
     let result = unsafe {{ foster_native_entry() }};
     foster_runtime_check_execution();
@@ -377,7 +594,7 @@ let actor = may::go!(|| {{
 assert_eq!(actor, 42);
 assert_eq!(ALLOCATIONS.load(std::sync::atomic::Ordering::SeqCst), {});
 check_reclamation();
-"#, if optimize { 0 } else { allocations }, if optimize { 0 } else { allocations }));
+"#, if optimize { optimized_allocations } else { allocations }, if optimize { optimized_allocations } else { allocations }));
             let executable = temporary.path.join(format!(
                 "{label}-cancel-{optimize}{}",
                 std::env::consts::EXE_SUFFIX
@@ -570,7 +787,7 @@ fn main() {
 
     use super::*;
 
-    fn track_allocations(source: String) -> String {
+    pub(super) fn track_allocations(source: String) -> String {
         let source = source
             .replace("fn main() {", r#"
 static LIVE: std::sync::Mutex<std::collections::BTreeMap<usize, (i64, i64)>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
@@ -1779,3 +1996,27 @@ func main(args: &Arguments) -> String {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "scope_arenas_test.rs"]
+mod scope_arenas_test;
+
+#[cfg(test)]
+#[path = "loop_cleanup_test.rs"]
+mod loop_cleanup_test;
+
+#[cfg(test)]
+#[path = "byte_span_test.rs"]
+mod byte_span_test;
+
+#[cfg(test)]
+#[path = "callable_specialization_test.rs"]
+mod callable_specialization_test;
+
+#[cfg(test)]
+#[path = "borrowed_callable_test.rs"]
+mod borrowed_callable_test;
+
+#[cfg(test)]
+#[path = "call_regions_test.rs"]
+mod call_regions_test;

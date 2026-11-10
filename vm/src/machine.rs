@@ -593,6 +593,7 @@ impl Machine {
                     destination,
                     constant,
                 } => write(frame, destination, constants.load(&self.program, constant))?,
+                &Instruction::KeepAlive { .. } => {}
                 &Instruction::Move {
                     destination,
                     source,

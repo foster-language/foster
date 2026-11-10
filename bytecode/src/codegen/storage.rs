@@ -19,6 +19,10 @@ pub struct Slot(pub u16);
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Instruction {
+    /// Keeps a scope owner available for failure/cancellation cleanup. No runtime action.
+    KeepAlive {
+        register: Slot,
+    },
     /// Releases this frame's ownership of an inline register or promoted slot.
     ///
     /// A promoted register detaches rather than writing through its slot because
@@ -207,7 +211,7 @@ pub enum Instruction {
 impl Instruction {
     pub fn visit_registers(&self, mut visit: impl FnMut(Slot)) {
         match self {
-            Self::Drop { register } => visit(*register),
+            Self::Drop { register } | Self::KeepAlive { register } => visit(*register),
             Self::LoadConstant { destination, .. } => visit(*destination),
             Self::Move {
                 destination,
@@ -456,7 +460,7 @@ impl Instruction {
 impl Instruction {
     pub fn visit_registers_mut(&mut self, mut visit: impl FnMut(&mut Slot)) {
         match self {
-            Self::Drop { register } => visit(register),
+            Self::Drop { register } | Self::KeepAlive { register } => visit(register),
             Self::LoadConstant { destination, .. } => visit(destination),
             Self::Move {
                 destination,

@@ -139,6 +139,49 @@ pub(super) fn lower(
     prepared: &NativeProgram<'_>,
     options: CompileOptions,
 ) -> Result<PhysicalProgram, FosterError> {
+    lower_impl(prepared, options, true, true, true, true)
+}
+
+#[cfg(test)]
+pub(super) fn without_managed_results(
+    prepared: &NativeProgram<'_>,
+    options: CompileOptions,
+) -> Result<PhysicalProgram, FosterError> {
+    lower_impl(prepared, options, false, true, true, false)
+}
+
+#[cfg(test)]
+pub(super) fn without_scope_arenas(
+    prepared: &NativeProgram<'_>,
+    options: CompileOptions,
+) -> Result<PhysicalProgram, FosterError> {
+    lower_impl(prepared, options, true, false, true, false)
+}
+
+#[cfg(test)]
+pub(super) fn without_callable_specialization(
+    prepared: &NativeProgram<'_>,
+    options: CompileOptions,
+) -> Result<PhysicalProgram, FosterError> {
+    lower_impl(prepared, options, true, true, false, false)
+}
+
+#[cfg(test)]
+pub(super) fn without_call_regions(
+    prepared: &NativeProgram<'_>,
+    options: CompileOptions,
+) -> Result<PhysicalProgram, FosterError> {
+    lower_impl(prepared, options, true, true, true, false)
+}
+
+fn lower_impl(
+    prepared: &NativeProgram<'_>,
+    options: CompileOptions,
+    managed_results: bool,
+    arenas: bool,
+    callables: bool,
+    regions: bool,
+) -> Result<PhysicalProgram, FosterError> {
     let compilation = prepared.compilation;
     let program = &prepared.program;
     let layouts = &prepared.layouts;
@@ -181,6 +224,12 @@ pub(super) fn lower(
         ));
     }
     let layout_descriptors = emit_layout_descriptors(&mut module, physical_layouts)?;
+    let call_regions = if options.optimize && regions {
+        super::call_regions::Analysis::analyze(prepared)
+    } else {
+        super::call_regions::Analysis::default()
+    };
+    let mut region_ids = HashMap::new();
 
     let mut native_ids = HashMap::new();
     let mut context_ids = HashMap::new();
@@ -218,6 +267,26 @@ pub(super) fn lower(
                 ))
             })?;
         context_ids.insert(instance.ir_function, body_id);
+        if call_regions.used.contains(&instance.ir_function) {
+            let mut region_signature = super::machine::context_signature(
+                &mut module,
+                &function_types[&instance.ir_function],
+            );
+            region_signature
+                .params
+                .push(AbiParam::new(module.target_config().pointer_type()));
+            let id = module
+                .declare_function(
+                    &format!(
+                        "foster_region_{}",
+                        instance.ir_function.into_raw().into_u32()
+                    ),
+                    Linkage::Local,
+                    &region_signature,
+                )
+                .map_err(|e| native_error(format!("cannot declare regional body: {e}")))?;
+            region_ids.insert(instance.ir_function, id);
+        }
     }
 
     let native_layouts = NativeLayouts {
@@ -231,6 +300,7 @@ pub(super) fn lower(
             .iter()
             .filter_map(|f| {
                 super::result_storage::fresh(f, native_layouts)
+                    .filter(|result| managed_results || !result.managed_contents)
                     .map(|result| (f.instance.ir_function, result))
             })
             .collect::<HashMap<_, _>>()
@@ -274,6 +344,21 @@ pub(super) fn lower(
         })
         .collect::<HashMap<_, _>>();
     let mut result_ids = HashMap::new();
+    let scope_arenas = prepared
+        .functions
+        .iter()
+        .map(|f| {
+            let id = f.instance.ir_function;
+            (
+                id,
+                if options.optimize && arenas {
+                    super::scope_arenas::Plan::analyze(f, native_layouts, &inline_aggregates[&id])
+                } else {
+                    super::scope_arenas::Plan::default()
+                },
+            )
+        })
+        .collect::<HashMap<_, _>>();
     for function in &prepared.functions {
         let target = function.instance.ir_function;
         if !used_results.contains(&target) {
@@ -293,7 +378,21 @@ pub(super) fn lower(
             .map_err(|e| native_error(format!("cannot declare result storage body: {e}")))?;
         result_ids.insert(target, id);
     }
-    let drop_ids = declare_layout_destructors(&mut module, physical_layouts)?;
+    let mut managed_result_layouts = used_results
+        .iter()
+        .filter_map(|id| {
+            let result = &fresh_results[id];
+            result.managed_contents.then_some(result.layout)
+        })
+        .collect::<HashSet<_>>();
+    managed_result_layouts.extend(
+        scope_arenas
+            .values()
+            .flat_map(|p| p.slots.iter().map(|s| s.layout)),
+    );
+    let drop_ids = declare_layout_destructors(&mut module, physical_layouts, None)?;
+    let in_place_drop_ids =
+        declare_layout_destructors(&mut module, physical_layouts, Some(&managed_result_layouts))?;
     let callable_thunks =
         declare_callable_thunks(&mut module, native_layouts, instance_ids, function_types)?;
     let method_receivers = compilation
@@ -306,18 +405,36 @@ pub(super) fn lower(
     let main_result = function_types[&main_instance.ir_function].result;
     let exported_result_layout = native_layouts.managed_layout(main_result);
     let release_thunks =
-        declare_release_thunks(&mut module, native_layouts, exported_result_layout)?;
+        declare_release_thunks(&mut module, native_layouts, exported_result_layout, None)?;
+    let in_place_release_thunks = declare_release_thunks(
+        &mut module,
+        native_layouts,
+        None,
+        Some(&managed_result_layouts),
+    )?;
     define_layout_destructors(
         &mut module,
         native_layouts,
         &drop_ids,
+        &in_place_drop_ids,
         prepared.environment(),
         &native_ids,
         &layout_descriptors,
+        &call_regions.layouts,
     )?;
     define_release_thunks(&mut module, native_layouts, &drop_ids, &release_thunks)?;
+    define_release_thunks(
+        &mut module,
+        native_layouts,
+        &in_place_drop_ids,
+        &in_place_release_thunks,
+    )?;
 
     let backend = NativeBackend {
+        call_regions: &call_regions,
+        region_functions: &region_ids,
+        callable_specialization: options.optimize && callables,
+        prepared_functions: &prepared.functions,
         ir: prepared.environment(),
         functions: &native_ids,
         context_functions: &context_ids,
@@ -325,9 +442,12 @@ pub(super) fn lower(
         fresh_results: &fresh_results,
         result_placements: &result_placements,
         inline_aggregates: &inline_aggregates,
+        scope_arenas: &scope_arenas,
         callable_thunks: &callable_thunks,
         remote_thunks: &remote_thunks,
         release_thunks: &release_thunks,
+        in_place_release_thunks: &in_place_release_thunks,
+        in_place_destructors: &in_place_drop_ids,
         objects: ObjectRuntime {
             layouts: native_layouts,
             descriptors: &layout_descriptors,
@@ -353,6 +473,9 @@ pub(super) fn lower(
     // Append placement variants after the ordinary bodies instead of inserting
     // new copies between existing functions and perturbing their code placement.
     for function in &prepared.functions {
+        if let Some(id) = region_ids.get(&function.instance.ir_function) {
+            define_function(&mut module, function, *id, &backend, None)?;
+        }
         if let Some(id) = result_ids.get(&function.instance.ir_function) {
             define_function(
                 &mut module,

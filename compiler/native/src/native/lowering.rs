@@ -15,10 +15,12 @@ pub(super) fn lower_native_ir(
     prepared: &NativeFunction,
     backend: &NativeBackend<'_>,
     result_constructor: Option<ir::Value>,
+    regional_body: bool,
 ) -> Result<(), FosterError> {
     let function = &prepared.ir;
     let placement = &backend.result_placements[&prepared.instance.ir_function];
     let inline = &backend.inline_aggregates[&prepared.instance.ir_function];
+    let arena = &backend.scope_arenas[&prepared.instance.ir_function];
     // Address-taken locals are memory-backed. A call can replace an aggregate
     // as well as mutate a scalar without producing a new SSA definition.
     let referenced_homes = function
@@ -68,6 +70,21 @@ pub(super) fn lower_native_ir(
         .collect::<Vec<_>>();
 
     builder.switch_to_block(prologue);
+    if arena.size != 0 {
+        let slot = builder.create_sized_stack_slot(StackSlotData::new(
+            StackSlotKind::ExplicitSlot,
+            arena.size,
+            arena.align.trailing_zeros() as u8,
+        ));
+        for object in &arena.slots {
+            let address = builder
+                .ins()
+                .stack_addr(pointer_type, slot, object.offset as i32);
+            builder
+                .inline_destinations
+                .insert(object.constructor, address);
+        }
+    }
     for cluster in &inline.clusters {
         let slot = builder.create_sized_stack_slot(StackSlotData::new(
             StackSlotKind::ExplicitSlot,
@@ -91,6 +108,14 @@ pub(super) fn lower_native_ir(
             .stack_store(pointer_type, zero, homes[home], 0);
     }
     let mut function_parameters = builder.block_params(prologue).to_vec();
+    if regional_body {
+        builder.allocation_region = Some(
+            function_parameters
+                .pop()
+                .expect("borrowed allocation region"),
+        );
+        builder.region_layouts = backend.call_regions.layouts.clone();
+    }
     if let Some(constructor) = result_constructor {
         builder.result_destination = Some((
             constructor,
@@ -157,6 +182,20 @@ pub(super) fn lower_native_ir(
             }
         }
         for (instruction_index, instruction) in block.instructions.iter().enumerate() {
+            let previous_region = builder.allocation_region;
+            if !regional_body
+                && instruction.destinations().iter().any(|v| {
+                    !placement.calls.contains_key(v)
+                        && backend
+                            .call_regions
+                            .sites
+                            .get(&prepared.instance.ir_function)
+                            .is_some_and(|sites| sites.contains(v))
+                })
+            {
+                builder.allocation_region =
+                    Some(super::call_regions::create(builder, pointer_type));
+            }
             for operand in instruction.operands() {
                 if let Some(home) = function.values.hint(operand.index())
                     && referenced_homes.contains(&home)
@@ -176,12 +215,20 @@ pub(super) fn lower_native_ir(
             if instruction
                 .destinations()
                 .iter()
-                .any(|v| placement.is_stack(*v) || inline.is_stack(*v))
+                .any(|v| placement.is_trivial_stack(*v) || inline.is_stack(*v))
             {
                 effects.retain_result = None;
             }
             let effects = &effects;
-            set_failure_path(builder, &effects.failure, &values, &homes, backend);
+            set_failure_path(
+                builder,
+                &effects.failure,
+                &values,
+                &homes,
+                backend,
+                placement,
+                arena,
+            );
             if let ir::Instruction::Portable(ir::PortableInstruction::MatchPattern {
                 destination,
                 subject,
@@ -241,6 +288,8 @@ pub(super) fn lower_native_ir(
                     &mut values,
                     &homes,
                     backend,
+                    placement,
+                    arena,
                 )?;
                 continue;
             }
@@ -290,6 +339,7 @@ pub(super) fn lower_native_ir(
                     },
                 )?
             };
+            builder.allocation_region = previous_region;
             if let Some((source, layout)) = effects.retain_source {
                 backend.objects.retain(builder, values[&source], layout);
             }
@@ -302,9 +352,15 @@ pub(super) fn lower_native_ir(
                 let super::OwnershipSource::Value(value) = release.source else {
                     unreachable!()
                 };
-                backend
-                    .objects
-                    .release(builder, module, values[&value], release.layout)?;
+                release_placed_object(
+                    builder,
+                    module,
+                    values[&value],
+                    release,
+                    backend,
+                    placement,
+                    arena,
+                )?;
                 propagate_native_failure(builder, module)?;
             }
             let results = instruction.destinations().first().map(|destination| {
@@ -322,6 +378,8 @@ pub(super) fn lower_native_ir(
                 &mut values,
                 &homes,
                 backend,
+                placement,
+                arena,
             )?;
         }
         let operands = match &block.terminator {
@@ -365,7 +423,10 @@ fn set_failure_path(
     values: &HashMap<ir::Value, ClifValue>,
     homes: &HashMap<u16, super::StackSlot>,
     backend: &NativeBackend<'_>,
+    placement: &super::result_storage::Placement,
+    arena: &super::scope_arenas::Plan,
 ) {
+    let supplied_result = builder.result_destination.map(|(value, _)| value);
     builder.set_cleanup(
         path.releases
             .iter()
@@ -378,7 +439,13 @@ fn set_failure_path(
                         super::cleanup::CleanupSource::Home(homes[&home])
                     }
                 };
-                (source, backend.release_thunks[&release.layout])
+                let releases =
+                    if cleanup_in_place(supplied_result, *release, backend, placement, arena) {
+                        backend.in_place_release_thunks
+                    } else {
+                        backend.release_thunks
+                    };
+                (source, releases[&release.layout])
             })
             .collect(),
     );
@@ -394,6 +461,8 @@ fn finish_native_results(
     values: &mut HashMap<ir::Value, ClifValue>,
     homes: &HashMap<u16, super::StackSlot>,
     backend: &NativeBackend<'_>,
+    placement: &super::result_storage::Placement,
+    arena: &super::scope_arenas::Plan,
 ) -> Result<(), FosterError> {
     let pointer = module.target_config().pointer_type();
     // Read replaced storage after the RHS has completed and before installing
@@ -408,7 +477,7 @@ fn finish_native_results(
                     builder.ins().stack_load(pointer, pointer, homes[&home], 0)
                 }
             };
-            (value, release.layout)
+            (value, *release)
         })
         .collect::<Vec<_>>();
     for &(destination, value) in results {
@@ -428,13 +497,60 @@ fn finish_native_results(
             values,
             homes,
             backend,
+            placement,
+            arena,
         );
-        for (value, layout) in overwritten {
-            backend.objects.release(builder, module, value, layout)?;
+        for (value, release) in overwritten {
+            release_placed_object(builder, module, value, release, backend, placement, arena)?;
         }
         propagate_native_failure(builder, module)?;
     }
     Ok(())
+}
+
+/// Preserve the original retain/release and cleanup boundary. Only the final
+/// storage deallocation differs for a statically proven caller-owned slot.
+fn release_placed_object(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    value: ClifValue,
+    release: super::Release,
+    backend: &NativeBackend<'_>,
+    placement: &super::result_storage::Placement,
+    arena: &super::scope_arenas::Plan,
+) -> Result<(), FosterError> {
+    if cleanup_in_place(
+        builder.result_destination.map(|(value, _)| value),
+        release,
+        backend,
+        placement,
+        arena,
+    ) {
+        ObjectRuntime {
+            destructors: backend.in_place_destructors,
+            ..backend.objects
+        }
+        .release(builder, module, value, release.layout)
+    } else {
+        backend
+            .objects
+            .release(builder, module, value, release.layout)
+    }
+}
+
+fn cleanup_in_place(
+    supplied_result: Option<ir::Value>,
+    release: super::Release,
+    backend: &NativeBackend<'_>,
+    placement: &super::result_storage::Placement,
+    arena: &super::scope_arenas::Plan,
+) -> bool {
+    arena.cleanup_in_place(release.source)
+        || placement.stack_cleanup(release.source)
+        || (matches!(release.source, super::OwnershipSource::Value(value) if Some(value) == supplied_result)
+            && backend
+                .in_place_release_thunks
+                .contains_key(&release.layout))
 }
 
 fn lower_pattern_ownership(
@@ -1151,7 +1267,7 @@ pub(super) fn native_type_semantic(ty: NativeType, layouts: &LayoutRegistry) -> 
     }
 }
 
-fn lower_native_instruction(
+pub(super) fn lower_native_instruction(
     builder: &mut FunctionBuilder<'_>,
     module: &mut PhysicalModule,
     instruction: &ir::Instruction,
@@ -1327,15 +1443,13 @@ fn lower_native_instruction(
             function,
             arguments,
             ..
-        } => {
-            let reference =
-                module.declare_func_in_func(backend.context_functions[function], builder.func);
-            let mut arguments = arguments.iter().map(get).collect::<Vec<_>>();
-            arguments.push(super::operations::context_argument(builder, module)?);
-            let call = builder.ins().call(reference, &arguments);
-            propagate_native_failure(builder, module)?;
-            builder.inst_results(call)[0]
-        }
+        } => super::call_regions::call(
+            builder,
+            module,
+            *function,
+            arguments.iter().map(get).collect(),
+            backend,
+        )?,
         ir::Instruction::WrapCallable {
             destination,
             source,

@@ -95,6 +95,24 @@ pub(super) fn lower_verified_function(
     }
     let mut emissions = Vec::new();
     let mut labels = vec![None; function.blocks.len()];
+    let mut loop_headers = std::collections::HashSet::new();
+    for (index, block) in function.blocks.iter().enumerate() {
+        let targets = match &block.terminator {
+            ir::Terminator::Jump { target, .. } => [Some(*target), None],
+            ir::Terminator::Branch {
+                then_target,
+                else_target,
+                ..
+            } => [Some(*then_target), Some(*else_target)],
+            _ => [None, None],
+        };
+        loop_headers.extend(
+            targets
+                .into_iter()
+                .flatten()
+                .filter(|target| target.0 as usize <= index),
+        );
+    }
 
     for seed in &function.entry_seeds {
         if function.values.hint(seed.index()).is_none() {
@@ -125,6 +143,27 @@ pub(super) fn lower_verified_function(
 
     for (block_index, block) in function.blocks.iter().enumerate() {
         labels[block_index] = Some(emissions.len());
+        // De-SSA can coalesce an ownership phi into a self-copy and remove all
+        // ordinary reads of a loop-carried owner. Preserve its cleanup use for
+        // register optimization and final lifetime lowering, including bytecode
+        // that is serialized and optimized again.
+        for parameter in block
+            .parameters
+            .iter()
+            .filter(|_| loop_headers.contains(&Block(block_index as u32)))
+        {
+            if matches!(
+                function.value_type(*parameter),
+                ir::Type::Object(_) | ir::Type::String | ir::Type::Opaque
+            ) {
+                emissions.push(Emission::Instruction(
+                    vm::Instruction::KeepAlive {
+                        register: reg(&registers, *parameter),
+                    },
+                    block.terminator_span.clone(),
+                ));
+            }
+        }
         for (instruction, span) in block
             .instructions
             .iter()

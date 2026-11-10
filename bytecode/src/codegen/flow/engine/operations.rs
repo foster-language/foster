@@ -9,6 +9,7 @@ use crate::intrinsics::Builtin;
 use crate::types::DispatchSlot;
 #[derive(Debug, Clone)]
 pub enum Instruction {
+    KeepAlive,
     Unreachable,
     /// Releases this frame's ownership of an inline register or promoted slot.
     ///

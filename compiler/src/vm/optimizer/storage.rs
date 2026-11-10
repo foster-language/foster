@@ -13,6 +13,7 @@ pub(super) fn pinned(function: &BytecodeFunction) -> HashSet<Register> {
             | Instruction::Unary { .. }
             | Instruction::Binary { .. }
             | Instruction::Drop { .. }
+            | Instruction::KeepAlive { .. }
             | Instruction::Jump { .. }
             | Instruction::JumpIfFalse { .. }
             | Instruction::Return { .. }

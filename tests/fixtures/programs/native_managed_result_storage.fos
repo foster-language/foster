@@ -1,0 +1,43 @@
+type Child {
+    value: Int
+}
+type Bundle {
+    child: Child, tag: Int
+}
+
+impl Child {
+    func deinit() -> () {
+        assert(self.value >= 1 && self.value <= 7)
+    }
+}
+
+func make(value: Int) -> Bundle {
+    let index = 0
+    while index < 1 {
+        index = index + 1
+    }
+    Bundle {
+        child: Child {
+            value: value + index
+        }, tag: 1
+    }
+}
+
+func pulse(value: Int) -> Int {
+    let index = 0
+    while index < 1 {
+        index = index + 1
+    }
+    value
+}
+
+func main() -> Int {
+    let total = 0
+    let index = 0
+    while index < 7 {
+        let bundle = make(index)
+        total = total + pulse(bundle.child.value) + bundle.tag
+        index = index + 1
+    }
+    total + 7
+}

@@ -1,0 +1,56 @@
+import taker.taker.*
+import taker.chars.*
+import taker.lexical.*
+import taker.numeric.*
+
+func text_length(result: &ParseResult<String>) -> Int {
+    branch result {
+        ParseResult.Match(found) -> found.value.scalar_length()
+        ParseResult.Failed(_) -> 0
+    }
+}
+func scanned(parser: &Taker<String>, text: &String) -> Int {
+    text_length(parse(parser, text))
+}
+func failed<A>(parser: &Taker<A>, text: &String) -> Bool {
+    !matches?(parse_all(parser, text))
+}
+func apply(parser: &Taker<Int>, cursor: &Input) -> ParseResult<Int> {
+    parser(cursor)
+}
+func frame_count(result: &ParseResult<Int>) -> Int {
+    branch result {
+        ParseResult.Match(found) -> found.input.active.length
+        ParseResult.Failed(_) -> 0
+    }
+}
+func parsed_frame_count(parser: &Taker<Int>, cursor: &Input) -> Int {
+    frame_count(apply(parser, cursor))
+}
+func main() -> Int {
+    let parser = take_while((c: &CodePoint) -> c != '!')
+    assert(scanned(parser, "abcλ🙂!") == 5)
+    assert(scanned(parser, "λa!") == 2)
+    assert(failed(parser, "abc!"))
+    assert(!failed(parser, "abcλ🙂"))
+    assert(failed(long_value(), "9223372036854775808"))
+    assert(failed(string("a🙂"), "a!"))
+    let start = input("123!")
+    start.active.push(Frame {
+        rule: 7, position: 0
+    })
+    assert(parsed_frame_count(long_value(), start) == 1)
+    let parsed = long_value()(start)
+    start.active.clear()
+    branch parsed {
+        ParseResult.Match(found) -> {
+            assert(found.input.active.length == 1)
+            assert(found.input.active[0].rule == 7)
+            assert(found.input.position == 3 && found.input.byte_position == 3)
+        }
+        ParseResult.Failed(_) -> {
+            assert(false)
+        }
+    }
+    42
+}

@@ -30,7 +30,12 @@ here. Its package tests cover scanning independently of the production Rust lexe
 | Temporary record scalar replacement | [Escape analysis, allocation census, and timings](results/record-scalar-replacement.md) |
 | Record scalar replacement across control flow | [Branch/loop/join correctness and paired timings](results/record-cfg-scalar-replacement.md) |
 | Caller-provided native result storage | [Fresh owned records, preservation tests, and paired benchmarks](results/native-result-storage.md) |
+| Managed caller-provided result storage | [Managed cleanup, locality boundaries, allocation census, and Taker/Java control comparison](results/managed-result-storage.md) |
 | Local inline aggregate fields | [Contiguous parent/child storage, boundary tests, and paired benchmarks](results/native-inline-aggregates.md) |
+| Fresh native Foster versus Java Taker | [Committed 4c3064a comparison and raw samples](results/taker-java-4c3064a.md) |
+| Taker after the latest native fixes | [Fresh Java comparison, exact-code controls, allocation census, and remaining hotspots](results/taker-java-latest-fixes-2026-11-09.md) |
+| Managed parser intermediates across calls | [Bounded caller regions, cleanup preservation, allocation savings, and fresh Java comparison](results/taker-java-call-regions-2026-11-10.md) |
+| Current native Taker hotspots | [Exact-code self sampling at 4c3064a](results/taker-hotspots-4c3064a.md) |
 | Library algorithms | [Collection measurements](results/library-algorithms.md) |
 | Embedded library | [Bundled-library comparison](results/bundled-library.md) |
 | LSP | [Snapshot comparison](results/lsp-snapshots.md), [library comparison](results/lsp-libraries.md), [earlier investigation](results/lsp-performance.md) |

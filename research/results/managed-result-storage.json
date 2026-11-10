@@ -1,0 +1,5216 @@
+{
+  "timestamp": "2026-11-09T13:27:14.422Z",
+  "cpu": "AMD Ryzen 5 4500 6-Core Processor",
+  "platform": "win32 10.0.26300 x64",
+  "nativeExeSha256": "1d9a80576ab6298864550dbd1f142723edd2c9acc660784561dc298cb9bca691",
+  "beforeNativeExeSha256": "b73fa7396c970b6ff5c8dfd80eaab7251b7ae2b5e9d8967db782f94f9178e515",
+  "nativeObjectSha256": "1fd10a6b09fb0dfcc8185553ca465c11563630ad28003aab5cac870b14ec2bc0",
+  "beforeNativeObjectSha256": "1fd10a6b09fb0dfcc8185553ca465c11563630ad28003aab5cac870b14ec2bc0",
+  "compilerSha256": "61aeea19fe3881a780f147865ab1a16dc78b3eba0474bf38ba85505580bae573",
+  "beforeCompilerSha256": "e4c838c4b60165e5b0c7ac06439acf23bcd3cce9d3ee7521c43006d742103471",
+  "sourceHashes": {
+    "benchmarks/taker/TakerSpeed.java": "958125bc3733d09db5b8d2b66278566195aaf3698c3dd245e9a322017ea4c0e6",
+    "benchmarks/taker/main.fos": "3faf93205cd30e6deea7096fe5b4f03e805983b6320c564ba4322bece7d8ca33",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/ApplyBuilder.java": "b435f8fb012d4eaa1c715a273cd0ec4a8a6afcc25d11f361af4c70db34108ffc",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/CharPredicate.java": "541ca506730f847e73e215483d122ebe183e97ee2c9aa4dad2b88849cb1a7cd7",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/Context.java": "1db34d6359951904e207b445459627bd924c9b6410f234e5b869565a08524a4b",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/Failure.java": "1b51da219a8a1b17ddfaa04fe86f63e8d8573e30ef557db8413afa07b2dcab34",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/Input.java": "ce326aad89e4c0ced47564c987dd3f6fcf63e7c22f556ab9a2e7350ee5a382fe",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/Inputs.java": "457f946a3321ea5d4732b4d9d6510b950972fc81cd5b38c1a2d618daa3339b02",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/Located.java": "9e12db49fe888a50de0521d3e55fd8289e6c30b5b4a181068c2224a6a374bbb4",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/ParseDiagnostics.java": "af390df5871f8ce9862c6693405a44f44ddc9912dc74673effa55ed8abca47e8",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/Result.java": "d02c44d638487a6e7ebb0bb87737d5d18d12dbd2c2356af985c6b49db14566de",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/ResultType.java": "c3f98476bae871988f9fd3ae913c684c1c909a21967cee2d2dd8c5082d6953da",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/Taker.java": "a74a839d0c9f9b06f35b169acf478c532db2bbf73b315f9d9a2bd1e903c84a20",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/TextInput.java": "2d755a72b2f513890532c0d9fb5364ca5133e740002578be09d6f20315963908",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/CheckParser.java": "072845191fe58eb91c62893d7b7663272ab0aadcd497b5511e4dbae16102fee1",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/ContextState.java": "19529a5c5946f7555c62a9b4a623e39868d833e5628e2fdfacf14d34bfcc5905",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/Debug.java": "3566aea12c64c810c3b4930d54f3d12bd142bcd965660733b12dc7412701970a",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/Lookahead.java": "64743ff0a81bb8c2ab620e22eddb8af396343460e8d628278eacb6e600df246d",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/Memo.java": "7087d4f344f536b3e5a92fe1568af7e67f1a88e760a831ecdaeafda2f6832b2d",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/Pair.java": "04c62832516c51f1659c71bba5af6be0ba57889728ee2150d925d796717fdaf8",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/Recovery.java": "ba0a6244982f64e36262e7766b8dd7b4cfeb11548c8ee846ac17d1db957da999",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/Repetition.java": "cb51f314f42e91fe43d650431c25e59eda786289495d4b504e2570db8f4994e7",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/Transforms.java": "bc7c6629832756a0a3851889b3395b4fb973fcb4d12d0a03a06ab90a7930ea11",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/internal/package-info.java": "3959b64797ec3801cb3ec628fe2e8a6652357d75e17274c696b0e4ce2a866c71",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/package-info.java": "c219eb13d051a504f50d37fd9baea7d29dfb8bec9f2aeec85ac7a29c541dcaf2",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/parsers/Chars.java": "7f666be63be48731a7f7de30ea16320eaa4da505690aecd9071057121db3fd91",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/parsers/Combinators.java": "d91e9ac70144e3818cfcaf6ebb4c14e0b27c5407467e58adda8c0309cda729b3",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/parsers/Csv.java": "6ca68c7228c497d88cc410ba0021e8f0e07ebbf1e5f0d8e9729db1b8a6183026",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/parsers/IsoDates.java": "7eb321da40fd4f778052a58ea0625d519ae24c3d209a664ff77deaedd6ed38e9",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/parsers/Lexical.java": "c601683d7e8910273221d4206107e8cca65e71bccc2ced9bb22270a515ac6e20",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/parsers/Numeric.java": "06eb245aeec4d39d3f66285cbe87a4472ad6ca2411dbe4e44879440d88862dac",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/parsers/TokensParser.java": "3201a5b33849ba2e8be3564e862c3c9b650eb111474272409250b284530eb6d2",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/parsers/package-info.java": "ac643f820781d790fb0ec2a7777f37c6d1850efc6c092ebcc9783269fcf1b52f",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/results/Match.java": "1cfb5fcc89172b8701995e129509fbbeb2117aacfce0cc5d5505e0c36246c16a",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/results/NoMatch.java": "d59a82717bfba440006754f2026b052dcbfb3e36db525ce6cafb7606391c409b",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/results/PartialMatch.java": "d2fab28ba3ba3e94dc218f8e70d7fa35d15793f3f2a5ad87f903e3e55ac2c41d",
+    "../taker/taker/src/main/java/io/github/parseworks/taker/results/package-info.java": "166afd3d95b2a67ac0f80cb4a4ff4e0dc5299954a22cb418471dbe0341fee43f",
+    "../taker/taker/src/main/java/module-info.java": "8b4ea8d270ab305b9356ba46d55d0a8437d043bc768675de39dc7a61e4032c08",
+    "../taker_foster/foster.toml": "e5712a5901cb9aa50c78788f74ab0c7286d7fcc440927adcdc9be3ca99739662",
+    "../taker_foster/src/apply.fos": "e87594f3a773a3f6c5b70fccaa3cf9f40333f3d0b81276717a89869b0d3103d5",
+    "../taker_foster/src/chars.fos": "d5c5ac37b8d8d6e12c7d6b14e031726a786f3360ddaf0cfa9faea100e1394195",
+    "../taker_foster/src/combinators.fos": "e504689b83d73d58c3b0aab47c10705049d1063aea818b10083b0c97bf98b5ad",
+    "../taker_foster/src/csv.fos": "d9d4a888979cb3b5e6ffc51fecdd23a1e5df0231cef00aca72f2dc08a1685077",
+    "../taker_foster/src/diagnostics.fos": "8ee6c04e10f79e3654b014cca59c2476da9d6c06fba2d989dce5cb09196418bc",
+    "../taker_foster/src/iso_dates.fos": "a097b9a0502a5a1a2cf721c6e50648143a0d8b5a4e9da9b1ac8bfde019b091b1",
+    "../taker_foster/src/lexical.fos": "5587ea23af2c22ffa286b179b1da4fc11614b10bebd5b1b1ac3e778b4efad073",
+    "../taker_foster/src/main.fos": "d7bfbce588e5e356d45c9d888d1fab72a14dfa8160e558881cb9460e1bdb627b",
+    "../taker_foster/src/numeric.fos": "8f8afdc34390d20773430446d79ee5f3d6620380ba595741ba1b3a4c8172927a",
+    "../taker_foster/src/regex.fos": "4229c471875f036b9273730f66bb244d96eb26b0813b6275c7be96b4640b7c25",
+    "../taker_foster/src/taker.fos": "aefd80ea9b38c563a2eb2deeefb3ee62a09cdc0dcab3d9d413bc3f90442912e4",
+    "../taker_foster/src/tokens.fos": "5cadc932a1228bbf318f9dfd5f0c9c8500c5a94aee6ab11e27558d4281debbbf"
+  },
+  "javaVersion": "java version \"21\" 2023-09-19 LTS\r\nJava(TM) SE Runtime Environment (build 21+35-LTS-2513)\r\nJava HotSpot(TM) 64-Bit Server VM (build 21+35-LTS-2513, mixed mode, sharing)\r\n",
+  "nativeBuild": {
+    "code": 0,
+    "wallMs": 15409.242899999997,
+    "error": ""
+  },
+  "beforeNativeBuild": {
+    "code": 0,
+    "wallMs": 13438.712199999998
+  },
+  "forks": 9,
+  "samples": [
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 198274200,
+      "checksum": 134217728,
+      "nsPerParse": 23.63612651824951
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 192686600,
+      "checksum": 134217728,
+      "nsPerParse": 22.970032691955566
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 190881300,
+      "checksum": 134217728,
+      "nsPerParse": 22.75482416152954
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 201320800,
+      "checksum": 134217728,
+      "nsPerParse": 23.999309539794922
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 203207500,
+      "checksum": 134217728,
+      "nsPerParse": 24.22422170639038
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 106444200,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.75654983520508
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 102374900,
+      "checksum": 258907651964928,
+      "nsPerParse": 48.8161563873291
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 101219800,
+      "checksum": 258907651964928,
+      "nsPerParse": 48.26536178588867
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 102463800,
+      "checksum": 258907651964928,
+      "nsPerParse": 48.85854721069336
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 100943700,
+      "checksum": 258907651964928,
+      "nsPerParse": 48.13370704650879
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149380100,
+      "checksum": 67108864,
+      "nsPerParse": 569.8398590087891
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150404800,
+      "checksum": 67108864,
+      "nsPerParse": 573.748779296875
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 148831400,
+      "checksum": 67108864,
+      "nsPerParse": 567.7467346191406
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150248100,
+      "checksum": 67108864,
+      "nsPerParse": 573.1510162353516
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149367600,
+      "checksum": 67108864,
+      "nsPerParse": 569.7921752929688
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 105651600,
+      "checksum": 129453825982464,
+      "nsPerParse": 100.75721740722656
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 107552500,
+      "checksum": 129453825982464,
+      "nsPerParse": 102.5700569152832
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 106216200,
+      "checksum": 129453825982464,
+      "nsPerParse": 101.29566192626953
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 105481000,
+      "checksum": 129453825982464,
+      "nsPerParse": 100.59452056884766
+    },
+    {
+      "fork": 0,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 107034300,
+      "checksum": 129453825982464,
+      "nsPerParse": 102.07586288452148
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 140236700,
+      "checksum": 2097152,
+      "nsPerParse": 1069.9211120605469
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 146704300,
+      "checksum": 2097152,
+      "nsPerParse": 1119.2649841308594
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 147517700,
+      "checksum": 2097152,
+      "nsPerParse": 1125.4707336425781
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 148727900,
+      "checksum": 2097152,
+      "nsPerParse": 1134.7038269042969
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 141309700,
+      "checksum": 2097152,
+      "nsPerParse": 1078.1074523925781
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 122130800,
+      "checksum": 16181728247808,
+      "nsPerParse": 931.7840576171875
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 124578200,
+      "checksum": 16181728247808,
+      "nsPerParse": 950.4562377929688
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 124859900,
+      "checksum": 16181728247808,
+      "nsPerParse": 952.6054382324219
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 120908700,
+      "checksum": 16181728247808,
+      "nsPerParse": 922.4601745605469
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 118955700,
+      "checksum": 16181728247808,
+      "nsPerParse": 907.5599670410156
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 171143100,
+      "checksum": 2097152,
+      "nsPerParse": 20891.49169921875
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 165700700,
+      "checksum": 2097152,
+      "nsPerParse": 20227.13623046875
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 161313600,
+      "checksum": 2097152,
+      "nsPerParse": 19691.6015625
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 162984100,
+      "checksum": 2097152,
+      "nsPerParse": 19895.52001953125
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 163696000,
+      "checksum": 2097152,
+      "nsPerParse": 19982.421875
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 183482900,
+      "checksum": 4045432061952,
+      "nsPerParse": 5599.4537353515625
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 178246900,
+      "checksum": 4045432061952,
+      "nsPerParse": 5439.6636962890625
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 183985800,
+      "checksum": 4045432061952,
+      "nsPerParse": 5614.801025390625
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 188426400,
+      "checksum": 4045432061952,
+      "nsPerParse": 5750.3173828125
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 196345000,
+      "checksum": 4045432061952,
+      "nsPerParse": 5991.973876953125
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 146703600,
+      "checksum": 2097152,
+      "nsPerParse": 1119.2596435546875
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 142409700,
+      "checksum": 2097152,
+      "nsPerParse": 1086.4997863769531
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 142982800,
+      "checksum": 2097152,
+      "nsPerParse": 1090.8721923828125
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 141121000,
+      "checksum": 2097152,
+      "nsPerParse": 1076.6677856445312
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 147558600,
+      "checksum": 2097152,
+      "nsPerParse": 1125.7827758789062
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 120823300,
+      "checksum": 16181728247808,
+      "nsPerParse": 921.8086242675781
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 127727400,
+      "checksum": 16181728247808,
+      "nsPerParse": 974.4827270507812
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 128831100,
+      "checksum": 16181728247808,
+      "nsPerParse": 982.9032897949219
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 126519600,
+      "checksum": 16181728247808,
+      "nsPerParse": 965.2679443359375
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 123677000,
+      "checksum": 16181728247808,
+      "nsPerParse": 943.5806274414062
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 163923000,
+      "checksum": 2097152,
+      "nsPerParse": 20010.1318359375
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 158740600,
+      "checksum": 2097152,
+      "nsPerParse": 19377.5146484375
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 159625400,
+      "checksum": 2097152,
+      "nsPerParse": 19485.5224609375
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 158023900,
+      "checksum": 2097152,
+      "nsPerParse": 19290.02685546875
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 163415200,
+      "checksum": 2097152,
+      "nsPerParse": 19948.14453125
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 183621300,
+      "checksum": 4045432061952,
+      "nsPerParse": 5603.6773681640625
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 185396000,
+      "checksum": 4045432061952,
+      "nsPerParse": 5657.8369140625
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 185842300,
+      "checksum": 4045432061952,
+      "nsPerParse": 5671.4569091796875
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 188387400,
+      "checksum": 4045432061952,
+      "nsPerParse": 5749.127197265625
+    },
+    {
+      "fork": 0,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 176905800,
+      "checksum": 4045432061952,
+      "nsPerParse": 5398.736572265625
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 143537500,
+      "checksum": 2097152,
+      "nsPerParse": 1095.1042175292969
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 140523700,
+      "checksum": 2097152,
+      "nsPerParse": 1072.1107482910156
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 142274700,
+      "checksum": 2097152,
+      "nsPerParse": 1085.4698181152344
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 141265900,
+      "checksum": 2097152,
+      "nsPerParse": 1077.7732849121094
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 140300600,
+      "checksum": 2097152,
+      "nsPerParse": 1070.4086303710938
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 129333900,
+      "checksum": 16181728247808,
+      "nsPerParse": 986.7393493652344
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 121156600,
+      "checksum": 16181728247808,
+      "nsPerParse": 924.3515014648438
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 122801700,
+      "checksum": 16181728247808,
+      "nsPerParse": 936.9026184082031
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 121667300,
+      "checksum": 16181728247808,
+      "nsPerParse": 928.2478332519531
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 127532400,
+      "checksum": 16181728247808,
+      "nsPerParse": 972.9949951171875
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 164047600,
+      "checksum": 2097152,
+      "nsPerParse": 20025.341796875
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 164383600,
+      "checksum": 2097152,
+      "nsPerParse": 20066.357421875
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 160686100,
+      "checksum": 2097152,
+      "nsPerParse": 19615.00244140625
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 163880100,
+      "checksum": 2097152,
+      "nsPerParse": 20004.89501953125
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 168963800,
+      "checksum": 2097152,
+      "nsPerParse": 20625.4638671875
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 180313000,
+      "checksum": 4045432061952,
+      "nsPerParse": 5502.716064453125
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 182686000,
+      "checksum": 4045432061952,
+      "nsPerParse": 5575.13427734375
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 201762300,
+      "checksum": 4045432061952,
+      "nsPerParse": 6157.2967529296875
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 185810700,
+      "checksum": 4045432061952,
+      "nsPerParse": 5670.4925537109375
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 184836200,
+      "checksum": 4045432061952,
+      "nsPerParse": 5640.753173828125
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 141043000,
+      "checksum": 2097152,
+      "nsPerParse": 1076.0726928710938
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 140805000,
+      "checksum": 2097152,
+      "nsPerParse": 1074.2568969726562
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 141663700,
+      "checksum": 2097152,
+      "nsPerParse": 1080.8082580566406
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 145106800,
+      "checksum": 2097152,
+      "nsPerParse": 1107.0770263671875
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 140226000,
+      "checksum": 2097152,
+      "nsPerParse": 1069.8394775390625
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 120618800,
+      "checksum": 16181728247808,
+      "nsPerParse": 920.2484130859375
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 129412400,
+      "checksum": 16181728247808,
+      "nsPerParse": 987.3382568359375
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 123478200,
+      "checksum": 16181728247808,
+      "nsPerParse": 942.0639038085938
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 120280800,
+      "checksum": 16181728247808,
+      "nsPerParse": 917.669677734375
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 121501000,
+      "checksum": 16181728247808,
+      "nsPerParse": 926.9790649414062
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 159362800,
+      "checksum": 2097152,
+      "nsPerParse": 19453.466796875
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 162092900,
+      "checksum": 2097152,
+      "nsPerParse": 19786.73095703125
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 170469400,
+      "checksum": 2097152,
+      "nsPerParse": 20809.2529296875
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 158247700,
+      "checksum": 2097152,
+      "nsPerParse": 19317.34619140625
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 158397400,
+      "checksum": 2097152,
+      "nsPerParse": 19335.6201171875
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 176556400,
+      "checksum": 4045432061952,
+      "nsPerParse": 5388.07373046875
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 181422100,
+      "checksum": 4045432061952,
+      "nsPerParse": 5536.5631103515625
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 176800200,
+      "checksum": 4045432061952,
+      "nsPerParse": 5395.513916015625
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 182312700,
+      "checksum": 4045432061952,
+      "nsPerParse": 5563.7420654296875
+    },
+    {
+      "fork": 1,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 184336400,
+      "checksum": 4045432061952,
+      "nsPerParse": 5625.50048828125
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 189289000,
+      "checksum": 134217728,
+      "nsPerParse": 22.565007209777832
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 199061600,
+      "checksum": 134217728,
+      "nsPerParse": 23.729991912841797
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 198731100,
+      "checksum": 134217728,
+      "nsPerParse": 23.690593242645264
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 207097400,
+      "checksum": 134217728,
+      "nsPerParse": 24.687933921813965
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 194330800,
+      "checksum": 134217728,
+      "nsPerParse": 23.16603660583496
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 105231700,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.17838478088379
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 108510500,
+      "checksum": 258907651964928,
+      "nsPerParse": 51.741838455200195
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 102126900,
+      "checksum": 258907651964928,
+      "nsPerParse": 48.69790077209473
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 103671800,
+      "checksum": 258907651964928,
+      "nsPerParse": 49.434566497802734
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 105208600,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.1673698425293
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149683400,
+      "checksum": 67108864,
+      "nsPerParse": 570.9968566894531
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150578400,
+      "checksum": 67108864,
+      "nsPerParse": 574.4110107421875
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 148943000,
+      "checksum": 67108864,
+      "nsPerParse": 568.1724548339844
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149004900,
+      "checksum": 67108864,
+      "nsPerParse": 568.4085845947266
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 151272900,
+      "checksum": 67108864,
+      "nsPerParse": 577.0603179931641
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 121551900,
+      "checksum": 129453825982464,
+      "nsPerParse": 115.92092514038086
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 127740400,
+      "checksum": 129453825982464,
+      "nsPerParse": 121.82273864746094
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 117230800,
+      "checksum": 129453825982464,
+      "nsPerParse": 111.80000305175781
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 117933900,
+      "checksum": 129453825982464,
+      "nsPerParse": 112.47053146362305
+    },
+    {
+      "fork": 1,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 122980800,
+      "checksum": 129453825982464,
+      "nsPerParse": 117.28363037109375
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 139400800,
+      "checksum": 2097152,
+      "nsPerParse": 1063.543701171875
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 143101400,
+      "checksum": 2097152,
+      "nsPerParse": 1091.7770385742188
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 141085100,
+      "checksum": 2097152,
+      "nsPerParse": 1076.3938903808594
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 142813900,
+      "checksum": 2097152,
+      "nsPerParse": 1089.5835876464844
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 142190800,
+      "checksum": 2097152,
+      "nsPerParse": 1084.8297119140625
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 120731800,
+      "checksum": 16181728247808,
+      "nsPerParse": 921.1105346679688
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 117914600,
+      "checksum": 16181728247808,
+      "nsPerParse": 899.6170043945312
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 119459400,
+      "checksum": 16181728247808,
+      "nsPerParse": 911.4028930664062
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 118877000,
+      "checksum": 16181728247808,
+      "nsPerParse": 906.9595336914062
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 129042000,
+      "checksum": 16181728247808,
+      "nsPerParse": 984.5123291015625
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 179522100,
+      "checksum": 2097152,
+      "nsPerParse": 21914.31884765625
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 166381600,
+      "checksum": 2097152,
+      "nsPerParse": 20310.25390625
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 164416200,
+      "checksum": 2097152,
+      "nsPerParse": 20070.3369140625
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 171965900,
+      "checksum": 2097152,
+      "nsPerParse": 20991.93115234375
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 166417800,
+      "checksum": 2097152,
+      "nsPerParse": 20314.6728515625
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 16384,
+      "elapsedNs": 93126700,
+      "checksum": 2022716030976,
+      "nsPerParse": 5684.002685546875
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 16384,
+      "elapsedNs": 90457800,
+      "checksum": 2022716030976,
+      "nsPerParse": 5521.10595703125
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 16384,
+      "elapsedNs": 89462400,
+      "checksum": 2022716030976,
+      "nsPerParse": 5460.3515625
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 16384,
+      "elapsedNs": 90677700,
+      "checksum": 2022716030976,
+      "nsPerParse": 5534.527587890625
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 16384,
+      "elapsedNs": 90023800,
+      "checksum": 2022716030976,
+      "nsPerParse": 5494.61669921875
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 196439300,
+      "checksum": 134217728,
+      "nsPerParse": 23.417389392852783
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 196524800,
+      "checksum": 134217728,
+      "nsPerParse": 23.427581787109375
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 197560200,
+      "checksum": 134217728,
+      "nsPerParse": 23.551011085510254
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 216679500,
+      "checksum": 134217728,
+      "nsPerParse": 25.830209255218506
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 190966300,
+      "checksum": 134217728,
+      "nsPerParse": 22.764956951141357
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 102602500,
+      "checksum": 258907651964928,
+      "nsPerParse": 48.92468452453613
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 120203200,
+      "checksum": 258907651964928,
+      "nsPerParse": 57.317352294921875
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 105312700,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.21700859069824
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 101975600,
+      "checksum": 258907651964928,
+      "nsPerParse": 48.625755310058594
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 102020700,
+      "checksum": 258907651964928,
+      "nsPerParse": 48.647260665893555
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150088600,
+      "checksum": 67108864,
+      "nsPerParse": 572.5425720214844
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149592700,
+      "checksum": 67108864,
+      "nsPerParse": 570.6508636474609
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 151335100,
+      "checksum": 67108864,
+      "nsPerParse": 577.2975921630859
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 153110400,
+      "checksum": 67108864,
+      "nsPerParse": 584.06982421875
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 152194000,
+      "checksum": 67108864,
+      "nsPerParse": 580.5740356445312
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 111970300,
+      "checksum": 129453825982464,
+      "nsPerParse": 106.78319931030273
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 119417300,
+      "checksum": 129453825982464,
+      "nsPerParse": 113.88521194458008
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 113666700,
+      "checksum": 129453825982464,
+      "nsPerParse": 108.4010124206543
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 116970700,
+      "checksum": 129453825982464,
+      "nsPerParse": 111.55195236206055
+    },
+    {
+      "fork": 2,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 110474700,
+      "checksum": 129453825982464,
+      "nsPerParse": 105.35688400268555
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 140106900,
+      "checksum": 2097152,
+      "nsPerParse": 1068.9308166503906
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 146364900,
+      "checksum": 2097152,
+      "nsPerParse": 1116.6755676269531
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 141739200,
+      "checksum": 2097152,
+      "nsPerParse": 1081.38427734375
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 145524500,
+      "checksum": 2097152,
+      "nsPerParse": 1110.2638244628906
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 147654000,
+      "checksum": 2097152,
+      "nsPerParse": 1126.5106201171875
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 123615100,
+      "checksum": 16181728247808,
+      "nsPerParse": 943.1083679199219
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 118603300,
+      "checksum": 16181728247808,
+      "nsPerParse": 904.8713684082031
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 120267800,
+      "checksum": 16181728247808,
+      "nsPerParse": 917.5704956054688
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 131081800,
+      "checksum": 16181728247808,
+      "nsPerParse": 1000.0747680664062
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 129736900,
+      "checksum": 16181728247808,
+      "nsPerParse": 989.8139953613281
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 164848000,
+      "checksum": 2097152,
+      "nsPerParse": 20123.046875
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 164494400,
+      "checksum": 2097152,
+      "nsPerParse": 20079.8828125
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 167403900,
+      "checksum": 2097152,
+      "nsPerParse": 20435.04638671875
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 166736300,
+      "checksum": 2097152,
+      "nsPerParse": 20353.55224609375
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 162885100,
+      "checksum": 2097152,
+      "nsPerParse": 19883.43505859375
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 176866100,
+      "checksum": 4045432061952,
+      "nsPerParse": 5397.5250244140625
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 182331600,
+      "checksum": 4045432061952,
+      "nsPerParse": 5564.31884765625
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 182294700,
+      "checksum": 4045432061952,
+      "nsPerParse": 5563.1927490234375
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 179459900,
+      "checksum": 4045432061952,
+      "nsPerParse": 5476.6815185546875
+    },
+    {
+      "fork": 2,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 181193800,
+      "checksum": 4045432061952,
+      "nsPerParse": 5529.595947265625
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 96296800,
+      "checksum": 67108864,
+      "nsPerParse": 22.958946228027344
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 96828200,
+      "checksum": 67108864,
+      "nsPerParse": 23.085641860961914
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 98709400,
+      "checksum": 67108864,
+      "nsPerParse": 23.534154891967773
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 95558500,
+      "checksum": 67108864,
+      "nsPerParse": 22.78292179107666
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 4194304,
+      "elapsedNs": 95234200,
+      "checksum": 67108864,
+      "nsPerParse": 22.705602645874023
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 104847300,
+      "checksum": 258907651964928,
+      "nsPerParse": 49.99508857727051
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 102843700,
+      "checksum": 258907651964928,
+      "nsPerParse": 49.03969764709473
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 105290200,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.20627975463867
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 107083600,
+      "checksum": 258907651964928,
+      "nsPerParse": 51.061439514160156
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 109758600,
+      "checksum": 258907651964928,
+      "nsPerParse": 52.336978912353516
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149440200,
+      "checksum": 67108864,
+      "nsPerParse": 570.0691223144531
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150769800,
+      "checksum": 67108864,
+      "nsPerParse": 575.1411437988281
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 151613600,
+      "checksum": 67108864,
+      "nsPerParse": 578.3599853515625
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150586000,
+      "checksum": 67108864,
+      "nsPerParse": 574.4400024414062
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 151816300,
+      "checksum": 67108864,
+      "nsPerParse": 579.1332244873047
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 106878000,
+      "checksum": 129453825982464,
+      "nsPerParse": 101.92680358886719
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 113116600,
+      "checksum": 129453825982464,
+      "nsPerParse": 107.87639617919922
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 106130900,
+      "checksum": 129453825982464,
+      "nsPerParse": 101.21431350708008
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 108886400,
+      "checksum": 129453825982464,
+      "nsPerParse": 103.8421630859375
+    },
+    {
+      "fork": 3,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 112635800,
+      "checksum": 129453825982464,
+      "nsPerParse": 107.4178695678711
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 141416200,
+      "checksum": 2097152,
+      "nsPerParse": 1078.9199829101562
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 145730500,
+      "checksum": 2097152,
+      "nsPerParse": 1111.8354797363281
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 140750900,
+      "checksum": 2097152,
+      "nsPerParse": 1073.8441467285156
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 147594600,
+      "checksum": 2097152,
+      "nsPerParse": 1126.0574340820312
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 152649700,
+      "checksum": 2097152,
+      "nsPerParse": 1164.6247863769531
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 119843600,
+      "checksum": 16181728247808,
+      "nsPerParse": 914.3341064453125
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 122162500,
+      "checksum": 16181728247808,
+      "nsPerParse": 932.0259094238281
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 122824500,
+      "checksum": 16181728247808,
+      "nsPerParse": 937.0765686035156
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 122938800,
+      "checksum": 16181728247808,
+      "nsPerParse": 937.9486083984375
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 123279700,
+      "checksum": 16181728247808,
+      "nsPerParse": 940.5494689941406
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 164509400,
+      "checksum": 2097152,
+      "nsPerParse": 20081.7138671875
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 163177000,
+      "checksum": 2097152,
+      "nsPerParse": 19919.0673828125
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 164400100,
+      "checksum": 2097152,
+      "nsPerParse": 20068.37158203125
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 164165600,
+      "checksum": 2097152,
+      "nsPerParse": 20039.74609375
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 159832300,
+      "checksum": 2097152,
+      "nsPerParse": 19510.77880859375
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 183631200,
+      "checksum": 4045432061952,
+      "nsPerParse": 5603.9794921875
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 182951600,
+      "checksum": 4045432061952,
+      "nsPerParse": 5583.23974609375
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 181065100,
+      "checksum": 4045432061952,
+      "nsPerParse": 5525.6683349609375
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 179231000,
+      "checksum": 4045432061952,
+      "nsPerParse": 5469.696044921875
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 187453600,
+      "checksum": 4045432061952,
+      "nsPerParse": 5720.6298828125
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 149743300,
+      "checksum": 2097152,
+      "nsPerParse": 1142.4507141113281
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 140142500,
+      "checksum": 2097152,
+      "nsPerParse": 1069.2024230957031
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 143860100,
+      "checksum": 2097152,
+      "nsPerParse": 1097.5654602050781
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 148167100,
+      "checksum": 2097152,
+      "nsPerParse": 1130.4252624511719
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 141630200,
+      "checksum": 2097152,
+      "nsPerParse": 1080.5526733398438
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 119643900,
+      "checksum": 16181728247808,
+      "nsPerParse": 912.8105163574219
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 126776400,
+      "checksum": 16181728247808,
+      "nsPerParse": 967.2271728515625
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 119433300,
+      "checksum": 16181728247808,
+      "nsPerParse": 911.2037658691406
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 123521200,
+      "checksum": 16181728247808,
+      "nsPerParse": 942.3919677734375
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 123378800,
+      "checksum": 16181728247808,
+      "nsPerParse": 941.3055419921875
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 166079400,
+      "checksum": 2097152,
+      "nsPerParse": 20273.3642578125
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 161952000,
+      "checksum": 2097152,
+      "nsPerParse": 19769.53125
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 160787400,
+      "checksum": 2097152,
+      "nsPerParse": 19627.3681640625
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 162135700,
+      "checksum": 2097152,
+      "nsPerParse": 19791.95556640625
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 165249600,
+      "checksum": 2097152,
+      "nsPerParse": 20172.0703125
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 179168300,
+      "checksum": 4045432061952,
+      "nsPerParse": 5467.7825927734375
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 184613600,
+      "checksum": 4045432061952,
+      "nsPerParse": 5633.9599609375
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 185389700,
+      "checksum": 4045432061952,
+      "nsPerParse": 5657.6446533203125
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 183018400,
+      "checksum": 4045432061952,
+      "nsPerParse": 5585.2783203125
+    },
+    {
+      "fork": 3,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 184092700,
+      "checksum": 4045432061952,
+      "nsPerParse": 5618.0633544921875
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 146917700,
+      "checksum": 2097152,
+      "nsPerParse": 1120.8930969238281
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 154289100,
+      "checksum": 2097152,
+      "nsPerParse": 1177.1324157714844
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 143218800,
+      "checksum": 2097152,
+      "nsPerParse": 1092.6727294921875
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 148725900,
+      "checksum": 2097152,
+      "nsPerParse": 1134.6885681152344
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 150096100,
+      "checksum": 2097152,
+      "nsPerParse": 1145.1423645019531
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 120679300,
+      "checksum": 16181728247808,
+      "nsPerParse": 920.7099914550781
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 125075700,
+      "checksum": 16181728247808,
+      "nsPerParse": 954.2518615722656
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 122569700,
+      "checksum": 16181728247808,
+      "nsPerParse": 935.1325988769531
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 122340700,
+      "checksum": 16181728247808,
+      "nsPerParse": 933.3854675292969
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 122899600,
+      "checksum": 16181728247808,
+      "nsPerParse": 937.6495361328125
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 163370000,
+      "checksum": 2097152,
+      "nsPerParse": 19942.626953125
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 163781200,
+      "checksum": 2097152,
+      "nsPerParse": 19992.822265625
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 161981500,
+      "checksum": 2097152,
+      "nsPerParse": 19773.13232421875
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 162792600,
+      "checksum": 2097152,
+      "nsPerParse": 19872.1435546875
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 160626800,
+      "checksum": 2097152,
+      "nsPerParse": 19607.763671875
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 187777200,
+      "checksum": 4045432061952,
+      "nsPerParse": 5730.50537109375
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 177000100,
+      "checksum": 4045432061952,
+      "nsPerParse": 5401.6143798828125
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 185674600,
+      "checksum": 4045432061952,
+      "nsPerParse": 5666.339111328125
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 187912800,
+      "checksum": 4045432061952,
+      "nsPerParse": 5734.6435546875
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 178974700,
+      "checksum": 4045432061952,
+      "nsPerParse": 5461.8743896484375
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 147276200,
+      "checksum": 2097152,
+      "nsPerParse": 1123.6282348632812
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 142224400,
+      "checksum": 2097152,
+      "nsPerParse": 1085.0860595703125
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 146940900,
+      "checksum": 2097152,
+      "nsPerParse": 1121.0700988769531
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 154101200,
+      "checksum": 2097152,
+      "nsPerParse": 1175.6988525390625
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 149081000,
+      "checksum": 2097152,
+      "nsPerParse": 1137.3977661132812
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 122150200,
+      "checksum": 16181728247808,
+      "nsPerParse": 931.9320678710938
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 119512700,
+      "checksum": 16181728247808,
+      "nsPerParse": 911.8095397949219
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 121160200,
+      "checksum": 16181728247808,
+      "nsPerParse": 924.3789672851562
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 120286400,
+      "checksum": 16181728247808,
+      "nsPerParse": 917.71240234375
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 121216100,
+      "checksum": 16181728247808,
+      "nsPerParse": 924.8054504394531
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 168369300,
+      "checksum": 2097152,
+      "nsPerParse": 20552.89306640625
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 166868800,
+      "checksum": 2097152,
+      "nsPerParse": 20369.7265625
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 164667100,
+      "checksum": 2097152,
+      "nsPerParse": 20100.96435546875
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 166253800,
+      "checksum": 2097152,
+      "nsPerParse": 20294.6533203125
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 162300100,
+      "checksum": 2097152,
+      "nsPerParse": 19812.02392578125
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 184758500,
+      "checksum": 4045432061952,
+      "nsPerParse": 5638.3819580078125
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 188785000,
+      "checksum": 4045432061952,
+      "nsPerParse": 5761.260986328125
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 186114300,
+      "checksum": 4045432061952,
+      "nsPerParse": 5679.7576904296875
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 178735400,
+      "checksum": 4045432061952,
+      "nsPerParse": 5454.571533203125
+    },
+    {
+      "fork": 4,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 183449100,
+      "checksum": 4045432061952,
+      "nsPerParse": 5598.4222412109375
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 196213400,
+      "checksum": 134217728,
+      "nsPerParse": 23.39046001434326
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 196529700,
+      "checksum": 134217728,
+      "nsPerParse": 23.428165912628174
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 195574000,
+      "checksum": 134217728,
+      "nsPerParse": 23.314237594604492
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 209748400,
+      "checksum": 134217728,
+      "nsPerParse": 25.003957748413086
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 192171000,
+      "checksum": 134217728,
+      "nsPerParse": 22.908568382263184
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 105033300,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.08378028869629
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 105151000,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.1399040222168
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 108192000,
+      "checksum": 258907651964928,
+      "nsPerParse": 51.5899658203125
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 108738900,
+      "checksum": 258907651964928,
+      "nsPerParse": 51.85074806213379
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 104164600,
+      "checksum": 258907651964928,
+      "nsPerParse": 49.669551849365234
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150740300,
+      "checksum": 67108864,
+      "nsPerParse": 575.0286102294922
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 152443800,
+      "checksum": 67108864,
+      "nsPerParse": 581.5269470214844
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 148248500,
+      "checksum": 67108864,
+      "nsPerParse": 565.5231475830078
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149432500,
+      "checksum": 67108864,
+      "nsPerParse": 570.0397491455078
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150218200,
+      "checksum": 67108864,
+      "nsPerParse": 573.0369567871094
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 112672800,
+      "checksum": 129453825982464,
+      "nsPerParse": 107.45315551757812
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 115867200,
+      "checksum": 129453825982464,
+      "nsPerParse": 110.49957275390625
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 111980100,
+      "checksum": 129453825982464,
+      "nsPerParse": 106.79254531860352
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 116139000,
+      "checksum": 129453825982464,
+      "nsPerParse": 110.75878143310547
+    },
+    {
+      "fork": 4,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 110004300,
+      "checksum": 129453825982464,
+      "nsPerParse": 104.90827560424805
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 144667200,
+      "checksum": 2097152,
+      "nsPerParse": 1103.72314453125
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 149179300,
+      "checksum": 2097152,
+      "nsPerParse": 1138.1477355957031
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 144074300,
+      "checksum": 2097152,
+      "nsPerParse": 1099.1996765136719
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 145502900,
+      "checksum": 2097152,
+      "nsPerParse": 1110.0990295410156
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 150632700,
+      "checksum": 2097152,
+      "nsPerParse": 1149.2362976074219
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 118698500,
+      "checksum": 16181728247808,
+      "nsPerParse": 905.5976867675781
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 127705600,
+      "checksum": 16181728247808,
+      "nsPerParse": 974.31640625
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 118306000,
+      "checksum": 16181728247808,
+      "nsPerParse": 902.6031494140625
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 118109100,
+      "checksum": 16181728247808,
+      "nsPerParse": 901.1009216308594
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 119673200,
+      "checksum": 16181728247808,
+      "nsPerParse": 913.0340576171875
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 163872000,
+      "checksum": 2097152,
+      "nsPerParse": 20003.90625
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 168472100,
+      "checksum": 2097152,
+      "nsPerParse": 20565.44189453125
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 163714000,
+      "checksum": 2097152,
+      "nsPerParse": 19984.619140625
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 164974900,
+      "checksum": 2097152,
+      "nsPerParse": 20138.53759765625
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 163970700,
+      "checksum": 2097152,
+      "nsPerParse": 20015.95458984375
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 177805400,
+      "checksum": 4045432061952,
+      "nsPerParse": 5426.190185546875
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 186068500,
+      "checksum": 4045432061952,
+      "nsPerParse": 5678.3599853515625
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 188563100,
+      "checksum": 4045432061952,
+      "nsPerParse": 5754.4891357421875
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 189043600,
+      "checksum": 4045432061952,
+      "nsPerParse": 5769.15283203125
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 179537300,
+      "checksum": 4045432061952,
+      "nsPerParse": 5479.0435791015625
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 200809500,
+      "checksum": 134217728,
+      "nsPerParse": 23.938357830047607
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 195048000,
+      "checksum": 134217728,
+      "nsPerParse": 23.25153350830078
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 199270600,
+      "checksum": 134217728,
+      "nsPerParse": 23.75490665435791
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 217032300,
+      "checksum": 134217728,
+      "nsPerParse": 25.87226629257202
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 208650400,
+      "checksum": 134217728,
+      "nsPerParse": 24.873065948486328
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 112650200,
+      "checksum": 258907651964928,
+      "nsPerParse": 53.71580123901367
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 117572200,
+      "checksum": 258907651964928,
+      "nsPerParse": 56.06279373168945
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 122957000,
+      "checksum": 258907651964928,
+      "nsPerParse": 58.63046646118164
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 117210200,
+      "checksum": 258907651964928,
+      "nsPerParse": 55.89017868041992
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 114038700,
+      "checksum": 258907651964928,
+      "nsPerParse": 54.37788963317871
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 151004200,
+      "checksum": 67108864,
+      "nsPerParse": 576.0353088378906
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149614800,
+      "checksum": 67108864,
+      "nsPerParse": 570.7351684570312
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150377500,
+      "checksum": 67108864,
+      "nsPerParse": 573.6446380615234
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150666500,
+      "checksum": 67108864,
+      "nsPerParse": 574.7470855712891
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 152370100,
+      "checksum": 67108864,
+      "nsPerParse": 581.2458038330078
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 107031200,
+      "checksum": 129453825982464,
+      "nsPerParse": 102.07290649414062
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 117215500,
+      "checksum": 129453825982464,
+      "nsPerParse": 111.7854118347168
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 109780800,
+      "checksum": 129453825982464,
+      "nsPerParse": 104.69512939453125
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 115639900,
+      "checksum": 129453825982464,
+      "nsPerParse": 110.28280258178711
+    },
+    {
+      "fork": 5,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 105939900,
+      "checksum": 129453825982464,
+      "nsPerParse": 101.03216171264648
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 139747700,
+      "checksum": 2097152,
+      "nsPerParse": 1066.1903381347656
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 141839000,
+      "checksum": 2097152,
+      "nsPerParse": 1082.1456909179688
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 140240400,
+      "checksum": 2097152,
+      "nsPerParse": 1069.9493408203125
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 152526700,
+      "checksum": 2097152,
+      "nsPerParse": 1163.6863708496094
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 142273400,
+      "checksum": 2097152,
+      "nsPerParse": 1085.4598999023438
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 125483800,
+      "checksum": 16181728247808,
+      "nsPerParse": 957.3654174804688
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 120995000,
+      "checksum": 16181728247808,
+      "nsPerParse": 923.1185913085938
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 123691200,
+      "checksum": 16181728247808,
+      "nsPerParse": 943.68896484375
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 132210500,
+      "checksum": 16181728247808,
+      "nsPerParse": 1008.6860656738281
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 140961800,
+      "checksum": 16181728247808,
+      "nsPerParse": 1075.4531860351562
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 165715500,
+      "checksum": 2097152,
+      "nsPerParse": 20228.94287109375
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 167249400,
+      "checksum": 2097152,
+      "nsPerParse": 20416.1865234375
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 164994100,
+      "checksum": 2097152,
+      "nsPerParse": 20140.88134765625
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 164698100,
+      "checksum": 2097152,
+      "nsPerParse": 20104.74853515625
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 164302100,
+      "checksum": 2097152,
+      "nsPerParse": 20056.40869140625
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 190730200,
+      "checksum": 4045432061952,
+      "nsPerParse": 5820.623779296875
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 179169700,
+      "checksum": 4045432061952,
+      "nsPerParse": 5467.8253173828125
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 184951800,
+      "checksum": 4045432061952,
+      "nsPerParse": 5644.281005859375
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 187972200,
+      "checksum": 4045432061952,
+      "nsPerParse": 5736.456298828125
+    },
+    {
+      "fork": 5,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 179272200,
+      "checksum": 4045432061952,
+      "nsPerParse": 5470.953369140625
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 193329000,
+      "checksum": 134217728,
+      "nsPerParse": 23.04661273956299
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 198609600,
+      "checksum": 134217728,
+      "nsPerParse": 23.676109313964844
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 193849800,
+      "checksum": 134217728,
+      "nsPerParse": 23.108696937561035
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 191013900,
+      "checksum": 134217728,
+      "nsPerParse": 22.770631313323975
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 191156900,
+      "checksum": 134217728,
+      "nsPerParse": 22.787678241729736
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 106431700,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.75058937072754
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 106815800,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.93374252319336
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 107448000,
+      "checksum": 258907651964928,
+      "nsPerParse": 51.235198974609375
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 107091400,
+      "checksum": 258907651964928,
+      "nsPerParse": 51.06515884399414
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 108879700,
+      "checksum": 258907651964928,
+      "nsPerParse": 51.91788673400879
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150455200,
+      "checksum": 67108864,
+      "nsPerParse": 573.9410400390625
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 148657700,
+      "checksum": 67108864,
+      "nsPerParse": 567.0841217041016
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 151506300,
+      "checksum": 67108864,
+      "nsPerParse": 577.9506683349609
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 152245700,
+      "checksum": 67108864,
+      "nsPerParse": 580.7712554931641
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150460300,
+      "checksum": 67108864,
+      "nsPerParse": 573.9604949951172
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 107430700,
+      "checksum": 129453825982464,
+      "nsPerParse": 102.45389938354492
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 116520900,
+      "checksum": 129453825982464,
+      "nsPerParse": 111.12298965454102
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 111429000,
+      "checksum": 129453825982464,
+      "nsPerParse": 106.26697540283203
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 108675400,
+      "checksum": 129453825982464,
+      "nsPerParse": 103.64093780517578
+    },
+    {
+      "fork": 6,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 124321000,
+      "checksum": 129453825982464,
+      "nsPerParse": 118.5617446899414
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 140838800,
+      "checksum": 2097152,
+      "nsPerParse": 1074.5147705078125
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 139166600,
+      "checksum": 2097152,
+      "nsPerParse": 1061.7568969726562
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 148477700,
+      "checksum": 2097152,
+      "nsPerParse": 1132.7949523925781
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 141862600,
+      "checksum": 2097152,
+      "nsPerParse": 1082.3257446289062
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 150420100,
+      "checksum": 2097152,
+      "nsPerParse": 1147.6142883300781
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 123873700,
+      "checksum": 16181728247808,
+      "nsPerParse": 945.0813293457031
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 129340500,
+      "checksum": 16181728247808,
+      "nsPerParse": 986.7897033691406
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 120014200,
+      "checksum": 16181728247808,
+      "nsPerParse": 915.6356811523438
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 123800200,
+      "checksum": 16181728247808,
+      "nsPerParse": 944.5205688476562
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 132449100,
+      "checksum": 16181728247808,
+      "nsPerParse": 1010.5064392089844
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 161457700,
+      "checksum": 2097152,
+      "nsPerParse": 19709.19189453125
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 165582800,
+      "checksum": 2097152,
+      "nsPerParse": 20212.744140625
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 161339600,
+      "checksum": 2097152,
+      "nsPerParse": 19694.775390625
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 165496700,
+      "checksum": 2097152,
+      "nsPerParse": 20202.23388671875
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 167108200,
+      "checksum": 2097152,
+      "nsPerParse": 20398.9501953125
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 187710400,
+      "checksum": 4045432061952,
+      "nsPerParse": 5728.466796875
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 189890100,
+      "checksum": 4045432061952,
+      "nsPerParse": 5794.9859619140625
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 181551500,
+      "checksum": 4045432061952,
+      "nsPerParse": 5540.5120849609375
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 193625400,
+      "checksum": 4045432061952,
+      "nsPerParse": 5908.978271484375
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 189675900,
+      "checksum": 4045432061952,
+      "nsPerParse": 5788.4490966796875
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 146240700,
+      "checksum": 2097152,
+      "nsPerParse": 1115.7279968261719
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 146051400,
+      "checksum": 2097152,
+      "nsPerParse": 1114.2837524414062
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 145129400,
+      "checksum": 2097152,
+      "nsPerParse": 1107.2494506835938
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 140690800,
+      "checksum": 2097152,
+      "nsPerParse": 1073.3856201171875
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 144215300,
+      "checksum": 2097152,
+      "nsPerParse": 1100.2754211425781
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 120135400,
+      "checksum": 16181728247808,
+      "nsPerParse": 916.5603637695312
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 119295100,
+      "checksum": 16181728247808,
+      "nsPerParse": 910.1493835449219
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 121716400,
+      "checksum": 16181728247808,
+      "nsPerParse": 928.6224365234375
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 125377800,
+      "checksum": 16181728247808,
+      "nsPerParse": 956.5567016601562
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 122329500,
+      "checksum": 16181728247808,
+      "nsPerParse": 933.3000183105469
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 164404200,
+      "checksum": 2097152,
+      "nsPerParse": 20068.8720703125
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 162308900,
+      "checksum": 2097152,
+      "nsPerParse": 19813.09814453125
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 172115700,
+      "checksum": 2097152,
+      "nsPerParse": 21010.21728515625
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 160341700,
+      "checksum": 2097152,
+      "nsPerParse": 19572.96142578125
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 161505500,
+      "checksum": 2097152,
+      "nsPerParse": 19715.02685546875
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 189200700,
+      "checksum": 4045432061952,
+      "nsPerParse": 5773.9471435546875
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 192005300,
+      "checksum": 4045432061952,
+      "nsPerParse": 5859.5367431640625
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 177063900,
+      "checksum": 4045432061952,
+      "nsPerParse": 5403.5614013671875
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 179136900,
+      "checksum": 4045432061952,
+      "nsPerParse": 5466.8243408203125
+    },
+    {
+      "fork": 6,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 183453900,
+      "checksum": 4045432061952,
+      "nsPerParse": 5598.5687255859375
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 142170800,
+      "checksum": 2097152,
+      "nsPerParse": 1084.6771240234375
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 141526200,
+      "checksum": 2097152,
+      "nsPerParse": 1079.7592163085938
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 146808400,
+      "checksum": 2097152,
+      "nsPerParse": 1120.0592041015625
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 157266200,
+      "checksum": 2097152,
+      "nsPerParse": 1199.8458862304688
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 146697800,
+      "checksum": 2097152,
+      "nsPerParse": 1119.2153930664062
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 121416900,
+      "checksum": 16181728247808,
+      "nsPerParse": 926.3374328613281
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 122798400,
+      "checksum": 16181728247808,
+      "nsPerParse": 936.87744140625
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 120579700,
+      "checksum": 16181728247808,
+      "nsPerParse": 919.9501037597656
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 120352100,
+      "checksum": 16181728247808,
+      "nsPerParse": 918.2136535644531
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 121327100,
+      "checksum": 16181728247808,
+      "nsPerParse": 925.6523132324219
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 165245200,
+      "checksum": 2097152,
+      "nsPerParse": 20171.533203125
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 170686400,
+      "checksum": 2097152,
+      "nsPerParse": 20835.7421875
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 163531500,
+      "checksum": 2097152,
+      "nsPerParse": 19962.34130859375
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 163717000,
+      "checksum": 2097152,
+      "nsPerParse": 19984.9853515625
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 167609900,
+      "checksum": 2097152,
+      "nsPerParse": 20460.19287109375
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 182168400,
+      "checksum": 4045432061952,
+      "nsPerParse": 5559.33837890625
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 180088400,
+      "checksum": 4045432061952,
+      "nsPerParse": 5495.86181640625
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 186545200,
+      "checksum": 4045432061952,
+      "nsPerParse": 5692.90771484375
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 182386100,
+      "checksum": 4045432061952,
+      "nsPerParse": 5565.9820556640625
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 202217500,
+      "checksum": 4045432061952,
+      "nsPerParse": 6171.1883544921875
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 145219500,
+      "checksum": 2097152,
+      "nsPerParse": 1107.9368591308594
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 145952100,
+      "checksum": 2097152,
+      "nsPerParse": 1113.5261535644531
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 146241800,
+      "checksum": 2097152,
+      "nsPerParse": 1115.7363891601562
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 154321400,
+      "checksum": 2097152,
+      "nsPerParse": 1177.3788452148438
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 142004400,
+      "checksum": 2097152,
+      "nsPerParse": 1083.4075927734375
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 118491900,
+      "checksum": 16181728247808,
+      "nsPerParse": 904.0214538574219
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 121780500,
+      "checksum": 16181728247808,
+      "nsPerParse": 929.1114807128906
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 131769000,
+      "checksum": 16181728247808,
+      "nsPerParse": 1005.3176879882812
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 124273800,
+      "checksum": 16181728247808,
+      "nsPerParse": 948.1338500976562
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 121101000,
+      "checksum": 16181728247808,
+      "nsPerParse": 923.9273071289062
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 158305300,
+      "checksum": 2097152,
+      "nsPerParse": 19324.37744140625
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 161886700,
+      "checksum": 2097152,
+      "nsPerParse": 19761.56005859375
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 160468200,
+      "checksum": 2097152,
+      "nsPerParse": 19588.4033203125
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 164876000,
+      "checksum": 2097152,
+      "nsPerParse": 20126.46484375
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 163179000,
+      "checksum": 2097152,
+      "nsPerParse": 19919.3115234375
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 188990800,
+      "checksum": 4045432061952,
+      "nsPerParse": 5767.54150390625
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 183233100,
+      "checksum": 4045432061952,
+      "nsPerParse": 5591.8304443359375
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 180001600,
+      "checksum": 4045432061952,
+      "nsPerParse": 5493.212890625
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 177865400,
+      "checksum": 4045432061952,
+      "nsPerParse": 5428.021240234375
+    },
+    {
+      "fork": 7,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 191055900,
+      "checksum": 4045432061952,
+      "nsPerParse": 5830.5633544921875
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 197680000,
+      "checksum": 134217728,
+      "nsPerParse": 23.565292358398438
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 197297400,
+      "checksum": 134217728,
+      "nsPerParse": 23.51968288421631
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 206090300,
+      "checksum": 134217728,
+      "nsPerParse": 24.567878246307373
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 200903200,
+      "checksum": 134217728,
+      "nsPerParse": 23.949527740478516
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 191667300,
+      "checksum": 134217728,
+      "nsPerParse": 22.848522663116455
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 112327100,
+      "checksum": 258907651964928,
+      "nsPerParse": 53.56173515319824
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 111516500,
+      "checksum": 258907651964928,
+      "nsPerParse": 53.17521095275879
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 107591900,
+      "checksum": 258907651964928,
+      "nsPerParse": 51.303815841674805
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 105515500,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.313711166381836
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 103788100,
+      "checksum": 258907651964928,
+      "nsPerParse": 49.49002265930176
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 152123900,
+      "checksum": 67108864,
+      "nsPerParse": 580.3066253662109
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 151645000,
+      "checksum": 67108864,
+      "nsPerParse": 578.4797668457031
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 150657600,
+      "checksum": 67108864,
+      "nsPerParse": 574.713134765625
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149296000,
+      "checksum": 67108864,
+      "nsPerParse": 569.51904296875
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149797400,
+      "checksum": 67108864,
+      "nsPerParse": 571.4317321777344
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 138060100,
+      "checksum": 129453825982464,
+      "nsPerParse": 131.66437149047852
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 143688400,
+      "checksum": 129453825982464,
+      "nsPerParse": 137.0319366455078
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 140318400,
+      "checksum": 129453825982464,
+      "nsPerParse": 133.81805419921875
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 139605500,
+      "checksum": 129453825982464,
+      "nsPerParse": 133.13817977905273
+    },
+    {
+      "fork": 7,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 139632600,
+      "checksum": 129453825982464,
+      "nsPerParse": 133.16402435302734
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 146934600,
+      "checksum": 2097152,
+      "nsPerParse": 1121.0220336914062
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 144697100,
+      "checksum": 2097152,
+      "nsPerParse": 1103.9512634277344
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 144160100,
+      "checksum": 2097152,
+      "nsPerParse": 1099.8542785644531
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 147370800,
+      "checksum": 2097152,
+      "nsPerParse": 1124.3499755859375
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 140301400,
+      "checksum": 2097152,
+      "nsPerParse": 1070.4147338867188
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 121860100,
+      "checksum": 16181728247808,
+      "nsPerParse": 929.7187805175781
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 121325000,
+      "checksum": 16181728247808,
+      "nsPerParse": 925.6362915039062
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 122848700,
+      "checksum": 16181728247808,
+      "nsPerParse": 937.2611999511719
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 117982900,
+      "checksum": 16181728247808,
+      "nsPerParse": 900.1380920410156
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 120484000,
+      "checksum": 16181728247808,
+      "nsPerParse": 919.219970703125
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 159946700,
+      "checksum": 2097152,
+      "nsPerParse": 19524.74365234375
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 159333400,
+      "checksum": 2097152,
+      "nsPerParse": 19449.8779296875
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 170544700,
+      "checksum": 2097152,
+      "nsPerParse": 20818.44482421875
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 168746900,
+      "checksum": 2097152,
+      "nsPerParse": 20598.98681640625
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 162388900,
+      "checksum": 2097152,
+      "nsPerParse": 19822.86376953125
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 180467500,
+      "checksum": 4045432061952,
+      "nsPerParse": 5507.4310302734375
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 178631500,
+      "checksum": 4045432061952,
+      "nsPerParse": 5451.4007568359375
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 184123900,
+      "checksum": 4045432061952,
+      "nsPerParse": 5619.0155029296875
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 182155600,
+      "checksum": 4045432061952,
+      "nsPerParse": 5558.94775390625
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 183871200,
+      "checksum": 4045432061952,
+      "nsPerParse": 5611.3037109375
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 198146300,
+      "checksum": 134217728,
+      "nsPerParse": 23.620879650115967
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 199091800,
+      "checksum": 134217728,
+      "nsPerParse": 23.73359203338623
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 199712700,
+      "checksum": 134217728,
+      "nsPerParse": 23.80760908126831
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 205787900,
+      "checksum": 134217728,
+      "nsPerParse": 24.531829357147217
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "literal16",
+      "iterations": 8388608,
+      "elapsedNs": 201238000,
+      "checksum": 134217728,
+      "nsPerParse": 23.989439010620117
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 102769600,
+      "checksum": 258907651964928,
+      "nsPerParse": 49.004364013671875
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 110123300,
+      "checksum": 258907651964928,
+      "nsPerParse": 52.510881423950195
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 115565900,
+      "checksum": 258907651964928,
+      "nsPerParse": 55.10611534118652
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 106171000,
+      "checksum": 258907651964928,
+      "nsPerParse": 50.626277923583984
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "integer9",
+      "iterations": 2097152,
+      "elapsedNs": 113286400,
+      "checksum": 258907651964928,
+      "nsPerParse": 54.0191650390625
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 154858800,
+      "checksum": 67108864,
+      "nsPerParse": 590.7394409179688
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 152732800,
+      "checksum": 67108864,
+      "nsPerParse": 582.62939453125
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 151949800,
+      "checksum": 67108864,
+      "nsPerParse": 579.6424865722656
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 152984400,
+      "checksum": 67108864,
+      "nsPerParse": 583.5891723632812
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "scan256",
+      "iterations": 262144,
+      "elapsedNs": 149485400,
+      "checksum": 67108864,
+      "nsPerParse": 570.2415466308594
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 123485600,
+      "checksum": 129453825982464,
+      "nsPerParse": 117.76504516601562
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 132238400,
+      "checksum": 129453825982464,
+      "nsPerParse": 126.11236572265625
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 121613100,
+      "checksum": 129453825982464,
+      "nsPerParse": 115.97929000854492
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 120745500,
+      "checksum": 129453825982464,
+      "nsPerParse": 115.15188217163086
+    },
+    {
+      "fork": 8,
+      "backend": "java",
+      "workload": "trimmed_integer",
+      "iterations": 1048576,
+      "elapsedNs": 127488100,
+      "checksum": 129453825982464,
+      "nsPerParse": 121.58212661743164
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 141543200,
+      "checksum": 2097152,
+      "nsPerParse": 1079.888916015625
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 145902500,
+      "checksum": 2097152,
+      "nsPerParse": 1113.1477355957031
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 142425100,
+      "checksum": 2097152,
+      "nsPerParse": 1086.6172790527344
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 139486400,
+      "checksum": 2097152,
+      "nsPerParse": 1064.19677734375
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "literal16",
+      "iterations": 131072,
+      "elapsedNs": 146667000,
+      "checksum": 2097152,
+      "nsPerParse": 1118.9804077148438
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 122426100,
+      "checksum": 16181728247808,
+      "nsPerParse": 934.0370178222656
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 119828200,
+      "checksum": 16181728247808,
+      "nsPerParse": 914.2166137695312
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 124875800,
+      "checksum": 16181728247808,
+      "nsPerParse": 952.7267456054688
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 130690000,
+      "checksum": 16181728247808,
+      "nsPerParse": 997.0855712890625
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "integer9",
+      "iterations": 131072,
+      "elapsedNs": 127944200,
+      "checksum": 16181728247808,
+      "nsPerParse": 976.1367797851562
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 170057300,
+      "checksum": 2097152,
+      "nsPerParse": 20758.94775390625
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 166848600,
+      "checksum": 2097152,
+      "nsPerParse": 20367.2607421875
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 167438900,
+      "checksum": 2097152,
+      "nsPerParse": 20439.31884765625
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 162633800,
+      "checksum": 2097152,
+      "nsPerParse": 19852.7587890625
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "scan256",
+      "iterations": 8192,
+      "elapsedNs": 171832600,
+      "checksum": 2097152,
+      "nsPerParse": 20975.6591796875
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 181918000,
+      "checksum": 4045432061952,
+      "nsPerParse": 5551.69677734375
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 183174900,
+      "checksum": 4045432061952,
+      "nsPerParse": 5590.0543212890625
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 183718600,
+      "checksum": 4045432061952,
+      "nsPerParse": 5606.646728515625
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 179921700,
+      "checksum": 4045432061952,
+      "nsPerParse": 5490.7745361328125
+    },
+    {
+      "fork": 8,
+      "backend": "foster-native-before",
+      "workload": "trimmed_integer",
+      "iterations": 32768,
+      "elapsedNs": 185776600,
+      "checksum": 4045432061952,
+      "nsPerParse": 5669.451904296875
+    }
+  ],
+  "summary": [
+    {
+      "workload": "literal16",
+      "backend": "java",
+      "medianNs": 23.565292358398438,
+      "minForkMedianNs": 22.958946228027344,
+      "maxForkMedianNs": 23.938357830047607,
+      "forkMedianNs": [
+        23.63612651824951,
+        23.690593242645264,
+        23.427581787109375,
+        22.958946228027344,
+        23.39046001434326,
+        23.938357830047607,
+        23.04661273956299,
+        23.565292358398438,
+        23.80760908126831
+      ]
+    },
+    {
+      "workload": "literal16",
+      "backend": "foster-native-before",
+      "medianNs": 1110.2638244628906,
+      "minForkMedianNs": 1077.7732849121094,
+      "maxForkMedianNs": 1134.6885681152344,
+      "forkMedianNs": [
+        1119.2649841308594,
+        1077.7732849121094,
+        1110.2638244628906,
+        1111.8354797363281,
+        1134.6885681152344,
+        1082.1456909179688,
+        1082.3257446289062,
+        1119.2153930664062,
+        1086.6172790527344
+      ]
+    },
+    {
+      "workload": "literal16",
+      "backend": "foster-native",
+      "medianNs": 1103.9512634277344,
+      "minForkMedianNs": 1076.0726928710938,
+      "maxForkMedianNs": 1123.6282348632812,
+      "forkMedianNs": [
+        1090.8721923828125,
+        1076.0726928710938,
+        1084.8297119140625,
+        1097.5654602050781,
+        1123.6282348632812,
+        1110.0990295410156,
+        1107.2494506835938,
+        1113.5261535644531,
+        1103.9512634277344
+      ]
+    },
+    {
+      "workload": "integer9",
+      "backend": "java",
+      "medianNs": 50.20627975463867,
+      "minForkMedianNs": 48.8161563873291,
+      "maxForkMedianNs": 55.89017868041992,
+      "forkMedianNs": [
+        48.8161563873291,
+        50.1673698425293,
+        48.92468452453613,
+        50.20627975463867,
+        50.1399040222168,
+        55.89017868041992,
+        51.06515884399414,
+        51.303815841674805,
+        52.510881423950195
+      ]
+    },
+    {
+      "workload": "integer9",
+      "backend": "foster-native-before",
+      "medianNs": 937.0765686035156,
+      "minForkMedianNs": 925.6523132324219,
+      "maxForkMedianNs": 957.3654174804688,
+      "forkMedianNs": [
+        931.7840576171875,
+        936.9026184082031,
+        943.1083679199219,
+        937.0765686035156,
+        935.1325988769531,
+        957.3654174804688,
+        945.0813293457031,
+        925.6523132324219,
+        952.7267456054688
+      ]
+    },
+    {
+      "workload": "integer9",
+      "backend": "foster-native",
+      "medianNs": 926.9790649414062,
+      "minForkMedianNs": 905.5976867675781,
+      "maxForkMedianNs": 965.2679443359375,
+      "forkMedianNs": [
+        965.2679443359375,
+        926.9790649414062,
+        911.4028930664062,
+        941.3055419921875,
+        924.3789672851562,
+        905.5976867675781,
+        928.6224365234375,
+        929.1114807128906,
+        925.6362915039062
+      ]
+    },
+    {
+      "workload": "scan256",
+      "backend": "java",
+      "medianNs": 574.713134765625,
+      "minForkMedianNs": 569.8398590087891,
+      "maxForkMedianNs": 582.62939453125,
+      "forkMedianNs": [
+        569.8398590087891,
+        570.9968566894531,
+        577.2975921630859,
+        575.1411437988281,
+        573.0369567871094,
+        574.7470855712891,
+        573.9604949951172,
+        574.713134765625,
+        582.62939453125
+      ]
+    },
+    {
+      "workload": "scan256",
+      "backend": "foster-native-before",
+      "medianNs": 20123.046875,
+      "minForkMedianNs": 19872.1435546875,
+      "maxForkMedianNs": 20439.31884765625,
+      "forkMedianNs": [
+        19982.421875,
+        20025.341796875,
+        20123.046875,
+        20039.74609375,
+        19872.1435546875,
+        20140.88134765625,
+        20202.23388671875,
+        20171.533203125,
+        20439.31884765625
+      ]
+    },
+    {
+      "workload": "scan256",
+      "backend": "foster-native",
+      "medianNs": 19813.09814453125,
+      "minForkMedianNs": 19453.466796875,
+      "maxForkMedianNs": 20314.6728515625,
+      "forkMedianNs": [
+        19485.5224609375,
+        19453.466796875,
+        20314.6728515625,
+        19791.95556640625,
+        20294.6533203125,
+        20015.95458984375,
+        19813.09814453125,
+        19761.56005859375,
+        19822.86376953125
+      ]
+    },
+    {
+      "workload": "trimmed_integer",
+      "backend": "java",
+      "medianNs": 107.45315551757812,
+      "minForkMedianNs": 101.29566192626953,
+      "maxForkMedianNs": 133.16402435302734,
+      "forkMedianNs": [
+        101.29566192626953,
+        115.92092514038086,
+        108.4010124206543,
+        103.8421630859375,
+        107.45315551757812,
+        104.69512939453125,
+        106.26697540283203,
+        133.16402435302734,
+        117.76504516601562
+      ]
+    },
+    {
+      "workload": "trimmed_integer",
+      "backend": "foster-native-before",
+      "medianNs": 5614.801025390625,
+      "minForkMedianNs": 5529.595947265625,
+      "maxForkMedianNs": 5788.4490966796875,
+      "forkMedianNs": [
+        5614.801025390625,
+        5640.753173828125,
+        5529.595947265625,
+        5583.23974609375,
+        5666.339111328125,
+        5644.281005859375,
+        5788.4490966796875,
+        5565.9820556640625,
+        5590.0543212890625
+      ]
+    },
+    {
+      "workload": "trimmed_integer",
+      "backend": "foster-native",
+      "medianNs": 5598.5687255859375,
+      "minForkMedianNs": 5521.10595703125,
+      "maxForkMedianNs": 5678.3599853515625,
+      "forkMedianNs": [
+        5657.8369140625,
+        5536.5631103515625,
+        5521.10595703125,
+        5618.0633544921875,
+        5638.3819580078125,
+        5678.3599853515625,
+        5598.5687255859375,
+        5591.8304443359375,
+        5558.94775390625
+      ]
+    }
+  ],
+  "artifactIdentity": {
+    "before": {
+      "objectSha256": "1fd10a6b09fb0dfcc8185553ca465c11563630ad28003aab5cac870b14ec2bc0",
+      "entrySourceSha256": "c0276ca6d43c60bcfbb5a23dcf35d496591e37d225f050e4100bf0031138cff4",
+      "runtimeLibrarySha256": "654ace023fdab48303b99bf12b1510e2cd8bd0a6e253d4973479118e27609c2e",
+      "text": {
+        "sha256": "ce5e3d512135d0669bb916a193b2c8581529b1112a9fdbb929ea30f41f75381e",
+        "size": 737792,
+        "rva": 4096
+      }
+    },
+    "after": {
+      "objectSha256": "1fd10a6b09fb0dfcc8185553ca465c11563630ad28003aab5cac870b14ec2bc0",
+      "entrySourceSha256": "c0276ca6d43c60bcfbb5a23dcf35d496591e37d225f050e4100bf0031138cff4",
+      "runtimeLibrarySha256": "654ace023fdab48303b99bf12b1510e2cd8bd0a6e253d4973479118e27609c2e",
+      "text": {
+        "sha256": "ce5e3d512135d0669bb916a193b2c8581529b1112a9fdbb929ea30f41f75381e",
+        "size": 737792,
+        "rva": 4096
+      }
+    },
+    "linkedTextIdentical": true
+  },
+  "allocationCensusFile": "managed-result-storage-allocations.json",
+  "interpretation": "Taker has no selected managed result slots. Objects, runtime, entry source and linked .text are identical; timing differences are noise, not an optimization effect.",
+  "finalCompilerVerification": {
+    "compilerSha256": "9dbf1786d4c9b32030a0ea231e158a7136515d31884609b2dbdf778d319e5522",
+    "artifactIdentity": {
+      "before": {
+        "objectSha256": "1fd10a6b09fb0dfcc8185553ca465c11563630ad28003aab5cac870b14ec2bc0",
+        "entrySourceSha256": "c0276ca6d43c60bcfbb5a23dcf35d496591e37d225f050e4100bf0031138cff4",
+        "runtimeLibrarySha256": "654ace023fdab48303b99bf12b1510e2cd8bd0a6e253d4973479118e27609c2e",
+        "text": {
+          "sha256": "ce5e3d512135d0669bb916a193b2c8581529b1112a9fdbb929ea30f41f75381e",
+          "size": 737792,
+          "rva": 4096
+        }
+      },
+      "after": {
+        "objectSha256": "1fd10a6b09fb0dfcc8185553ca465c11563630ad28003aab5cac870b14ec2bc0",
+        "entrySourceSha256": "c0276ca6d43c60bcfbb5a23dcf35d496591e37d225f050e4100bf0031138cff4",
+        "runtimeLibrarySha256": "654ace023fdab48303b99bf12b1510e2cd8bd0a6e253d4973479118e27609c2e",
+        "text": {
+          "sha256": "ce5e3d512135d0669bb916a193b2c8581529b1112a9fdbb929ea30f41f75381e",
+          "size": 737792,
+          "rva": 4096
+        }
+      },
+      "linkedTextIdentical": true
+    },
+    "explanation": "Final address-taken-home and implicit-overwrite guards were added after timing. Rebuilt final Taker objects, entry source, runtime library and linked .text match the timed images exactly; runtime timings therefore remain applicable."
+  },
+  "validation": {
+    "nativeTestsPassed": 135,
+    "nativeTestsIgnored": 2,
+    "documentationTestsPassed": 2,
+    "takerPackageTestsPassed": 46,
+    "manualTakerAllocationCensusPassed": true,
+    "liveSlotOrdinaryAndActorCancellationPassed": true,
+    "reportedBatchChecksums": 540
+  }
+}

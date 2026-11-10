@@ -674,6 +674,7 @@ pub fn type_states(
 }
 pub fn slot_instruction(instruction: &crate::codegen::storage::Instruction) -> engine::Instruction {
     match instruction {
+        crate::codegen::storage::Instruction::KeepAlive { .. } => engine::Instruction::KeepAlive,
         crate::codegen::storage::Instruction::Drop { register } => engine::Instruction::Drop {
             register: Value(u32::from(register.0)),
         },

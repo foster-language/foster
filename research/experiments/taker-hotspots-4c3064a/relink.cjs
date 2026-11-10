@@ -1,0 +1,10 @@
+// Relink the captured Java-comparison components without rebuilding the runtime.
+const fs=require('fs'),path=require('path'),crypto=require('crypto'),assert=require('assert/strict'),{spawnSync}=require('child_process');
+const repo=path.resolve(__dirname,'../../..'),root=path.join(repo,'target/research/taker-hotspots-4c3064a'),timing=path.join(repo,'target/research/taker-java-4c3064a');
+fs.mkdirSync(root,{recursive:true});const library=fs.readFileSync(path.join(timing,'runtime-library.txt'),'utf8'),dep=JSON.parse(fs.readFileSync(path.join(path.dirname(library),'dependencies.json'),'utf8'));
+fs.copyFileSync(path.join(timing,'entry-source.rs'),path.join(root,'entry.rs'));fs.copyFileSync(path.join(timing,'program.obj'),path.join(root,'program.obj'));
+const args=['--extern','may='+dep.may,'--extern','mimalloc='+dep.mimalloc];for(const p of dep.search_paths)args.push('-L',p);
+args.push('--extern','foster_native_runtime='+library,'--edition=2024',path.join(root,'entry.rs'),'-C','opt-level=2','-C','link-arg='+path.join(root,'program.obj'),'-C','link-arg=/MAP:'+path.join(root,'native.map'),'-o',path.join(root,'benchmark.exe'));
+const r=spawnSync('C:/Users/jason/.cargo/bin/rustc.exe',args,{cwd:repo,encoding:'utf8'});fs.writeFileSync(path.join(root,'link.log'),r.stdout+r.stderr);assert.equal(r.status,0,r.stderr);fs.writeFileSync(path.join(root,'link-arguments.json'),JSON.stringify({library,args},null,2)+'\n');
+const text=file=>{const b=fs.readFileSync(file),pe=b.readUInt32LE(0x3c),n=b.readUInt16LE(pe+6),start=pe+24+b.readUInt16LE(pe+20);for(let i=0;i<n;i++){const p=start+i*40;if(b.subarray(p,p+8).toString().split('\0')[0]==='.text'){const size=b.readUInt32LE(p+16),offset=b.readUInt32LE(p+20);return{sha256:crypto.createHash('sha256').update(b.subarray(offset,offset+size)).digest('hex'),size,rva:b.readUInt32LE(p+12)}}}throw Error('missing .text')};
+const identity={timing:text(path.join(timing,'benchmark.exe')),diagnostic:text(path.join(root,'benchmark.exe'))};assert.deepEqual(identity.timing,identity.diagnostic);fs.writeFileSync(path.join(root,'text-identity.json'),JSON.stringify(identity,null,2)+'\n');console.log(identity);

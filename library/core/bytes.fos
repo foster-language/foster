@@ -33,6 +33,8 @@ impl BytesHost {
     static func from_list(values: List<Byte>) -> Bytes [consume values] = intrinsic("bytes.from_list")
     /// Expands compact storage into a Foster list.
     static func to_list(values: &Bytes) -> List<Byte> = intrinsic("bytes.to_list")
+    /// Copies a checked half-open range directly into compact storage.
+    static func slice(values: &Bytes, start: Int, end: Int) -> Bytes [read values] = intrinsic("bytes.slice")
 }
 
 /// Immutable binary data backed by compact private host storage.
@@ -87,7 +89,7 @@ impl Bytes {
 
     /// Returns an independent immutable byte value.
     pub func copy() -> Self [read self] {
-        BytesHost.from_list(BytesHost.to_list(self))
+        BytesHost.slice(self, 0, self.length)
     }
 
     /// Creates an empty immutable byte sequence.
@@ -135,13 +137,7 @@ impl Bytes {
     /// Asserts unless `0 <= start <= end <= length`; bounds are not clamped.
     pub func slice(start: Int, end: Int) -> Bytes {
         assert(start >= 0 && end >= start && end <= self.length, "byte slice is out of bounds")
-        let output = []
-        let index = start
-        while index < end {
-            output.push(self[index])
-            index = index + 1
-        }
-        Bytes.from(move output)
+        BytesHost.slice(self, start, end)
     }
 
     /// Expands compact bytes into a Foster list.

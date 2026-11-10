@@ -1,6 +1,6 @@
 # Symbolic modules and callable descriptors
 
-Descriptor version 5, carried by bytecode version 45. Defined in `foster::symbols`.
+Descriptor version 5, carried by bytecode version 46. Defined in `foster::symbols`.
 
 Foster groups compiled functions and nominal type bindings by package and module. Symbol resolution
 happens before execution; the VM and native backend continue to use program-local function IDs.

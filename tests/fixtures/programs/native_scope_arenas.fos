@@ -1,0 +1,36 @@
+type Watched {
+    value: Int
+}
+
+impl Watched {
+    func deinit() -> () {
+        println(self.value)
+    }
+}
+
+type Holder {
+    child: Watched, tag: Int
+}
+
+func sample(value: Int) -> Int {
+    let result = 0
+    let index = 0
+    while index < 2 {
+        result = :local {
+            let holder = Holder {
+                child: Watched {
+                    value
+                }, tag: 0
+            }
+            let alias = move holder
+            let view = & alias.tag
+            alias.child.value + view
+        }
+        index = index + 1
+    }
+    result
+}
+
+func main() -> Int {
+    sample(20) + sample(22)
+}

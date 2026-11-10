@@ -1,0 +1,53 @@
+import core.string.String
+
+type Token {
+    value: Int
+}
+impl Token {
+    func deinit() -> () {
+        println(self.value)
+    }
+}
+type Input {
+    text: String, token: Token
+}
+type Matched {
+    input: Input, value: Int
+}
+enum ParseResult = Match(Matched) | Failed(Int)
+
+func input(token: Token, text: &String) -> Input {
+    Input {
+        text: text.copy(), token: move token
+    }
+}
+func parse(token: Token, text: &String) -> ParseResult {
+    let index = 0
+    while index < 1 {
+        index = index + 1
+    }
+    ParseResult.Match(Matched {
+        input: input(move token, text), value: 42
+    })
+}
+func forward(token: Token, text: &String) -> ParseResult {
+    parse(move token, text)
+}
+func extract(result: &ParseResult) -> Int {
+    branch result {
+        ParseResult.Match(found) -> found.value
+        ParseResult.Failed(value) -> value
+    }
+}
+func main() -> Int {
+    let index = 0
+    while index < 3 {
+        let token = Token {
+            value: 7
+        }
+        let result = forward(move token, "kept")
+        assert(extract(result) == 42)
+        index = index + 1
+    }
+    42
+}

@@ -291,6 +291,7 @@ pub(super) fn seal_function_with_evidence(
                 state[usize::from(object.0)] = Some(unique);
             }
             match operation {
+                storage::Instruction::KeepAlive { .. } => {}
                 storage::Instruction::Jump { target } => {
                     terminator_span = source_span;
                     let target =

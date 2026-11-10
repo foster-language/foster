@@ -550,7 +550,9 @@ leaving its current control path. A value successfully moved into a destination 
 environment is no longer owned by its temporary.
 Owned function storage is subject to the destruction rules in the ownership model; borrowed
 parameters do not destroy their caller's storage. Earlier last-use disposal is allowed only when
-observably equivalent. `core.drop.Drop` declares `func deinit() -> ()`. A matching method
+observably equivalent. An unreachable scope exit after a divergent loop does not end an
+active owner's lifetime before the loop; failure or cancellation still performs its cleanup.
+`core.drop.Drop` declares `func deinit() -> ()`. A matching method
 runs automatically once when ownership ends, before owned fields and payloads are released.
 It borrows the complete receiver, cannot suspend, and cannot be called directly. Locals are cleaned
 up in reverse binding order on scope exit; replacement cleans the old value after evaluating the

@@ -51,35 +51,45 @@ pub(super) fn compact(program: &mut Program) -> bool {
             .copied()
             .map(|register| (register, HashSet::new()))
             .collect::<HashMap<_, _>>();
-        add_clique(
-            &mut interference,
-            &(0..prefix).map(Register).collect::<Vec<_>>(),
-        );
+        // Pinned slots receive dedicated colors below. Their interference is
+        // implicit; repeatedly materializing their edges in every live clique
+        // makes large scope-owner sets needlessly quadratic in memory and time.
+        let colorable = |register: &Register| !pinned.contains(register);
         for (index, instruction) in function.instructions.iter().enumerate() {
             add_clique(
                 &mut interference,
-                &live.live_in[index].iter().copied().collect::<Vec<_>>(),
+                &live.live_in[index]
+                    .iter()
+                    .copied()
+                    .filter(&colorable)
+                    .collect::<Vec<_>>(),
             );
-            let definitions = definitions(instruction);
+            let definitions = definitions(instruction)
+                .into_iter()
+                .filter(&colorable)
+                .collect::<Vec<_>>();
             add_clique(&mut interference, &definitions);
-            add_clique(&mut interference, &uses(instruction));
+            add_clique(
+                &mut interference,
+                &uses(instruction)
+                    .into_iter()
+                    .filter(&colorable)
+                    .collect::<Vec<_>>(),
+            );
             if let Instruction::LoadField {
                 destination,
                 object,
                 ..
             } = instruction
             {
-                add_edge(&mut interference, *destination, *object);
-            }
-            for definition in definitions {
-                for live in &live.live_out[index] {
-                    add_edge(&mut interference, definition, *live);
+                if colorable(destination) && colorable(object) {
+                    add_edge(&mut interference, *destination, *object);
                 }
             }
-        }
-        for pin in &pinned {
-            for register in &registers {
-                add_edge(&mut interference, *pin, *register);
+            for definition in definitions {
+                for live in live.live_out[index].iter().filter(|r| colorable(r)) {
+                    add_edge(&mut interference, definition, *live);
+                }
             }
         }
 
@@ -97,6 +107,7 @@ pub(super) fn compact(program: &mut Program) -> bool {
             mapping.insert(register, Register(next_color));
             next_color += 1;
         }
+        let first_colorable = next_color;
         let mut remaining = registers
             .into_iter()
             .filter(|register| !mapping.contains_key(register))
@@ -109,7 +120,7 @@ pub(super) fn compact(program: &mut Program) -> bool {
                 .filter_map(|neighbor| mapping.get(neighbor))
                 .map(|register| register.0)
                 .collect::<HashSet<_>>();
-            let color = (0..next_color)
+            let color = (first_colorable..next_color)
                 .find(|color| !neighbor_colors.contains(color))
                 .unwrap_or_else(|| {
                     let color = next_color;

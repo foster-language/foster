@@ -41,6 +41,8 @@ use crate::vm;
 
 pub mod abi;
 mod buffers;
+mod callable_specialization;
+mod call_regions;
 mod c_arguments;
 use buffers::{
     allocate_native_buffer, allocate_native_buffer_dynamic, allocate_native_byte_buffer,
@@ -95,6 +97,7 @@ mod erasure;
 mod reference_results;
 mod representation;
 mod result_storage;
+mod scope_arenas;
 use representation::{
     concrete_native_type, instruction_layout_type, native_builtin_result_types, native_type,
     record_uses_dynamic_dispatch, specialized_executable_type,
@@ -175,6 +178,7 @@ struct NativeIrEnvironment<'a> {
     compilation: &'a Compilation,
     program: &'a Program,
     projections: &'a HashMap<FunctionId, std::sync::Arc<crate::codegen::shared::ProjectionFacts>>,
+    places: &'a HashMap<FunctionId, crate::codegen::shared::PlaceFacts>,
     function_types: &'a HashMap<FunctionId, ir::Signature>,
     runtime_string_indices: &'a HashMap<u16, u64>,
     runtime_literal_indices: &'a HashMap<String, u64>,
@@ -189,6 +193,10 @@ struct NativeIrEnvironment<'a> {
 
 /// Shared immutable state for lowering one module's functions to Cranelift.
 struct NativeBackend<'a> {
+    call_regions: &'a call_regions::Analysis,
+    region_functions: &'a HashMap<FunctionId, FuncId>,
+    callable_specialization: bool,
+    prepared_functions: &'a [NativeFunction],
     ir: NativeIrEnvironment<'a>,
     functions: &'a HashMap<FunctionId, FuncId>,
     context_functions: &'a HashMap<FunctionId, FuncId>,
@@ -196,9 +204,12 @@ struct NativeBackend<'a> {
     fresh_results: &'a HashMap<FunctionId, result_storage::FreshResult>,
     result_placements: &'a HashMap<FunctionId, result_storage::Placement>,
     inline_aggregates: &'a HashMap<FunctionId, inline_aggregates::Plan>,
+    scope_arenas: &'a HashMap<FunctionId, scope_arenas::Plan>,
     callable_thunks: &'a HashMap<(LayoutId, Option<LayoutId>), FuncId>,
     remote_thunks: &'a HashMap<FunctionId, FuncId>,
     release_thunks: &'a HashMap<LayoutId, FuncId>,
+    in_place_release_thunks: &'a HashMap<LayoutId, FuncId>,
+    in_place_destructors: &'a HashMap<LayoutId, FuncId>,
     objects: ObjectRuntime<'a>,
 }
 

@@ -1,6 +1,56 @@
 use super::*;
 
 #[test]
+fn borrowed_callable_storage_is_normalized_before_reference_exposure() {
+    use crate::codegen::types::ExecutableType;
+    use crate::native::LayoutKind;
+    let compilation = crate::compile(include_str!(
+        "../../../../../tests/fixtures/programs/native_borrowed_effectful_callables.fos"
+    ))
+    .unwrap();
+    for optimize in [false, true] {
+        let prepared = crate::native::prepare_with_options(
+            &compilation,
+            crate::native::CompileOptions { optimize },
+        )
+        .unwrap();
+        let mut references = 0;
+        for instance in &prepared.instances {
+            let source = &prepared.program.bodies[&instance.key.function];
+            assert_inference_order(&prepared, source, instance);
+        }
+        for function in &prepared.functions {
+            for entry in function.ir.blocks.iter().flat_map(|b| &b.instructions) {
+                let ir::Instruction::Portable(Instruction::MakeWholeReference { object, .. }) =
+                    &entry.instruction
+                else {
+                    continue;
+                };
+                let NativeType::Object(layout) = function.ir.value_type(*object) else {
+                    continue;
+                };
+                assert!(
+                    !matches!(
+                        prepared.layouts.get(layout).kind,
+                        LayoutKind::Closure { .. }
+                    ),
+                    "a concrete closure escaped behind a callable reference"
+                );
+                if matches!(
+                    prepared.layouts.get(layout).kind,
+                    LayoutKind::Builtin {
+                        ty: ExecutableType::Function { .. }
+                    }
+                ) {
+                    references += 1;
+                }
+            }
+        }
+        assert!(references > 0);
+    }
+}
+
+#[test]
 fn indexed_contract_references_keep_the_element_storage_layout() {
     use crate::codegen::{layout::LayoutKind, types::ExecutableType};
     let compilation = crate::compile(include_str!(

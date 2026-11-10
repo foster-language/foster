@@ -646,7 +646,10 @@ impl StringCursor {
     /// Returns `None` for reversed bounds, out-of-range offsets, or split UTF-8 scalars.
     pub func copy_text_span(start: Int, end: Int) -> Option<String> {
         return Option.None if end < start || !self.boundary?(start) || !self.boundary?(end)
-        Option.Some(decode_bytes(self.data.slice(start, end)))
+        // The snapshot is validated UTF-8; scalar-aligned endpoints preserve validity.
+        Option.Some(String {
+            value: self.data.slice(start, end)
+        })
     }
     /// Copies the text from the current position to the end.
     pub func copy_remaining() -> String {

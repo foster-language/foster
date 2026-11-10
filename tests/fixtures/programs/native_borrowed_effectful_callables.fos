@@ -1,0 +1,62 @@
+type Token {
+    value: Int
+}
+impl Token {
+    func deinit() -> () {
+        println(self.value)
+    }
+}
+
+func invoke(callback: &func(&Int) -> Int [mut $captures], value: &Int) -> Int {
+    callback(value)
+}
+func forward(callback: &func(&Int) -> Int [mut $captures], value: &Int) -> Int {
+    invoke(callback, value)
+}
+func replace(callback: &func(&Int) -> Int [mut $captures], replacement: func(&Int) -> Int [mut $captures]) -> () {
+    callback = move replacement
+}
+func captured_reference() -> Int {
+    let calls = 0
+    let callback = [& calls] (value: &Int) -> {
+        calls = calls + 1
+        value
+    }
+    let nested = [& callback] (value: &Int) -> callback(value)
+    let outer = [& nested] (value: &Int) -> nested(value)
+    assert(outer(42) == 42)
+    assert(calls == 1)
+    42
+}
+func main() -> Int {
+    assert(captured_reference() == 42)
+    :captured {
+        let calls = 0
+        let token = Token {
+            value: 77
+        }
+        let callback = [move token, & calls] (value: &Int) -> {
+            calls = calls + 1
+            value + token.value - 77
+        }
+        let index = 0
+        while index < 3 {
+            assert(invoke(callback, 42) == 42)
+            index = index + 1
+        }
+        assert(forward(callback, 42) == 42)
+        assert(calls == 4)
+        assert(forward([& calls] (value: &Int) -> {
+            calls = calls + 1
+            value
+        }, 42) == 42)
+        assert(calls == 5)
+        println(10)
+    }
+    println(11)
+    let offset = 40
+    let callback = (value: &Int) -> value + offset
+    replace(callback, (value: &Int) -> value + 2)
+    assert(invoke(callback, 40) == 42)
+    42
+}

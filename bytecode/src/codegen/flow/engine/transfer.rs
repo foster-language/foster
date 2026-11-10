@@ -133,6 +133,7 @@ pub(super) fn transfer(
         state.boolean_constants.clear();
     }
     match instruction {
+        Instruction::KeepAlive => {}
         Instruction::Unreachable => return Ok(Vec::new()),
         Instruction::CopyOnWrite {
             destination,

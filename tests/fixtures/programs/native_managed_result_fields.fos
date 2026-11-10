@@ -1,0 +1,40 @@
+import core.list.List
+import core.string.String
+
+enum Marker = Some(Int) | Empty
+type Packet {
+    numbers: List<Int>, text: String, marker: Marker, tag: Int
+}
+
+func make() -> Packet {
+    let index = 0
+    while index < 1 {
+        index = index + 1
+    }
+    Packet {
+        numbers: [20, 22], text: "kept", marker: Marker.Some(index), tag: 42
+    }
+}
+func marker_value(value: Marker) -> Int {
+    branch move value {
+        Marker.Some(result) -> result
+        Marker.Empty -> 0
+    }
+}
+
+func read_packet() -> Int {
+    let packet = make()
+    assert(packet.numbers.length == 2)
+    packet.tag
+}
+
+func main() -> Int {
+    assert(read_packet() == 42)
+    let packet = make()
+    let numbers = move packet.numbers
+    let text = move packet.text
+    let marker = marker_value(move packet.marker)
+    numbers.push(7)
+    assert(numbers.length == 3)
+    numbers[0] + numbers[1] + text.byte_length() + marker - 5
+}

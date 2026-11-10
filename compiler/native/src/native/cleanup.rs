@@ -63,6 +63,8 @@ pub(super) struct NativeBuilder<'a> {
     failure_returns: HashMap<Vec<(CleanupSource, FuncId)>, ClifBlock>,
     pub result_destination: Option<(ir::Value, ClifValue)>,
     pub inline_destinations: HashMap<ir::Value, ClifValue>,
+    pub allocation_region: Option<ClifValue>,
+    pub region_layouts: HashSet<LayoutId>,
 }
 
 impl<'a> NativeBuilder<'a> {
@@ -105,6 +107,8 @@ impl<'a> NativeBuilder<'a> {
             failure_returns: HashMap::new(),
             result_destination: None,
             inline_destinations: HashMap::new(),
+            allocation_region: None,
+            region_layouts: HashSet::new(),
         }
     }
 

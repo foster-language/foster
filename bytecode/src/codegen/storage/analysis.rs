@@ -65,7 +65,8 @@ pub fn definitions(instruction: &Instruction) -> Vec<Slot> {
             definitions.extend(bindings);
             definitions
         }
-        Instruction::StoreField { .. }
+        Instruction::KeepAlive { .. }
+        | Instruction::StoreField { .. }
         | Instruction::StoreIndex { .. }
         | Instruction::Jump { .. }
         | Instruction::JumpIfFalse { .. }
@@ -77,7 +78,9 @@ pub fn definitions(instruction: &Instruction) -> Vec<Slot> {
 pub fn uses(instruction: &Instruction) -> Vec<Slot> {
     let mut uses = Vec::new();
     match instruction {
-        Instruction::Drop { register } => uses.push(*register),
+        Instruction::Drop { register } | Instruction::KeepAlive { register } => {
+            uses.push(*register)
+        }
         Instruction::Move { source, .. } => uses.push(*source),
         Instruction::Unary { operand, .. } => uses.push(*operand),
         Instruction::Binary { left, right, .. } => {
@@ -195,6 +198,7 @@ pub fn liveness_with_write_bindings(
     let successors = (0..count)
         .map(|index| successors(&function.instructions, index))
         .collect::<Vec<_>>();
+    let loop_owners = loop_cleanup_uses(function, &successors);
     let mut predecessors = vec![Vec::new(); count];
     let mut use_sets = Vec::with_capacity(count);
     let mut def_sets = Vec::with_capacity(count);
@@ -204,6 +208,7 @@ pub fn liveness_with_write_bindings(
             predecessors[successor].push(index);
         }
         let mut reads = uses(instruction);
+        reads.extend(&loop_owners[index]);
         if matches!(instruction, Instruction::Return { .. }) {
             reads.extend(exit_uses);
         }
@@ -286,6 +291,76 @@ pub fn liveness_with_write_bindings(
     }
 }
 
+/// An explicit drop is a cleanup obligation, even if a divergent loop makes
+/// that lexical exit unreachable. Carry active obligations around backedges so
+/// last-use disposal cannot move observable destruction before the loop, and
+/// SSA sealing retains the owners needed by cancellation/failure cleanup.
+fn loop_cleanup_uses(function: &Function, successors: &[Vec<usize>]) -> Vec<Vec<Slot>> {
+    let count = function.instructions.len();
+    let mut uses = vec![Vec::new(); count];
+    if !successors
+        .iter()
+        .enumerate()
+        .any(|(index, targets)| targets.iter().any(|target| *target <= index))
+    {
+        return uses;
+    }
+    let scoped = function
+        .instructions
+        .iter()
+        .filter_map(|instruction| match instruction {
+            Instruction::Drop { register } => Some(*register),
+            _ => None,
+        })
+        .collect::<HashSet<_>>();
+    let prefix = function.captures.saturating_add(function.parameter_count());
+    let mut incoming = vec![None::<HashSet<Slot>>; count];
+    incoming[0] = Some(
+        (0..prefix)
+            .map(Slot)
+            .filter(|slot| scoped.contains(slot))
+            .collect(),
+    );
+    let mut pending = std::collections::VecDeque::from([0]);
+    let mut queued = vec![false; count];
+    queued[0] = true;
+    while let Some(index) = pending.pop_front() {
+        queued[index] = false;
+        let mut active = incoming[index].clone().unwrap();
+        match &function.instructions[index] {
+            Instruction::Drop { register } => {
+                active.remove(register);
+            }
+            instruction => active.extend(
+                definitions(instruction)
+                    .into_iter()
+                    .filter(|slot| scoped.contains(slot)),
+            ),
+        }
+        if successors[index].iter().any(|target| *target <= index) {
+            uses[index] = active.iter().copied().collect();
+        }
+        for &target in &successors[index] {
+            let changed = match &mut incoming[target] {
+                Some(previous) => {
+                    let before = previous.len();
+                    previous.extend(&active);
+                    previous.len() != before
+                }
+                entry @ None => {
+                    *entry = Some(active.clone());
+                    true
+                }
+            };
+            if changed && !queued[target] {
+                pending.push_back(target);
+                queued[target] = true;
+            }
+        }
+    }
+    uses
+}
+
 fn sparse_liveness(
     successors: &[Vec<usize>],
     predecessors: &[Vec<usize>],
@@ -351,6 +426,10 @@ mod tests {
     use super::*;
     fn reference(function: &Function, exit_uses: &HashSet<Slot>) -> Liveness {
         let count = function.instructions.len();
+        let edges = (0..count)
+            .map(|index| successors(&function.instructions, index))
+            .collect::<Vec<_>>();
+        let loop_owners = loop_cleanup_uses(function, &edges);
         let mut live_in = vec![HashSet::new(); count];
         let mut live_out = vec![HashSet::new(); count];
         loop {
@@ -366,6 +445,7 @@ mod tests {
                 let mut next_in = uses(&function.instructions[index])
                     .into_iter()
                     .collect::<HashSet<_>>();
+                next_in.extend(&loop_owners[index]);
                 if matches!(function.instructions[index], Instruction::Return { .. }) {
                     next_in.extend(exit_uses.iter().copied());
                 }
@@ -382,6 +462,46 @@ mod tests {
             if !changed {
                 return Liveness { live_in, live_out };
             }
+        }
+    }
+
+    #[test]
+    fn unreachable_scope_exit_keeps_owner_live_in_a_closed_loop() {
+        let compilation = foster_compiler::compile("func main() -> Int { 0 }").unwrap();
+        let program = crate::test_support::import(
+            foster_compiler::vm::compile_library(&compilation).unwrap(),
+        );
+        let mut function = program
+            .functions
+            .values()
+            .find(|f| f.name == "main")
+            .unwrap()
+            .clone();
+        for dropped_before_loop in [false, true] {
+            let mut instructions = vec![Instruction::LoadConstant {
+                destination: Slot(1),
+                constant: 0,
+            }];
+            if dropped_before_loop {
+                instructions.push(Instruction::Drop { register: Slot(1) });
+            }
+            let header = instructions.len();
+            instructions.extend([
+                Instruction::Jump { target: header },
+                Instruction::Drop { register: Slot(1) },
+                Instruction::Return { source: Slot(0) },
+            ]);
+            function.body =
+                super::super::InstructionBody::new(instructions.into_iter().map(|i| (i, 0..0)));
+            let actual = liveness(&function);
+            assert_eq!(
+                actual.live_in[header].contains(&Slot(1)),
+                !dropped_before_loop
+            );
+            assert_eq!(
+                actual.live_out[header].contains(&Slot(1)),
+                !dropped_before_loop
+            );
         }
     }
 

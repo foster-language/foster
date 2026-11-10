@@ -1,0 +1,23 @@
+{
+  "before": {
+    "objectSha256": "1fd10a6b09fb0dfcc8185553ca465c11563630ad28003aab5cac870b14ec2bc0",
+    "entrySourceSha256": "c0276ca6d43c60bcfbb5a23dcf35d496591e37d225f050e4100bf0031138cff4",
+    "runtimeLibrarySha256": "654ace023fdab48303b99bf12b1510e2cd8bd0a6e253d4973479118e27609c2e",
+    "text": {
+      "sha256": "ce5e3d512135d0669bb916a193b2c8581529b1112a9fdbb929ea30f41f75381e",
+      "size": 737792,
+      "rva": 4096
+    }
+  },
+  "after": {
+    "objectSha256": "1fd10a6b09fb0dfcc8185553ca465c11563630ad28003aab5cac870b14ec2bc0",
+    "entrySourceSha256": "c0276ca6d43c60bcfbb5a23dcf35d496591e37d225f050e4100bf0031138cff4",
+    "runtimeLibrarySha256": "654ace023fdab48303b99bf12b1510e2cd8bd0a6e253d4973479118e27609c2e",
+    "text": {
+      "sha256": "ce5e3d512135d0669bb916a193b2c8581529b1112a9fdbb929ea30f41f75381e",
+      "size": 737792,
+      "rva": 4096
+    }
+  },
+  "linkedTextIdentical": true
+}

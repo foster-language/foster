@@ -4,6 +4,7 @@ use crate::native::{
     ir, native_error, resolve_specialization,
 };
 use ir::PortableInstruction as Instruction;
+mod callable_storage;
 mod instructions;
 mod representations;
 #[cfg(test)]
@@ -172,6 +173,8 @@ pub(super) fn infer_value_types(
     }
     // Unreachable blocks can contain calls on unavailable bindings. Such tokens
     // have no producer layout; the callee's ABI supplies their use-site constraint.
+    let callable_storage =
+        callable_storage::CallableStorage::analyze(function, instance, environment)?;
     for instruction in function.blocks.iter().flat_map(|block| &block.instructions) {
         let ir::Instruction::Portable(instruction) = &instruction.instruction else {
             continue;
@@ -234,6 +237,7 @@ pub(super) fn infer_value_types(
     }
     loop {
         let previous = result.clone();
+        callable_storage.apply(&mut result, &empty, environment);
         for &(argument, parameter, entry) in &edges {
             if empty.contains(&argument) {
                 continue;
@@ -252,6 +256,12 @@ pub(super) fn infer_value_types(
                     )?,
                     None => ty,
                 });
+                result[parameter.index()] = callable_storage.constrain(
+                    parameter,
+                    result[parameter.index()],
+                    &empty,
+                    environment,
+                );
             }
         }
         // An unavailable binding can travel through several empty block arguments.
@@ -262,8 +272,8 @@ pub(super) fn infer_value_types(
             }
         }
         for block in &function.blocks {
-            for instruction in &block.instructions {
-                match &instruction.instruction {
+            for entry in &block.instructions {
+                match &entry.instruction {
                     ir::Instruction::Portable(instruction) => {
                         if representation_operand(instruction)
                             .is_some_and(|value| result[value.index()].is_none())
@@ -279,6 +289,14 @@ pub(super) fn infer_value_types(
                             remote_calls,
                             &mut result,
                         )?;
+                        for value in entry.destinations() {
+                            result[value.index()] = callable_storage.constrain(
+                                value,
+                                result[value.index()],
+                                &empty,
+                                environment,
+                            );
+                        }
                     }
                     _ => {
                         return Err(native_error(

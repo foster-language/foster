@@ -89,6 +89,7 @@ pub enum NativeInlineIntrinsic {
     ByteIsValid,
     IntegerToByte,
     BytesFromList,
+    BytesSlice,
     BytesToList,
 }
 
@@ -295,6 +296,9 @@ macro_rules! native_builtin {
     };
     (BytesFromList) => {
         NativeIntrinsic::Inline(NativeInlineIntrinsic::BytesFromList)
+    };
+    (BytesSlice) => {
+        NativeIntrinsic::Inline(NativeInlineIntrinsic::BytesSlice)
     };
     (BytesToList) => {
         NativeIntrinsic::Inline(NativeInlineIntrinsic::BytesToList)
@@ -513,7 +517,7 @@ builtin_descriptors! {
         execution: Direct, signature: [Read ListByte] -> Bytes;
     BytesConcat = 9, source: None, intrinsic: None => None,
         execution: Direct, signature: [Read Bytes, Read Bytes] -> Bytes;
-    BytesSlice = 10, source: None, intrinsic: None => None,
+    BytesSlice = 10, source: None, intrinsic: Some("bytes.slice") => Some("core.bytes"),
         execution: Direct, signature: [Read Bytes, Read Integer, Read Integer] -> Bytes;
     BytesToList = 11, source: None, intrinsic: Some("bytes.to_list") => Some("core.bytes"),
         execution: Direct, signature: [Read Bytes] -> ListByte;
@@ -951,7 +955,6 @@ mod tests {
             "byte.valid",
             "bytes.empty",
             "bytes.concat",
-            "bytes.slice",
             "bytes.hex",
             "bytes.from_hex",
             "bytes.encode_utf8",
@@ -972,6 +975,16 @@ mod tests {
         ] {
             assert_eq!(Intrinsic::from_key(key), None, "retired source key {key}");
         }
+    }
+
+    #[test]
+    fn bulk_byte_slice_is_private_to_its_storage_module() {
+        assert_eq!(
+            Intrinsic::for_module("core.bytes", "bytes.slice"),
+            Some(Intrinsic::Builtin(Builtin::BytesSlice))
+        );
+        assert_eq!(Intrinsic::for_module("main", "bytes.slice"), None);
+        assert_eq!(Builtin::BytesSlice.descriptor().bytecode_tag, 10);
     }
 
     #[test]
@@ -1047,6 +1060,7 @@ mod tests {
                 Builtin::ByteValid,
                 Builtin::ByteUnchecked,
                 Builtin::BytesFromList,
+                Builtin::BytesSlice,
                 Builtin::BytesToList,
                 Builtin::BufferIntegers,
                 Builtin::BufferFloats,

@@ -325,7 +325,8 @@ pub(super) fn portable_instruction(
                 .collect(),
             arguments: arguments.iter().map(source).collect(),
         },
-        storage::Instruction::Drop { .. }
+        storage::Instruction::KeepAlive { .. }
+        | storage::Instruction::Drop { .. }
         | storage::Instruction::Jump { .. }
         | storage::Instruction::JumpIfFalse { .. }
         | storage::Instruction::Return { .. } => unreachable!("handled while sealing control flow"),

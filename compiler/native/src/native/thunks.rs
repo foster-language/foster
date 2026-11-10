@@ -188,7 +188,9 @@ pub(super) fn define_function(
         module,
         &backend.ir.function_types[&instance.ir_function],
     );
-    if result_constructor.is_some() {
+    if result_constructor.is_some()
+        || backend.region_functions.get(&instance.ir_function) == Some(&native_id)
+    {
         context
             .func
             .signature
@@ -198,7 +200,14 @@ pub(super) fn define_function(
     let mut builder_context = FunctionBuilderContext::new();
     {
         let mut builder = FunctionBuilder::new(&mut context.func, &mut builder_context);
-        lower_native_ir(&mut builder, module, prepared, backend, result_constructor)?;
+        lower_native_ir(
+            &mut builder,
+            module,
+            prepared,
+            backend,
+            result_constructor,
+            backend.region_functions.get(&instance.ir_function) == Some(&native_id),
+        )?;
         builder.finalize(frontend_config);
     }
     module

@@ -146,14 +146,13 @@ pub(super) fn lower(
                 builder.ins().iconst(types::I8, 1)
             } else {
                 backend.objects.retain(builder, payload, candidate.layout);
-                let target = module.declare_func_in_func(
-                    backend.context_functions[&candidate.function],
-                    builder.func,
-                );
-                let state = super::operations::context_argument(builder, module)?;
-                let call = builder.ins().call(target, &[payload, state]);
-                propagate_native_failure(builder, module)?;
-                let copied = builder.inst_results(call)[0];
+                let copied = super::call_regions::call(
+                    builder,
+                    module,
+                    candidate.function,
+                    vec![payload],
+                    backend,
+                )?;
                 if let Some((layout, value_offset, release_offset, semantic_offset)) = opaque {
                     let boxed = backend.objects.allocate(builder, module, layout)?;
                     store_physical_value(builder, boxed, value_offset, copied);

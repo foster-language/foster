@@ -1,0 +1,60 @@
+import core.string.String
+
+type Child {
+    value: Int, text: String
+}
+type Bundle {
+    child: Child, tag: Int
+}
+type Wrapped {
+    bundle: Bundle
+}
+
+impl Child {
+    func deinit() -> () {
+        assert(self.text == "kept")
+        println(self.value)
+    }
+    func replace(value: Int) -> () {
+        self = Child {
+            value, text: "kept"
+        }
+    }
+}
+
+func make(value: Int) -> Bundle {
+    let index = 0
+    while index < 1 {
+        index = index + 1
+    }
+    Bundle {
+        child: Child {
+            value, text: "kept"
+        }, tag: 1
+    }
+}
+func borrow(value: &Child) -> &[value] Child {
+    & value
+}
+func forward(value: Bundle) -> Bundle {
+    move value
+}
+func invoke(factory: func(Int) -> Bundle, value: Int) -> Bundle {
+    factory(value)
+}
+
+func main() -> Int {
+    let bundle = make(20)
+    let alias = move bundle
+    let child = move alias.child
+    let view = borrow(child)
+    assert(view.value == 20)
+    child.replace(42)
+    let forwarded = forward(make(3))
+    let wrapped = Wrapped {
+        bundle: make(4)
+    }
+    let callback = invoke(make, 5)
+    assert(forwarded.child.value + wrapped.bundle.child.value + callback.child.value == 12)
+    child.value
+}

@@ -15,6 +15,8 @@ pub struct NativeFunction {
     pub(super) ir: ir::Function,
     pub(super) mutable_parameter_homes: HashSet<u16>,
     pub(super) home_types: std::collections::BTreeMap<u16, NativeType>,
+    /// Verified source storage roots, retained separately from physical home hints.
+    pub(super) storage_places: crate::codegen::shared::PlaceFacts,
     ownership: Vec<Vec<OwnershipEffects>>,
     logical_signature: LogicalSignature,
     management: Vec<MemoryManagement>,
@@ -67,6 +69,7 @@ pub struct NativeProgram<'a> {
     alternate: std::sync::OnceLock<Box<NativeProgram<'a>>>,
     pub(super) program: std::sync::Arc<Program>,
     projections: HashMap<FunctionId, std::sync::Arc<crate::codegen::shared::ProjectionFacts>>,
+    places: HashMap<FunctionId, crate::codegen::shared::PlaceFacts>,
     pub(super) layouts: LayoutRegistry,
     pub(super) physical_layouts: PhysicalRegistry,
     pub(super) main: FunctionId,
@@ -196,10 +199,18 @@ fn prepare_shared(
     // Inference may inspect provisional layouts, but no native instructions are
     // emitted until contract views and their field storage have been settled.
     let empty_views = HashMap::new();
+    let places = instances
+        .iter()
+        .map(|instance| {
+            let id = instance.key.function;
+            (id, shared.places(id).clone())
+        })
+        .collect::<HashMap<_, _>>();
     let environment = NativeIrEnvironment {
         compilation,
         program: &program,
         projections: shared.all_projections(),
+        places: &places,
         function_types: &function_types,
         runtime_string_indices: &runtime_string_indices,
         runtime_literal_indices: &runtime_literal_indices,
@@ -251,6 +262,7 @@ fn prepare_shared(
         compilation,
         program,
         projections: shared.all_projections().clone(),
+        places,
         layouts,
         physical_layouts,
         main,
@@ -380,6 +392,7 @@ fn prepare_shared(
             ir: lowered,
             mutable_parameter_homes,
             home_types,
+            storage_places: shared.places(instance.key.function).clone(),
             ownership,
             management,
             logical_signature: LogicalSignature {
@@ -504,6 +517,7 @@ impl NativeProgram<'_> {
             compilation: self.compilation,
             program: &self.program,
             projections: &self.projections,
+            places: &self.places,
             function_types: &self.function_types,
             runtime_string_indices: &self.runtime_string_indices,
             runtime_literal_indices: &self.runtime_literal_indices,
