@@ -1,8 +1,6 @@
 const PRELUDE: &str = r#"
-import core.result
 import core.result.*
 
-import core.remote_error
 import core.remote_error.*
 
 type Worker {}

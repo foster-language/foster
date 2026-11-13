@@ -1,0 +1,49 @@
+import core.string.String
+
+type Pair {
+    left: Int, right: Int
+}
+type Resource {
+    number: Int
+}
+impl Resource {
+    func deinit() -> () {
+        println(self.number)
+    }
+}
+
+func aliases(value: &Pair, output: &Pair) -> Int {
+    let before = value.left
+    output.right = 8
+    output.left = 32
+    before + value.left
+}
+
+func inspect(value: &Int, output: &Int, text: &String, callback: &func() -> () [mut $captures]) -> Int {
+    let before = value
+    let copied = text.copy()
+    output = 20
+    let changed = value
+    callback()
+    assert(copied == text)
+    before + changed + value
+}
+
+func main() -> Int {
+    let resource = Resource {
+        number: 7
+    }
+    let pair = Pair {
+        left: 10, right: 0
+    }
+    assert(aliases(pair, pair) == 42)
+    assert(pair.right == 8)
+    let number = 1
+    let change = [& number] () -> {
+        number = 21
+        ()
+    }
+    assert(inspect(number, number, "kept alive", change) == 42)
+    println(100)
+    42
+}

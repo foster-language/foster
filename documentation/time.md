@@ -19,7 +19,6 @@ Most programs that use the complete time model start with these imports:
 import core.result
 import core.result.Result
 
-import std.time
 import std.time.TimeError
 import std.time.Duration
 import std.time.Instant
@@ -54,7 +53,6 @@ import std.time.zone.FixedOffsetZone
 import std.time.zone.OffsetDateTime
 import std.time.zone.ZonedDateTime
 
-import std.time.format
 import std.time.format.FormatError
 import std.time.format.*
 ```

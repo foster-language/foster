@@ -1,0 +1,5685 @@
+{
+  "date": "2026-11-12T13:58:14.235Z",
+  "summary": {
+    "before": {
+      "runs": 28,
+      "median": {
+        "startupMs": 752.46765,
+        "prepareMs": 327.08325,
+        "frameMs": 0.7363411842105263,
+        "drawMs": 0.4782481140350877,
+        "renderMs": 0.6962071929824563,
+        "updateMs": 0.028083859649122807,
+        "outsideDrawMs": 0.2058922807017544
+      },
+      "range": {
+        "startupMs": [
+          627.4772,
+          1343.1335
+        ],
+        "prepareMs": [
+          276.5021,
+          601.1718
+        ],
+        "frameMs": [
+          0.4332528947368421,
+          1.355293157894737
+        ],
+        "drawMs": [
+          0.36387087719298244,
+          0.6916584210526315
+        ],
+        "renderMs": [
+          0.40883043859649126,
+          1.2796006140350877
+        ],
+        "updateMs": [
+          0.01863543859649123,
+          0.05017517543859649
+        ],
+        "outsideDrawMs": [
+          0.04495956140350877,
+          0.6641031578947368
+        ]
+      }
+    },
+    "mesh": {
+      "runs": 28,
+      "median": {
+        "startupMs": 406.99845,
+        "prepareMs": 11.9356,
+        "frameMs": 0.7349953947368421,
+        "drawMs": 0.4754663157894737,
+        "renderMs": 0.695162149122807,
+        "updateMs": 0.029883201754385965,
+        "outsideDrawMs": 0.23213697368421055
+      },
+      "range": {
+        "startupMs": [
+          371.277,
+          4520.6447
+        ],
+        "prepareMs": [
+          10.9216,
+          18.9447
+        ],
+        "frameMs": [
+          0.46172008771929823,
+          1.3532002631578948
+        ],
+        "drawMs": [
+          0.3289931578947369,
+          0.6779745614035088
+        ],
+        "renderMs": [
+          0.435784649122807,
+          1.2780406140350877
+        ],
+        "updateMs": [
+          0.019688771929824562,
+          0.04954061403508772
+        ],
+        "outsideDrawMs": [
+          0.05150850877192983,
+          0.6137247368421053
+        ]
+      }
+    },
+    "ffi": {
+      "runs": 28,
+      "median": {
+        "startupMs": 754.83635,
+        "prepareMs": 321.12725,
+        "frameMs": 0.6822144298245614,
+        "drawMs": 0.5084120175438596,
+        "renderMs": 0.6466581578947368,
+        "updateMs": 0.0266090350877193,
+        "outsideDrawMs": 0.12868429824561403
+      },
+      "range": {
+        "startupMs": [
+          624.5684,
+          2648.5344
+        ],
+        "prepareMs": [
+          283.514,
+          767.606
+        ],
+        "frameMs": [
+          0.45369342105263155,
+          1.1808847368421052
+        ],
+        "drawMs": [
+          0.3544545614035088,
+          0.627913947368421
+        ],
+        "renderMs": [
+          0.4277542105263158,
+          1.1168061403508773
+        ],
+        "updateMs": [
+          0.01945640350877193,
+          0.044539210526315785
+        ],
+        "outsideDrawMs": [
+          0.050432368421052635,
+          0.513635350877193
+        ]
+      }
+    },
+    "after": {
+      "runs": 27,
+      "median": {
+        "startupMs": 433.3874,
+        "prepareMs": 12.3657,
+        "frameMs": 0.7071963157894737,
+        "drawMs": 0.43600763157894734,
+        "renderMs": 0.6676857017543859,
+        "updateMs": 0.029303157894736843,
+        "outsideDrawMs": 0.24242631578947368
+      },
+      "range": {
+        "startupMs": [
+          359.5814,
+          729.4817
+        ],
+        "prepareMs": [
+          11.061,
+          18.3915
+        ],
+        "frameMs": [
+          0.4723530701754386,
+          1.3284187719298244
+        ],
+        "drawMs": [
+          0.31774377192982456,
+          0.633110701754386
+        ],
+        "renderMs": [
+          0.4460937719298245,
+          1.25573850877193
+        ],
+        "updateMs": [
+          0.0198509649122807,
+          0.04820675438596492
+        ],
+        "outsideDrawMs": [
+          0.05016728070175439,
+          0.6226278070175438
+        ]
+      }
+    }
+  },
+  "improvement": {
+    "mesh": {
+      "startupMs": 45.91150197619792,
+      "prepareMs": 96.35089843334993,
+      "frameMs": 0.1827671061380487,
+      "drawMs": 0.5816642374484982,
+      "renderMs": 0.1501052948293169,
+      "updateMs": -6.407032821499525,
+      "outsideDrawMs": -12.746807647671332
+    },
+    "ffi": {
+      "startupMs": -0.3147909415109007,
+      "prepareMs": 1.8209431390938002,
+      "frameMs": 7.3507710211805355,
+      "drawMs": -6.307166222627036,
+      "renderMs": 7.116995570737816,
+      "updateMs": 5.251502392583607,
+      "outsideDrawMs": 37.499211817455226
+    },
+    "after": {
+      "startupMs": 42.404514001366046,
+      "prepareMs": 96.21940285844659,
+      "frameMs": 3.95806577793153,
+      "drawMs": 8.832336441381406,
+      "renderMs": 4.096695856572263,
+      "updateMs": -4.34163345369134,
+      "outsideDrawMs": -17.744247119512323
+    }
+  },
+  "pairedBootstrap": {
+    "method": "95% percentile intervals for percentage reduction in the ratio of medians; 10000 deterministic resamples of matched rounds, seed 7. Diagnostic intervals assume rounds are representative, and do not remove desktop/driver noise.",
+    "variants": {
+      "mesh": {
+        "rounds": 28,
+        "interval": {
+          "startupMs": [
+            37.98335830357972,
+            50.2635593904279
+          ],
+          "prepareMs": [
+            95.95914974354798,
+            96.7984255629702
+          ],
+          "frameMs": [
+            -19.672815755476215,
+            22.347531587811552
+          ],
+          "drawMs": [
+            -9.87245988897123,
+            10.174219497255754
+          ],
+          "renderMs": [
+            -19.39821847126433,
+            22.213068908395496
+          ],
+          "updateMs": [
+            -22.584831106019255,
+            20.644071063970294
+          ],
+          "outsideDrawMs": [
+            -98.28130731236308,
+            47.37200614311894
+          ]
+        }
+      },
+      "ffi": {
+        "rounds": 28,
+        "interval": {
+          "startupMs": [
+            -9.989343371403713,
+            7.97330342164877
+          ],
+          "prepareMs": [
+            -10.239922672702285,
+            14.311820336394298
+          ],
+          "frameMs": [
+            -11.203428109336011,
+            20.96691958354007
+          ],
+          "drawMs": [
+            -17.902207548191186,
+            3.82731093186236
+          ],
+          "renderMs": [
+            -11.716030453601833,
+            20.5792286173616
+          ],
+          "updateMs": [
+            -9.475299293954631,
+            22.56478620155944
+          ],
+          "outsideDrawMs": [
+            -20.109812585567745,
+            69.65232533555701
+          ]
+        }
+      },
+      "after": {
+        "rounds": 27,
+        "interval": {
+          "startupMs": [
+            32.99175053927533,
+            48.15903793690083
+          ],
+          "prepareMs": [
+            95.40528518099558,
+            96.64611967664985
+          ],
+          "frameMs": [
+            -23.750107881685413,
+            17.5312396737925
+          ],
+          "drawMs": [
+            0.6830633888344373,
+            20.44336539779923
+          ],
+          "renderMs": [
+            -23.60745121390866,
+            18.00646972904164
+          ],
+          "updateMs": [
+            -24.502842850504347,
+            13.641577099532586
+          ],
+          "outsideDrawMs": [
+            -219.60335039392857,
+            28.996430170755495
+          ]
+        }
+      }
+    }
+  },
+  "validation": {
+    "libraryTests": 88,
+    "doomTests": 45,
+    "agentDocumentationTests": 2,
+    "nativeTests": [
+      "binary32_appends_and_presized_packets_preserve_bytes_and_failure_cleanup",
+      "borrowed_c_argument_bytes_preserve_binary_text_snapshots_and_failure_cleanup"
+    ],
+    "nativeCoverage": "Both optimization modes; VM/native encoding comparison; success and failure destruction order; tracked native allocations all freed.",
+    "bindings": "Package test command compiles successfully; zero embedded tests.",
+    "meshCoverage": "Six meshes in each of five layouts, native old/new output bytes and vertex counts identical."
+  },
+  "changes": [
+    "Float.append_f32_le_bytes appends directly without temporary Bytes values.",
+    "Vertex packing removes the temporary nine-float list and preserves position/normal/UV/material order.",
+    "400 fixed-size raylib wrappers reserve exact wire payload capacity; dynamic packets retain their existing builders. Generator already supports this capacity calculation."
+  ],
+  "cpu": "AMD Ryzen 5 4500 6-Core Processor              ",
+  "rows": [
+    {
+      "variant": "before",
+      "round": 0,
+      "PREPARE_NS": 276502100,
+      "STARTUP_NS": 772643700,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 21244400,
+      "RENDER_NS": 466066700,
+      "DRAW_NS": 414812800,
+      "FRAME_NS": 493908300,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 772.6437,
+      "prepareMs": 276.5021,
+      "frameMs": 0.4332528947368421,
+      "drawMs": 0.36387087719298244,
+      "renderMs": 0.40883043859649126,
+      "updateMs": 0.01863543859649123,
+      "outsideDrawMs": 0.04495956140350877
+    },
+    {
+      "variant": "mesh",
+      "round": 0,
+      "PREPARE_NS": 11545000,
+      "STARTUP_NS": 373874600,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 32612700,
+      "RENDER_NS": 738834800,
+      "DRAW_NS": 439333900,
+      "FRAME_NS": 784546900,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 373.8746,
+      "prepareMs": 11.545,
+      "frameMs": 0.6881990350877193,
+      "drawMs": 0.3853806140350877,
+      "renderMs": 0.6481007017543859,
+      "updateMs": 0.02860763157894737,
+      "outsideDrawMs": 0.2627200877192983
+    },
+    {
+      "variant": "ffi",
+      "round": 0,
+      "PREPARE_NS": 286843000,
+      "STARTUP_NS": 639808100,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 28090100,
+      "RENDER_NS": 660242800,
+      "DRAW_NS": 424950800,
+      "FRAME_NS": 699679400,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 639.8081,
+      "prepareMs": 286.843,
+      "frameMs": 0.6137538596491228,
+      "drawMs": 0.3727638596491228,
+      "renderMs": 0.5791603508771931,
+      "updateMs": 0.02464043859649123,
+      "outsideDrawMs": 0.20639649122807016
+    },
+    {
+      "variant": "after",
+      "round": 0,
+      "PREPARE_NS": 13031200,
+      "STARTUP_NS": 360885000,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 22630100,
+      "RENDER_NS": 508546900,
+      "DRAW_NS": 451356200,
+      "FRAME_NS": 538482500,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 360.885,
+      "prepareMs": 13.0312,
+      "frameMs": 0.4723530701754386,
+      "drawMs": 0.39592649122807017,
+      "renderMs": 0.4460937719298245,
+      "updateMs": 0.0198509649122807,
+      "outsideDrawMs": 0.05016728070175439
+    },
+    {
+      "variant": "mesh",
+      "round": 1,
+      "PREPARE_NS": 12409000,
+      "STARTUP_NS": 422567200,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 28953400,
+      "RENDER_NS": 666473900,
+      "DRAW_NS": 478205600,
+      "FRAME_NS": 705973700,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 422.5672,
+      "prepareMs": 12.409,
+      "frameMs": 0.6192751754385966,
+      "drawMs": 0.4194785964912281,
+      "renderMs": 0.5846262280701754,
+      "updateMs": 0.025397719298245615,
+      "outsideDrawMs": 0.16514763157894735
+    },
+    {
+      "variant": "ffi",
+      "round": 1,
+      "PREPARE_NS": 294875100,
+      "STARTUP_NS": 641742400,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 22430500,
+      "RENDER_NS": 514724700,
+      "DRAW_NS": 455661800,
+      "FRAME_NS": 544115400,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 641.7424,
+      "prepareMs": 294.8751,
+      "frameMs": 0.47729421052631577,
+      "drawMs": 0.3997033333333333,
+      "renderMs": 0.4515128947368421,
+      "updateMs": 0.019675877192982458,
+      "outsideDrawMs": 0.05180956140350877
+    },
+    {
+      "variant": "after",
+      "round": 1,
+      "PREPARE_NS": 11767100,
+      "STARTUP_NS": 375545300,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 22790600,
+      "RENDER_NS": 509605600,
+      "DRAW_NS": 450849700,
+      "FRAME_NS": 539657300,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 375.5453,
+      "prepareMs": 11.7671,
+      "frameMs": 0.4733835964912281,
+      "drawMs": 0.3954821929824561,
+      "renderMs": 0.4470224561403509,
+      "updateMs": 0.019991754385964913,
+      "outsideDrawMs": 0.05154026315789474
+    },
+    {
+      "variant": "before",
+      "round": 1,
+      "PREPARE_NS": 296741200,
+      "STARTUP_NS": 652420200,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 29400500,
+      "RENDER_NS": 685546000,
+      "DRAW_NS": 467552000,
+      "FRAME_NS": 726091200,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 652.4202,
+      "prepareMs": 296.7412,
+      "frameMs": 0.6369221052631578,
+      "drawMs": 0.4101333333333333,
+      "renderMs": 0.6013561403508771,
+      "updateMs": 0.025789912280701755,
+      "outsideDrawMs": 0.19122280701754385
+    },
+    {
+      "variant": "ffi",
+      "round": 2,
+      "PREPARE_NS": 308105500,
+      "STARTUP_NS": 649044500,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 25084200,
+      "RENDER_NS": 554574100,
+      "DRAW_NS": 404078200,
+      "FRAME_NS": 588346200,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 649.0445,
+      "prepareMs": 308.1055,
+      "frameMs": 0.5160931578947369,
+      "drawMs": 0.3544545614035088,
+      "renderMs": 0.4864685087719298,
+      "updateMs": 0.022003684210526318,
+      "outsideDrawMs": 0.13201394736842104
+    },
+    {
+      "variant": "after",
+      "round": 2,
+      "PREPARE_NS": 13892900,
+      "STARTUP_NS": 494943100,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 30044600,
+      "RENDER_NS": 682874600,
+      "DRAW_NS": 423291800,
+      "FRAME_NS": 725535700,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 494.9431,
+      "prepareMs": 13.8929,
+      "frameMs": 0.6364348245614034,
+      "drawMs": 0.3713085964912281,
+      "renderMs": 0.5990128070175438,
+      "updateMs": 0.026354912280701755,
+      "outsideDrawMs": 0.2277042105263158
+    },
+    {
+      "variant": "before",
+      "round": 2,
+      "PREPARE_NS": 288850200,
+      "STARTUP_NS": 640256900,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 23869700,
+      "RENDER_NS": 553597800,
+      "DRAW_NS": 489755900,
+      "FRAME_NS": 584997700,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 640.2569,
+      "prepareMs": 288.8502,
+      "frameMs": 0.5131558771929825,
+      "drawMs": 0.42961043859649123,
+      "renderMs": 0.4856121052631579,
+      "updateMs": 0.020938333333333333,
+      "outsideDrawMs": 0.056001666666666665
+    },
+    {
+      "variant": "mesh",
+      "round": 2,
+      "PREPARE_NS": 13245200,
+      "STARTUP_NS": 375830100,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 24112600,
+      "RENDER_NS": 553459800,
+      "DRAW_NS": 488696000,
+      "FRAME_NS": 585277900,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 375.8301,
+      "prepareMs": 13.2452,
+      "frameMs": 0.5134016666666666,
+      "drawMs": 0.42868070175438594,
+      "renderMs": 0.48549105263157893,
+      "updateMs": 0.02115140350877193,
+      "outsideDrawMs": 0.05681035087719299
+    },
+    {
+      "variant": "after",
+      "round": 3,
+      "PREPARE_NS": 11188700,
+      "STARTUP_NS": 368005600,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 26635800,
+      "RENDER_NS": 582002900,
+      "DRAW_NS": 380657900,
+      "FRAME_NS": 618504400,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 368.0056,
+      "prepareMs": 11.1887,
+      "frameMs": 0.5425477192982456,
+      "drawMs": 0.3339104385964912,
+      "renderMs": 0.5105288596491228,
+      "updateMs": 0.023364736842105265,
+      "outsideDrawMs": 0.17661842105263156
+    },
+    {
+      "variant": "before",
+      "round": 3,
+      "PREPARE_NS": 283471100,
+      "STARTUP_NS": 627477200,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 22458100,
+      "RENDER_NS": 546003900,
+      "DRAW_NS": 485223600,
+      "FRAME_NS": 575729200,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 627.4772,
+      "prepareMs": 283.4711,
+      "frameMs": 0.5050256140350877,
+      "drawMs": 0.4256347368421053,
+      "renderMs": 0.4789507894736842,
+      "updateMs": 0.019700087719298244,
+      "outsideDrawMs": 0.053316052631578945
+    },
+    {
+      "variant": "mesh",
+      "round": 3,
+      "PREPARE_NS": 11193000,
+      "STARTUP_NS": 382315100,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 22445200,
+      "RENDER_NS": 496794500,
+      "DRAW_NS": 438074800,
+      "FRAME_NS": 526360900,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 382.3151,
+      "prepareMs": 11.193,
+      "frameMs": 0.46172008771929823,
+      "drawMs": 0.3842761403508772,
+      "renderMs": 0.435784649122807,
+      "updateMs": 0.019688771929824562,
+      "outsideDrawMs": 0.05150850877192983
+    },
+    {
+      "variant": "ffi",
+      "round": 3,
+      "PREPARE_NS": 283514000,
+      "STARTUP_NS": 624568400,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 22278800,
+      "RENDER_NS": 507319900,
+      "DRAW_NS": 449778600,
+      "FRAME_NS": 536552400,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 624.5684,
+      "prepareMs": 283.514,
+      "frameMs": 0.47066,
+      "drawMs": 0.39454263157894737,
+      "renderMs": 0.4450174561403509,
+      "updateMs": 0.019542807017543858,
+      "outsideDrawMs": 0.05047482456140351
+    },
+    {
+      "variant": "before",
+      "round": 4,
+      "PREPARE_NS": 293751200,
+      "STARTUP_NS": 639972700,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 22414400,
+      "RENDER_NS": 534106400,
+      "DRAW_NS": 473861700,
+      "FRAME_NS": 563619900,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 639.9727,
+      "prepareMs": 293.7512,
+      "frameMs": 0.4944034210526316,
+      "drawMs": 0.4156681578947369,
+      "renderMs": 0.4685143859649123,
+      "updateMs": 0.019661754385964913,
+      "outsideDrawMs": 0.05284622807017544
+    },
+    {
+      "variant": "mesh",
+      "round": 4,
+      "PREPARE_NS": 11096500,
+      "STARTUP_NS": 371277000,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 30690800,
+      "RENDER_NS": 678138900,
+      "DRAW_NS": 443559400,
+      "FRAME_NS": 721139800,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 371.277,
+      "prepareMs": 11.0965,
+      "frameMs": 0.6325787719298246,
+      "drawMs": 0.38908719298245614,
+      "renderMs": 0.5948586842105263,
+      "updateMs": 0.026921754385964912,
+      "outsideDrawMs": 0.20577149122807017
+    },
+    {
+      "variant": "ffi",
+      "round": 4,
+      "PREPARE_NS": 298884000,
+      "STARTUP_NS": 642420900,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 22549100,
+      "RENDER_NS": 487639800,
+      "DRAW_NS": 428549200,
+      "FRAME_NS": 517210500,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 642.4209,
+      "prepareMs": 298.884,
+      "frameMs": 0.45369342105263155,
+      "drawMs": 0.375920350877193,
+      "renderMs": 0.4277542105263158,
+      "updateMs": 0.019779912280701757,
+      "outsideDrawMs": 0.05183385964912281
+    },
+    {
+      "variant": "after",
+      "round": 4,
+      "PREPARE_NS": 11061000,
+      "STARTUP_NS": 371215500,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 23573500,
+      "RENDER_NS": 521642100,
+      "DRAW_NS": 461704400,
+      "FRAME_NS": 552525900,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 371.2155,
+      "prepareMs": 11.061,
+      "frameMs": 0.48467184210526315,
+      "drawMs": 0.40500385964912283,
+      "renderMs": 0.4575807894736842,
+      "updateMs": 0.020678508771929824,
+      "outsideDrawMs": 0.05257692982456141
+    },
+    {
+      "variant": "mesh",
+      "round": 5,
+      "PREPARE_NS": 11135100,
+      "STARTUP_NS": 381562600,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 22944300,
+      "RENDER_NS": 503576700,
+      "DRAW_NS": 444337200,
+      "FRAME_NS": 533757900,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 381.5626,
+      "prepareMs": 11.1351,
+      "frameMs": 0.4682086842105263,
+      "drawMs": 0.3897694736842105,
+      "renderMs": 0.4417339473684211,
+      "updateMs": 0.02012657894736842,
+      "outsideDrawMs": 0.051964473684210526
+    },
+    {
+      "variant": "ffi",
+      "round": 5,
+      "PREPARE_NS": 287191400,
+      "STARTUP_NS": 650263800,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 22180300,
+      "RENDER_NS": 542576400,
+      "DRAW_NS": 485083500,
+      "FRAME_NS": 571649900,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 650.2638,
+      "prepareMs": 287.1914,
+      "frameMs": 0.5014472807017544,
+      "drawMs": 0.42551184210526316,
+      "renderMs": 0.4759442105263158,
+      "updateMs": 0.01945640350877193,
+      "outsideDrawMs": 0.050432368421052635
+    },
+    {
+      "variant": "after",
+      "round": 5,
+      "PREPARE_NS": 11801700,
+      "STARTUP_NS": 359581400,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 27782700,
+      "RENDER_NS": 608942300,
+      "DRAW_NS": 362227900,
+      "FRAME_NS": 647636900,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 359.5814,
+      "prepareMs": 11.8017,
+      "frameMs": 0.5681025438596491,
+      "drawMs": 0.31774377192982456,
+      "renderMs": 0.5341599122807018,
+      "updateMs": 0.02437078947368421,
+      "outsideDrawMs": 0.2164161403508772
+    },
+    {
+      "variant": "before",
+      "round": 5,
+      "PREPARE_NS": 297253000,
+      "STARTUP_NS": 639215300,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 22646700,
+      "RENDER_NS": 499856100,
+      "DRAW_NS": 440119000,
+      "FRAME_NS": 529729000,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 639.2153,
+      "prepareMs": 297.253,
+      "frameMs": 0.46467456140350877,
+      "drawMs": 0.38606929824561403,
+      "renderMs": 0.4384702631578947,
+      "updateMs": 0.019865526315789472,
+      "outsideDrawMs": 0.052400964912280704
+    },
+    {
+      "variant": "ffi",
+      "round": 6,
+      "PREPARE_NS": 289111500,
+      "STARTUP_NS": 636696800,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 24403500,
+      "RENDER_NS": 599782600,
+      "DRAW_NS": 532743000,
+      "FRAME_NS": 631801500,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 636.6968,
+      "prepareMs": 289.1115,
+      "frameMs": 0.5542118421052632,
+      "drawMs": 0.46731842105263155,
+      "renderMs": 0.5261250877192982,
+      "updateMs": 0.02140657894736842,
+      "outsideDrawMs": 0.05880666666666667
+    },
+    {
+      "variant": "after",
+      "round": 6,
+      "PREPARE_NS": 11328600,
+      "STARTUP_NS": 365840100,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 26029400,
+      "RENDER_NS": 608312600,
+      "DRAW_NS": 428328400,
+      "FRAME_NS": 644078600,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 365.8401,
+      "prepareMs": 11.3286,
+      "frameMs": 0.5649812280701754,
+      "drawMs": 0.3757266666666667,
+      "renderMs": 0.5336075438596491,
+      "updateMs": 0.02283280701754386,
+      "outsideDrawMs": 0.15788087719298244
+    },
+    {
+      "variant": "before",
+      "round": 6,
+      "PREPARE_NS": 279135200,
+      "STARTUP_NS": 651180700,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 29266400,
+      "RENDER_NS": 683893800,
+      "DRAW_NS": 441037000,
+      "FRAME_NS": 724947700,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 651.1807,
+      "prepareMs": 279.1352,
+      "frameMs": 0.6359190350877193,
+      "drawMs": 0.3868745614035088,
+      "renderMs": 0.5999068421052631,
+      "updateMs": 0.025672280701754386,
+      "outsideDrawMs": 0.2130322807017544
+    },
+    {
+      "variant": "mesh",
+      "round": 6,
+      "PREPARE_NS": 10921600,
+      "STARTUP_NS": 381520000,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 24014500,
+      "RENDER_NS": 536879500,
+      "DRAW_NS": 477437600,
+      "FRAME_NS": 568142600,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 381.52,
+      "prepareMs": 10.9216,
+      "frameMs": 0.49837070175438597,
+      "drawMs": 0.41880491228070177,
+      "renderMs": 0.4709469298245614,
+      "updateMs": 0.02106535087719298,
+      "outsideDrawMs": 0.05214201754385965
+    },
+    {
+      "variant": "after",
+      "round": 7,
+      "PREPARE_NS": 16048900,
+      "STARTUP_NS": 615653700,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 32380300,
+      "RENDER_NS": 742545900,
+      "DRAW_NS": 466179900,
+      "FRAME_NS": 787764600,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 615.6537,
+      "prepareMs": 16.0489,
+      "frameMs": 0.6910215789473684,
+      "drawMs": 0.40892973684210526,
+      "renderMs": 0.651356052631579,
+      "updateMs": 0.028403771929824562,
+      "outsideDrawMs": 0.24242631578947368
+    },
+    {
+      "variant": "before",
+      "round": 7,
+      "PREPARE_NS": 305230600,
+      "STARTUP_NS": 673825800,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 34494500,
+      "RENDER_NS": 799121800,
+      "DRAW_NS": 465876800,
+      "FRAME_NS": 848461700,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 673.8258,
+      "prepareMs": 305.2306,
+      "frameMs": 0.744264649122807,
+      "drawMs": 0.40866385964912283,
+      "renderMs": 0.7009840350877193,
+      "updateMs": 0.03025833333333333,
+      "outsideDrawMs": 0.2923201754385965
+    },
+    {
+      "variant": "mesh",
+      "round": 7,
+      "PREPARE_NS": 16856100,
+      "STARTUP_NS": 538020700,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 43206800,
+      "RENDER_NS": 1012521700,
+      "DRAW_NS": 546245300,
+      "FRAME_NS": 1075469500,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 538.0207,
+      "prepareMs": 16.8561,
+      "frameMs": 0.943394298245614,
+      "drawMs": 0.4791625438596491,
+      "renderMs": 0.8881769298245613,
+      "updateMs": 0.037900701754385965,
+      "outsideDrawMs": 0.4090143859649123
+    },
+    {
+      "variant": "ffi",
+      "round": 7,
+      "PREPARE_NS": 384931900,
+      "STARTUP_NS": 818781900,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 48746400,
+      "RENDER_NS": 1142389100,
+      "DRAW_NS": 586453000,
+      "FRAME_NS": 1215014300,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 818.7819,
+      "prepareMs": 384.9319,
+      "frameMs": 1.0658020175438596,
+      "drawMs": 0.5144324561403509,
+      "renderMs": 1.002095701754386,
+      "updateMs": 0.04276,
+      "outsideDrawMs": 0.4876632456140351
+    },
+    {
+      "variant": "before",
+      "round": 8,
+      "PREPARE_NS": 302153700,
+      "STARTUP_NS": 686114600,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 28411900,
+      "RENDER_NS": 679201500,
+      "DRAW_NS": 597981200,
+      "FRAME_NS": 716832800,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 686.1146,
+      "prepareMs": 302.1537,
+      "frameMs": 0.628800701754386,
+      "drawMs": 0.5245449122807018,
+      "renderMs": 0.5957907894736841,
+      "updateMs": 0.024922719298245615,
+      "outsideDrawMs": 0.07124587719298246
+    },
+    {
+      "variant": "mesh",
+      "round": 8,
+      "PREPARE_NS": 11697800,
+      "STARTUP_NS": 530234300,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 26592500,
+      "RENDER_NS": 610649400,
+      "DRAW_NS": 535862700,
+      "FRAME_NS": 645984400,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 530.2343,
+      "prepareMs": 11.6978,
+      "frameMs": 0.5666529824561404,
+      "drawMs": 0.470055,
+      "renderMs": 0.5356573684210526,
+      "updateMs": 0.02332675438596491,
+      "outsideDrawMs": 0.06560236842105263
+    },
+    {
+      "variant": "ffi",
+      "round": 8,
+      "PREPARE_NS": 388871200,
+      "STARTUP_NS": 757111200,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 26488500,
+      "RENDER_NS": 640325000,
+      "DRAW_NS": 566279700,
+      "FRAME_NS": 675162000,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 757.1112,
+      "prepareMs": 388.8712,
+      "frameMs": 0.5922473684210526,
+      "drawMs": 0.49673657894736845,
+      "renderMs": 0.561688596491228,
+      "updateMs": 0.023235526315789474,
+      "outsideDrawMs": 0.06495201754385965
+    },
+    {
+      "variant": "after",
+      "round": 8,
+      "PREPARE_NS": 11132900,
+      "STARTUP_NS": 420919000,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 33405600,
+      "RENDER_NS": 736994000,
+      "DRAW_NS": 463956300,
+      "FRAME_NS": 784472700,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 420.919,
+      "prepareMs": 11.1329,
+      "frameMs": 0.688133947368421,
+      "drawMs": 0.4069792105263158,
+      "renderMs": 0.6464859649122807,
+      "updateMs": 0.029303157894736843,
+      "outsideDrawMs": 0.23950675438596492
+    },
+    {
+      "variant": "mesh",
+      "round": 9,
+      "PREPARE_NS": 11855700,
+      "STARTUP_NS": 390430600,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 38167200,
+      "RENDER_NS": 908633100,
+      "DRAW_NS": 564885000,
+      "FRAME_NS": 963318000,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 390.4306,
+      "prepareMs": 11.8557,
+      "frameMs": 0.8450157894736842,
+      "drawMs": 0.4955131578947369,
+      "renderMs": 0.7970465789473684,
+      "updateMs": 0.03348,
+      "outsideDrawMs": 0.3015334210526316
+    },
+    {
+      "variant": "ffi",
+      "round": 9,
+      "PREPARE_NS": 312008600,
+      "STARTUP_NS": 777313500,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 28254100,
+      "RENDER_NS": 699029000,
+      "DRAW_NS": 615198700,
+      "FRAME_NS": 736234600,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 777.3135,
+      "prepareMs": 312.0086,
+      "frameMs": 0.6458198245614035,
+      "drawMs": 0.5396479824561403,
+      "renderMs": 0.6131833333333334,
+      "updateMs": 0.024784298245614036,
+      "outsideDrawMs": 0.07353535087719298
+    },
+    {
+      "variant": "after",
+      "round": 9,
+      "PREPARE_NS": 14781000,
+      "STARTUP_NS": 537681300,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 44607200,
+      "RENDER_NS": 1039349700,
+      "DRAW_NS": 607739800,
+      "FRAME_NS": 1104509300,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 537.6813,
+      "prepareMs": 14.781,
+      "frameMs": 0.9688678070175438,
+      "drawMs": 0.5331050877192982,
+      "renderMs": 0.9117102631578947,
+      "updateMs": 0.039129122807017545,
+      "outsideDrawMs": 0.3786051754385965
+    },
+    {
+      "variant": "before",
+      "round": 9,
+      "PREPARE_NS": 390881800,
+      "STARTUP_NS": 876832300,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 56524200,
+      "RENDER_NS": 1433963500,
+      "DRAW_NS": 788490600,
+      "FRAME_NS": 1518866800,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 876.8323,
+      "prepareMs": 390.8818,
+      "frameMs": 1.332339298245614,
+      "drawMs": 0.6916584210526315,
+      "renderMs": 1.2578627192982457,
+      "updateMs": 0.049582631578947364,
+      "outsideDrawMs": 0.566204298245614
+    },
+    {
+      "variant": "ffi",
+      "round": 10,
+      "PREPARE_NS": 375234400,
+      "STARTUP_NS": 2648534400,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 41488200,
+      "RENDER_NS": 979941200,
+      "DRAW_NS": 608888700,
+      "FRAME_NS": 1039258800,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 2648.5344,
+      "prepareMs": 375.2344,
+      "frameMs": 0.9116305263157894,
+      "drawMs": 0.5341128947368421,
+      "renderMs": 0.8595975438596491,
+      "updateMs": 0.03639315789473684,
+      "outsideDrawMs": 0.325484649122807
+    },
+    {
+      "variant": "after",
+      "round": 10,
+      "PREPARE_NS": 17904100,
+      "STARTUP_NS": 429373500,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 37538200,
+      "RENDER_NS": 858782300,
+      "DRAW_NS": 524108200,
+      "FRAME_NS": 912610600,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 429.3735,
+      "prepareMs": 17.9041,
+      "frameMs": 0.8005356140350878,
+      "drawMs": 0.4597440350877193,
+      "renderMs": 0.7533178070175438,
+      "updateMs": 0.03292824561403508,
+      "outsideDrawMs": 0.29357377192982453
+    },
+    {
+      "variant": "before",
+      "round": 10,
+      "PREPARE_NS": 601171800,
+      "STARTUP_NS": 1015376100,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 48761700,
+      "RENDER_NS": 1175732900,
+      "DRAW_NS": 614819400,
+      "FRAME_NS": 1247627200,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 1015.3761,
+      "prepareMs": 601.1718,
+      "frameMs": 1.0944098245614036,
+      "drawMs": 0.5393152631578947,
+      "renderMs": 1.0313446491228069,
+      "updateMs": 0.04277342105263158,
+      "outsideDrawMs": 0.4920293859649123
+    },
+    {
+      "variant": "mesh",
+      "round": 10,
+      "PREPARE_NS": 16702400,
+      "STARTUP_NS": 496725800,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 38695300,
+      "RENDER_NS": 878019100,
+      "DRAW_NS": 546829600,
+      "FRAME_NS": 932616100,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 496.7258,
+      "prepareMs": 16.7024,
+      "frameMs": 0.818084298245614,
+      "drawMs": 0.47967508771929823,
+      "renderMs": 0.7701921929824562,
+      "updateMs": 0.033943245614035084,
+      "outsideDrawMs": 0.29051710526315794
+    },
+    {
+      "variant": "after",
+      "round": 11,
+      "PREPARE_NS": 15688700,
+      "STARTUP_NS": 500977100,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 41189300,
+      "RENDER_NS": 944279100,
+      "DRAW_NS": 549461000,
+      "FRAME_NS": 1004062400,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 500.9771,
+      "prepareMs": 15.6887,
+      "frameMs": 0.8807564912280702,
+      "drawMs": 0.4819833333333333,
+      "renderMs": 0.828315,
+      "updateMs": 0.036130964912280704,
+      "outsideDrawMs": 0.3463316666666667
+    },
+    {
+      "variant": "before",
+      "round": 11,
+      "PREPARE_NS": 312288300,
+      "STARTUP_NS": 738630100,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 53076900,
+      "RENDER_NS": 1303741100,
+      "DRAW_NS": 706729100,
+      "FRAME_NS": 1383047800,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 738.6301,
+      "prepareMs": 312.2883,
+      "frameMs": 1.2131998245614035,
+      "drawMs": 0.6199378070175439,
+      "renderMs": 1.1436325438596493,
+      "updateMs": 0.046558684210526315,
+      "outsideDrawMs": 0.5236947368421053
+    },
+    {
+      "variant": "mesh",
+      "round": 11,
+      "PREPARE_NS": 17567600,
+      "STARTUP_NS": 461230400,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 45416700,
+      "RENDER_NS": 1011868100,
+      "DRAW_NS": 576520600,
+      "FRAME_NS": 1078175500,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 461.2304,
+      "prepareMs": 17.5676,
+      "frameMs": 0.9457679824561404,
+      "drawMs": 0.5057198245614035,
+      "renderMs": 0.8876035964912281,
+      "updateMs": 0.03983921052631579,
+      "outsideDrawMs": 0.38188377192982453
+    },
+    {
+      "variant": "ffi",
+      "round": 11,
+      "PREPARE_NS": 328458600,
+      "STARTUP_NS": 981612300,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 50774700,
+      "RENDER_NS": 1241545100,
+      "DRAW_NS": 692070600,
+      "FRAME_NS": 1317617100,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 981.6123,
+      "prepareMs": 328.4586,
+      "frameMs": 1.1558044736842106,
+      "drawMs": 0.6070794736842106,
+      "renderMs": 1.089074649122807,
+      "updateMs": 0.044539210526315785,
+      "outsideDrawMs": 0.4819951754385965
+    },
+    {
+      "variant": "before",
+      "round": 12,
+      "PREPARE_NS": 561251400,
+      "STARTUP_NS": 1343133500,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 54395100,
+      "RENDER_NS": 1341027600,
+      "DRAW_NS": 701328700,
+      "FRAME_NS": 1421845100,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 1343.1335,
+      "prepareMs": 561.2514,
+      "frameMs": 1.2472325438596492,
+      "drawMs": 0.6152006140350877,
+      "renderMs": 1.17634,
+      "updateMs": 0.047715,
+      "outsideDrawMs": 0.5611393859649122
+    },
+    {
+      "variant": "mesh",
+      "round": 12,
+      "PREPARE_NS": 12364300,
+      "STARTUP_NS": 502676400,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 37882700,
+      "RENDER_NS": 860592000,
+      "DRAW_NS": 516763200,
+      "FRAME_NS": 915174700,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 502.6764,
+      "prepareMs": 12.3643,
+      "frameMs": 0.8027848245614034,
+      "drawMs": 0.45330105263157894,
+      "renderMs": 0.7549052631578947,
+      "updateMs": 0.033230438596491226,
+      "outsideDrawMs": 0.3016042105263158
+    },
+    {
+      "variant": "ffi",
+      "round": 12,
+      "PREPARE_NS": 395853700,
+      "STARTUP_NS": 879016500,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 48513700,
+      "RENDER_NS": 1179560900,
+      "DRAW_NS": 715821900,
+      "FRAME_NS": 1249855000,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 879.0165,
+      "prepareMs": 395.8537,
+      "frameMs": 1.0963640350877193,
+      "drawMs": 0.627913947368421,
+      "renderMs": 1.034702543859649,
+      "updateMs": 0.042555877192982455,
+      "outsideDrawMs": 0.4067885964912281
+    },
+    {
+      "variant": "after",
+      "round": 12,
+      "PREPARE_NS": 11822800,
+      "STARTUP_NS": 475629300,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 54955700,
+      "RENDER_NS": 1431541900,
+      "DRAW_NS": 721746200,
+      "FRAME_NS": 1514397400,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 475.6293,
+      "prepareMs": 11.8228,
+      "frameMs": 1.3284187719298244,
+      "drawMs": 0.633110701754386,
+      "renderMs": 1.25573850877193,
+      "updateMs": 0.04820675438596492,
+      "outsideDrawMs": 0.6226278070175438
+    },
+    {
+      "variant": "mesh",
+      "round": 13,
+      "PREPARE_NS": 18944700,
+      "STARTUP_NS": 546155600,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 29807600,
+      "RENDER_NS": 706481300,
+      "DRAW_NS": 625150500,
+      "FRAME_NS": 745704800,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 546.1556,
+      "prepareMs": 18.9447,
+      "frameMs": 0.6541270175438597,
+      "drawMs": 0.5483776315789474,
+      "renderMs": 0.6197204385964913,
+      "updateMs": 0.02614701754385965,
+      "outsideDrawMs": 0.07134280701754386
+    },
+    {
+      "variant": "ffi",
+      "round": 13,
+      "PREPARE_NS": 341238200,
+      "STARTUP_NS": 785736800,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 48227900,
+      "RENDER_NS": 1236328800,
+      "DRAW_NS": 694488800,
+      "FRAME_NS": 1306941700,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 785.7368,
+      "prepareMs": 341.2382,
+      "frameMs": 1.1464400877192982,
+      "drawMs": 0.609200701754386,
+      "renderMs": 1.0844989473684212,
+      "updateMs": 0.042305175438596486,
+      "outsideDrawMs": 0.4752982456140351
+    },
+    {
+      "variant": "after",
+      "round": 13,
+      "PREPARE_NS": 17947100,
+      "STARTUP_NS": 504227800,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 54311600,
+      "RENDER_NS": 1314821700,
+      "DRAW_NS": 714054500,
+      "FRAME_NS": 1396102600,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 504.2278,
+      "prepareMs": 17.9471,
+      "frameMs": 1.2246514035087719,
+      "drawMs": 0.6263635964912281,
+      "renderMs": 1.1533523684210525,
+      "updateMs": 0.047641754385964914,
+      "outsideDrawMs": 0.5269887719298246
+    },
+    {
+      "variant": "before",
+      "round": 13,
+      "PREPARE_NS": 344293300,
+      "STARTUP_NS": 811631800,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 50084100,
+      "RENDER_NS": 1239586200,
+      "DRAW_NS": 655327200,
+      "FRAME_NS": 1313580200,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 811.6318,
+      "prepareMs": 344.2933,
+      "frameMs": 1.1522633333333332,
+      "drawMs": 0.5748484210526316,
+      "renderMs": 1.0873563157894737,
+      "updateMs": 0.04393342105263158,
+      "outsideDrawMs": 0.5125078947368421
+    },
+    {
+      "variant": "ffi",
+      "round": 14,
+      "PREPARE_NS": 353763100,
+      "STARTUP_NS": 895199500,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 50279800,
+      "RENDER_NS": 1227555200,
+      "DRAW_NS": 644197800,
+      "FRAME_NS": 1303361300,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 895.1995,
+      "prepareMs": 353.7631,
+      "frameMs": 1.1432993859649123,
+      "drawMs": 0.5650857894736842,
+      "renderMs": 1.0768028070175437,
+      "updateMs": 0.04410508771929825,
+      "outsideDrawMs": 0.5117170175438597
+    },
+    {
+      "variant": "after",
+      "round": 14,
+      "PREPARE_NS": 17361500,
+      "STARTUP_NS": 729481700,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 52749900,
+      "RENDER_NS": 1175525900,
+      "DRAW_NS": 473468900,
+      "FRAME_NS": 1256890000,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 729.4817,
+      "prepareMs": 17.3615,
+      "frameMs": 1.102535087719298,
+      "drawMs": 0.4153235964912281,
+      "renderMs": 1.0311630701754386,
+      "updateMs": 0.04627184210526316,
+      "outsideDrawMs": 0.6158394736842105
+    },
+    {
+      "variant": "before",
+      "round": 14,
+      "PREPARE_NS": 360545900,
+      "STARTUP_NS": 834126500,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 48733400,
+      "RENDER_NS": 1152808000,
+      "DRAW_NS": 595134400,
+      "FRAME_NS": 1224368500,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 834.1265,
+      "prepareMs": 360.5459,
+      "frameMs": 1.0740074561403508,
+      "drawMs": 0.5220477192982457,
+      "renderMs": 1.0112350877192982,
+      "updateMs": 0.04274859649122807,
+      "outsideDrawMs": 0.48918736842105265
+    },
+    {
+      "variant": "mesh",
+      "round": 14,
+      "PREPARE_NS": 15474200,
+      "STARTUP_NS": 703255200,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 48187300,
+      "RENDER_NS": 1181758000,
+      "DRAW_NS": 675396700,
+      "FRAME_NS": 1253698000,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 703.2552,
+      "prepareMs": 15.4742,
+      "frameMs": 1.0997350877192982,
+      "drawMs": 0.592453245614035,
+      "renderMs": 1.0366298245614034,
+      "updateMs": 0.04226956140350877,
+      "outsideDrawMs": 0.44417657894736845
+    },
+    {
+      "variant": "after",
+      "round": 15,
+      "PREPARE_NS": 18085800,
+      "STARTUP_NS": 497220500,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 35397200,
+      "RENDER_NS": 820157900,
+      "DRAW_NS": 533836300,
+      "FRAME_NS": 870279300,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 497.2205,
+      "prepareMs": 18.0858,
+      "frameMs": 0.7634028947368421,
+      "drawMs": 0.4682774561403509,
+      "renderMs": 0.719436754385965,
+      "updateMs": 0.031050175438596492,
+      "outsideDrawMs": 0.25115929824561406
+    },
+    {
+      "variant": "before",
+      "round": 15,
+      "PREPARE_NS": 385849000,
+      "STARTUP_NS": 754726800,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 37141600,
+      "RENDER_NS": 897144900,
+      "DRAW_NS": 529028500,
+      "FRAME_NS": 950852600,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 754.7268,
+      "prepareMs": 385.849,
+      "frameMs": 0.8340812280701754,
+      "drawMs": 0.46406008771929824,
+      "renderMs": 0.7869692105263159,
+      "updateMs": 0.03258035087719298,
+      "outsideDrawMs": 0.3229091228070175
+    },
+    {
+      "variant": "mesh",
+      "round": 15,
+      "PREPARE_NS": 11636500,
+      "STARTUP_NS": 399962600,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 29957000,
+      "RENDER_NS": 706690800,
+      "DRAW_NS": 508035500,
+      "FRAME_NS": 748279000,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 399.9626,
+      "prepareMs": 11.6365,
+      "frameMs": 0.6563850877192982,
+      "drawMs": 0.4456451754385965,
+      "renderMs": 0.6199042105263158,
+      "updateMs": 0.026278070175438595,
+      "outsideDrawMs": 0.1742590350877193
+    },
+    {
+      "variant": "ffi",
+      "round": 15,
+      "PREPARE_NS": 339973900,
+      "STARTUP_NS": 714701000,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 26231800,
+      "RENDER_NS": 684934100,
+      "DRAW_NS": 612023900,
+      "FRAME_NS": 719265200,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 714.701,
+      "prepareMs": 339.9739,
+      "frameMs": 0.6309343859649122,
+      "drawMs": 0.5368630701754387,
+      "renderMs": 0.6008193859649122,
+      "updateMs": 0.02301035087719298,
+      "outsideDrawMs": 0.06395631578947368
+    },
+    {
+      "variant": "before",
+      "round": 16,
+      "PREPARE_NS": 380914500,
+      "STARTUP_NS": 796696400,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 45094800,
+      "RENDER_NS": 1121571300,
+      "DRAW_NS": 582496600,
+      "FRAME_NS": 1188109000,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 796.6964,
+      "prepareMs": 380.9145,
+      "frameMs": 1.0422008771929825,
+      "drawMs": 0.5109619298245615,
+      "renderMs": 0.9838344736842105,
+      "updateMs": 0.03955684210526316,
+      "outsideDrawMs": 0.4728725438596491
+    },
+    {
+      "variant": "mesh",
+      "round": 16,
+      "PREPARE_NS": 13144400,
+      "STARTUP_NS": 457538900,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 30317500,
+      "RENDER_NS": 802865700,
+      "DRAW_NS": 714704900,
+      "FRAME_NS": 843082400,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 457.5389,
+      "prepareMs": 13.1444,
+      "frameMs": 0.7395459649122806,
+      "drawMs": 0.6269341228070175,
+      "renderMs": 0.7042681578947368,
+      "updateMs": 0.026594298245614035,
+      "outsideDrawMs": 0.0773340350877193
+    },
+    {
+      "variant": "ffi",
+      "round": 16,
+      "PREPARE_NS": 313715800,
+      "STARTUP_NS": 841813000,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 39071000,
+      "RENDER_NS": 894497300,
+      "DRAW_NS": 552945700,
+      "FRAME_NS": 950556600,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 841.813,
+      "prepareMs": 313.7158,
+      "frameMs": 0.8338215789473684,
+      "drawMs": 0.48504008771929824,
+      "renderMs": 0.784646754385965,
+      "updateMs": 0.034272807017543865,
+      "outsideDrawMs": 0.2996066666666667
+    },
+    {
+      "variant": "mesh",
+      "round": 17,
+      "PREPARE_NS": 12138900,
+      "STARTUP_NS": 414034300,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 40660900,
+      "RENDER_NS": 974357800,
+      "DRAW_NS": 552213300,
+      "FRAME_NS": 1033187400,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 414.0343,
+      "prepareMs": 12.1389,
+      "frameMs": 0.9063047368421053,
+      "drawMs": 0.4843976315789474,
+      "renderMs": 0.8546998245614035,
+      "updateMs": 0.03566745614035088,
+      "outsideDrawMs": 0.37030219298245615
+    },
+    {
+      "variant": "ffi",
+      "round": 17,
+      "PREPARE_NS": 314556600,
+      "STARTUP_NS": 706900700,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 34982300,
+      "RENDER_NS": 820388400,
+      "DRAW_NS": 569571200,
+      "FRAME_NS": 869562200,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 706.9007,
+      "prepareMs": 314.5566,
+      "frameMs": 0.7627738596491228,
+      "drawMs": 0.4996238596491228,
+      "renderMs": 0.719638947368421,
+      "updateMs": 0.030686228070175438,
+      "outsideDrawMs": 0.22001508771929826
+    },
+    {
+      "variant": "after",
+      "round": 17,
+      "PREPARE_NS": 12299400,
+      "STARTUP_NS": 391358100,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 29570100,
+      "RENDER_NS": 658079500,
+      "DRAW_NS": 460202300,
+      "FRAME_NS": 698556500,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 391.3581,
+      "prepareMs": 12.2994,
+      "frameMs": 0.6127688596491228,
+      "drawMs": 0.40368622807017546,
+      "renderMs": 0.5772627192982456,
+      "updateMs": 0.025938684210526315,
+      "outsideDrawMs": 0.17357649122807017
+    },
+    {
+      "variant": "before",
+      "round": 17,
+      "PREPARE_NS": 372298300,
+      "STARTUP_NS": 736427600,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 36873900,
+      "RENDER_NS": 837517000,
+      "DRAW_NS": 490049400,
+      "FRAME_NS": 891054500,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 736.4276,
+      "prepareMs": 372.2983,
+      "frameMs": 0.781626754385965,
+      "drawMs": 0.42986789473684206,
+      "renderMs": 0.7346640350877194,
+      "updateMs": 0.03234552631578947,
+      "outsideDrawMs": 0.3047961403508772
+    },
+    {
+      "variant": "ffi",
+      "round": 18,
+      "PREPARE_NS": 303867400,
+      "STARTUP_NS": 675129900,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 34473100,
+      "RENDER_NS": 825450700,
+      "DRAW_NS": 560149200,
+      "FRAME_NS": 874664400,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 675.1299,
+      "prepareMs": 303.8674,
+      "frameMs": 0.7672494736842106,
+      "drawMs": 0.49135894736842106,
+      "renderMs": 0.7240795614035087,
+      "updateMs": 0.03023956140350877,
+      "outsideDrawMs": 0.23272061403508773
+    },
+    {
+      "variant": "after",
+      "round": 18,
+      "PREPARE_NS": 12153000,
+      "STARTUP_NS": 454558300,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 46345100,
+      "RENDER_NS": 1127573100,
+      "DRAW_NS": 614056100,
+      "FRAME_NS": 1194955200,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 454.5583,
+      "prepareMs": 12.153,
+      "frameMs": 1.0482063157894737,
+      "drawMs": 0.538645701754386,
+      "renderMs": 0.9890992105263159,
+      "updateMs": 0.040653596491228065,
+      "outsideDrawMs": 0.45045350877192986
+    },
+    {
+      "variant": "before",
+      "round": 18,
+      "PREPARE_NS": 362356400,
+      "STARTUP_NS": 1328285700,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 43394100,
+      "RENDER_NS": 1016794600,
+      "DRAW_NS": 618609500,
+      "FRAME_NS": 1079031700,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 1328.2857,
+      "prepareMs": 362.3564,
+      "frameMs": 0.9465190350877193,
+      "drawMs": 0.5426399122807019,
+      "renderMs": 0.8919250877192982,
+      "updateMs": 0.038065,
+      "outsideDrawMs": 0.3492851754385965
+    },
+    {
+      "variant": "mesh",
+      "round": 18,
+      "PREPARE_NS": 11356200,
+      "STARTUP_NS": 380488100,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 26684300,
+      "RENDER_NS": 630955600,
+      "DRAW_NS": 555078600,
+      "FRAME_NS": 666077000,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 380.4881,
+      "prepareMs": 11.3562,
+      "frameMs": 0.5842780701754386,
+      "drawMs": 0.4869110526315789,
+      "renderMs": 0.5534698245614035,
+      "updateMs": 0.023407280701754386,
+      "outsideDrawMs": 0.06655877192982457
+    },
+    {
+      "variant": "after",
+      "round": 19,
+      "PREPARE_NS": 12365700,
+      "STARTUP_NS": 433387400,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 36437500,
+      "RENDER_NS": 872669100,
+      "DRAW_NS": 517493300,
+      "FRAME_NS": 924842100,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 433.3874,
+      "prepareMs": 12.3657,
+      "frameMs": 0.811265,
+      "drawMs": 0.45394149122807015,
+      "renderMs": 0.7654992105263159,
+      "updateMs": 0.031962719298245616,
+      "outsideDrawMs": 0.3115577192982456
+    },
+    {
+      "variant": "before",
+      "round": 19,
+      "PREPARE_NS": 379665900,
+      "STARTUP_NS": 823290000,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 24736100,
+      "RENDER_NS": 616047500,
+      "DRAW_NS": 545958300,
+      "FRAME_NS": 648702600,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 823.29,
+      "prepareMs": 379.6659,
+      "frameMs": 0.5690373684210526,
+      "drawMs": 0.4789107894736842,
+      "renderMs": 0.5403925438596491,
+      "updateMs": 0.021698333333333333,
+      "outsideDrawMs": 0.06148175438596492
+    },
+    {
+      "variant": "mesh",
+      "round": 19,
+      "PREPARE_NS": 12650700,
+      "STARTUP_NS": 383478200,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 36461000,
+      "RENDER_NS": 842951900,
+      "DRAW_NS": 581587100,
+      "FRAME_NS": 894370600,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 383.4782,
+      "prepareMs": 12.6507,
+      "frameMs": 0.7845356140350878,
+      "drawMs": 0.5101641228070175,
+      "renderMs": 0.7394314912280703,
+      "updateMs": 0.03198333333333333,
+      "outsideDrawMs": 0.22926736842105264
+    },
+    {
+      "variant": "ffi",
+      "round": 19,
+      "PREPARE_NS": 309919400,
+      "STARTUP_NS": 752561500,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 24436500,
+      "RENDER_NS": 582376800,
+      "DRAW_NS": 515477100,
+      "FRAME_NS": 614625500,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 752.5615,
+      "prepareMs": 309.9194,
+      "frameMs": 0.5391451754385965,
+      "drawMs": 0.4521728947368421,
+      "renderMs": 0.5108568421052632,
+      "updateMs": 0.021435526315789474,
+      "outsideDrawMs": 0.05868394736842105
+    },
+    {
+      "variant": "before",
+      "round": 20,
+      "PREPARE_NS": 332470800,
+      "STARTUP_NS": 723305600,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 26726200,
+      "RENDER_NS": 619706700,
+      "DRAW_NS": 544447400,
+      "FRAME_NS": 654798700,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 723.3056,
+      "prepareMs": 332.4708,
+      "frameMs": 0.5743848245614035,
+      "drawMs": 0.4775854385964912,
+      "renderMs": 0.5436023684210526,
+      "updateMs": 0.0234440350877193,
+      "outsideDrawMs": 0.06601692982456141
+    },
+    {
+      "variant": "mesh",
+      "round": 20,
+      "PREPARE_NS": 11312500,
+      "STARTUP_NS": 393160800,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 35521000,
+      "RENDER_NS": 782104000,
+      "DRAW_NS": 471299200,
+      "FRAME_NS": 832707100,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 393.1608,
+      "prepareMs": 11.3125,
+      "frameMs": 0.7304448245614035,
+      "drawMs": 0.413420350877193,
+      "renderMs": 0.6860561403508771,
+      "updateMs": 0.03115877192982456,
+      "outsideDrawMs": 0.2726357894736842
+    },
+    {
+      "variant": "ffi",
+      "round": 20,
+      "PREPARE_NS": 286755800,
+      "STARTUP_NS": 826130200,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 30181300,
+      "RENDER_NS": 726009800,
+      "DRAW_NS": 583105500,
+      "FRAME_NS": 766741600,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 826.1302,
+      "prepareMs": 286.7558,
+      "frameMs": 0.672580350877193,
+      "drawMs": 0.5114960526315789,
+      "renderMs": 0.636850701754386,
+      "updateMs": 0.026474824561403508,
+      "outsideDrawMs": 0.12535464912280703
+    },
+    {
+      "variant": "after",
+      "round": 20,
+      "PREPARE_NS": 15745100,
+      "STARTUP_NS": 383291400,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 39710700,
+      "RENDER_NS": 899530100,
+      "DRAW_NS": 497048700,
+      "FRAME_NS": 957774800,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 383.2914,
+      "prepareMs": 15.7451,
+      "frameMs": 0.8401533333333334,
+      "drawMs": 0.43600763157894734,
+      "renderMs": 0.7890614912280702,
+      "updateMs": 0.034833947368421055,
+      "outsideDrawMs": 0.35305385964912284
+    },
+    {
+      "variant": "mesh",
+      "round": 21,
+      "PREPARE_NS": 11220600,
+      "STARTUP_NS": 462097300,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 39082200,
+      "RENDER_NS": 883578200,
+      "DRAW_NS": 551014100,
+      "FRAME_NS": 938879500,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 462.0973,
+      "prepareMs": 11.2206,
+      "frameMs": 0.8235785087719297,
+      "drawMs": 0.48334570175438596,
+      "renderMs": 0.7750685964912281,
+      "updateMs": 0.03428263157894736,
+      "outsideDrawMs": 0.2917228947368421
+    },
+    {
+      "variant": "ffi",
+      "round": 21,
+      "PREPARE_NS": 353468200,
+      "STARTUP_NS": 828622500,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 27603500,
+      "RENDER_NS": 655936800,
+      "DRAW_NS": 576073900,
+      "FRAME_NS": 692308900,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 828.6225,
+      "prepareMs": 353.4682,
+      "frameMs": 0.6072885087719297,
+      "drawMs": 0.5053279824561403,
+      "renderMs": 0.5753831578947368,
+      "updateMs": 0.02421359649122807,
+      "outsideDrawMs": 0.07005517543859649
+    },
+    {
+      "variant": "after",
+      "round": 21,
+      "PREPARE_NS": 11300200,
+      "STARTUP_NS": 373651900,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 35211700,
+      "RENDER_NS": 802761300,
+      "DRAW_NS": 433664700,
+      "FRAME_NS": 854107000,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 373.6519,
+      "prepareMs": 11.3002,
+      "frameMs": 0.7492166666666666,
+      "drawMs": 0.38040763157894736,
+      "renderMs": 0.7041765789473684,
+      "updateMs": 0.030887456140350877,
+      "outsideDrawMs": 0.32376894736842105
+    },
+    {
+      "variant": "before",
+      "round": 21,
+      "PREPARE_NS": 303857500,
+      "STARTUP_NS": 897137200,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 31961700,
+      "RENDER_NS": 788230600,
+      "DRAW_NS": 640664500,
+      "FRAME_NS": 831802000,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 897.1372,
+      "prepareMs": 303.8575,
+      "frameMs": 0.7296508771929825,
+      "drawMs": 0.5619864035087719,
+      "renderMs": 0.6914303508771931,
+      "updateMs": 0.02803657894736842,
+      "outsideDrawMs": 0.12944394736842105
+    },
+    {
+      "variant": "ffi",
+      "round": 22,
+      "PREPARE_NS": 350707600,
+      "STARTUP_NS": 725943400,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 24398300,
+      "RENDER_NS": 569309800,
+      "DRAW_NS": 502021600,
+      "FRAME_NS": 601400100,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 725.9434,
+      "prepareMs": 350.7076,
+      "frameMs": 0.527543947368421,
+      "drawMs": 0.4403698245614035,
+      "renderMs": 0.49939456140350874,
+      "updateMs": 0.021402017543859647,
+      "outsideDrawMs": 0.05902473684210526
+    },
+    {
+      "variant": "after",
+      "round": 22,
+      "PREPARE_NS": 12729000,
+      "STARTUP_NS": 427159800,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 27067700,
+      "RENDER_NS": 652721600,
+      "DRAW_NS": 525414900,
+      "FRAME_NS": 689048700,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 427.1598,
+      "prepareMs": 12.729,
+      "frameMs": 0.6044286842105263,
+      "drawMs": 0.4608902631578947,
+      "renderMs": 0.5725628070175438,
+      "updateMs": 0.023743596491228067,
+      "outsideDrawMs": 0.11167254385964913
+    },
+    {
+      "variant": "before",
+      "round": 22,
+      "PREPARE_NS": 289024800,
+      "STARTUP_NS": 638933400,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 23827300,
+      "RENDER_NS": 604918500,
+      "DRAW_NS": 542226100,
+      "FRAME_NS": 636031300,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 638.9334,
+      "prepareMs": 289.0248,
+      "frameMs": 0.5579221929824562,
+      "drawMs": 0.4756369298245614,
+      "renderMs": 0.5306302631578947,
+      "updateMs": 0.020901140350877194,
+      "outsideDrawMs": 0.05499333333333334
+    },
+    {
+      "variant": "mesh",
+      "round": 22,
+      "PREPARE_NS": 12670900,
+      "STARTUP_NS": 399581300,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 23291300,
+      "RENDER_NS": 556942900,
+      "DRAW_NS": 495778800,
+      "FRAME_NS": 587635400,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 399.5813,
+      "prepareMs": 12.6709,
+      "frameMs": 0.515469649122807,
+      "drawMs": 0.43489368421052627,
+      "renderMs": 0.48854640350877193,
+      "updateMs": 0.020430964912280702,
+      "outsideDrawMs": 0.05365271929824561
+    },
+    {
+      "variant": "after",
+      "round": 23,
+      "PREPARE_NS": 11214000,
+      "STARTUP_NS": 371565500,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 23168900,
+      "RENDER_NS": 537495200,
+      "DRAW_NS": 478197800,
+      "FRAME_NS": 567784400,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 371.5655,
+      "prepareMs": 11.214,
+      "frameMs": 0.49805649122807016,
+      "drawMs": 0.4194717543859649,
+      "renderMs": 0.4714870175438597,
+      "updateMs": 0.020323596491228068,
+      "outsideDrawMs": 0.05201526315789474
+    },
+    {
+      "variant": "before",
+      "round": 23,
+      "PREPARE_NS": 321695700,
+      "STARTUP_NS": 750208500,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 26463100,
+      "RENDER_NS": 624639000,
+      "DRAW_NS": 451394200,
+      "FRAME_NS": 660482300,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 750.2085,
+      "prepareMs": 321.6957,
+      "frameMs": 0.5793704385964913,
+      "drawMs": 0.3959598245614035,
+      "renderMs": 0.547928947368421,
+      "updateMs": 0.023213245614035087,
+      "outsideDrawMs": 0.15196912280701755
+    },
+    {
+      "variant": "mesh",
+      "round": 23,
+      "PREPARE_NS": 11112800,
+      "STARTUP_NS": 388711500,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 28962200,
+      "RENDER_NS": 642959700,
+      "DRAW_NS": 375052200,
+      "FRAME_NS": 683732300,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 388.7115,
+      "prepareMs": 11.1128,
+      "frameMs": 0.5997651754385965,
+      "drawMs": 0.3289931578947369,
+      "renderMs": 0.5639997368421052,
+      "updateMs": 0.02540543859649123,
+      "outsideDrawMs": 0.23500657894736843
+    },
+    {
+      "variant": "ffi",
+      "round": 23,
+      "PREPARE_NS": 300214600,
+      "STARTUP_NS": 690392100,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 36447200,
+      "RENDER_NS": 859802100,
+      "DRAW_NS": 597827500,
+      "FRAME_NS": 911254400,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 690.3921,
+      "prepareMs": 300.2146,
+      "frameMs": 0.7993459649122807,
+      "drawMs": 0.5244100877192982,
+      "renderMs": 0.7542123684210525,
+      "updateMs": 0.03197122807017544,
+      "outsideDrawMs": 0.22980228070175437
+    },
+    {
+      "variant": "before",
+      "round": 24,
+      "PREPARE_NS": 377226900,
+      "STARTUP_NS": 775952100,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 54638200,
+      "RENDER_NS": 1431434100,
+      "DRAW_NS": 674356500,
+      "FRAME_NS": 1514017100,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 775.9521,
+      "prepareMs": 377.2269,
+      "frameMs": 1.3280851754385965,
+      "drawMs": 0.5915407894736842,
+      "renderMs": 1.255643947368421,
+      "updateMs": 0.04792824561403508,
+      "outsideDrawMs": 0.6641031578947368
+    },
+    {
+      "variant": "mesh",
+      "round": 24,
+      "PREPARE_NS": 11243000,
+      "STARTUP_NS": 455614300,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 39621200,
+      "RENDER_NS": 928262700,
+      "DRAW_NS": 557856200,
+      "FRAME_NS": 986139400,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 455.6143,
+      "prepareMs": 11.243,
+      "frameMs": 0.8650345614035088,
+      "drawMs": 0.4893475438596491,
+      "renderMs": 0.8142655263157894,
+      "updateMs": 0.03475543859649123,
+      "outsideDrawMs": 0.32491798245614034
+    },
+    {
+      "variant": "ffi",
+      "round": 24,
+      "PREPARE_NS": 767606000,
+      "STARTUP_NS": 1192042100,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 50595100,
+      "RENDER_NS": 1200945000,
+      "DRAW_NS": 635798700,
+      "FRAME_NS": 1276482600,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 1192.0421,
+      "prepareMs": 767.606,
+      "frameMs": 1.1197215789473682,
+      "drawMs": 0.5577181578947369,
+      "renderMs": 1.0534605263157895,
+      "updateMs": 0.044381666666666666,
+      "outsideDrawMs": 0.4957423684210526
+    },
+    {
+      "variant": "after",
+      "round": 24,
+      "PREPARE_NS": 17861600,
+      "STARTUP_NS": 500266300,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 40024000,
+      "RENDER_NS": 940828000,
+      "DRAW_NS": 598511900,
+      "FRAME_NS": 998065300,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 500.2663,
+      "prepareMs": 17.8616,
+      "frameMs": 0.8754958771929825,
+      "drawMs": 0.5250104385964912,
+      "renderMs": 0.8252877192982456,
+      "updateMs": 0.03510877192982456,
+      "outsideDrawMs": 0.30027728070175436
+    },
+    {
+      "variant": "mesh",
+      "round": 25,
+      "PREPARE_NS": 11603300,
+      "STARTUP_NS": 916969500,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 36940100,
+      "RENDER_NS": 987837900,
+      "DRAW_NS": 772891000,
+      "FRAME_NS": 1039610400,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 916.9695,
+      "prepareMs": 11.6033,
+      "frameMs": 0.911938947368421,
+      "drawMs": 0.6779745614035088,
+      "renderMs": 0.8665244736842106,
+      "updateMs": 0.03240359649122807,
+      "outsideDrawMs": 0.18854991228070175
+    },
+    {
+      "variant": "ffi",
+      "round": 25,
+      "PREPARE_NS": 414443700,
+      "STARTUP_NS": 847086300,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 30524900,
+      "RENDER_NS": 748370800,
+      "DRAW_NS": 657367600,
+      "FRAME_NS": 788707300,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 847.0863,
+      "prepareMs": 414.4437,
+      "frameMs": 0.6918485087719298,
+      "drawMs": 0.5766382456140351,
+      "renderMs": 0.6564656140350877,
+      "updateMs": 0.026776228070175438,
+      "outsideDrawMs": 0.07982736842105263
+    },
+    {
+      "variant": "after",
+      "round": 25,
+      "PREPARE_NS": 18391500,
+      "STARTUP_NS": 591677000,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 48268600,
+      "RENDER_NS": 1182132900,
+      "DRAW_NS": 614377200,
+      "FRAME_NS": 1253665200,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 591.677,
+      "prepareMs": 18.3915,
+      "frameMs": 1.0997063157894738,
+      "drawMs": 0.5389273684210526,
+      "renderMs": 1.0369586842105263,
+      "updateMs": 0.042340877192982455,
+      "outsideDrawMs": 0.4980313157894737
+    },
+    {
+      "variant": "before",
+      "round": 25,
+      "PREPARE_NS": 546912900,
+      "STARTUP_NS": 997331200,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 29938900,
+      "RENDER_NS": 706000400,
+      "DRAW_NS": 487450400,
+      "FRAME_NS": 747346500,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 997.3312,
+      "prepareMs": 546.9129,
+      "frameMs": 0.6555671052631579,
+      "drawMs": 0.4275880701754386,
+      "renderMs": 0.6192985964912281,
+      "updateMs": 0.02626219298245614,
+      "outsideDrawMs": 0.19171052631578947
+    },
+    {
+      "variant": "ffi",
+      "round": 26,
+      "PREPARE_NS": 327697900,
+      "STARTUP_NS": 684482200,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 30487300,
+      "RENDER_NS": 806209600,
+      "DRAW_NS": 715042200,
+      "FRAME_NS": 846863400,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 684.4822,
+      "prepareMs": 327.6979,
+      "frameMs": 0.7428626315789474,
+      "drawMs": 0.62723,
+      "renderMs": 0.7072014035087719,
+      "updateMs": 0.02674324561403509,
+      "outsideDrawMs": 0.07997140350877192
+    },
+    {
+      "variant": "after",
+      "round": 26,
+      "PREPARE_NS": 11613700,
+      "STARTUP_NS": 530277600,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 27617100,
+      "RENDER_NS": 643477300,
+      "DRAW_NS": 565377900,
+      "FRAME_NS": 680101100,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 530.2776,
+      "prepareMs": 11.6137,
+      "frameMs": 0.5965799122807018,
+      "drawMs": 0.4959455263157895,
+      "renderMs": 0.5644537719298246,
+      "updateMs": 0.02422552631578947,
+      "outsideDrawMs": 0.06850824561403508
+    },
+    {
+      "variant": "before",
+      "round": 26,
+      "PREPARE_NS": 313852200,
+      "STARTUP_NS": 675803900,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 32069500,
+      "RENDER_NS": 802599300,
+      "DRAW_NS": 576021700,
+      "FRAME_NS": 847055900,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 675.8039,
+      "prepareMs": 313.8522,
+      "frameMs": 0.7430314912280702,
+      "drawMs": 0.5052821929824561,
+      "renderMs": 0.7040344736842106,
+      "updateMs": 0.028131140350877194,
+      "outsideDrawMs": 0.19875228070175438
+    },
+    {
+      "variant": "mesh",
+      "round": 26,
+      "PREPARE_NS": 12015500,
+      "STARTUP_NS": 378538100,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 40915600,
+      "RENDER_NS": 999327200,
+      "DRAW_NS": 537817900,
+      "FRAME_NS": 1060234200,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 378.5381,
+      "prepareMs": 12.0155,
+      "frameMs": 0.93003,
+      "drawMs": 0.47177008771929824,
+      "renderMs": 0.8766028070175438,
+      "updateMs": 0.03589087719298246,
+      "outsideDrawMs": 0.4048327192982456
+    },
+    {
+      "variant": "after",
+      "round": 27,
+      "PREPARE_NS": 11257300,
+      "STARTUP_NS": 449681200,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 32074900,
+      "RENDER_NS": 761161700,
+      "DRAW_NS": 524919200,
+      "FRAME_NS": 806203800,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 449.6812,
+      "prepareMs": 11.2573,
+      "frameMs": 0.7071963157894737,
+      "drawMs": 0.46045543859649124,
+      "renderMs": 0.6676857017543859,
+      "updateMs": 0.028135877192982457,
+      "outsideDrawMs": 0.20723026315789475
+    },
+    {
+      "variant": "before",
+      "round": 27,
+      "PREPARE_NS": 454260900,
+      "STARTUP_NS": 1080334600,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 57199700,
+      "RENDER_NS": 1458744700,
+      "DRAW_NS": 778979700,
+      "FRAME_NS": 1545034200,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 1080.3346,
+      "prepareMs": 454.2609,
+      "frameMs": 1.355293157894737,
+      "drawMs": 0.6833155263157894,
+      "renderMs": 1.2796006140350877,
+      "updateMs": 0.05017517543859649,
+      "outsideDrawMs": 0.5962850877192982
+    },
+    {
+      "variant": "mesh",
+      "round": 27,
+      "PREPARE_NS": 18267900,
+      "STARTUP_NS": 4520644700,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 56476300,
+      "RENDER_NS": 1456966300,
+      "DRAW_NS": 757320100,
+      "FRAME_NS": 1542648300,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 4520.6447,
+      "prepareMs": 18.2679,
+      "frameMs": 1.3532002631578948,
+      "drawMs": 0.6643158771929825,
+      "renderMs": 1.2780406140350877,
+      "updateMs": 0.04954061403508772,
+      "outsideDrawMs": 0.6137247368421053
+    },
+    {
+      "variant": "ffi",
+      "round": 27,
+      "PREPARE_NS": 388625400,
+      "STARTUP_NS": 1202525200,
+      "FRAMES": 1200,
+      "ACTIVE": 1200,
+      "UPDATE_NS": 48973900,
+      "RENDER_NS": 1273159000,
+      "DRAW_NS": 687614700,
+      "FRAME_NS": 1346208600,
+      "HP": 50,
+      "sampledFrames": 1140,
+      "startupMs": 1202.5252,
+      "prepareMs": 388.6254,
+      "frameMs": 1.1808847368421052,
+      "drawMs": 0.6031707894736842,
+      "renderMs": 1.1168061403508773,
+      "updateMs": 0.04295956140350877,
+      "outsideDrawMs": 0.513635350877193
+    }
+  ],
+  "failures": [
+    {
+      "variant": "after",
+      "round": 16,
+      "status": 3221225480,
+      "statusHex": "0xC0000008",
+      "log": "after/normal-16.log",
+      "phase": "window initialization"
+    }
+  ],
+  "sources": {
+    "compiler": "eed63aeb7a806a3ac01e7d08e15c64b950f0c6496a4d0b52c5d33c4afc2f85b1",
+    "float": "6677b7640438c054def592c07e6ee1b8089d97339e46aa1a4a95dbfff4209077",
+    "before": {
+      "src/main.fos": "b42278e79b62988a49aa2d459a24352f644da6a38fa741bd8ffd00d6f5bf9990",
+      "src/renderer.fos": "0615fce285bb4a451294c78182e9557bc01eed529c04102f9d3b72cb6665dc65",
+      "raylib/src/lib.fos": "342b06fd4c92f9e8644c41fd7b681364dfe6e257eb7fe3c48dac9116ec5cb1fe",
+      "raylib/src/raymath.fos": "584a8cb4b26892d853b07c52a96e20799cde5a92540342d751be03288da3aa0f",
+      "raylib/src/rlgl.fos": "011898d8b5a1e2b58c411ce411e22212beb14c5ba5c31253f9c0a24be15296be",
+      "doom.exe": "c363dadc653cd34c6df76c8c0badb1f70e9029269c1acd8be5c964ad96bada8f",
+      "foster_raylib_bridge.dll": "c7e113aa13b6f4c3cb36cc1fc47d099149ae226e4d58314cdc6cd51fc7936427",
+      "foster_raymath_bridge.dll": "773fb4317d15f19f93646ef642b3419bce59afcbdac5886ac8aac94bfd5d4bc8",
+      "foster_rlgl_bridge.dll": "ba8876b88082d10af55c12e7a4b0e80b2033c657c08be090386fa4e3753372a8",
+      "raylib.dll": "c62606798c3f736b479db7721aed884102060541b743fd81be3e687ac6de3e67",
+      "raylib_bridge.dll": "325fa76c88157dbba26e62946a2505af36cfa3f6d044d139140595ec5f59b941"
+    },
+    "mesh": {
+      "src/main.fos": "b42278e79b62988a49aa2d459a24352f644da6a38fa741bd8ffd00d6f5bf9990",
+      "src/renderer.fos": "fe5b8b4dfc510243c7f4811435d0de876fbeedc6b89faf24a3e5fe81d0a91e40",
+      "raylib/src/lib.fos": "342b06fd4c92f9e8644c41fd7b681364dfe6e257eb7fe3c48dac9116ec5cb1fe",
+      "raylib/src/raymath.fos": "584a8cb4b26892d853b07c52a96e20799cde5a92540342d751be03288da3aa0f",
+      "raylib/src/rlgl.fos": "011898d8b5a1e2b58c411ce411e22212beb14c5ba5c31253f9c0a24be15296be",
+      "doom.exe": "c2b12a7ce13be53d90997fafd55fda4dafc28366b95ab4e70ecbfb781170f4fd",
+      "foster_raylib_bridge.dll": "c7e113aa13b6f4c3cb36cc1fc47d099149ae226e4d58314cdc6cd51fc7936427",
+      "foster_raymath_bridge.dll": "773fb4317d15f19f93646ef642b3419bce59afcbdac5886ac8aac94bfd5d4bc8",
+      "foster_rlgl_bridge.dll": "ba8876b88082d10af55c12e7a4b0e80b2033c657c08be090386fa4e3753372a8",
+      "raylib.dll": "c62606798c3f736b479db7721aed884102060541b743fd81be3e687ac6de3e67",
+      "raylib_bridge.dll": "325fa76c88157dbba26e62946a2505af36cfa3f6d044d139140595ec5f59b941"
+    },
+    "ffi": {
+      "src/main.fos": "b42278e79b62988a49aa2d459a24352f644da6a38fa741bd8ffd00d6f5bf9990",
+      "src/renderer.fos": "0615fce285bb4a451294c78182e9557bc01eed529c04102f9d3b72cb6665dc65",
+      "raylib/src/lib.fos": "39faad77bf760f13ed41a0f394f14b557586773c260b7cc13fb56d6ffa095fd0",
+      "raylib/src/raymath.fos": "4da13edaf6db9ecfc03b26a55393cfa0c9f412025ee4fbee87b6c39651403df4",
+      "raylib/src/rlgl.fos": "7da58a7ab4a51d7d29a186ffd63c267e2f83920b718c05f7178fc0fe46750732",
+      "doom.exe": "c89eacc195368b764a583df25bf7b40c4f7678ce76b2567acb38465638b97c8a",
+      "foster_raylib_bridge.dll": "c7e113aa13b6f4c3cb36cc1fc47d099149ae226e4d58314cdc6cd51fc7936427",
+      "foster_raymath_bridge.dll": "773fb4317d15f19f93646ef642b3419bce59afcbdac5886ac8aac94bfd5d4bc8",
+      "foster_rlgl_bridge.dll": "ba8876b88082d10af55c12e7a4b0e80b2033c657c08be090386fa4e3753372a8",
+      "raylib.dll": "c62606798c3f736b479db7721aed884102060541b743fd81be3e687ac6de3e67",
+      "raylib_bridge.dll": "325fa76c88157dbba26e62946a2505af36cfa3f6d044d139140595ec5f59b941"
+    },
+    "after": {
+      "src/main.fos": "b42278e79b62988a49aa2d459a24352f644da6a38fa741bd8ffd00d6f5bf9990",
+      "src/renderer.fos": "fe5b8b4dfc510243c7f4811435d0de876fbeedc6b89faf24a3e5fe81d0a91e40",
+      "raylib/src/lib.fos": "39faad77bf760f13ed41a0f394f14b557586773c260b7cc13fb56d6ffa095fd0",
+      "raylib/src/raymath.fos": "4da13edaf6db9ecfc03b26a55393cfa0c9f412025ee4fbee87b6c39651403df4",
+      "raylib/src/rlgl.fos": "7da58a7ab4a51d7d29a186ffd63c267e2f83920b718c05f7178fc0fe46750732",
+      "doom.exe": "9c1ecda7219f6189791065ef6742862095f21a2a2c62eaebc0d29df9e1d6ca65",
+      "foster_raylib_bridge.dll": "c7e113aa13b6f4c3cb36cc1fc47d099149ae226e4d58314cdc6cd51fc7936427",
+      "foster_raymath_bridge.dll": "773fb4317d15f19f93646ef642b3419bce59afcbdac5886ac8aac94bfd5d4bc8",
+      "foster_rlgl_bridge.dll": "ba8876b88082d10af55c12e7a4b0e80b2033c657c08be090386fa4e3753372a8",
+      "raylib.dll": "c62606798c3f736b479db7721aed884102060541b743fd81be3e687ac6de3e67",
+      "raylib_bridge.dll": "325fa76c88157dbba26e62946a2505af36cfa3f6d044d139140595ec5f59b941"
+    }
+  },
+  "methodology": "Rotating fresh-process runs per variant, same compiler/runtime, matching bridge DLLs, fixed-step seed-7 layout-1 1200 active frames, first 60 warmup frames excluded from aggregate timings. Mesh-only and FFI-only ablations. Same stage-clock instrumentation in every variant. Failed processes retained and excluded from medians. Initial seven rounds followed by 21 additional rounds because initial whole-frame timings were inconclusive; all completed runs retained.",
+  "limitations": [
+    "A desktop graphics benchmark includes driver/presentation noise; timings do not isolate GPU execution. Startup includes window and shader initialization. Fresh processes use warm filesystem/driver caches. No general gameplay FPS claim.",
+    "Medians of independently measured stages need not sum. A positive percentage means less time.",
+    "outsideDrawMs includes BeginDrawing, scoped EndDrawing, presentation/events and timer overhead. It is not pure GPU time.",
+    "One optimized run exited during raylib window initialization with Windows status 0xC0000008, before startup/frame markers. The same exit status and phase were observed in the earlier unoptimized-bindings hotspot investigation; root cause remains unconfirmed. Failed attempt retained, with no replacement run."
+  ],
+  "meshEquivalence": [
+    {
+      "file": "1-arena.bin",
+      "bytes": 1546560,
+      "sha256": "0fe78a034681289df486c29646a13d2428fab0cb2397bdfc1c31f17f8dc3669b"
+    },
+    {
+      "file": "1-enemy.bin",
+      "bytes": 14256,
+      "sha256": "9278f0204ed179f1a10fdcb5e8d825b5a5cbb5afa54eda7aa8a46d9031f0b846"
+    },
+    {
+      "file": "1-fireball.bin",
+      "bytes": 1296,
+      "sha256": "4ff5b24cabf0c250116edc9fbdc8baba48c82f5631ad55fe23e08b3070224042"
+    },
+    {
+      "file": "1-key.bin",
+      "bytes": 9072,
+      "sha256": "c0d495e72b547abf72b45d9a1d65b1d480fee15786519f3032424eb8195bc173"
+    },
+    {
+      "file": "1-plasma.bin",
+      "bytes": 1296,
+      "sha256": "e369e9d3a8d2318e87bcf3e1c0f7429948a2b3db096c1fdb0995bdda05d23273"
+    },
+    {
+      "file": "1-portal.bin",
+      "bytes": 3888,
+      "sha256": "bc0dfae2613b0dd5531663a392aa1e48134849ad90d5512b40beb940f1b79806"
+    },
+    {
+      "file": "2-arena.bin",
+      "bytes": 1553472,
+      "sha256": "9a5f300e66e89edfaef619edbe34a38be27468e2d5af4764a3940297bd98976a"
+    },
+    {
+      "file": "2-enemy.bin",
+      "bytes": 14256,
+      "sha256": "9278f0204ed179f1a10fdcb5e8d825b5a5cbb5afa54eda7aa8a46d9031f0b846"
+    },
+    {
+      "file": "2-fireball.bin",
+      "bytes": 1296,
+      "sha256": "4ff5b24cabf0c250116edc9fbdc8baba48c82f5631ad55fe23e08b3070224042"
+    },
+    {
+      "file": "2-key.bin",
+      "bytes": 9072,
+      "sha256": "c0d495e72b547abf72b45d9a1d65b1d480fee15786519f3032424eb8195bc173"
+    },
+    {
+      "file": "2-plasma.bin",
+      "bytes": 1296,
+      "sha256": "e369e9d3a8d2318e87bcf3e1c0f7429948a2b3db096c1fdb0995bdda05d23273"
+    },
+    {
+      "file": "2-portal.bin",
+      "bytes": 3888,
+      "sha256": "bc0dfae2613b0dd5531663a392aa1e48134849ad90d5512b40beb940f1b79806"
+    },
+    {
+      "file": "3-arena.bin",
+      "bytes": 1570752,
+      "sha256": "8980ac583c9e63efeee3a48c2ce983fbcc5dede52bbac13f2a9b684eaf32c869"
+    },
+    {
+      "file": "3-enemy.bin",
+      "bytes": 14256,
+      "sha256": "9278f0204ed179f1a10fdcb5e8d825b5a5cbb5afa54eda7aa8a46d9031f0b846"
+    },
+    {
+      "file": "3-fireball.bin",
+      "bytes": 1296,
+      "sha256": "4ff5b24cabf0c250116edc9fbdc8baba48c82f5631ad55fe23e08b3070224042"
+    },
+    {
+      "file": "3-key.bin",
+      "bytes": 9072,
+      "sha256": "c0d495e72b547abf72b45d9a1d65b1d480fee15786519f3032424eb8195bc173"
+    },
+    {
+      "file": "3-plasma.bin",
+      "bytes": 1296,
+      "sha256": "e369e9d3a8d2318e87bcf3e1c0f7429948a2b3db096c1fdb0995bdda05d23273"
+    },
+    {
+      "file": "3-portal.bin",
+      "bytes": 3888,
+      "sha256": "bc0dfae2613b0dd5531663a392aa1e48134849ad90d5512b40beb940f1b79806"
+    },
+    {
+      "file": "4-arena.bin",
+      "bytes": 1581120,
+      "sha256": "2d98437e7f943c41035fa7979674b8546286dd8e08ca0681ccb29d4d652db72f"
+    },
+    {
+      "file": "4-enemy.bin",
+      "bytes": 14256,
+      "sha256": "9278f0204ed179f1a10fdcb5e8d825b5a5cbb5afa54eda7aa8a46d9031f0b846"
+    },
+    {
+      "file": "4-fireball.bin",
+      "bytes": 1296,
+      "sha256": "4ff5b24cabf0c250116edc9fbdc8baba48c82f5631ad55fe23e08b3070224042"
+    },
+    {
+      "file": "4-key.bin",
+      "bytes": 9072,
+      "sha256": "c0d495e72b547abf72b45d9a1d65b1d480fee15786519f3032424eb8195bc173"
+    },
+    {
+      "file": "4-plasma.bin",
+      "bytes": 1296,
+      "sha256": "e369e9d3a8d2318e87bcf3e1c0f7429948a2b3db096c1fdb0995bdda05d23273"
+    },
+    {
+      "file": "4-portal.bin",
+      "bytes": 3888,
+      "sha256": "bc0dfae2613b0dd5531663a392aa1e48134849ad90d5512b40beb940f1b79806"
+    },
+    {
+      "file": "5-arena.bin",
+      "bytes": 1567728,
+      "sha256": "0a3e31bb2dfb4f8d024e036fe3c43f4b59786e4fdbcb02a4a51c8e027cbc85c1"
+    },
+    {
+      "file": "5-enemy.bin",
+      "bytes": 14256,
+      "sha256": "9278f0204ed179f1a10fdcb5e8d825b5a5cbb5afa54eda7aa8a46d9031f0b846"
+    },
+    {
+      "file": "5-fireball.bin",
+      "bytes": 1296,
+      "sha256": "4ff5b24cabf0c250116edc9fbdc8baba48c82f5631ad55fe23e08b3070224042"
+    },
+    {
+      "file": "5-key.bin",
+      "bytes": 9072,
+      "sha256": "c0d495e72b547abf72b45d9a1d65b1d480fee15786519f3032424eb8195bc173"
+    },
+    {
+      "file": "5-plasma.bin",
+      "bytes": 1296,
+      "sha256": "e369e9d3a8d2318e87bcf3e1c0f7429948a2b3db096c1fdb0995bdda05d23273"
+    },
+    {
+      "file": "5-portal.bin",
+      "bytes": 3888,
+      "sha256": "bc0dfae2613b0dd5531663a392aa1e48134849ad90d5512b40beb940f1b79806"
+    }
+  ],
+  "fixedPacketCapacities": [
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 329,
+      "slots": 11,
+      "bytes": 88,
+      "declaration": "pub func beginMode3D() -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 348,
+      "slots": 13,
+      "bytes": 104,
+      "declaration": "pub func getScreenToWorldRay(position: &Vector2) -> Result<Ray, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 382,
+      "slots": 15,
+      "bytes": 120,
+      "declaration": "pub func getScreenToWorldRayEx(position: &Vector2, width: &Int, height: &Int) -> Result<Ray, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 418,
+      "slots": 14,
+      "bytes": 112,
+      "declaration": "pub func getWorldToScreen(position: &Vector3) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 445,
+      "slots": 16,
+      "bytes": 128,
+      "declaration": "pub func getWorldToScreenEx(position: &Vector3, width: &Int, height: &Int) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 474,
+      "slots": 11,
+      "bytes": 88,
+      "declaration": "pub func getCameraMatrix() -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 693,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func beginMode2D() -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 707,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func getWorldToScreen2D(position: &Vector2) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 728,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func getScreenToWorld2D(position: &Vector2) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 749,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func getCameraMatrix2D() -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2341,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func demoInitWindow(width: &Int, height: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2351,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func mathFloor(value_: &Float) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2359,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func mathSqrt(value_: &Float) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2367,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func mathSin(value_: &Float) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2375,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func mathCos(value_: &Float) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2383,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func mathAtan2(y: &Float, x: &Float) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2392,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func mathFabs(value_: &Float) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2401,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func mathTrunc(value_: &Float) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2409,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func mathFloat(value_: &Int) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2501,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func isWindowState(flag: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2510,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func setWindowState(flags: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2519,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func clearWindowState(flags: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2598,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func setWindowPosition(x: &Int, y: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2608,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func setWindowMonitor(monitor: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2617,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func setWindowMinSize(width: &Int, height: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2627,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func setWindowMaxSize(width: &Int, height: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2637,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func setWindowSize(width: &Int, height: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2647,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func setWindowOpacity(opacity: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2712,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func getMonitorPosition(monitor: &Int) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2726,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func getMonitorWidth(monitor: &Int) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2735,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func getMonitorHeight(monitor: &Int) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2744,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func getMonitorPhysicalWidth(monitor: &Int) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2753,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func getMonitorPhysicalHeight(monitor: &Int) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2762,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func getMonitorRefreshRate(monitor: &Int) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2905,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func clearBackground(color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 2985,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func beginBlendMode(mode: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 3002,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func beginScissorMode(x: &Int, y: &Int, width: &Int, height: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 3463,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func setTargetFPS(fps: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 3512,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func waitTime(seconds: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 3521,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func setRandomSeed(seed: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 3530,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func getRandomValue(min: &Int, max: &Int) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 3549,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func setConfigFlags(flags: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 3567,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func setTraceLogLevel(logLevel: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4023,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func setAutomationEventBaseFrame(frame: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4065,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func isKeyPressed(key: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4074,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func isKeyPressedRepeat(key: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4083,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func isKeyDown(key: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4092,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func isKeyReleased(key: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4101,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func isKeyUp(key: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4139,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func setExitKey(key: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4148,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func isGamepadAvailable(gamepad: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4170,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func isGamepadButtonPressed(gamepad: &Int, button: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4180,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func isGamepadButtonDown(gamepad: &Int, button: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4190,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func isGamepadButtonReleased(gamepad: &Int, button: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4200,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func isGamepadButtonUp(gamepad: &Int, button: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4218,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func getGamepadAxisCount(gamepad: &Int) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4227,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func getGamepadAxisMovement(gamepad: &Int, axis: &Int) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4246,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func setGamepadVibration(gamepad: &Int, leftMotor: &Float, rightMotor: &Float, duration: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4258,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func isMouseButtonPressed(button: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4267,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func isMouseButtonDown(button: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4276,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func isMouseButtonReleased(button: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4285,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func isMouseButtonUp(button: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4336,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func setMousePosition(x: &Int, y: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4346,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func setMouseOffset(offsetX: &Int, offsetY: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4356,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func setMouseScale(scaleX: &Float, scaleY: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4387,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func setMouseCursor(cursor: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4412,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func getTouchPosition(index: &Int) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4426,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func getTouchPointId(index: &Int) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4443,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func setGesturesEnabled(flags: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4452,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func isGestureDetected(gesture: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4534,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func drawPixel(posX: &Int, posY: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4548,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func drawPixelV(position: &Vector2, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4562,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func drawLine(startPosX: &Int, startPosY: &Int, endPosX: &Int, endPosY: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4578,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func drawLineV(startPos: &Vector2, endPos: &Vector2, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4594,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func drawLineEx(startPos: &Vector2, endPos: &Vector2, thick: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4628,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func drawLineBezier(startPos: &Vector2, endPos: &Vector2, thick: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4645,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawLineDashed(startPos: &Vector2, endPos: &Vector2, dashSize: &Int, spaceSize: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4663,
+      "slots": 7,
+      "bytes": 56,
+      "declaration": "pub func drawCircle(centerX: &Int, centerY: &Int, radius: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4678,
+      "slots": 7,
+      "bytes": 56,
+      "declaration": "pub func drawCircleV(center: &Vector2, radius: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4693,
+      "slots": 11,
+      "bytes": 88,
+      "declaration": "pub func drawCircleGradient(center: &Vector2, radius: &Float, inner: &Color, outer: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4712,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawCircleSector(center: &Vector2, radius: &Float, startAngle: &Float, endAngle: &Float, segments: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4730,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawCircleSectorLines(center: &Vector2, radius: &Float, startAngle: &Float, endAngle: &Float, segments: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4748,
+      "slots": 7,
+      "bytes": 56,
+      "declaration": "pub func drawCircleLines(centerX: &Int, centerY: &Int, radius: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4763,
+      "slots": 7,
+      "bytes": 56,
+      "declaration": "pub func drawCircleLinesV(center: &Vector2, radius: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4778,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func drawEllipse(centerX: &Int, centerY: &Int, radiusH: &Float, radiusV: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4794,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func drawEllipseV(center: &Vector2, radiusH: &Float, radiusV: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4810,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func drawEllipseLines(centerX: &Int, centerY: &Int, radiusH: &Float, radiusV: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4826,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func drawEllipseLinesV(center: &Vector2, radiusH: &Float, radiusV: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4842,
+      "slots": 11,
+      "bytes": 88,
+      "declaration": "pub func drawRing(center: &Vector2, innerRadius: &Float, outerRadius: &Float, startAngle: &Float, endAngle: &Float, segments: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4861,
+      "slots": 11,
+      "bytes": 88,
+      "declaration": "pub func drawRingLines(center: &Vector2, innerRadius: &Float, outerRadius: &Float, startAngle: &Float, endAngle: &Float, segments: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4880,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func drawRectangle(posX: &Int, posY: &Int, width: &Int, height: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4896,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func drawRectangleV(position: &Vector2, size: &Vector2, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4912,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func drawRectangleRec(rec: &Rectangle, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4928,
+      "slots": 11,
+      "bytes": 88,
+      "declaration": "pub func drawRectanglePro(rec: &Rectangle, origin: &Vector2, rotation: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4947,
+      "slots": 12,
+      "bytes": 96,
+      "declaration": "pub func drawRectangleGradientV(posX: &Int, posY: &Int, width: &Int, height: &Int, top: &Color, bottom: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4967,
+      "slots": 12,
+      "bytes": 96,
+      "declaration": "pub func drawRectangleGradientH(posX: &Int, posY: &Int, width: &Int, height: &Int, left: &Color, right: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 4987,
+      "slots": 20,
+      "bytes": 160,
+      "declaration": "pub func drawRectangleGradientEx(rec: &Rectangle, topLeft: &Color, bottomLeft: &Color, bottomRight: &Color, topRight: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5015,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func drawRectangleLines(posX: &Int, posY: &Int, width: &Int, height: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5031,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func drawRectangleLinesEx(rec: &Rectangle, lineThick: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5048,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawRectangleRounded(rec: &Rectangle, roundness: &Float, segments: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5066,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawRectangleRoundedLines(rec: &Rectangle, roundness: &Float, segments: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5084,
+      "slots": 11,
+      "bytes": 88,
+      "declaration": "pub func drawRectangleRoundedLinesEx(rec: &Rectangle, roundness: &Float, segments: &Int, lineThick: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5103,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawTriangle(v1: &Vector2, v2: &Vector2, v3: &Vector2, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5121,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawTriangleLines(v1: &Vector2, v2: &Vector2, v3: &Vector2, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5173,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func drawPoly(center: &Vector2, sides: &Int, radius: &Float, rotation: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5190,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func drawPolyLines(center: &Vector2, sides: &Int, radius: &Float, rotation: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5207,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawPolyLinesEx(center: &Vector2, sides: &Int, radius: &Float, rotation: &Float, lineThick: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5315,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func drawSplineSegmentLinear(p1: &Vector2, p2: &Vector2, thick: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5332,
+      "slots": 13,
+      "bytes": 104,
+      "declaration": "pub func drawSplineSegmentBasis(p1: &Vector2, p2: &Vector2, p3: &Vector2, p4: &Vector2, thick: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5353,
+      "slots": 13,
+      "bytes": 104,
+      "declaration": "pub func drawSplineSegmentCatmullRom(p1: &Vector2, p2: &Vector2, p3: &Vector2, p4: &Vector2, thick: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5374,
+      "slots": 11,
+      "bytes": 88,
+      "declaration": "pub func drawSplineSegmentBezierQuadratic(p1: &Vector2, c2: &Vector2, p3: &Vector2, thick: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5393,
+      "slots": 13,
+      "bytes": 104,
+      "declaration": "pub func drawSplineSegmentBezierCubic(p1: &Vector2, c2: &Vector2, c3: &Vector2, p4: &Vector2, thick: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5414,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func getSplinePointLinear(startPos: &Vector2, endPos: &Vector2, t: &Float) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5432,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func getSplinePointBasis(p1: &Vector2, p2: &Vector2, p3: &Vector2, p4: &Vector2, t: &Float) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5454,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func getSplinePointCatmullRom(p1: &Vector2, p2: &Vector2, p3: &Vector2, p4: &Vector2, t: &Float) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5476,
+      "slots": 7,
+      "bytes": 56,
+      "declaration": "pub func getSplinePointBezierQuad(p1: &Vector2, c2: &Vector2, p3: &Vector2, t: &Float) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5496,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func getSplinePointBezierCubic(p1: &Vector2, c2: &Vector2, c3: &Vector2, p4: &Vector2, t: &Float) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5518,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func checkCollisionRecs(rec1: &Rectangle, rec2: &Rectangle) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5534,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func checkCollisionCircles(center1: &Vector2, radius1: &Float, center2: &Vector2, radius2: &Float) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5548,
+      "slots": 7,
+      "bytes": 56,
+      "declaration": "pub func checkCollisionCircleRec(center: &Vector2, radius: &Float, rec: &Rectangle) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5563,
+      "slots": 7,
+      "bytes": 56,
+      "declaration": "pub func checkCollisionCircleLine(center: &Vector2, radius: &Float, p1: &Vector2, p2: &Vector2) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5578,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func checkCollisionPointRec(point: &Vector2, rec: &Rectangle) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5592,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func checkCollisionPointCircle(point: &Vector2, center: &Vector2, radius: &Float) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5605,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func checkCollisionPointTriangle(point: &Vector2, p1: &Vector2, p2: &Vector2, p3: &Vector2) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5621,
+      "slots": 7,
+      "bytes": 56,
+      "declaration": "pub func checkCollisionPointLine(point: &Vector2, p1: &Vector2, p2: &Vector2, threshold: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5696,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func getCollisionRec(rec1: &Rectangle, rec2: &Rectangle) -> Result<Rectangle, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5829,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func genImageColor(width: &Int, height: &Int, color: &Color) -> Result<NativeImage, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5845,
+      "slots": 11,
+      "bytes": 88,
+      "declaration": "pub func genImageGradientLinear(width: &Int, height: &Int, direction: &Int, start: &Color, end: &Color) -> Result<NativeImage, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5866,
+      "slots": 11,
+      "bytes": 88,
+      "declaration": "pub func genImageGradientRadial(width: &Int, height: &Int, density: &Float, inner: &Color, outer: &Color) -> Result<NativeImage, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5887,
+      "slots": 11,
+      "bytes": 88,
+      "declaration": "pub func genImageGradientSquare(width: &Int, height: &Int, density: &Float, inner: &Color, outer: &Color) -> Result<NativeImage, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5908,
+      "slots": 12,
+      "bytes": 96,
+      "declaration": "pub func genImageChecked(width: &Int, height: &Int, checksX: &Int, checksY: &Int, col1: &Color, col2: &Color) -> Result<NativeImage, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5930,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func genImageWhiteNoise(width: &Int, height: &Int, factor: &Float) -> Result<NativeImage, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5943,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func genImagePerlinNoise(width: &Int, height: &Int, offsetX: &Int, offsetY: &Int, scale: &Float) -> Result<NativeImage, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 5958,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func genImageCellular(width: &Int, height: &Int, tileSize: &Int) -> Result<NativeImage, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 6855,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func loadRenderTexture(width: &Int, height: &Int) -> Result<NativeRenderTexture, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7056,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func colorIsEqual(col1: &Color, col2: &Color) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7072,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func fade(color: &Color, alpha: &Float) -> Result<Color, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7092,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func colorToInt(color: &Color) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7104,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func colorNormalize(color: &Color) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7123,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func colorFromNormalized(normalized: &Vector4) -> Result<Color, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7142,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func colorToHSV(color: &Color) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7160,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func colorFromHSV(hue: &Float, saturation: &Float, value_: &Float) -> Result<Color, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7178,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func colorTint(color: &Color, tint: &Color) -> Result<Color, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7201,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func colorBrightness(color: &Color, factor: &Float) -> Result<Color, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7221,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func colorContrast(color: &Color, contrast: &Float) -> Result<Color, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7241,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func colorAlpha(color: &Color, alpha: &Float) -> Result<Color, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7261,
+      "slots": 12,
+      "bytes": 96,
+      "declaration": "pub func colorAlphaBlend(dst: &Color, src: &Color, tint: &Color) -> Result<Color, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7288,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func colorLerp(color1: &Color, color2: &Color, factor: &Float) -> Result<Color, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7312,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func getColor(hexValue: &Int) -> Result<Color, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7328,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func getPixelDataSize(width: &Int, height: &Int, format: &Int) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7433,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func drawFPS(posX: &Int, posY: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7540,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func setTextLineSpacing(spacing: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7843,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawLine3D(startPos: &Vector3, endPos: &Vector3, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7861,
+      "slots": 7,
+      "bytes": 56,
+      "declaration": "pub func drawPoint3D(position: &Vector3, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7876,
+      "slots": 12,
+      "bytes": 96,
+      "declaration": "pub func drawCircle3D(center: &Vector3, radius: &Float, rotationAxis: &Vector3, rotationAngle: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7896,
+      "slots": 13,
+      "bytes": 104,
+      "declaration": "pub func drawTriangle3D(v1: &Vector3, v2: &Vector3, v3: &Vector3, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7935,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawCube(position: &Vector3, width: &Float, height: &Float, length: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7953,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawCubeV(position: &Vector3, size: &Vector3, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7971,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawCubeWires(position: &Vector3, width: &Float, height: &Float, length: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 7989,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawCubeWiresV(position: &Vector3, size: &Vector3, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8007,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func drawSphere(centerPos: &Vector3, radius: &Float, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8023,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawSphereEx(centerPos: &Vector3, radius: &Float, rings: &Int, slices: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8041,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawSphereWires(centerPos: &Vector3, radius: &Float, rings: &Int, slices: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8059,
+      "slots": 11,
+      "bytes": 88,
+      "declaration": "pub func drawCylinder(position: &Vector3, radiusTop: &Float, radiusBottom: &Float, height: &Float, slices: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8078,
+      "slots": 13,
+      "bytes": 104,
+      "declaration": "pub func drawCylinderEx(startPos: &Vector3, endPos: &Vector3, startRadius: &Float, endRadius: &Float, sides: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8099,
+      "slots": 11,
+      "bytes": 88,
+      "declaration": "pub func drawCylinderWires(position: &Vector3, radiusTop: &Float, radiusBottom: &Float, height: &Float, slices: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8118,
+      "slots": 13,
+      "bytes": 104,
+      "declaration": "pub func drawCylinderWiresEx(startPos: &Vector3, endPos: &Vector3, startRadius: &Float, endRadius: &Float, sides: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8139,
+      "slots": 13,
+      "bytes": 104,
+      "declaration": "pub func drawCapsule(startPos: &Vector3, endPos: &Vector3, radius: &Float, slices: &Int, rings: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8160,
+      "slots": 13,
+      "bytes": 104,
+      "declaration": "pub func drawCapsuleWires(startPos: &Vector3, endPos: &Vector3, radius: &Float, slices: &Int, rings: &Int, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8181,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func drawPlane(centerPos: &Vector3, size: &Vector2, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8198,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawRay(ray: &Ray, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8216,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func drawGrid(slices: &Int, spacing: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8376,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func drawBoundingBox(box: &BoundingBox, color: &Color) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8538,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func genMeshPoly(sides: &Int, radius: &Float) -> Result<NativeMesh, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8550,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func genMeshPlane(width: &Float, length: &Float, resX: &Int, resZ: &Int) -> Result<NativeMesh, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8564,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func genMeshCube(width: &Float, height: &Float, length: &Float) -> Result<NativeMesh, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8577,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func genMeshSphere(radius: &Float, rings: &Int, slices: &Int) -> Result<NativeMesh, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8590,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func genMeshHemiSphere(radius: &Float, rings: &Int, slices: &Int) -> Result<NativeMesh, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8603,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func genMeshCylinder(radius: &Float, height: &Float, slices: &Int) -> Result<NativeMesh, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8616,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func genMeshCone(radius: &Float, height: &Float, slices: &Int) -> Result<NativeMesh, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8629,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func genMeshTorus(radius: &Float, size: &Float, radSeg: &Int, sides: &Int) -> Result<NativeMesh, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8643,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func genMeshKnot(radius: &Float, size: &Float, radSeg: &Int, sides: &Int) -> Result<NativeMesh, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8725,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func checkCollisionSpheres(center1: &Vector3, radius1: &Float, center2: &Vector3, radius2: &Float) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8741,
+      "slots": 12,
+      "bytes": 96,
+      "declaration": "pub func checkCollisionBoxes(box1: &BoundingBox, box2: &BoundingBox) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8761,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func checkCollisionBoxSphere(box: &BoundingBox, center: &Vector3, radius: &Float) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8779,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func getRayCollisionSphere(ray: &Ray, center: &Vector3, radius: &Float) -> Result<RayCollision, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8812,
+      "slots": 12,
+      "bytes": 96,
+      "declaration": "pub func getRayCollisionBox(ray: &Ray, box: &BoundingBox) -> Result<RayCollision, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8898,
+      "slots": 15,
+      "bytes": 120,
+      "declaration": "pub func getRayCollisionTriangle(ray: &Ray, p1: &Vector3, p2: &Vector3, p3: &Vector3) -> Result<RayCollision, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 8936,
+      "slots": 18,
+      "bytes": 144,
+      "declaration": "pub func getRayCollisionQuad(ray: &Ray, p1: &Vector3, p2: &Vector3, p3: &Vector3, p4: &Vector3) -> Result<RayCollision, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 9001,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func setMasterVolume(volume: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 9437,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func loadAudioStream(sampleRate: &Int, sampleSize: &Int, channels: &Int) -> Result<NativeAudioStream, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/lib.fos",
+      "line": 9571,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func setAudioStreamBufferSizeDefault(size: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 45,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func clamp(value_: &Float, min: &Float, max: &Float) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 55,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func lerp(start: &Float, end: &Float, amount: &Float) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 65,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func normalize(value_: &Float, start: &Float, end: &Float) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 75,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func remap(value_: &Float, inputStart: &Float, inputEnd: &Float, outputStart: &Float, outputEnd: &Float) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 87,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func wrap(value_: &Float, min: &Float, max: &Float) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 97,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func floatEquals(x: &Float, y: &Float) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 130,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector2Add(v1: &Vector2, v2: &Vector2) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 146,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func vector2AddValue(v: &Vector2, add: &Float) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 161,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector2Subtract(v1: &Vector2, v2: &Vector2) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 177,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func vector2SubtractValue(v: &Vector2, sub: &Float) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 192,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func vector2Length(v: &Vector2) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 201,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func vector2LengthSqr(v: &Vector2) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 210,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector2DotProduct(v1: &Vector2, v2: &Vector2) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 221,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector2CrossProduct(v1: &Vector2, v2: &Vector2) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 232,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector2Distance(v1: &Vector2, v2: &Vector2) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 243,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector2DistanceSqr(v1: &Vector2, v2: &Vector2) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 254,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector2Angle(v1: &Vector2, v2: &Vector2) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 265,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector2LineAngle(start: &Vector2, end: &Vector2) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 276,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func vector2Scale(v: &Vector2, scale: &Float) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 291,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector2Multiply(v1: &Vector2, v2: &Vector2) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 307,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func vector2Negate(v: &Vector2) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 321,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector2Divide(v1: &Vector2, v2: &Vector2) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 337,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func vector2Normalize(v: &Vector2) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 351,
+      "slots": 18,
+      "bytes": 144,
+      "declaration": "pub func vector2Transform(v: &Vector2, mat: &Matrix) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 381,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func vector2Lerp(v1: &Vector2, v2: &Vector2, amount: &Float) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 398,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector2Reflect(v: &Vector2, normal: &Vector2) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 414,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector2Min(v1: &Vector2, v2: &Vector2) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 430,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector2Max(v1: &Vector2, v2: &Vector2) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 446,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func vector2Rotate(v: &Vector2, angle: &Float) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 461,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func vector2MoveTowards(v: &Vector2, target: &Vector2, maxDistance: &Float) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 478,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func vector2Invert(v: &Vector2) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 492,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func vector2Clamp(v: &Vector2, min: &Vector2, max: &Vector2) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 510,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector2ClampValue(v: &Vector2, min: &Float, max: &Float) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 526,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector2Equals(p: &Vector2, q: &Vector2) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 537,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func vector2Refract(v: &Vector2, n: &Vector2, r: &Float) -> Result<Vector2, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 580,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func vector3Add(v1: &Vector3, v2: &Vector3) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 599,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector3AddValue(v: &Vector3, add: &Float) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 616,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func vector3Subtract(v1: &Vector3, v2: &Vector3) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 635,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector3SubtractValue(v: &Vector3, sub: &Float) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 652,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector3Scale(v: &Vector3, scalar: &Float) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 669,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func vector3Multiply(v1: &Vector3, v2: &Vector3) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 688,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func vector3CrossProduct(v1: &Vector3, v2: &Vector3) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 707,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func vector3Perpendicular(v: &Vector3) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 723,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func vector3Length(v: &Vector3) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 733,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func vector3LengthSqr(v: &Vector3) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 743,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func vector3DotProduct(v1: &Vector3, v2: &Vector3) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 756,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func vector3Distance(v1: &Vector3, v2: &Vector3) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 769,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func vector3DistanceSqr(v1: &Vector3, v2: &Vector3) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 782,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func vector3Angle(v1: &Vector3, v2: &Vector3) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 795,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func vector3Negate(v: &Vector3) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 811,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func vector3Divide(v1: &Vector3, v2: &Vector3) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 830,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func vector3Normalize(v: &Vector3) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 846,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func vector3Project(v1: &Vector3, v2: &Vector3) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 865,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func vector3Reject(v1: &Vector3, v2: &Vector3) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 925,
+      "slots": 19,
+      "bytes": 152,
+      "declaration": "pub func vector3Transform(v: &Vector3, mat: &Matrix) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 957,
+      "slots": 7,
+      "bytes": 56,
+      "declaration": "pub func vector3RotateByQuaternion(v: &Vector3, q: &Vector4) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 977,
+      "slots": 7,
+      "bytes": 56,
+      "declaration": "pub func vector3RotateByAxisAngle(v: &Vector3, axis: &Vector3, angle: &Float) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 997,
+      "slots": 7,
+      "bytes": 56,
+      "declaration": "pub func vector3MoveTowards(v: &Vector3, target: &Vector3, maxDistance: &Float) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1017,
+      "slots": 7,
+      "bytes": 56,
+      "declaration": "pub func vector3Lerp(v1: &Vector3, v2: &Vector3, amount: &Float) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1037,
+      "slots": 13,
+      "bytes": 104,
+      "declaration": "pub func vector3CubicHermite(v1: &Vector3, tangent1: &Vector3, v2: &Vector3, tangent2: &Vector3, amount: &Float) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1063,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func vector3Reflect(v: &Vector3, normal: &Vector3) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1082,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func vector3Min(v1: &Vector3, v2: &Vector3) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1101,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func vector3Max(v1: &Vector3, v2: &Vector3) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1120,
+      "slots": 12,
+      "bytes": 96,
+      "declaration": "pub func vector3Barycenter(p: &Vector3, a: &Vector3, b: &Vector3, c: &Vector3) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1145,
+      "slots": 35,
+      "bytes": 280,
+      "declaration": "pub func vector3Unproject(source: &Vector3, projection: &Matrix, view: &Matrix) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1193,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func vector3ToFloatV(v: &Vector3) -> Result<Float3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1209,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func vector3Invert(v: &Vector3) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1225,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func vector3Clamp(v: &Vector3, min: &Vector3, max: &Vector3) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1247,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func vector3ClampValue(v: &Vector3, min: &Float, max: &Float) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1265,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func vector3Equals(p: &Vector3, q: &Vector3) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1278,
+      "slots": 7,
+      "bytes": 56,
+      "declaration": "pub func vector3Refract(v: &Vector3, n: &Vector3, r: &Float) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1326,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func vector4Add(v1: &Vector4, v2: &Vector4) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1348,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func vector4AddValue(v: &Vector4, add: &Float) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1367,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func vector4Subtract(v1: &Vector4, v2: &Vector4) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1389,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func vector4SubtractValue(v: &Vector4, add: &Float) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1408,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector4Length(v: &Vector4) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1419,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector4LengthSqr(v: &Vector4) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1430,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func vector4DotProduct(v1: &Vector4, v2: &Vector4) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1445,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func vector4Distance(v1: &Vector4, v2: &Vector4) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1460,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func vector4DistanceSqr(v1: &Vector4, v2: &Vector4) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1475,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func vector4Scale(v: &Vector4, scale: &Float) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1494,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func vector4Multiply(v1: &Vector4, v2: &Vector4) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1516,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector4Negate(v: &Vector4) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1534,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func vector4Divide(v1: &Vector4, v2: &Vector4) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1556,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector4Normalize(v: &Vector4) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1574,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func vector4Min(v1: &Vector4, v2: &Vector4) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1596,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func vector4Max(v1: &Vector4, v2: &Vector4) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1618,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func vector4Lerp(v1: &Vector4, v2: &Vector4, amount: &Float) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1641,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func vector4MoveTowards(v: &Vector4, target: &Vector4, maxDistance: &Float) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1664,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func vector4Invert(v: &Vector4) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1682,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func vector4Equals(p: &Vector4, q: &Vector4) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1697,
+      "slots": 16,
+      "bytes": 128,
+      "declaration": "pub func matrixDeterminant(mat: &Matrix) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1720,
+      "slots": 16,
+      "bytes": 128,
+      "declaration": "pub func matrixTrace(mat: &Matrix) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1743,
+      "slots": 16,
+      "bytes": 128,
+      "declaration": "pub func matrixTranspose(mat: &Matrix) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1785,
+      "slots": 16,
+      "bytes": 128,
+      "declaration": "pub func matrixInvert(mat: &Matrix) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1853,
+      "slots": 32,
+      "bytes": 256,
+      "declaration": "pub func matrixAdd(left: &Matrix, right: &Matrix) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1911,
+      "slots": 32,
+      "bytes": 256,
+      "declaration": "pub func matrixSubtract(left: &Matrix, right: &Matrix) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 1969,
+      "slots": 32,
+      "bytes": 256,
+      "declaration": "pub func matrixMultiply(left: &Matrix, right: &Matrix) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2027,
+      "slots": 17,
+      "bytes": 136,
+      "declaration": "pub func matrixMultiplyValue(left: &Matrix, value_: &Float) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2070,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func matrixTranslate(x: &Float, y: &Float, z: &Float) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2099,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func matrixRotate(axis: &Vector3, angle: &Float) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2129,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func matrixRotateX(angle: &Float) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2156,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func matrixRotateY(angle: &Float) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2183,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func matrixRotateZ(angle: &Float) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2210,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func matrixRotateXYZ(angle: &Vector3) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2239,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func matrixRotateZYX(angle: &Vector3) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2268,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func matrixScale(x: &Float, y: &Float, z: &Float) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2297,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func matrixFrustum(left: &Float, right: &Float, bottom: &Float, top: &Float, nearPlane: &Float, farPlane: &Float) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2329,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func matrixPerspective(fovY: &Float, aspect: &Float, nearPlane: &Float, farPlane: &Float) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2359,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func matrixOrtho(left: &Float, right: &Float, bottom: &Float, top: &Float, nearPlane: &Float, farPlane: &Float) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2391,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func matrixLookAt(eye: &Vector3, target: &Vector3, up: &Vector3) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2426,
+      "slots": 16,
+      "bytes": 128,
+      "declaration": "pub func matrixToFloatV(mat: &Matrix) -> Result<Float16, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2468,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func quaternionAdd(q1: &Vector4, q2: &Vector4) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2490,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func quaternionAddValue(q: &Vector4, add: &Float) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2509,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func quaternionSubtract(q1: &Vector4, q2: &Vector4) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2531,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func quaternionSubtractValue(q: &Vector4, sub: &Float) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2564,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func quaternionLength(q: &Vector4) -> Result<Float, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2575,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func quaternionNormalize(q: &Vector4) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2593,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func quaternionInvert(q: &Vector4) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2611,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func quaternionMultiply(q1: &Vector4, q2: &Vector4) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2633,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func quaternionScale(q: &Vector4, mul: &Float) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2652,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func quaternionDivide(q1: &Vector4, q2: &Vector4) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2674,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func quaternionLerp(q1: &Vector4, q2: &Vector4, amount: &Float) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2697,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func quaternionNlerp(q1: &Vector4, q2: &Vector4, amount: &Float) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2720,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func quaternionSlerp(q1: &Vector4, q2: &Vector4, amount: &Float) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2743,
+      "slots": 17,
+      "bytes": 136,
+      "declaration": "pub func quaternionCubicHermiteSpline(q1: &Vector4, outTangent1: &Vector4, q2: &Vector4, inTangent2: &Vector4, t: &Float) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2774,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func quaternionFromVector3ToVector3(from: &Vector3, to: &Vector3) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2794,
+      "slots": 16,
+      "bytes": 128,
+      "declaration": "pub func quaternionFromMatrix(mat: &Matrix) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2824,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func quaternionToMatrix(q: &Vector4) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2854,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func quaternionFromAxisAngle(axis: &Vector3, angle: &Float) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2907,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func quaternionFromEuler(pitch: &Float, yaw: &Float, roll: &Float) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2924,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func quaternionToEuler(q: &Vector4) -> Result<Vector3, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2941,
+      "slots": 20,
+      "bytes": 160,
+      "declaration": "pub func quaternionTransform(q: &Vector4, mat: &Matrix) -> Result<Vector4, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2975,
+      "slots": 8,
+      "bytes": 64,
+      "declaration": "pub func quaternionEquals(p: &Vector4, q: &Vector4) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/raymath.fos",
+      "line": 2990,
+      "slots": 10,
+      "bytes": 80,
+      "declaration": "pub func matrixCompose(translation: &Vector3, rotation: &Vector4, scale: &Vector3) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 364,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlMatrixMode(mode: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 397,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func rlTranslatef(x: &Float, y: &Float, z: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 408,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func rlRotatef(angle: &Float, x: &Float, y: &Float, z: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 420,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func rlScalef(x: &Float, y: &Float, z: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 430,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func rlFrustum(left: &Float, right: &Float, bottom: &Float, top: &Float, znear: &Float, zfar: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 443,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func rlOrtho(left: &Float, right: &Float, bottom: &Float, top: &Float, znear: &Float, zfar: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 457,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func rlViewport(x: &Int, y: &Int, width: &Int, height: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 469,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func rlSetClipPlanes(nearPlane: &Float, farPlane: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 495,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlBegin(mode: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 512,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func rlVertex2i(x: &Int, y: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 522,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func rlVertex2f(x: &Float, y: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 532,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func rlVertex3f(x: &Float, y: &Float, z: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 543,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func rlTexCoord2f(x: &Float, y: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 553,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func rlNormal3f(x: &Float, y: &Float, z: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 564,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func rlColor4ub(r: &Int, g: &Int, b: &Int, a: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 576,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func rlColor3f(x: &Float, y: &Float, z: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 587,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func rlColor4f(x: &Float, y: &Float, z: &Float, w: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 599,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlEnableVertexArray(vaoId: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 616,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlEnableVertexBuffer(id: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 633,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlEnableVertexBufferElement(id: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 650,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlEnableVertexAttribute(index: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 659,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlDisableVertexAttribute(index: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 668,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlDisableStatePointer(vertexAttribType: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 677,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlActiveTextureSlot(slot: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 686,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlEnableTexture(id: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 703,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlEnableTextureCubemap(id: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 720,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func rlTextureParameters(id: &Int, param: &Int, value_: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 731,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func rlCubemapParameters(id: &Int, param: &Int, value_: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 742,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlEnableShader(id: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 759,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlEnableFramebuffer(id: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 784,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlActiveDrawBuffers(count: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 793,
+      "slots": 9,
+      "bytes": 72,
+      "declaration": "pub func rlBlitFramebuffer(srcX: &Int, srcY: &Int, srcWidth: &Int, srcHeight: &Int, dstX: &Int, dstY: &Int, dstWidth: &Int, dstHeight: &Int, bufferMask: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 810,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func rlBindFramebuffer(target: &Int, framebuffer: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 908,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlSetCullFace(mode: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 933,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func rlScissor(x: &Int, y: &Int, width: &Int, height: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 961,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlSetPointSize(size: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 994,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlSetLineWidth(width: &Float) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1051,
+      "slots": 4,
+      "bytes": 32,
+      "declaration": "pub func rlClearColor(r: &Int, g: &Int, b: &Int, a: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1079,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlSetBlendMode(mode: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1088,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func rlSetBlendFactors(glSrcFactor: &Int, glDstFactor: &Int, glEquation: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1099,
+      "slots": 6,
+      "bytes": 48,
+      "declaration": "pub func rlSetBlendFactorsSeparate(glSrcRGB: &Int, glDstRGB: &Int, glSrcAlpha: &Int, glDstAlpha: &Int, glEqRGB: &Int, glEqAlpha: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1113,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func rlglInit(width: &Int, height: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1139,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlSetFramebufferWidth(width: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1156,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlSetFramebufferHeight(height: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1197,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlCheckRenderBatchLimit(vCount: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1206,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlSetTexture(id: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1283,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlUnloadVertexArray(vaoId: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1292,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlUnloadVertexBuffer(vboId: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1318,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func rlSetVertexAttributeDivisor(index: &Int, divisor: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1328,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func rlDrawVertexArray(offset: &Int, count: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1338,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func rlDrawVertexArrayInstanced(offset: &Int, count: &Int, instances: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1412,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlUnloadTexture(id: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1447,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func rlFramebufferAttach(id: &Int, texId: &Int, attachType: &Int, texType: &Int, mipLevel: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1460,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlFramebufferComplete(id: &Int) -> Result<Bool, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1469,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlUnloadFramebuffer(id: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1478,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func rlResizeFramebuffer(width: &Int, height: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1508,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func rlLoadShaderProgramEx(vsId: &Int, fsId: &Int) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1518,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlLoadShaderProgramCompute(csId: &Int) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1527,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlUnloadShader(id: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1536,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlUnloadShaderProgram(id: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1565,
+      "slots": 17,
+      "bytes": 136,
+      "declaration": "pub func rlSetUniformMatrix(locIndex: &Int, mat: &Matrix) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1618,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func rlSetUniformSampler(locIndex: &Int, textureId: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1628,
+      "slots": 3,
+      "bytes": 24,
+      "declaration": "pub func rlComputeShaderDispatch(groupX: &Int, groupY: &Int, groupZ: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1639,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlUnloadShaderBuffer(ssboId: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1648,
+      "slots": 2,
+      "bytes": 16,
+      "declaration": "pub func rlBindShaderBuffer(id: &Int, index: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1658,
+      "slots": 5,
+      "bytes": 40,
+      "declaration": "pub func rlCopyShaderBuffer(destId: &Int, srcId: &Int, destOffset: &Int, srcOffset: &Int, count: &Int) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1671,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlGetShaderBufferSize(id: &Int) -> Result<Int, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1776,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlGetMatrixProjectionStereo(eye: &Int) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1804,
+      "slots": 1,
+      "bytes": 8,
+      "declaration": "pub func rlGetMatrixViewOffsetStereo(eye: &Int) -> Result<Matrix, CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1832,
+      "slots": 16,
+      "bytes": 128,
+      "declaration": "pub func rlSetMatrixProjection(proj: &Matrix) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1856,
+      "slots": 16,
+      "bytes": 128,
+      "declaration": "pub func rlSetMatrixModelview(view: &Matrix) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1880,
+      "slots": 32,
+      "bytes": 256,
+      "declaration": "pub func rlSetMatrixProjectionStereo(right: &Matrix, left: &Matrix) -> Result<(), CError> {"
+    },
+    {
+      "file": "../foster-raylib/src/rlgl.fos",
+      "line": 1920,
+      "slots": 32,
+      "bytes": 256,
+      "declaration": "pub func rlSetMatrixViewOffsetStereo(right: &Matrix, left: &Matrix) -> Result<(), CError> {"
+    }
+  ],
+  "interpretation": "Mesh-only results isolate a substantial startup improvement. Combined results reduce median startup 42.4%, mesh preparation 96.2%, and the draw-scope median 8.8%. Whole-frame median improves 4.0%, but its paired diagnostic interval spans a regression and an improvement, so no reliable whole-frame speedup is established. FFI-only frame and draw results are also inconclusive; the combined draw gain cannot be attributed solely to packet sizing. No compiler ownership, aliasing or cleanup rules were weakened, and no reverted scalar-replacement change was restored."
+}

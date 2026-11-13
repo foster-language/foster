@@ -1,0 +1,19 @@
+import core.list.List
+
+type Game {
+    keys: List<Bool>
+}
+func collected_keys(g: &Game) -> Int {
+    let count = 0
+    for collected in g.keys {
+        if collected count = count + 1
+    }
+    count
+}
+func main() -> Int {
+    let g = Game {
+        keys: [true, false, true]
+    }
+    assert(collected_keys(g) == 2)
+    42
+}

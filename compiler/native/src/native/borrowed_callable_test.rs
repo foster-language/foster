@@ -5,8 +5,29 @@ fn borrowed_effectful_callables_preserve_storage_replacement_and_cleanup() {
     let temporary = TemporaryDirectory::create().unwrap();
     let fixture =
         include_str!("../../../../tests/fixtures/programs/native_borrowed_effectful_callables.fos");
+    let scalar =
+        include_str!("../../../../tests/fixtures/programs/native_nested_scalar_callable.fos");
+    let scalar_failure = scalar.replace(
+        "assert(total == 42)",
+        "assert(false, \"nested callable failed\")",
+    );
     let failing = "type Token { value: Int }\nimpl Token { func deinit() -> () { println(self.value) } }\nfunc invoke(callback: &func(&Int) -> Int [mut $captures]) -> Int { callback(42) }\nfunc main() -> Int { let calls = 0\nlet token = Token { value: 77 }\nlet callback = [move token, & calls] (value: &Int) -> { calls = calls + 1\nprintln(calls)\nassert(false, \"borrowed callback failed\")\nvalue + token.value }\ninvoke(callback) }";
     for (name, source, error, expected) in [
+        ("nested-scalar", scalar, None, "77\n42"),
+        (
+            "nested-scalar-failure",
+            scalar_failure.as_str(),
+            Some("assertion failed: nested callable failed"),
+            "77\n42",
+        ),
+        (
+            "factory",
+            include_str!(
+                "../../../../tests/fixtures/programs/native_borrowed_callable_factory.fos"
+            ),
+            None,
+            "42",
+        ),
         (
             "original",
             include_str!(

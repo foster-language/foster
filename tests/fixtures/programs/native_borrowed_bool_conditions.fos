@@ -1,0 +1,58 @@
+import core.list.List
+
+type Resource {
+    number: Int
+}
+impl Resource {
+    func deinit() -> () {
+        println(self.number)
+    }
+}
+
+func count_conditions(flags: &List<Bool>) -> Int {
+    let count = 0
+    for flag in flags {
+        if flag count = count + 1
+        count = count + branch flag {
+            true -> 10 _ -> 0
+        }
+        while flag {
+            count = count + 100
+            break
+        }
+    }
+    count
+}
+
+func after_callback(value: &Bool, change: &func() -> () [mut $captures]) -> Bool {
+    change()
+    branch value {
+        true -> true _ -> false
+    }
+}
+
+func require_all(flags: &List<Bool>) -> () {
+    for flag in flags {
+        assert(flag, "effects stopped")
+    }
+}
+
+func main() -> Int {
+    let resource = Resource {
+        number: 7
+    }
+    let flags = [true, false, true, false]
+    assert(count_conditions(flags) == 222)
+    assert(count_conditions([false, false]) == 0)
+    assert(count_conditions([]) == 0)
+    let changed = false
+    let change = [& changed] () -> {
+        changed = true
+        ()
+    }
+    assert(after_callback(changed, change))
+    assert(changed)
+    require_all([true, true])
+    println(100)
+    42
+}

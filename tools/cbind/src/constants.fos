@@ -14,10 +14,8 @@ import std.process
 import std.process.ProcessOutput
 import std.process.SpawnOptions
 
-import bridge
 import bridge.*
 
-import bindings
 import bindings.*
 
 pub type Extracted {

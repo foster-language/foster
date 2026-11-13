@@ -33,7 +33,7 @@ impl BytesHost {
     static func from_list(values: List<Byte>) -> Bytes [consume values] = intrinsic("bytes.from_list")
     /// Expands compact storage into a Foster list.
     static func to_list(values: &Bytes) -> List<Byte> = intrinsic("bytes.to_list")
-    /// Copies a checked half-open range directly into compact storage.
+    /// Returns independent bytes for a checked range; immutable backing may be shared.
     static func slice(values: &Bytes, start: Int, end: Int) -> Bytes [read values] = intrinsic("bytes.slice")
 }
 
@@ -47,13 +47,14 @@ pub type Bytes implements Copy, Sequence<Byte>, Sized, Iterable<Byte>, Equality<
     /// Reads `.bytes`: an independent immutable copy of these bytes, leaving `self` unchanged.
     pub func bytes() -> Bytes [read self]
 
-    /// Returns an independent immutable byte value.
+    /// Returns an independent immutable byte value; backing storage may be shared.
     pub func copy() -> Self [read self]
 
     // Required public operations; implementations live in impl blocks.
     /// Concatenates two immutable byte sequences.
     pub func concat(other: &Bytes) -> Bytes [read other, read self]
     /// Copies bytes in the half-open range `[start, end)`.
+    /// Full-span results may share immutable backing storage, keeping it alive independently.
     /// Asserts unless `0 <= start <= end <= length`; bounds are not clamped.
     pub func slice(start: Int, end: Int) -> Bytes [read self]
     /// Expands compact bytes into a Foster list.
@@ -87,7 +88,7 @@ impl Bytes {
         self.copy()
     }
 
-    /// Returns an independent immutable byte value.
+    /// Returns an independent immutable byte value; backing storage may be shared.
     pub func copy() -> Self [read self] {
         BytesHost.slice(self, 0, self.length)
     }
@@ -134,6 +135,7 @@ impl Bytes {
     }
 
     /// Copies bytes in the half-open range `[start, end)`.
+    /// Full-span results may share immutable backing storage, keeping it alive independently.
     /// Asserts unless `0 <= start <= end <= length`; bounds are not clamped.
     pub func slice(start: Int, end: Int) -> Bytes {
         assert(start >= 0 && end >= start && end <= self.length, "byte slice is out of bounds")

@@ -32,7 +32,6 @@ fn assert_string(value: Value, expected: &str) {
 #[test]
 fn try_unwraps_success_and_returns_errors_early() {
     let source = r#"
-import core.result
 import core.result.*
 
 
@@ -85,7 +84,6 @@ func main() -> Result<Bool, Int> { propagate(false) }
 #[test]
 fn try_requires_compatible_result_types() {
     let non_result = r#"
-import core.result
 import core.result.*
 
 func checked() -> Result<Int, String> { Result.Ok(try 1) }
@@ -98,7 +96,6 @@ func main() -> () { () }
     );
 
     let non_result_function = r#"
-import core.result
 import core.result.*
 
 func operation() -> Result<Int, String> { Result.Ok(1) }
@@ -114,7 +111,6 @@ func main() -> () { () }
     );
 
     let mismatched_error = r#"
-import core.result
 import core.result.*
 
 func operation() -> Result<Int, String> { Result.Ok(1) }
@@ -357,7 +353,6 @@ func main() -> Int {
 #[test]
 fn command_main_receives_the_typed_arguments_record() {
     let source = r#"
-import std.process
 import std.process.*
 
 
@@ -736,7 +731,6 @@ fn recursive_type_aliases_are_rejected() {
 #[test]
 fn reusable_function_aliases_preserve_callable_ownership() {
     let source = r#"
-import core.functions
 import core.functions.*
 
 
@@ -1260,7 +1254,6 @@ func main() {
 #[test]
 fn list_operations_resolve_through_owner_qualified_methods() {
     let source = r#"
-import core.list
 import core.list.*
 
 
@@ -1857,10 +1850,8 @@ func main() -> Int {
 #[test]
 fn iterator_and_iterable_contracts_dispatch_stateful_iteration() {
     let source = r#"
-import std.iter
 import std.iter.*
 
-import core.option
 import core.option.*
 
 
@@ -1920,10 +1911,8 @@ func main() -> Int {
 #[test]
 fn core_iterator_adapts_sequences_and_advances_in_place() {
     let source = r#"
-import std.iter
 import std.iter.*
 
-import core.option
 import core.option.*
 
 
@@ -1956,10 +1945,8 @@ func main() -> Int {
 #[test]
 fn foster_written_iterator_consumers_process_remaining_elements() {
     let source = r#"
-import std.iter
 import std.iter.*
 
-import core.option
 import core.option.*
 
 
@@ -1996,7 +1983,6 @@ func main() -> Int {
 #[test]
 fn foster_written_iterator_adaptors_build_lazy_pipelines() {
     let source = r#"
-import std.iter
 import std.iter.*
 
 import std.iter.map as mapping
@@ -2034,10 +2020,8 @@ func main() -> Int {
 #[test]
 fn stored_and_generated_collections_share_sizing() {
     let source = r#"
-import std.collections
 import std.collections.*
 
-import core.option
 import core.option.*
 
 
@@ -2065,10 +2049,8 @@ func main() -> Int {
 #[test]
 fn map_is_an_iterable_collection_of_public_entries() {
     let source = r#"
-import std.collections.map
 import std.collections.map.*
 
-import core.option
 import core.option.*
 
 
@@ -2093,13 +2075,10 @@ func main() -> Int {
 #[test]
 fn foster_collections_and_range_share_collection_contract() {
     let source = r#"
-import std.collections
 import std.collections.*
 
-import core.range
 import core.range.*
 
-import std.collections.set
 import std.collections.set.*
 
 
@@ -2138,7 +2117,6 @@ func main() -> Int { 0 }
 #[test]
 fn equality_ordering_and_hashing_contracts_compose_and_dispatch() {
     let source = r#"
-import core.ordering
 import core.ordering.*
 
 
@@ -2504,7 +2482,6 @@ fn computed_member_metadata_records_result_ownership() {
 
     let compilation = foster::compile(
         r#"
-import std.iter
 import std.iter.*
 
 
@@ -2854,7 +2831,6 @@ func main() -> Int {
 #[test]
 fn collection_algorithms_borrow_materialized_elements() {
     let source = r#"
-import std.sequence
 import std.sequence.*
 
 
@@ -2906,7 +2882,6 @@ func main() -> Int {
 #[test]
 fn code_point_core_methods_support_instance_and_associated_calls() {
     let source = r#"
-import core.code_point
 import core.code_point.*
 
 
@@ -2929,7 +2904,6 @@ func main() -> Int {
 #[test]
 fn byte_and_code_point_widen_to_int_in_expected_type_contexts() {
     let source = r#"
-import core.byte
 import core.byte.*
 
 
@@ -2970,7 +2944,6 @@ fn integer_widening_does_not_apply_in_reverse() {
 
     let byte = foster::compile(
         r#"
-import core.byte
 import core.byte.*
 
 func receive(value: &Byte) -> Byte { value }
@@ -3017,19 +2990,15 @@ fn code_points_do_not_expose_a_value_member() {
 #[test]
 fn bytes_and_byte_buffers_enforce_bounds_and_round_trip_utf8() {
     let source = r#"
-import core.byte
 import core.byte.*
 
-import core.string
 import core.string.*
 
 import core.bytes.buffer as byte_buffer
 import core.bytes.buffer.*
 
-import core.bytes
 import core.bytes.*
 
-import core.result
 import core.result.*
 
 
@@ -3076,10 +3045,8 @@ func main() -> String {
 #[test]
 fn byte_construction_rejects_out_of_range_integers() {
     let source = r#"
-import core.byte
 import core.byte.*
 
-import core.result
 import core.result.*
 
 
@@ -3098,7 +3065,6 @@ func main() -> Int {
 #[test]
 fn byte_bitwise_operators_preserve_byte_values() {
     let source = r#"
-import core.byte
 import core.byte.*
 
 
@@ -3118,13 +3084,10 @@ func main() -> Int {
 #[test]
 fn bytes_decode_hex_and_report_invalid_utf8() {
     let source = r#"
-import core.string
 import core.string.*
 
-import core.bytes
 import core.bytes.*
 
-import core.result
 import core.result.*
 
 
@@ -3152,16 +3115,12 @@ func main() -> String {
 #[test]
 fn bytes_provide_sizing_and_generated_iteration() {
     let source = r#"
-import core.bytes
 import core.bytes.*
 
-import std.collections
 import std.collections.*
 
-import core.option
 import core.option.*
 
-import core.result
 import core.result.*
 
 
@@ -3197,7 +3156,6 @@ fn freezing_a_byte_buffer_produces_bytes_and_consumes_the_buffer() {
 import core.bytes.buffer as byte_buffer
 import core.bytes.buffer.*
 
-import core.byte
 import core.byte.*
 
 
@@ -3226,7 +3184,6 @@ fn structural_byte_buffer_mutation_invalidates_element_loans() {
 import core.bytes.buffer as byte_buffer
 import core.bytes.buffer.*
 
-import core.byte
 import core.byte.*
 
 
@@ -3246,13 +3203,10 @@ func main() -> Int {
 #[test]
 fn resource_identifiers_do_not_implicitly_gain_read_capability() {
     let source = r#"
-import core.result
 import core.result.*
 
-import std.resource
 import std.resource.*
 
-import std.uri
 import std.uri.*
 
 
@@ -3281,7 +3235,6 @@ func main() {
 #[test]
 fn functions_overload_by_arity_and_parameter_type() {
     let source = r#"
-import core.code_point
 import core.code_point.*
 
 

@@ -241,9 +241,6 @@ impl FunctionLowerer<'_> {
         if let Some(record) = self.hir.record_named(self.module, name) {
             return Ok(ResolvedName::Record(record));
         }
-        if let Some(module) = self.imports.get(name) {
-            return Ok(ResolvedName::Module(*module));
-        }
         let mut imported = self.hir.modules[self.module]
             .imported_values
             .get(name)
@@ -264,6 +261,7 @@ impl FunctionLowerer<'_> {
             [_, _, ..] => Err(self.error(format!(
                 "imported name `{name}` is ambiguous; qualify it with its module"
             ))),
+            [] if self.imports.contains_key(name) => Ok(ResolvedName::Module(self.imports[name])),
             [] => Builtin::from_source_name(name)
                 .map(ResolvedName::Builtin)
                 .ok_or_else(|| self.error(format!("unknown name `{name}`"))),

@@ -1,0 +1,64 @@
+import taker.taker.*
+import taker.chars.*
+import core.string.String
+
+type Resource {
+    number: Int
+}
+impl Resource {
+    func deinit() -> () {
+        println(self.number)
+    }
+}
+
+func accept_scalar(c: &CodePoint) -> Bool {
+    true
+}
+func reject_scalar(c: &CodePoint) -> Bool {
+    false
+}
+
+func main() -> Int {
+    let owner = Resource {
+        number: 7
+    }
+    :scan {
+        let captured = Resource {
+            number: 9
+        }
+        let predicate = [move captured] (c: &CodePoint) -> {
+            assert(captured.number == 9)
+            println(c)
+            c != '!'
+        }
+        let start = skip(input("zaλ🙂!?"), 1)
+        start.active.push(Frame {
+            rule: 7, position: 1
+        })
+        let result = scan_prefix(start, predicate, 1)
+        start.active[0].rule = 9
+        start.active.clear()
+        branch result {
+            ParseResult.Match(found) -> {
+                assert(found.value == "aλ🙂")
+                assert(found.input.byte_position == 8 && found.input.position == 4)
+                assert(remaining(found.input) == "!?")
+                assert(found.input.active.length == 1 && found.input.active[0].rule == 7)
+            }
+            ParseResult.Failed(_) -> {
+                assert(false)
+            }
+        }
+        assert(start.source == "zaλ🙂!?" && start.position == 1 && start.byte_position == 1)
+        println(100)
+    }
+    for text in ["", "abc", "λ中🙂", "é", "a🙂b"] {
+        assert(value(parse_all(scan(accept_scalar, 0), text)) == text)
+        assert(value(parse_all(count_while(accept_scalar), text)) == text.scalar_length())
+        assert(value(parse(scan(reject_scalar, 0), text)) == "")
+        assert(value(parse(count_while(reject_scalar), text)) == 0)
+        assert(!matches?(parse(scan(accept_scalar, text.scalar_length() + 1), text)))
+    }
+    assert(owner.number == 7)
+    42
+}

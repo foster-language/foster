@@ -823,6 +823,7 @@ impl Checker<'_> {
                         &parameter.name,
                         requirement.return_type.as_ref(),
                         &requirement.effects,
+                        self.is_copy_type(&ty) || matches!(ty, Ty::Generic(_)),
                     ) || requirement.parameters.iter().any(|other| {
                         other.name != parameter.name && crate::hir::queries::type_exposes_group(other.ty.as_ref(), &parameter.name)
                     }))

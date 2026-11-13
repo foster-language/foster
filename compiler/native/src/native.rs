@@ -41,9 +41,22 @@ use crate::vm;
 
 pub mod abi;
 mod buffers;
-mod callable_specialization;
-mod call_regions;
+mod bulk_copy;
 mod c_arguments;
+mod call_regions;
+mod callable_cleanup;
+mod callable_specialization;
+mod check_elimination;
+mod function_summaries;
+mod loop_versioning;
+mod physical_cfg;
+pub use function_summaries::FunctionSummary;
+mod memory_effects;
+mod rc_elision;
+mod reference_cache;
+mod reference_liveness;
+mod references;
+mod storage_effects;
 use buffers::{
     allocate_native_buffer, allocate_native_buffer_dynamic, allocate_native_byte_buffer,
     allocate_native_bytes, append_native_buffer, clone_native_buffer, copy_native_bytes,
@@ -99,8 +112,9 @@ mod representation;
 mod result_storage;
 mod scope_arenas;
 use representation::{
-    concrete_native_type, instruction_layout_type, native_builtin_result_types, native_type,
-    record_uses_dynamic_dispatch, specialized_executable_type,
+    callable_parameter_type, concrete_native_type, instruction_layout_type,
+    native_builtin_result_types, native_type, record_uses_dynamic_dispatch,
+    specialized_executable_type,
 };
 mod specialization;
 use specialization::{
@@ -193,6 +207,7 @@ struct NativeIrEnvironment<'a> {
 
 /// Shared immutable state for lowering one module's functions to Cranelift.
 struct NativeBackend<'a> {
+    bulk_copies: bool,
     call_regions: &'a call_regions::Analysis,
     region_functions: &'a HashMap<FunctionId, FuncId>,
     callable_specialization: bool,
@@ -226,6 +241,8 @@ struct NativeLowering<'a, 'backend> {
     values: &'a HashMap<ir::Value, ClifValue>,
     homes: &'a HashMap<u16, StackSlot>,
     mutable_parameter_homes: &'a HashSet<u16>,
+    scalar_snapshots: &'a HashMap<ir::Value, ir::Value>,
+    known_predicate: Option<loop_versioning::KnownPredicate<'a>>,
     backend: &'a NativeBackend<'backend>,
     inline_aggregates: &'a inline_aggregates::Plan,
 }

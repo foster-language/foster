@@ -1,0 +1,74 @@
+import core.string.String
+
+type Resource {
+    number: Int
+}
+impl Resource {
+    func deinit() -> () {
+        println(self.number)
+    }
+}
+
+func write_leaf(output: &Int) -> () {
+    output = 32
+}
+func write_middle(output: &Int) -> () {
+    write_leaf(output)
+}
+func observe_alias(value: &Int, output: &Int) -> Int {
+    let before = value
+    write_middle(output)
+    before + value
+}
+
+func recursive_write(output: &Int, depth: Int) -> () {
+    if depth == 0 {
+        write_middle(output)
+        return ()
+    }
+    recursive_write(output, depth - 1)
+}
+func observe_recursive(value: &Int, output: &Int) -> Int {
+    let before = value
+    recursive_write(output, 3)
+    before + value
+}
+
+func callback_leaf(callback: &func() -> () [mut $captures]) -> () {
+    callback()
+}
+func callback_middle(callback: &func() -> () [mut $captures]) -> () {
+    callback_leaf(callback)
+}
+func observe_callback(value: &Int, text: &String, callback: &func() -> () [mut $captures]) -> Int {
+    let before = value
+    let copied = text.copy()
+    callback_middle(callback)
+    assert(copied == text)
+    before + value
+}
+
+func failure_leaf() -> () {
+    panic("effects stopped")
+}
+func failure_outer() -> () {
+    failure_leaf()
+}
+
+func main() -> Int {
+    let resource = Resource {
+        number: 7
+    }
+    let number = 10
+    assert(observe_alias(number, number) == 42)
+    number = 10
+    assert(observe_recursive(number, number) == 42)
+    number = 10
+    let change = [& number] () -> {
+        number = 32
+        ()
+    }
+    assert(observe_callback(number, "preserved", change) == 42)
+    println(100)
+    42
+}

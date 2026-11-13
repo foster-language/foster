@@ -8,6 +8,47 @@ fn assert_string(value: Value, expected: &str) {
 }
 
 #[test]
+fn scalar_byte_ranges_reject_invalid_bounds_before_invoking_the_predicate() {
+    for expression in [
+        "text.byte_slice(-1, 0)",
+        "text.byte_slice(0, 9)",
+        "text.byte_slice(4, 2)",
+        "text.byte_slice(1, 2)",
+        "text.byte_slice(0, 1)",
+        "text.scalar_prefix_end(-1, predicate, count)",
+        "text.scalar_prefix_end(9, predicate, count)",
+        "text.scalar_prefix_end(1, predicate, count)",
+    ] {
+        let source = format!(
+            r#"
+import core.string.String
+func main() -> Int {{
+    let text = "λ🙂"
+    let count = 99
+    let predicate = (c: &CodePoint) -> panic("unexpected predicate")
+    {expression}
+    42
+}}
+"#
+        );
+        let compilation = foster::compile(&source).unwrap();
+        for optimize in [false, true] {
+            let error =
+                foster::vm::run_with_options(&compilation, foster::vm::CompileOptions { optimize })
+                    .unwrap_err();
+            assert!(
+                error.message.starts_with("assertion failed"),
+                "{expression}: {error}"
+            );
+            assert!(
+                !error.message.contains("unexpected predicate"),
+                "{expression}: {error}"
+            );
+        }
+    }
+}
+
+#[test]
 fn standard_time_clocks_cross_the_host_boundary_with_canonical_readings() {
     let before = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -15,7 +56,6 @@ fn standard_time_clocks_cross_the_host_boundary_with_canonical_readings() {
         .as_secs() as i64;
     let value = foster::run(
         r#"
-import std.time
 import std.time.*
 
 
@@ -52,16 +92,12 @@ func main() -> List<Int> {
 fn standard_randomness_crosses_the_host_boundary_through_public_contracts() {
     let value = foster::run(
         r#"
-import core.bytes
 import core.bytes.*
 
-import core.result
 import core.result.*
 
-import std.random
 import std.random.*
 
-import std.random.secure
 import std.random.secure.*
 
 
@@ -127,13 +163,10 @@ weight = 1.0
 "#;
     let source = format!(
         r#"
-import core.option
 import core.option.*
 
-import core.result
 import core.result.*
 
-import std.toml
 import std.toml.*
 
 
@@ -197,13 +230,10 @@ fn filesystem_mutation_operations_create_copy_move_and_remove_entries() {
     let moved_literal = serde_json::to_string(&moved_path.to_string_lossy()).unwrap();
     let source = format!(
         r#"
-import core.result
 import core.result.*
 
-import std.fs
 import std.fs.*
 
-import std.io
 import std.io.*
 
 
@@ -251,13 +281,10 @@ fn core_io_reads_writes_and_inspects_host_files() {
     let path_literal = serde_json::to_string(&path.to_string_lossy()).unwrap();
     let source = format!(
         r#"
-import std.fs
 import std.fs.*
 
-import std.io
 import std.io.*
 
-import core.result
 import core.result.*
 
 
@@ -300,16 +327,12 @@ fn core_io_preserves_arbitrary_binary_files() {
     let path_literal = serde_json::to_string(&path.to_string_lossy()).unwrap();
     let source = format!(
         r#"
-import core.bytes
 import core.bytes.*
 
-import std.fs
 import std.fs.*
 
-import std.io
 import std.io.*
 
-import core.result
 import core.result.*
 
 
@@ -359,16 +382,12 @@ fn filesystem_positioned_reads_and_appends_stream_binary_chunks() {
     let path_literal = serde_json::to_string(&path.to_string_lossy()).unwrap();
     let source = format!(
         r#"
-import core.bytes
 import core.bytes.*
 
-import core.result
 import core.result.*
 
-import std.fs
 import std.fs.*
 
-import std.io
 import std.io.*
 
 
@@ -411,10 +430,8 @@ func main() -> String {{
 #[test]
 fn standard_path_and_environment_modules_share_io_errors() {
     let source = r#"
-import core.result
 import core.result.*
 
-import std.io
 import std.io.*
 
 import std.path as paths
@@ -456,25 +473,19 @@ fn typed_files_implement_location_based_resource_capabilities() {
     let path_literal = serde_json::to_string(&path.to_string_lossy()).unwrap();
     let source = format!(
         r#"
-import core.bytes
 import core.bytes.*
 
-import core.int
 import core.int.*
 
-import core.result
 import core.result.*
 
-import std.fs
 import std.fs.*
 
-import std.io
 import std.io.*
 
 import std.path as paths
 import std.path.*
 
-import std.resource
 import std.resource.*
 
 
@@ -533,13 +544,10 @@ func main() -> String {{
 #[test]
 fn uri_is_a_parsed_resource_identifier_without_implicit_io() {
     let source = r#"
-import core.result
 import core.result.*
 
-import std.resource
 import std.resource.*
 
-import std.uri
 import std.uri.*
 
 
@@ -575,13 +583,10 @@ func main() -> String {
 #[test]
 fn resource_identifiers_preserve_provider_kinds_and_reject_accidental_matches() {
     let uri_as_file = r#"
-import core.result
 import core.result.*
 
-import std.fs
 import std.fs.*
 
-import std.uri
 import std.uri.*
 
 
@@ -605,7 +610,6 @@ func main() { open(Uri.parse("https://example.com/artifact")) }
     );
 
     let displayable_integer = r#"
-import std.resource
 import std.resource.*
 
 
@@ -623,16 +627,12 @@ func main() -> String { identify(42) }
 #[test]
 fn tcp_endpoints_are_uri_shaped_resource_identifiers() {
     let source = r#"
-import core.result
 import core.result.*
 
-import std.net.tcp
 import std.net.tcp.*
 
-import std.resource
 import std.resource.*
 
-import std.uri
 import std.uri.*
 
 
@@ -681,16 +681,12 @@ fn core_tcp_accepts_reads_and_writes_a_connection() {
 
     let source = format!(
         r#"
-import std.net.tcp
 import std.net.tcp.*
 
-import core.result
 import core.result.*
 
-import std.resource
 import std.resource.*
 
-import std.uri
 import std.uri.*
 
 

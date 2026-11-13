@@ -65,6 +65,9 @@ pub(super) struct NativeBuilder<'a> {
     pub inline_destinations: HashMap<ir::Value, ClifValue>,
     pub allocation_region: Option<ClifValue>,
     pub region_layouts: HashSet<LayoutId>,
+    pub check_facts: super::check_elimination::FailureFacts,
+    pub reference_facts: super::reference_cache::Facts,
+    pub memory_effects: super::memory_effects::Facts,
 }
 
 impl<'a> NativeBuilder<'a> {
@@ -109,10 +112,22 @@ impl<'a> NativeBuilder<'a> {
             inline_destinations: HashMap::new(),
             allocation_region: None,
             region_layouts: HashSet::new(),
+            check_facts: Default::default(),
+            reference_facts: Default::default(),
+            memory_effects: Default::default(),
         }
     }
 
-    pub fn finalize(self, config: cranelift_codegen::isa::TargetFrontendConfig) {
+    pub fn finish(mut self, module: &mut PhysicalModule, id: FuncId) {
+        self.reference_facts.disable_merges = module.disable_poll_registers;
+        let facts = self.finalize(module.target_config());
+        assert!(module.analysis_facts.insert(id, facts).is_none());
+    }
+
+    pub fn finalize(
+        mut self,
+        config: cranelift_codegen::isa::TargetFrontendConfig,
+    ) -> super::function_summaries::Facts {
         if let Some(state) = self.failure_state.filter(|_| !self.context_is_shared) {
             let cranelift_codegen::ir::ValueDef::Result(acquire, _) =
                 self.inner.func.dfg.value_def(state)
@@ -128,7 +143,22 @@ impl<'a> NativeBuilder<'a> {
                 self.uncached_poll,
             );
         }
+        super::reference_cache::run(
+            self.inner.func,
+            &mut self.reference_facts,
+            &self.memory_effects,
+        );
+        super::check_elimination::failures(
+            self.inner.func,
+            &self.check_facts,
+            &self.memory_effects,
+        );
         self.inner.finalize(config);
+        super::function_summaries::Facts {
+            references: self.reference_facts,
+            checks: self.check_facts,
+            memory: self.memory_effects,
+        }
     }
 }
 

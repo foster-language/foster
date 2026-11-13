@@ -4,6 +4,37 @@ use super::{
     native_error,
 };
 
+/// Erased callables use one borrowing ABI regardless of the concrete body's
+/// effects. Scalar value parameters also use private addresses, so compatible
+/// value/borrowed scalar contracts retain the same ABI through nested results.
+/// Concrete pure functions may still take snapshots through a thunk.
+pub(super) fn callable_scalar_parameter(ty: &crate::codegen::types::ExecutableType) -> bool {
+    matches!(
+        ty,
+        crate::codegen::types::ExecutableType::Unit
+            | crate::codegen::types::ExecutableType::Bool
+            | crate::codegen::types::ExecutableType::Integer
+            | crate::codegen::types::ExecutableType::Float
+            | crate::codegen::types::ExecutableType::Byte
+            | crate::codegen::types::ExecutableType::CodePoint
+    )
+}
+
+pub(super) fn callable_parameter_type(
+    metadata: &crate::codegen::metadata::ProgramMetadata,
+    layouts: &LayoutRegistry,
+    parameter: &crate::types::Parameter<crate::codegen::types::ExecutableType>,
+) -> Result<NativeType, FosterError> {
+    let ty = if parameter.mode == crate::ast::ParameterMode::Borrow
+        || callable_scalar_parameter(&parameter.ty)
+    {
+        crate::codegen::types::ExecutableType::Reference(Box::new(parameter.ty.clone()))
+    } else {
+        parameter.ty.clone()
+    };
+    super::native_verification_type(metadata, layouts, &ty, None)
+}
+
 pub(super) fn native_builtin_result_types(
     compilation: &Compilation,
 ) -> Result<HashMap<crate::intrinsics::Builtin, crate::codegen::types::ExecutableType>, FosterError>

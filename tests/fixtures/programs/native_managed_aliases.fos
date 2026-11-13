@@ -1,0 +1,69 @@
+import core.symbol.Symbol
+import core.string.String
+import core.bytes.buffer.ByteBuffer
+
+type Item {
+    number: Int
+}
+type Resource {
+    number: Int
+}
+impl Resource {
+    func deinit() -> () {
+        println(self.number)
+    }
+}
+
+func symbol_after(value: &Symbol, callback: &func() -> () [mut $captures]) -> Bool {
+    callback()
+    value == :new
+}
+func text_after(value: &String, callback: &func() -> () [reshape $captures]) -> Bool {
+    callback()
+    value == "new"
+}
+func aliases(value: &Item, output: &Item) -> Int {
+    let before = value.number
+    output = Item {
+        number: 32
+    }
+    before + value.number
+}
+func after(value: &Resource, callback: &func() -> () [reshape $captures]) -> Int {
+    let before = value.number
+    callback()
+    println(100)
+    before + value.number
+}
+
+func main() -> Int {
+    let buffer = ByteBuffer.empty()
+    buffer.extend("ab".bytes)
+    buffer.extend("cd".bytes)
+    assert((move buffer).freeze().hex() == "61626364", "borrowed byte iterator snapshot")
+    let symbol = :old
+    assert(symbol_after(symbol, [& symbol] () -> {
+        symbol = :new
+        ()
+    }), "symbol alias")
+    let text = "old"
+    assert(text_after(text, [& text] () -> {
+        text = "new"
+        ()
+    }), "string binding alias")
+    let item = Item {
+        number: 10
+    }
+    assert(aliases(item, item) == 42, "record binding alias")
+    let resource = Resource {
+        number: 10
+    }
+    let callback = [& resource] () -> {
+        resource = Resource {
+            number: 32
+        }
+        ()
+    }
+    assert(after(resource, callback) == 42, "record callback alias")
+    42
+}

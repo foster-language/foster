@@ -53,10 +53,13 @@ decoding and boundary-line handling follow [the string syntax](language-design.m
 **S-03 — Static meaning.** Names, types, overload choices, ownership modes, and effect contracts
 must be checked before ordinary execution. `let` introduces a local; assignment does not declare
 one. Declarations are private unless made public. Module qualification uses `::`; fields, methods,
-associated functions, and enum cases use `.`. Imports do not run application initialization code. Module imports bind namespaces only.
+associated functions, and enum cases use `.`. Imports do not run application initialization code. Plain module imports bind namespaces only.
 Item imports expose public types, constants, and functions without `self` through one form.
-Wildcards select immediate declarations together and preserve declaration identity; they do not
+Module wildcards also bind the module namespace for qualified access. Wildcards select
+immediate declarations together and preserve declaration identity; they do not
 recursively import child modules, enum cases, or instance methods.
+Value lookup prefers local and imported values over module namespaces; explicit `::`
+qualification selects a module independently of a same-named value.
 In comma-separated lists, newlines at opening, separator, and closing boundaries have the
 same meaning as spaces. Required commas remain separators, and newlines inside nested
 statement blocks retain their statement-separating meaning.

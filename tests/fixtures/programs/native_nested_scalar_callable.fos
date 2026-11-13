@@ -1,0 +1,39 @@
+type Box<T> {
+    value: T
+}
+type Token {
+    value: Int
+}
+impl Token {
+    func deinit() -> () {
+        println(self.value)
+    }
+}
+func boxed<T>(value: T) -> Box<T> {
+    Box {
+        value: move value
+    }
+}
+func mapped<A, B>(value: A, mapper: func(&A) -> B) -> func() -> Box<B> {
+    [move value, move mapper] () -> boxed(mapper(value))
+}
+func calculate(factory: func() -> Box<func(Int, Int) -> Int>) -> Int {
+    let operation = factory()
+    let index = 0
+    let total = 0
+    while index < 3 {
+        total = operation.value(20, 22)
+        index = index + 1
+    }
+    assert(total == 42)
+    total
+}
+func main() -> Int {
+    let token = Token {
+        value: 77
+    }
+    calculate(mapped(0, [move token] (unused: &Int) -> {
+        assert(token.value == 77)
+        (left: &Int, right: &Int) -> left + right
+    }))
+}

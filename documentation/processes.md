@@ -12,7 +12,6 @@ implement `Future<Result<ProcessOutput, ProcessError>>` and own their OS child.
 This complete program runs the executable and arguments supplied to it:
 
 ```foster
-import std.process
 import std.process.Arguments
 import std.process.ProcessError
 import std.process.ExitStatus

@@ -1,0 +1,27 @@
+type Token {
+    id: Int
+}
+impl Token {
+    func deinit() -> () {
+        println(self.id)
+    }
+}
+
+func scan(end: &Int) -> Int {
+    let token = Token {
+        id: 7
+    }
+    end = 0
+    let count = 0
+    while end < 100 {
+        end = end + 1
+        count = count + 1
+    }
+    assert(token.id == 7)
+    end + count
+}
+
+func main() -> Int {
+    let end = 0
+    scan(end)
+}

@@ -496,6 +496,11 @@ fn receiver_passing(
     if opcode == Some(OpcodeIntrinsic::ListClear)
         || (!remote
             && (hir::queries::receiver_requires_storage(hir, function)
+                || types.function_type(function).is_some_and(|signature| {
+                    signature.parameters.first().is_some_and(|parameter| {
+                        matches!(types.types[parameter.ty], Type::Reference { .. })
+                    })
+                })
                 || hir::queries::type_exposes_group(
                     hir.functions[function].return_type.as_ref(),
                     "self",

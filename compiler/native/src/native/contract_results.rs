@@ -33,6 +33,15 @@ pub(super) fn matches(
             return true;
         }
         match (&env.layouts.get(a).kind, &env.layouts.get(b).kind) {
+            (
+                LayoutKind::Builtin { ty: ExecutableType::Function { parameters: a, result: ar } },
+                LayoutKind::Builtin { ty: ExecutableType::Function { parameters: b, result: br } },
+            ) => a.len() == b.len()
+                && a.iter().zip(b).all(|(a, b)| {
+                    a.mode == b.mode
+                        && matches!((callable_parameter_type(&env.program.metadata, env.layouts, a), callable_parameter_type(&env.program.metadata, env.layouts, b)), (Ok(a), Ok(b)) if a == b)
+                })
+                && matches!((native_verification_type(&env.program.metadata, env.layouts, ar, None), native_verification_type(&env.program.metadata, env.layouts, br, None)), (Ok(a), Ok(b)) if a == b),
             (LayoutKind::Pointer { pointee: a, .. }, LayoutKind::Pointer { pointee: b, .. }) => {
                 match (
                     native_verification_type(&env.program.metadata, env.layouts, a, None),
@@ -490,11 +499,10 @@ fn call_argument_conversions(
             } => parameters
                 .iter()
                 .map(|parameter| {
-                    native_verification_type(
+                    callable_parameter_type(
                         &environment.program.metadata,
                         environment.layouts,
-                        &parameter.ty,
-                        None,
+                        parameter,
                     )
                 })
                 .collect::<Result<Vec<_>, _>>()?,

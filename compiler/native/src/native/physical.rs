@@ -6,9 +6,13 @@ use super::*;
 pub struct PhysicalFunction {
     pub(super) id: FuncId,
     pub(super) body: cranelift_codegen::ir::Function,
+    pub(super) summary: FunctionSummary,
 }
 
 impl PhysicalFunction {
+    pub fn summary(&self) -> FunctionSummary {
+        self.summary
+    }
     pub fn id(&self) -> FuncId {
         self.id
     }
@@ -53,8 +57,13 @@ impl PhysicalProgram {
 /// Declarations and IR construction only. Deliberately does not implement
 /// `Module`: helpers cannot accidentally compile while still planning ownership.
 pub(super) struct PhysicalModule {
-    inner: cranelift_object::ObjectModule,
-    functions: Vec<PhysicalFunction>,
+    pub(super) inner: cranelift_object::ObjectModule,
+    pub(super) functions: Vec<PhysicalFunction>,
+    pub(super) analysis_facts: HashMap<FuncId, super::function_summaries::Facts>,
+    pub(super) destructor_functions: HashSet<FuncId>,
+    pub(super) callable_cleanup: super::callable_cleanup::Provenance,
+    pub(super) disable_poll_registers: bool,
+    pub(super) prune_cfg: bool,
     planned: HashSet<FuncId>,
 }
 
@@ -71,6 +80,11 @@ impl PhysicalModule {
             inner: cranelift_object::ObjectModule::new(builder),
             functions: Vec::new(),
             planned: HashSet::new(),
+            analysis_facts: HashMap::new(),
+            destructor_functions: HashSet::new(),
+            callable_cleanup: Default::default(),
+            disable_poll_registers: false,
+            prune_cfg: true,
         }
     }
 
@@ -111,6 +125,13 @@ impl PhysicalModule {
         id: FuncId,
         context: &mut cranelift_codegen::Context,
     ) -> Result<(), FosterError> {
+        super::check_elimination::ranges(&mut context.func);
+        if self.prune_cfg {
+            super::physical_cfg::run(context, self.inner.isa())?;
+            if let Some(facts) = self.analysis_facts.get_mut(&id) {
+                facts.retain_live_cfg(&context.func);
+            }
+        }
         context.verify(self.inner.isa()).map_err(|error| {
             native_error(format!(
                 "invalid physical native IR for {}: {error}",
@@ -122,6 +143,7 @@ impl PhysicalModule {
         }
         self.functions.push(PhysicalFunction {
             id,
+            summary: FunctionSummary::UNKNOWN,
             body: std::mem::replace(&mut context.func, cranelift_codegen::ir::Function::new()),
         });
         Ok(())
@@ -139,7 +161,7 @@ pub(super) fn lower(
     prepared: &NativeProgram<'_>,
     options: CompileOptions,
 ) -> Result<PhysicalProgram, FosterError> {
-    lower_impl(prepared, options, true, true, true, true)
+    lower_impl(prepared, options, true, true, true, true, true, true)
 }
 
 #[cfg(test)]
@@ -147,7 +169,7 @@ pub(super) fn without_managed_results(
     prepared: &NativeProgram<'_>,
     options: CompileOptions,
 ) -> Result<PhysicalProgram, FosterError> {
-    lower_impl(prepared, options, false, true, true, false)
+    lower_impl(prepared, options, false, true, true, false, true, true)
 }
 
 #[cfg(test)]
@@ -155,7 +177,7 @@ pub(super) fn without_scope_arenas(
     prepared: &NativeProgram<'_>,
     options: CompileOptions,
 ) -> Result<PhysicalProgram, FosterError> {
-    lower_impl(prepared, options, true, false, true, false)
+    lower_impl(prepared, options, true, false, true, false, true, true)
 }
 
 #[cfg(test)]
@@ -163,7 +185,7 @@ pub(super) fn without_callable_specialization(
     prepared: &NativeProgram<'_>,
     options: CompileOptions,
 ) -> Result<PhysicalProgram, FosterError> {
-    lower_impl(prepared, options, true, true, false, false)
+    lower_impl(prepared, options, true, true, false, false, true, true)
 }
 
 #[cfg(test)]
@@ -171,7 +193,23 @@ pub(super) fn without_call_regions(
     prepared: &NativeProgram<'_>,
     options: CompileOptions,
 ) -> Result<PhysicalProgram, FosterError> {
-    lower_impl(prepared, options, true, true, true, false)
+    lower_impl(prepared, options, true, true, true, false, true, true)
+}
+
+#[cfg(test)]
+pub(super) fn without_bulk_copies(
+    prepared: &NativeProgram<'_>,
+    options: CompileOptions,
+) -> Result<PhysicalProgram, FosterError> {
+    lower_impl(prepared, options, true, true, true, true, false, true)
+}
+
+#[cfg(test)]
+pub(super) fn without_poll_registers(
+    prepared: &NativeProgram<'_>,
+    options: CompileOptions,
+) -> Result<PhysicalProgram, FosterError> {
+    lower_impl(prepared, options, true, true, true, true, true, false)
 }
 
 fn lower_impl(
@@ -181,6 +219,8 @@ fn lower_impl(
     arenas: bool,
     callables: bool,
     regions: bool,
+    bulk_copies: bool,
+    poll_registers: bool,
 ) -> Result<PhysicalProgram, FosterError> {
     let compilation = prepared.compilation;
     let program = &prepared.program;
@@ -215,6 +255,9 @@ fn lower_impl(
     let object_builder = ObjectBuilder::new(isa, "foster", default_libcall_names())
         .map_err(|error| native_error(format!("cannot create a native object: {error}")))?;
     let mut module = PhysicalModule::new(object_builder);
+    module.callable_cleanup = super::callable_cleanup::Provenance::new(physical_layouts);
+    module.disable_poll_registers = !poll_registers;
+    module.prune_cfg = options.optimize;
     let pointer_size = u8::try_from(module.target_config().pointer_type().bytes())
         .map_err(|_| native_error("native target pointer size does not fit in u8"))?;
     let target_layout = TargetLayout::host();
@@ -431,6 +474,7 @@ fn lower_impl(
     )?;
 
     let backend = NativeBackend {
+        bulk_copies: options.optimize && bulk_copies,
         call_regions: &call_regions,
         region_functions: &region_ids,
         callable_specialization: options.optimize && callables,
@@ -489,6 +533,8 @@ fn lower_impl(
     define_callable_thunks(&mut module, &backend)?;
     define_remote_thunks(&mut module, &backend)?;
     text_boundary::define(&mut module, &backend)?;
+
+    super::function_summaries::run(&mut module)?;
 
     Ok(PhysicalProgram {
         module: module.inner,

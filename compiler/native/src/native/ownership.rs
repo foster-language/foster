@@ -193,6 +193,7 @@ pub(super) fn declare_layout_destructors(
             let function = module
                 .declare_function(&name, Linkage::Local, &signature)
                 .map_err(|error| native_error(format!("cannot declare `{name}`: {error}")))?;
+            module.destructor_functions.insert(function);
             Ok((layout.id, function))
         })
         .collect()
@@ -303,7 +304,6 @@ fn define_destructors(
                 result: NativeType::Unit,
             },
         );
-        let frontend_config = module.target_config();
         let mut builder_context = FunctionBuilderContext::new();
         {
             let mut builder = FunctionBuilder::new(&mut context.func, &mut builder_context);
@@ -507,9 +507,14 @@ fn define_destructors(
                             },
                         );
                         let release_signature = builder.func.import_signature(release_signature);
+                        let call =
+                            builder
+                                .ins()
+                                .call_indirect(release_signature, release, &[environment]);
                         builder
-                            .ins()
-                            .call_indirect(release_signature, release, &[environment]);
+                            .memory_effects
+                            .callable_releases
+                            .insert(call, layout.id);
                     }
                     PhysicalKind::Bytes {
                         data_offset,
@@ -631,7 +636,7 @@ fn define_destructors(
             let unit = builder.ins().iconst(types::I8, 0);
             builder.ins().return_(&[unit]);
             builder.seal_all_blocks();
-            builder.finalize(frontend_config);
+            builder.finish(module, destinations[&layout.id]);
         }
         module
             .plan_function(destinations[&layout.id], &mut context)
@@ -661,7 +666,6 @@ pub(super) fn define_release_thunks(
                 result: NativeType::Unit,
             },
         );
-        let frontend_config = module.target_config();
         let mut builder_context = FunctionBuilderContext::new();
         {
             let mut builder = FunctionBuilder::new(&mut context.func, &mut builder_context);
@@ -680,7 +684,7 @@ pub(super) fn define_release_thunks(
             let unit = builder.ins().iconst(types::I8, 0);
             builder.ins().return_(&[unit]);
             builder.seal_all_blocks();
-            builder.finalize(frontend_config);
+            builder.finish(module, id);
         }
         module.plan_function(id, &mut context).map_err(|error| {
             native_error(format!(
@@ -911,13 +915,20 @@ pub(super) fn retain_object(
         .ins()
         .iadd_imm_s(object, i64::from(physical.header.strong_count_offset));
     let one = builder.ins().iconst(pointer_type, 1);
-    builder.ins().atomic_rmw(
+    let previous = builder.ins().atomic_rmw(
         pointer_type,
         MemFlagsData::trusted(),
         cranelift_codegen::ir::AtomicRmwOp::Add,
         address,
         one,
     );
+    let cranelift_codegen::ir::ValueDef::Result(update, _) = builder.func.dfg.value_def(previous)
+    else {
+        unreachable!("reference count update produces its previous value")
+    };
+    builder
+        .memory_effects
+        .record(update, super::memory_effects::Effect::ReferenceCount);
     builder.ins().jump(finished, &[]);
     builder.switch_to_block(finished);
 }
@@ -949,6 +960,13 @@ pub(super) fn release_object(
         address,
         one,
     );
+    let cranelift_codegen::ir::ValueDef::Result(update, _) = builder.func.dfg.value_def(previous)
+    else {
+        unreachable!("reference count update produces its previous value")
+    };
+    builder
+        .memory_effects
+        .record(update, super::memory_effects::Effect::ReferenceCount);
     let is_zero = builder.ins().icmp_imm_s(IntCC::Equal, previous, 1);
     let destroy = builder.create_block();
     let continuation = builder.create_block();

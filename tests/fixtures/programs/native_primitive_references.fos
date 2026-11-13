@@ -1,0 +1,88 @@
+import core.byte
+import core.float.*
+import core.string.String
+
+func integer(value: &Int, replacement: Int) -> () {
+    value = replacement
+}
+func boolean(value: &Bool, replacement: Bool) -> () {
+    value = replacement
+}
+func set_byte(value: &Byte, replacement: Byte) -> () {
+    value = replacement
+}
+func scalar(value: &CodePoint, replacement: CodePoint) -> () {
+    value = replacement
+}
+func floating(value: &Float, replacement: Float) -> () {
+    value = replacement
+}
+func text(value: &String, replacement: String) -> () {
+    value = move replacement
+}
+func aliases(left: &Int, right: &Int) -> Int {
+    left = left + 1
+    let observed = right
+    right = right + 1
+    left + observed
+}
+func after_call(value: &Int, callback: &func() -> () [mut $captures]) -> Int {
+    let before = value
+    callback()
+    before + value
+}
+
+type Token {
+    id: Int
+}
+impl Token {
+    func deinit() -> () {
+        println(self.id)
+    }
+}
+func replace(value: &Token, replacement: Token) -> () {
+    value = move replacement
+}
+
+func main() -> Int {
+    let number = 0
+    integer(number, -9223372036854775807)
+    assert(number == -9223372036854775807, "integer width")
+    integer(number, 20)
+    assert(aliases(number, number) == 43, "aliased parameter read")
+    assert(number == 22, "aliased parameter write")
+    integer(number, 10)
+    let change = [& number] () -> {
+        number = 32
+        ()
+    }
+    assert(after_call(number, change) == 42, "callback write must be reloaded")
+    let flag = false
+    boolean(flag, true)
+    assert(flag, "boolean width")
+    let octet = Byte.unchecked(0)
+    set_byte(octet, Byte.unchecked(255))
+    assert(octet == Byte.unchecked(255), "byte width")
+    let point = 'λ'
+    scalar(point, '🙂')
+    assert(point == '🙂', "code point width")
+    let real = 1.0
+    let negative_zero = -0.0
+    floating(real, negative_zero)
+    assert(real.to_le_bytes() == negative_zero.to_le_bytes(), "negative zero bits")
+    let nan = 0.0 / 0.0
+    floating(real, nan)
+    assert(real.to_le_bytes() == nan.to_le_bytes(), "NaN bits")
+    let message = "old"
+    text(message, "λ🙂")
+    assert(message == "λ🙂", "string pointer replacement")
+    let token = Token {
+        id: 7
+    }
+    replace(token, Token {
+        id: 9
+    })
+    assert(token.id == 9, "managed pointer replacement")
+    println(100)
+    42
+}

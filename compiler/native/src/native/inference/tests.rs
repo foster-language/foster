@@ -1,6 +1,28 @@
 use super::*;
 
 #[test]
+fn implicit_callable_borrows_use_stable_storage_independent_of_inference_order() {
+    let compilation = crate::compile(include_str!(
+        "../../../../../tests/fixtures/programs/native_borrowed_callable_factory.fos"
+    ))
+    .unwrap();
+    for optimize in [false, true] {
+        let prepared = crate::native::prepare_with_options(
+            &compilation,
+            crate::native::CompileOptions { optimize },
+        )
+        .unwrap();
+        for instance in &prepared.instances {
+            assert_inference_order(
+                &prepared,
+                &prepared.program.bodies[&instance.key.function],
+                instance,
+            );
+        }
+    }
+}
+
+#[test]
 fn borrowed_callable_storage_is_normalized_before_reference_exposure() {
     use crate::codegen::types::ExecutableType;
     use crate::native::LayoutKind;

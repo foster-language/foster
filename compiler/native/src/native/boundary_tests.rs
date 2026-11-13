@@ -317,7 +317,7 @@ fn native_lowering_uses_shared_places_independently_of_allocation_hints() {
                         prepared.environment(),
                     )
                     .unwrap();
-                    let (lowered, _) = lower_shared_to_native_ir(
+                    let (lowered, _, _) = lower_shared_to_native_ir(
                         representations,
                         &prepared.program.functions[&id],
                         shared.places(id),

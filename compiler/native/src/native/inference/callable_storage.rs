@@ -13,6 +13,7 @@ impl CallableStorage {
         function: &ir::Function,
         instance: &SpecializationKey,
         environment: NativeIrEnvironment<'_>,
+        types: &[Option<NativeType>],
     ) -> Result<Self, FosterError> {
         let places = &environment.places[&instance.function];
         let mut storage = HashMap::<PlaceId, NativeType>::new();
@@ -41,6 +42,27 @@ impl CallableStorage {
             expose(*value, pointee)?;
         }
         for entry in function.blocks.iter().flat_map(|b| &b.instructions) {
+            // Indirect calls acquire implicit borrowed addresses during ABI
+            // legalization too. Normalize the original owning place, not a
+            // temporary wrapper whose address would lose replacement aliases.
+            if let ir::Instruction::Portable(Instruction::CallValue {
+                callee, arguments, ..
+            }) = &entry.instruction
+                && let Some(NativeType::Object(layout)) = types[callee.index()]
+                && let crate::native::LayoutKind::Builtin {
+                    ty: ExecutableType::Function { parameters, .. },
+                } = &environment.layouts.get(layout).kind
+            {
+                for (argument, parameter) in arguments.iter().zip(parameters) {
+                    match &parameter.ty {
+                        ExecutableType::Reference(pointee) => expose(*argument, pointee)?,
+                        ty if parameter.mode == crate::ast::ParameterMode::Borrow => {
+                            expose(*argument, ty)?;
+                        }
+                        _ => {}
+                    }
+                }
+            }
             if let ir::Instruction::Portable(Instruction::MakeWholeReference {
                 object,
                 pointee_type,

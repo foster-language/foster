@@ -169,7 +169,6 @@ fn library_guide_commands_are_accepted_by_the_cli() {
 fn every_standard_library_function_has_attached_documentation() {
     let compilation = foster::compile(
         r#"
-import std.sequence
 import std.sequence.*
 
 func main() -> Int { 0 }
@@ -217,7 +216,7 @@ func main() -> Int { 0 }
         "missing documentation: {}",
         undocumented.join(", ")
     );
-    assert_eq!(checked, 1273);
+    assert_eq!(checked, 1277);
 
     let mut modules = 0;
     let mut types = 0;

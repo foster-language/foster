@@ -546,13 +546,48 @@ impl FunctionCompiler<'_> {
                         // Each iterator call materializes an independent cursor over
                         // a read-only snapshot of the sequence.
                         let snapshot = self.allocate();
-                        self.emit(
-                            Instruction::Move {
-                                destination: snapshot,
-                                source,
-                            },
-                            span.clone(),
-                        );
+                        let snapshot_instruction =
+                            if self.types.expression_type(*object).is_some_and(|ty| {
+                                matches!(self.types.types[ty], crate::types::Type::RawBytes)
+                            }) {
+                                // RawBytes is already an immutable internal value and
+                                // has no public Copy contract to dispatch through.
+                                Instruction::Move {
+                                    destination: snapshot,
+                                    source,
+                                }
+                            } else {
+                                let ty = self
+                                    .types
+                                    .expression_type(*object)
+                                    .expect("typed iterator source");
+                                let (module, name) = match self.types.types[ty] {
+                                    crate::types::Type::Record { record, .. }
+                                        if Some(record) == self.types.core.string =>
+                                    {
+                                        ("core.string", "String.copy")
+                                    }
+                                    crate::types::Type::Record { record, .. }
+                                        if Some(record) == self.types.core.bytes =>
+                                    {
+                                        ("core.bytes", "Bytes.copy")
+                                    }
+                                    _ => unreachable!("immutable iterator factory source"),
+                                };
+                                let function = self
+                                    .hir
+                                    .module_named(module)
+                                    .and_then(|module| self.hir.function_named(module, name))
+                                    .expect("immutable iterator source has a copy method");
+                                Instruction::CallMethod {
+                                    destination: snapshot,
+                                    receiver: source,
+                                    function,
+                                    specialization: Default::default(),
+                                    arguments: Vec::new(),
+                                }
+                            };
+                        self.emit(snapshot_instruction, span.clone());
                         let destination = self.allocate();
                         self.emit(
                             Instruction::Call {

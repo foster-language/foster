@@ -1,9 +1,7 @@
 //! Imports, aliases, qualification, public constants, and nested modules.
 
-import support
 import support.*
 
-import support.nested as nested
 import support.nested.*
 
 test "imports expose public declarations directly and by qualifier" {

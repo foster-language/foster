@@ -240,17 +240,24 @@ pub(super) fn infer_instruction(
                 .iter()
                 .map(|ty| ty.specialize(&instance.substitutions))
                 .collect::<Vec<_>>();
-            result[destination.index()] = Some(NativeType::Object(
-                environment
-                    .layouts
-                    .record_instance(*record, &arguments)
-                    .ok_or_else(|| {
-                        native_error(format!(
-                            "record in `{}` has no native layout",
-                            function.name
-                        ))
-                    })?,
-            ));
+            let layout = environment
+                .layouts
+                .record_instance(*record, &arguments)
+                .ok_or_else(|| {
+                    native_error(format!(
+                        "record in `{}` has no native layout",
+                        function.name
+                    ))
+                })?;
+            // String constructors use the same managed layout and canonical ABI
+            // as literals, calls and declared results, including at mixed returns.
+            result[destination.index()] = Some(
+                if Some(*record) == environment.program.metadata.string_record {
+                    NativeType::String
+                } else {
+                    NativeType::Object(layout)
+                },
+            );
         }
         Instruction::MakeVariant {
             destination,

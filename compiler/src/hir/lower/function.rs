@@ -344,6 +344,7 @@ impl FunctionLowerer<'_> {
         if let ast::Expr::Member { object, name } = expression.unspanned()
             && let ast::Expr::Name(qualifier) = object.unspanned()
             && self.imports.contains_key(qualifier)
+            && matches!(self.resolve_name(qualifier)?, ResolvedName::Module(_))
         {
             return Err(self.error(format!(
                 "module qualification uses `::`; write `{qualifier}::{name}`"
@@ -427,6 +428,7 @@ impl FunctionLowerer<'_> {
             }
         }
         if let Some(path) = qualified_path(expression)
+            && path.len() >= 2
             && self.imports.contains_key(path[0])
         {
             let name = self.resolve_qualified(&path)?;

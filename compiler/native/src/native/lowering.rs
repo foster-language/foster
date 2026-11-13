@@ -16,8 +16,19 @@ pub(super) fn lower_native_ir(
     backend: &NativeBackend<'_>,
     result_constructor: Option<ir::Value>,
     regional_body: bool,
+    version: Option<&super::loop_versioning::Version>,
 ) -> Result<(), FosterError> {
     let function = &prepared.ir;
+    let rc = super::rc_elision::plan(prepared);
+    let snapshot_values = prepared
+        .scalar_snapshots
+        .values()
+        .copied()
+        .collect::<HashSet<_>>();
+    let snapshot_homes = snapshot_values
+        .iter()
+        .filter_map(|value| function.values.hint(value.index()))
+        .collect::<HashSet<_>>();
     let placement = &backend.result_placements[&prepared.instance.ir_function];
     let inline = &backend.inline_aggregates[&prepared.instance.ir_function];
     let arena = &backend.scope_arenas[&prepared.instance.ir_function];
@@ -40,6 +51,7 @@ pub(super) fn lower_native_ir(
     let homes = prepared
         .home_types
         .iter()
+        .filter(|(home, _)| !snapshot_homes.contains(home))
         .map(|(home, ty)| {
             let lowered = cranelift_type(*ty, pointer_type);
             let size = lowered.bytes();
@@ -99,6 +111,9 @@ pub(super) fn lower_native_ir(
     // Initialize each storage home once, before installing incoming arguments.
     // Synthetic SSA seeds must never overwrite those arguments.
     for (home, ty) in &prepared.home_types {
+        if !homes.contains_key(home) {
+            continue;
+        }
         let zero = match *ty {
             NativeType::Float => builder.ins().f64const(0.0),
             _ => builder.ins().iconst(cranelift_type(*ty, pointer_type), 0),
@@ -136,6 +151,65 @@ pub(super) fn lower_native_ir(
         .copied()
         .zip(function_parameters)
         .collect::<HashMap<_, _>>();
+    let logical = prepared.logical_signature();
+    if logical.captures.len() + logical.parameters.len() == function.parameters.len() {
+        for (value, parameter) in function.parameters[logical.captures.len()..]
+            .iter()
+            .zip(&logical.parameters)
+        {
+            if parameter.mode != crate::ast::ParameterMode::Borrow {
+                continue;
+            }
+            // Scalar-reference legalization retains a Reference in the logical schema.
+            let pointee = match &parameter.ty {
+                super::ExecutableType::Reference(inner) => inner.as_ref(),
+                ty => ty,
+            };
+            let reference = match function.value_type(*value) {
+                NativeType::Opaque => true,
+                NativeType::Object(layout) => matches!(&backend.ir.layouts.get(layout).kind,
+                    LayoutKind::Pointer { pointee: actual, ownership: crate::codegen::layout::Ownership::Borrowed }
+                    if actual == pointee),
+                _ => false,
+            };
+            if !reference {
+                continue;
+            }
+            let ty = match pointee {
+                super::ExecutableType::Integer => types::I64,
+                super::ExecutableType::Float => types::F64,
+                super::ExecutableType::Bool | super::ExecutableType::Byte => types::I8,
+                super::ExecutableType::CodePoint => types::I32,
+                _ => continue,
+            };
+            builder
+                .reference_facts
+                .stable_borrows
+                .insert(values[value], ty);
+        }
+    }
+    let known_predicate = version.map(|version| {
+        let NativeType::Object(layout) = function.value_type(version.parameter) else {
+            unreachable!()
+        };
+        let PhysicalKind::Callable {
+            environment_offset, ..
+        } = backend.objects.layouts.physical.get(layout).kind
+        else {
+            unreachable!()
+        };
+        let environment = builder.ins().load(
+            pointer_type,
+            MemFlagsData::trusted(),
+            values[&version.parameter],
+            environment_offset as i32,
+        );
+        super::loop_versioning::KnownPredicate {
+            aliases: &version.aliases,
+            layout: version.layout,
+            environment,
+        }
+    });
     for seed in &function.entry_seeds {
         let ty = function.value_type(*seed);
         let value = match ty {
@@ -199,6 +273,7 @@ pub(super) fn lower_native_ir(
             for operand in instruction.operands() {
                 if let Some(home) = function.values.hint(operand.index())
                     && referenced_homes.contains(&home)
+                    && !snapshot_values.contains(&operand)
                 {
                     let loaded = builder.ins().stack_load(
                         pointer_type,
@@ -212,6 +287,7 @@ pub(super) fn lower_native_ir(
             let mut effects =
                 placement.omit_trivial_storage(&prepared.ownership()[index][instruction_index]);
             effects = inline.omit_trivial_storage(&effects);
+            rc.apply(index, instruction_index, &mut effects);
             if instruction
                 .destinations()
                 .iter()
@@ -229,6 +305,19 @@ pub(super) fn lower_native_ir(
                 placement,
                 arena,
             );
+            if instruction
+                .destinations()
+                .iter()
+                .any(|value| prepared.scalar_snapshots.contains_key(value))
+            {
+                // This native-created reference is consumed only by its call.
+                // The call materializes its address on fallback/reference paths.
+                debug_assert!(matches!(
+                    instruction.instruction,
+                    ir::Instruction::Portable(ir::PortableInstruction::MakeWholeReference { .. })
+                ));
+                continue;
+            }
             if let ir::Instruction::Portable(ir::PortableInstruction::MatchPattern {
                 destination,
                 subject,
@@ -287,6 +376,7 @@ pub(super) fn lower_native_ir(
                     &results,
                     &mut values,
                     &homes,
+                    &snapshot_values,
                     backend,
                     placement,
                     arena,
@@ -334,6 +424,8 @@ pub(super) fn lower_native_ir(
                         values: &values,
                         homes: &homes,
                         mutable_parameter_homes,
+                        scalar_snapshots: &prepared.scalar_snapshots,
+                        known_predicate,
                         backend,
                         inline_aggregates: inline,
                     },
@@ -369,6 +461,11 @@ pub(super) fn lower_native_ir(
                     result.expect("value-producing native instruction"),
                 )
             });
+            if rc.release_elided(index, instruction_index) {
+                // The counter pair cannot destroy anything, but retain the
+                // original drop's failure-observation and cleanup boundary.
+                propagate_native_failure(builder, module)?;
+            }
             finish_native_results(
                 builder,
                 module,
@@ -377,6 +474,7 @@ pub(super) fn lower_native_ir(
                 results.as_slice(),
                 &mut values,
                 &homes,
+                &snapshot_values,
                 backend,
                 placement,
                 arena,
@@ -460,6 +558,7 @@ fn finish_native_results(
     results: &[(ir::Value, ClifValue)],
     values: &mut HashMap<ir::Value, ClifValue>,
     homes: &HashMap<u16, super::StackSlot>,
+    scalar_snapshots: &HashSet<ir::Value>,
     backend: &NativeBackend<'_>,
     placement: &super::result_storage::Placement,
     arena: &super::scope_arenas::Plan,
@@ -486,6 +585,7 @@ fn finish_native_results(
             .values
             .hint(destination.index())
             .and_then(|home| homes.get(&home).copied())
+            && !scalar_snapshots.contains(&destination)
         {
             builder.ins().stack_store(pointer, value, slot, 0);
         }
@@ -1498,7 +1598,14 @@ pub(super) fn lower_native_instruction(
             let environment = get(source);
             store_physical_value(builder, object, code_offset, code);
             store_physical_value(builder, object, environment_offset, environment);
-            store_physical_value(builder, object, release_offset, release);
+            super::callable_cleanup::store_release(
+                builder,
+                object,
+                release_offset,
+                release,
+                callable_layout,
+                backend.release_thunks[&environment_layout],
+            );
             object
         }
         ir::Instruction::StringToBytes {

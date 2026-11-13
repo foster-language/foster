@@ -1,0 +1,132 @@
+import core.byte
+import core.copy.Copy
+
+impl Int {
+    pub func observed_alias(callback: &func() -> () [mut $captures]) -> Int {
+        let before = self
+        callback()
+        before + self
+    }
+}
+
+func generic<T & Copy>(value: &T, callback: &func() -> () [mut $captures]) -> T {
+    callback()
+    value.copy()
+}
+
+func observed(value: &Int, callback: &func() -> () [mut $captures]) -> Int [read value, mut callback] {
+    let before = value
+    callback()
+    before + value
+}
+
+func forwarded(value: &Int, callback: &func() -> () [mut $captures]) -> Int {
+    observed(value, callback)
+}
+
+func aliases(value: &Int, output: &Int) -> Int {
+    let before = value
+    output = 32
+    before + value
+}
+
+func indirect(observer: &func(&Int) -> Int [mut $captures], value: &Int) -> Int {
+    observer(value)
+}
+
+func pure(value: &Int) -> Int {
+    value
+}
+
+func readonly<T>(observer: &func(&T) -> T, value: &T) -> T {
+    observer(value)
+}
+
+func boolean(value: &Bool, callback: &func() -> () [mut $captures]) -> Bool {
+    let before = value
+    callback()
+    !before && value
+}
+
+func floating(value: &Float, callback: &func() -> () [mut $captures]) -> Float {
+    let before = value
+    callback()
+    before + value
+}
+
+func point(value: &CodePoint, callback: &func() -> () [mut $captures]) -> CodePoint {
+    callback()
+    value
+}
+
+func octet(value: &Byte, callback: &func() -> () [mut $captures]) -> Byte {
+    callback()
+    value
+}
+
+func main() -> Int {
+    let number = 10
+    let change = [& number] () -> {
+        number = 32
+        ()
+    }
+    assert(observed(number, change) == 42, "direct callback alias")
+    number = 10
+    assert(number.observed_alias(change) == 42, "read-only receiver alias")
+    number = 10
+    assert(generic(number, change) == 32, "generic scalar callback alias")
+    number = 10
+    assert(forwarded(number, change) == 42, "forwarded callback alias")
+    number = 10
+    assert(aliases(number, number) == 42, "read-only argument aliases output")
+    number = 10
+    let closure = [& change] (value: &Int) -> {
+        let before = value
+        change()
+        before + value
+    }
+    assert(indirect(closure, number) == 42, "indirect closure observer")
+    assert(indirect(pure, number) == 32, "pure scalar callable adapter")
+    number = 10
+    let partial = observed(_, & change)
+    assert(partial(number) == 42, "partially applied observer")
+    number = 10
+    let conditional = branch true {
+        _ -> {
+            let view = & change
+            [move view] (value: &Int) -> {
+                let before = value
+                view()
+                before + value
+            }
+        }
+    }
+    assert(conditional(number) == 42, "branch-selected observer")
+    assert(conditional(2) == 4, "borrowed scalar temporary")
+    let flag = false
+    assert(boolean(flag, [& flag] () -> {
+        flag = true
+        ()
+    }), "boolean callback alias")
+    let real = 10.0
+    assert(floating(real, [& real] () -> {
+        real = 32.0
+        ()
+    }) == 42.0, "float callback alias")
+    let character = 'a'
+    assert(point(character, [& character] () -> {
+        character = '🙂'
+        ()
+    }) == '🙂', "code point callback alias")
+    let octet_value = Byte.unchecked(0)
+    assert(octet(octet_value, [& octet_value] () -> {
+        octet_value = Byte.unchecked(255)
+        ()
+    }) == Byte.unchecked(255), "byte callback alias")
+    assert(readonly((value: &Int) -> value, number) == 32, "integer erased borrowing ABI")
+    assert(readonly((value: &Bool) -> value, flag), "boolean erased borrowing ABI")
+    assert(readonly((value: &Float) -> value, real) == 32.0, "float erased borrowing ABI")
+    assert(readonly((value: &CodePoint) -> value, character) == '🙂', "code point erased borrowing ABI")
+    assert(readonly((value: &Byte) -> value, octet_value) == Byte.unchecked(255), "byte erased borrowing ABI")
+    42
+}

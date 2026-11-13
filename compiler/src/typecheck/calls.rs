@@ -242,6 +242,7 @@ impl Checker<'_> {
         }
 
         let callee_type = self.infer_expression(function, callee)?;
+        let callee_type = self.resolved(callee_type);
         self.dispatch_composed_default(callee, &callee_type);
         if !self.resolved_calls.contains_key(&callee)
             && let hir::Expr::Member { object, name } = self.hir.expressions[callee].clone()
@@ -1649,9 +1650,11 @@ fn receiver_heads_match(expected: &Ty, actual: &Ty) -> bool {
         | (Ty::Float, Ty::Float)
         | (Ty::CodePoint, Ty::CodePoint)
         | (Ty::Byte, Ty::Byte) => true,
-        (Ty::Reference(_, expected), Ty::Reference(_, actual)) => {
-            receiver_heads_match(expected, actual)
-        }
+        // Storage-preserving receivers have the same nominal head as a value
+        // receiver. Candidate selection must not depend on that ABI choice;
+        // the selected method still goes through normal receiver checking.
+        (Ty::Reference(_, expected), actual) => receiver_heads_match(expected, actual),
+        (expected, Ty::Reference(_, actual)) => receiver_heads_match(expected, actual),
         _ => false,
     }
 }

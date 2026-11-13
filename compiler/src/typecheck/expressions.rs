@@ -1111,6 +1111,7 @@ impl Checker<'_> {
             })
             .collect::<Vec<_>>();
         let mut updates = Vec::new();
+        let mut references = Vec::new();
         for (callee, arguments) in calls {
             let callee = self.infer_expression(closure, callee)?;
             let Ty::Callable {
@@ -1120,20 +1121,20 @@ impl Checker<'_> {
             else {
                 continue;
             };
-            for (argument, mode) in arguments
-                .iter()
-                .zip(callable_parameters.iter().map(|p| p.mode))
-            {
+            for (argument, parameter) in arguments.iter().zip(&callable_parameters) {
                 let hir::Expr::Name(ResolvedName::Local(local)) = self.hir.expressions[*argument]
                 else {
                     continue;
                 };
-                if mode == crate::ast::ParameterMode::Consume
-                    && let Some(index) = parameters
-                        .iter()
-                        .position(|parameter| parameter.local == local)
+                if let Some(index) = parameters
+                    .iter()
+                    .position(|parameter| parameter.local == local)
                 {
-                    updates.push(index);
+                    if parameter.mode == crate::ast::ParameterMode::Consume {
+                        updates.push(index);
+                    } else if matches!(self.resolved(parameter.ty.clone()), Ty::Reference(..)) {
+                        references.push(index);
+                    }
                 }
             }
         }
@@ -1143,6 +1144,18 @@ impl Checker<'_> {
                 .expect("partial closure has a signature")
                 .parameters[index]
                 .mode = crate::ast::ParameterMode::Consume;
+        }
+        // Partial application forwards the target's incoming storage contract,
+        // as well as its ownership mode. Do this after resolving the target:
+        // wrapping an unconstrained placeholder during declaration prevents
+        // ordinary owned arguments from inferring their type.
+        for index in references {
+            let ty = self.resolved(self.functions[&closure].parameters[index].ty.clone());
+            if !matches!(ty, Ty::Reference(..)) {
+                let group = self.hir.locals[parameters[index].local].name.clone();
+                self.functions.get_mut(&closure).unwrap().parameters[index].ty =
+                    Ty::Reference(group, Box::new(ty));
+            }
         }
         Ok(())
     }

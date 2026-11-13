@@ -7,10 +7,8 @@ import core.string.StringBuilder
 
 import std.iter.map
 
-import bridge
 import bridge.*
 
-import bindings
 import bindings.*
 
 func mentions(tree: &Contract, node: &Int, names: &List<String>) -> Bool {
@@ -40,7 +38,7 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
         if fields.length >= 3 && fields[0] == "T"declared_types.push(fields[1].copy())
     }
     let replaced = []
-    let reviewed = iter::collect(map::map(contracts.array(0, "operations", false).into_iterator(), [& contracts, & declared, & replaced] (operation: &Int) -> {
+    let reviewed = iter::collect(map::map(contracts.array(0, "operations", false).into_iterator(), [& contracts, & declared, & replaced] (operation: Int) -> {
         let name = contracts.string(operation, "name", true)
         let symbol = contracts.string(operation, "symbol", true)
         assert(declared.contains?(symbol), """contract symbol was not discovered in the selected header: %symbol%""")

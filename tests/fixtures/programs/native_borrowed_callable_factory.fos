@@ -1,0 +1,31 @@
+func wrap(keep: func() -> Int, discard: &func() -> Int) -> func() -> Int {
+    [move keep] () -> keep()
+}
+func choose<T>(keep: T, discard: &T) -> T {
+    keep
+}
+func get_factory() -> func(func() -> Int, &func() -> Int) -> func() -> Int {
+    wrap
+}
+func nested(keep: func() -> Int, discard: &func() -> Int) -> func() -> func() -> Int {
+    [move keep] () -> {
+        let inner = move keep
+        [move inner] () -> inner()
+    }
+}
+func main() -> Int {
+    let left = [21]
+    let right = [99]
+    let selected = & left[0]
+    let ignored = & right[0]
+    let keep = [& selected] () -> selected
+    let discard = [& ignored] () -> ignored
+    let factory = get_factory()
+    let chosen = choose(move keep, discard)
+    let first = factory(move chosen, discard)
+    let outer = nested(move first, discard)
+    let reader = outer()
+    let change = [& right] () -> right.push(100)
+    change()
+    reader() + reader()
+}

@@ -11,7 +11,7 @@ use super::conversions::{
     ErasedConversion, allocate_shared_value, callable_conversion, erased_conversion,
     shared_call_arguments, shared_capture_arguments,
 };
-fn read_scalar_operand(
+pub(super) fn read_scalar_operand(
     mut operand: ir::Value,
     values: &mut ir::ValueBuilder,
     environment: NativeIrEnvironment<'_>,
@@ -53,6 +53,7 @@ pub(super) struct NativeFunctionFacts<'a> {
     pub(super) projections: &'a crate::codegen::shared::SpecializedProjections,
     pub(super) reference_homes: &'a HashMap<crate::codegen::shared::PlaceId, ir::Value>,
     pub(super) remote_calls: &'a HashMap<ir::Value, VerifiedRemoteCall>,
+    pub(super) scalar_snapshots: &'a mut HashMap<ir::Value, ir::Value>,
 }
 
 pub(super) fn lower_shared_instruction(
@@ -807,7 +808,7 @@ fn lower_resolved_instruction(
                 )));
             };
             let mut result = Vec::new();
-            let (modes, expected) = match &environment.layouts.get(layout).kind {
+            let (mut modes, expected, snapshots) = match &environment.layouts.get(layout).kind {
                 LayoutKind::Closure {
                     function: target,
                     specialization,
@@ -825,6 +826,7 @@ fn lower_resolved_instruction(
                             .collect::<Vec<_>>(),
                         environment.function_types[&target_instance].parameters[captures.len()..]
                             .to_vec(),
+                        vec![false; arguments.len()],
                     )
                 }
                 LayoutKind::Builtin {
@@ -834,14 +836,19 @@ fn lower_resolved_instruction(
                     parameters
                         .iter()
                         .map(|parameter| {
-                            native_verification_type(
+                            super::super::callable_parameter_type(
                                 &environment.program.metadata,
                                 environment.layouts,
-                                &parameter.ty,
-                                None,
+                                parameter,
                             )
                         })
                         .collect::<Result<Vec<_>, _>>()?,
+                    parameters
+                        .iter()
+                        .map(|parameter| {
+                            super::super::representation::callable_scalar_parameter(&parameter.ty)
+                        })
+                        .collect::<Vec<_>>(),
                 ),
                 _ => {
                     return Err(native_error(format!(
@@ -850,8 +857,55 @@ fn lower_resolved_instruction(
                     )));
                 }
             };
+            let mut inputs = arguments.clone();
+            let mut snapshot_values = Vec::new();
+            for ((argument, snapshot), mode) in inputs.iter_mut().zip(snapshots).zip(&mut modes) {
+                if snapshot && *mode == ParameterMode::Consume {
+                    *argument = read_scalar_operand(*argument, values, environment, &mut result)?;
+                }
+                // Scalar ownership has no release obligation. Both contracts
+                // borrow their ABI cell; owned inputs use a private snapshot.
+                if snapshot {
+                    *mode = ParameterMode::Borrow;
+                }
+                if !snapshot
+                    || !matches!(
+                        values[argument.index()],
+                        NativeType::Unit
+                            | NativeType::Bool
+                            | NativeType::Int
+                            | NativeType::Float
+                            | NativeType::Byte
+                            | NativeType::CodePoint
+                    )
+                {
+                    continue;
+                }
+                // A plain scalar in the callable contract is already a value
+                // snapshot. Reference-typed contracts must keep the original
+                // place, including aliases reached through other parameters or
+                // captures. Only the uniform ABI needs an address here: use a
+                // private home rather than memory-backing the source's entire
+                // SSA binding (including its loop-carried versions).
+                let home = match values.hints().flatten().copied().max() {
+                    Some(home) => home.checked_add(1),
+                    None => Some(0),
+                };
+                if let Some(home) = home {
+                    let value = values.allocate(values[argument.index()], Some(home));
+                    result.push((
+                        ir::Instruction::Portable(ir::PortableInstruction::Move {
+                            destination: value,
+                            source: *argument,
+                        }),
+                        Vec::new(),
+                    ));
+                    *argument = value;
+                    snapshot_values.push(value);
+                }
+            }
             let (arguments, consumed) = shared_call_arguments(
-                arguments,
+                &inputs,
                 modes.iter().copied(),
                 &expected,
                 environment,
@@ -859,6 +913,11 @@ fn lower_resolved_instruction(
                 values,
                 &mut result,
             )?;
+            for (input, reference) in inputs.iter().zip(&arguments) {
+                if snapshot_values.contains(input) {
+                    facts.scalar_snapshots.insert(*reference, *input);
+                }
+            }
             result.push((
                 ir::Instruction::Portable(ir::PortableInstruction::CallValue {
                     destination: *destination,
@@ -1268,10 +1327,16 @@ fn lower_resolved_instruction(
             Ok(result)
         }
         ir::PortableInstruction::Assert { condition, message } => {
-            Ok(one(ir::Instruction::Assert {
-                condition: *condition,
-                message: *message,
-            }))
+            let mut lowered = Vec::new();
+            let condition = read_scalar_operand(*condition, values, environment, &mut lowered)?;
+            lowered.push((
+                ir::Instruction::Assert {
+                    condition,
+                    message: *message,
+                },
+                Vec::new(),
+            ));
+            Ok(lowered)
         }
         _ => Ok(one(instruction.clone())),
     }

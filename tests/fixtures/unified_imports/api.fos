@@ -6,6 +6,7 @@ pub type Counter.Child {
 }
 pub enum Counter.Choice = Value(Int) | Empty
 pub const ANSWER = 42
+pub const api = "ok"
 pub const Counter.BASE = 40
 
 pub func answer() -> Int {

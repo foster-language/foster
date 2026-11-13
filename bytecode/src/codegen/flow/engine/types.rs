@@ -113,6 +113,15 @@ pub fn compatible(found: &ExecutableType, expected: &ExecutableType) -> bool {
                     .zip(expected_parameters)
                     .all(|(found, expected)| {
                         compatible(&found.ty, &expected.ty)
+                            // A borrowed scalar contract can retain the caller's
+                            // slot while a pure concrete callee reads its value.
+                            // Source checking proves the callable permissions;
+                            // the VM binds borrowed arguments to the same place.
+                            || (found.mode == crate::ast::ParameterMode::Borrow
+                                && expected.mode == crate::ast::ParameterMode::Borrow
+                                && !matches!(found.ty, ExecutableType::Reference(_))
+                                && matches!(&expected.ty, ExecutableType::Reference(value)
+                                    if compatible(&found.ty, value)))
                             || (found.mode == crate::ast::ParameterMode::Borrow
                                 && expected.mode == crate::ast::ParameterMode::Consume
                                 && matches!(&expected.ty, ExecutableType::Reference(value)

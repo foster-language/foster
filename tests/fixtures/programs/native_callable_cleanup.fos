@@ -1,0 +1,68 @@
+import core.string.String
+
+type Resource {
+    number: Int
+}
+impl Resource {
+    func deinit() -> () {
+        println(self.number)
+    }
+}
+
+func pure_callable(first: Bool) -> func() -> Int {
+    let text = "kept"
+    branch first {
+        true -> [move text] () -> text.bytes.length
+        false -> [move text] () -> {
+            assert(text.bytes.length == 4)
+            panic("effects stopped")
+        }
+    }
+}
+
+func nested_callable() -> func() -> Int {
+    let child = pure_callable(true)
+    [move child] () -> child()
+}
+
+func owned_callable(first: Bool) -> func() -> Bool {
+    branch first {
+        true -> {
+            let resource = Resource {
+                number: 9
+            }
+            [move resource] () -> resource.number == 9
+        }
+        false -> {
+            let text = "quiet"
+            [move text] () -> text.bytes.length == 5
+        }
+    }
+}
+
+func observe(value: &Int, callback: &func() -> Int [mut $captures]) -> Int {
+    let before = value
+    callback()
+    before + value
+}
+
+func main() -> Int {
+    let resource = Resource {
+        number: 7
+    }
+    let good = pure_callable(true)
+    let bad = pure_callable(false)
+    let owned = owned_callable(true)
+    let quiet = owned_callable(false)
+    let nested = nested_callable()
+    assert(good() == 4)
+    assert(nested() == 4)
+    let value = 10
+    let change = [& value] () -> {
+        value = 32
+        value
+    }
+    assert(observe(value, change) == 42)
+    println(100)
+    42
+}

@@ -629,15 +629,28 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
         self.current_call = previous;
     }
 
-    fn walk_call_effects(&mut self, callee: ExprId, arguments: &[ExprId]) {
-        if let Some(Ty::Callable { effects, .. }) = self
+    fn callable_type(&self, callee: ExprId) -> Option<Ty> {
+        let mut ty = self
             .checker
-            .expressions
-            .get(&callee)
-            .map(|ty| self.checker.resolved(ty.clone()))
-        {
+            .resolved(self.checker.expressions.get(&callee)?.clone());
+        while let Ty::Reference(_, value) = ty {
+            ty = self.checker.resolved(*value);
+        }
+        Some(ty)
+    }
+
+    fn effect_uses_callable_storage(&self, effect: &crate::ast::Effect) -> bool {
+        // Preserve a known caller origin when it is in this contract. A
+        // captured callable can also hide that origin behind its environment;
+        // publish those effects through the callable's incoming storage group.
+        effect.target.root == "$captures"
+            || (effect.capture && !self.contract.contains(&effect.target.root))
+    }
+
+    fn walk_call_effects(&mut self, callee: ExprId, arguments: &[ExprId]) {
+        if let Some(Ty::Callable { effects, .. }) = self.callable_type(callee) {
             for effect in effects {
-                if effect.target.root == "$captures" {
+                if effect.capture || effect.target.root == "$captures" {
                     self.invoke_latent(callee);
                 } else if matches!(
                     effect.kind,
@@ -701,15 +714,11 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
                 effects,
                 suspends,
                 ..
-            }) = self
-                .checker
-                .expressions
-                .get(&callee)
-                .map(|ty| self.checker.resolved(ty.clone()))
+            }) = self.callable_type(callee)
             {
                 self.suspends |= suspends;
                 for effect in effects {
-                    let group = if effect.target.root == "$captures" {
+                    let group = if self.effect_uses_callable_storage(&effect) {
                         self.place_group(callee)
                     } else if effect.target.root == "self" {
                         self.place_group(*object)
@@ -753,15 +762,11 @@ impl<'a, 'hir> EffectDerivation<'a, 'hir> {
                     effects,
                     suspends,
                     ..
-                }) = self
-                    .checker
-                    .expressions
-                    .get(&callee)
-                    .map(|ty| self.checker.resolved(ty.clone()))
+                }) = self.callable_type(callee)
                 {
                     self.suspends |= suspends;
                     for effect in effects {
-                        let group = if effect.target.root == "$captures" {
+                        let group = if self.effect_uses_callable_storage(&effect) {
                             self.place_group(callee)
                         } else {
                             parameters

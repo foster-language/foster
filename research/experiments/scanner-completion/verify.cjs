@@ -1,0 +1,55 @@
+// Verify analyzed objects exactly match the normal benchmark executables.
+const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
+const crypto=require('node:crypto'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'../../..'),base=path.join(root,'target/research/scanner-completion-2026-11-11');
+const hash=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+async function run(command,args,log) {
+    const p=cp.spawn(command,args,{cwd:root,env:{...process.env,FOSTER_NATIVE_CACHE_DIR:path.join(root,'target/native-runtime-cache')},stdio:['ignore','pipe','pipe']});let output='';
+    p.stdout.on('data',x=>output+=x);p.stderr.on('data',x=>output+=x);
+    const status=await new Promise((resolve,reject)=>{p.on('error',reject);p.on('close',resolve);});
+    if(log)fs.writeFileSync(path.join(base,log),output);assert.equal(status,0,output);return output;
+}
+async function main() {
+    fs.copyFileSync(path.join(root,'target/research/scanner-loop-versioning-2026-11-11/after-analysis.exe'),path.join(base,'before-analysis.exe'));
+    const deps=path.join(root,'target/bulk-copy-validation/debug/deps');
+    const library=fs.readdirSync(deps).filter(f=>/^libfoster-[a-z0-9]+\.rlib$/.test(f)).map(f=>path.join(deps,f)).sort((a,b)=>fs.statSync(b).mtimeMs-fs.statSync(a).mtimeMs)[0];
+    await run('rustc',['--edition=2024',path.join(root,'research/experiments/scanner-alias-recovery/native_analysis.rs'),
+        '--extern','foster='+library,'-L','dependency='+deps,'-L','native=C:/Users/jason/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_x86_64_msvc-0.52.6/lib',
+        '-o',path.join(base,'after-analysis.exe')],'analysis-build.log');
+    const evidence=[];
+    for(const variant of ['before','after']) {
+        const dir=path.join(base,variant);
+        await run(path.join(base,variant+'-analysis.exe'),[path.join(base,'consumer'),dir],variant+'-analysis.log');
+        assert.equal(hash(path.join(dir,'program.obj')),hash(path.join(dir,'verified-program.obj')),variant+' analyzed object differs');
+        const assembly=await run('C:/Program Files/LLVM/bin/llvm-objdump.exe',['-dr',path.join(dir,'program.obj')],variant+'/assembly.txt');
+        const sections=assembly.split(/(?=^[0-9a-f]+ <)/m);
+        const symbol=fs.readFileSync(path.join(dir,'symbols.tsv'),'utf8').split(/\r?\n/).map(s=>s.split('\t')).find(s=>s[2]==='matching_prefix_end');assert(symbol);
+        const name='foster_region_'+symbol[0];
+        const wrapper=sections.find(s=>s.includes(`<${name}>:`));assert(wrapper);
+        fs.writeFileSync(path.join(dir,'scanner-wrapper.asm'),wrapper);
+        const prefix=wrapper.match(/foster_loop_(\d+)_generic/)?.[0].replace('_generic','_');
+        const bodies=prefix?sections.filter(s=>new RegExp(`<${prefix}[^>]+>:`).test(s)):[wrapper];
+        const details=bodies.map(s=>{
+            const name=s.match(/<([^>]+)>:/)[1];fs.writeFileSync(path.join(dir,name+'.asm'),s);
+            return {name,machineInstructions:s.split(/\r?\n/).filter(l=>/^\s+[0-9a-f]+: /.test(l)).length,
+                predicateGuardReferences:[...s.matchAll(/IMAGE_REL_AMD64_REL32\s+\.refptr\.foster_callable_/g)].length,
+                codePointValidationConstants:[...s.matchAll(/\$(1114111|55296|57343),/g)].length,
+                atomicReferenceCountSites:[...s.matchAll(/\tlock\r?$/gm)].length};
+        });
+        evidence.push({variant,scannerSymbol:name,objectSha256:hash(path.join(dir,'program.obj')),analyzedObjectMatches:true,versions:details});
+        if(variant==='after') {
+            const selected=details.filter(d=>!d.name.endsWith('_generic'));
+            assert(prefix&&selected.length>0&&selected.length<=2,'scanner versions missing');
+            assert(selected.every(d=>d.predicateGuardReferences===0),'per-character predicate dispatch remains');
+            assert(selected.every(d=>d.codePointValidationConstants===0),'byte range proof did not eliminate redundant CodePoint validation');
+        }
+    }
+    assert.equal(hash(path.join(base,'before/optimized.ir')),hash(path.join(base,'after/optimized.ir')),'logical polls or ownership IR changed');
+    for(const current of evidence[1].versions) {
+        const previous=evidence[0].versions.find(v=>v.name===current.name);assert(previous);
+        assert(current.atomicReferenceCountSites<previous.atomicReferenceCountSites,'expected fewer reference-count sites');
+    }
+    fs.writeFileSync(path.join(base,'code-evidence.json'),JSON.stringify({logicalIrIdentical:true,evidence},null,2)+'\n');
+    console.log(JSON.stringify(evidence,null,2));
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});

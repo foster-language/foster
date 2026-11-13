@@ -9,8 +9,6 @@ import core.result.Result
 
 import core.string.String
 
-import std.fs as fs
-
 import std.fs.*
 import std.io.IoError
 

@@ -97,7 +97,8 @@ fn check(mut function: ir::Function, kept: &[usize]) -> ir::Function {
             original.insert(instruction.span.start, instruction.destinations());
         }
     }
-    run(&mut function, &mut cleanup);
+    let mut ownership = no_actions(&function);
+    run(&mut function, &mut cleanup, &mut ownership);
     function.verify(&HashMap::new()).unwrap();
     let retained: Vec<_> = function
         .blocks
@@ -205,7 +206,7 @@ fn managed_operands_are_not_scalar_even_when_result_is_bool() {
 }
 
 #[test]
-fn managed_edge_rebinding_is_a_barrier() {
+fn nonaddressable_managed_ssa_transports_do_not_execute_resource_actions() {
     let mut function = graph(&[&[1], &[2], &[]], &[1; 3], &[]);
     let mut values = function.values.into_builder();
     let text = values.allocate(ir::Type::String, None);
@@ -217,7 +218,7 @@ fn managed_edge_rebinding_is_a_barrier() {
         unreachable!()
     };
     arguments.push(text);
-    check(function, &[0, 1, 2]);
+    check(function, &[0]);
 }
 
 #[test]
@@ -229,7 +230,12 @@ fn exhaustive_small_graph_paths_have_bounded_work_and_no_poll_free_cycles() {
             for c in options {
                 let edges = [a, b, c];
                 let mut function = graph(&edges, &costs, &[]);
-                run(&mut function, &mut FailureCleanup::default());
+                let mut ownership = no_actions(&function);
+                run(
+                    &mut function,
+                    &mut FailureCleanup::default(),
+                    &mut ownership,
+                );
                 function.verify(&HashMap::new()).unwrap();
                 let has_poll = |b: usize| {
                     function.blocks[b]
@@ -266,4 +272,118 @@ fn exhaustive_small_graph_paths_have_bounded_work_and_no_poll_free_cycles() {
             }
         }
     }
+}
+
+fn no_actions(function: &ir::Function) -> Vec<Vec<OwnershipEffects>> {
+    function
+        .blocks
+        .iter()
+        .map(|b| vec![OwnershipEffects::default(); b.instructions.len()])
+        .collect()
+}
+
+#[test]
+fn primitive_reference_work_and_checked_code_points_share_a_bounded_poll_region() {
+    for case in 0..5 {
+        let mut function = graph(&[&[1], &[2], &[]], &[1; 3], &[]);
+        let mut values = function.values.into_builder();
+        let pointer = values.allocate(ir::Type::Opaque, None);
+        let number = values.allocate(ir::Type::Int, None);
+        let result = values.allocate(
+            if case == 0 {
+                ir::Type::Int
+            } else if case == 4 {
+                ir::Type::CodePoint
+            } else if case == 1 || case == 3 {
+                ir::Type::Unit
+            } else {
+                ir::Type::Opaque
+            },
+            None,
+        );
+        function.parameters.push(pointer);
+        function.signature.parameters.push(ir::Type::Opaque);
+        function.entry_seeds.push(number);
+        function.values = values.finish();
+        let op = if case == 4 {
+            ir::Instruction::Portable(ir::PortableInstruction::Builtin {
+                destination: result,
+                builtin: crate::intrinsics::Builtin::FromCodePoint,
+                arguments: vec![number],
+            })
+        } else {
+            let (helper, args) = match case {
+                0 => (abi::REF_LOAD_I64, vec![pointer]),
+                1 => (abi::REF_STORE_I64, vec![pointer, number]),
+                2 => (abi::REF_LOAD_PTR, vec![pointer]),
+                _ => (abi::REF_STORE_PTR, vec![pointer, pointer]),
+            };
+            ir::Instruction::RuntimeCall {
+                destination: result,
+                helper,
+                signature: ir::Signature {
+                    parameters: args.iter().map(|v| function.value_type(*v)).collect(),
+                    result: function.value_type(result),
+                },
+                arguments: args,
+            }
+        };
+        function.blocks[1]
+            .instructions
+            .push(op.with_span(1001..1002));
+        check(function, if case == 3 { &[0, 1, 2] } else { &[0] });
+    }
+}
+
+#[test]
+fn unpolled_abi_prologues_preserve_each_first_poll_without_disabling_coalescing() {
+    for (edges, kept) in [
+        (vec![vec![1], vec![2], vec![]], vec![1]),
+        (vec![vec![1, 2], vec![3], vec![3], vec![]], vec![1, 2]),
+    ] {
+        let refs = edges.iter().map(|e| e.as_slice()).collect::<Vec<_>>();
+        let mut function = graph(&refs, &vec![1; edges.len()], &[]);
+        let poll = function.blocks[0].instructions.remove(0);
+        function.entry_seeds.extend(poll.destinations());
+        check(function, &kept);
+    }
+}
+
+#[test]
+fn explicit_ownership_actions_and_addressable_edge_homes_keep_both_boundaries() {
+    let mut function = graph(&[&[1], &[2], &[]], &[1, 2, 1], &[]);
+    let mut effects = no_actions(&function);
+    effects[1][1].overwrites.push(crate::native::Release {
+        source: crate::native::OwnershipSource::Value(function.parameters[0]),
+        layout: crate::native::LayoutId(0),
+    });
+    run(&mut function, &mut FailureCleanup::default(), &mut effects);
+    assert!(
+        function
+            .blocks
+            .iter()
+            .all(|b| is_poll(&b.instructions[0].instruction))
+    );
+
+    let mut function = graph(&[&[1], &[2], &[], &[]], &[1; 4], &[]);
+    let mut values = function.values.into_builder();
+    let source = values.allocate(ir::Type::Int, Some(9));
+    let parameter = values.allocate(ir::Type::Int, Some(9));
+    let reference = values.allocate(ir::Type::Opaque, None);
+    function.entry_seeds.push(source);
+    function.values = values.finish();
+    function.blocks[1].parameters.push(parameter);
+    let ir::Terminator::Jump { arguments, .. } = &mut function.blocks[0].terminator else {
+        unreachable!()
+    };
+    arguments.push(source);
+    function.blocks[3].instructions.push(
+        ir::Instruction::Portable(ir::PortableInstruction::MakeWholeReference {
+            destination: reference,
+            pointee_type: crate::codegen::types::ExecutableType::Integer,
+            object: source,
+        })
+        .with_span(3001..3002),
+    );
+    check(function, &[0, 1, 2, 3]);
 }

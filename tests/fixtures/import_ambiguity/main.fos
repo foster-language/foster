@@ -1,7 +1,5 @@
-import left
 import left.*
 
-import right
 import right.*
 
 func main() -> Int {

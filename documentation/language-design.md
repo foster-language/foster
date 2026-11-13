@@ -85,16 +85,18 @@ tools/               tools, implicit and empty
 Imports use canonical dotted names and may bind an alias:
 
 ```foster
-import json
 import json.*
-import json.parser as parser
 import json.parser.*
 func decode(source: &String) {
     parser::parse(source)
 }
 ```
 
-A plain module import binds a namespace for qualified access; it does not expose names directly.
+A module wildcard import binds both the module namespace and its immediate public declarations;
+`import json.parser.*` supports both `parser::parse(source)` and `parse(source)`.
+A plain module import binds only a namespace for qualified access.
+Local and imported values keep ordinary value lookup even when they share a wildcard
+namespace's name: `name.member` accesses the value, while `name::item` selects the module.
 The same `import` form selects public types, functions without `self`, and constants.
 Named imports can use aliases; wildcards select public declarations together:
 
@@ -315,7 +317,6 @@ An executable entry may remain `func main()`, or take exactly one command-argume
 `std.process`:
 
 ```foster
-import std.process
 import std.process.Arguments
 import std.process.ProcessError
 import std.process.ProcessOutput
@@ -892,7 +893,6 @@ mutating call invalidates the capability evidence; test again before using it.
 The operation still needs parentheses, and both arms need compatible results.
 
 ```foster
-import core.copy
 import core.copy.Copy
 import core.copy.*
 import core.result

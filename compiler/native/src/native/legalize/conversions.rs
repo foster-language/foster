@@ -166,6 +166,37 @@ pub(super) fn shared_call_arguments(
     for ((argument, mode), expected) in arguments.iter().zip(modes).zip(expected_types) {
         let source_type = values[argument.index()];
         let pointee_type = dereference_native_type(source_type, environment)?;
+        if mode == ParameterMode::Borrow
+            && source_type == pointee_type
+            && let NativeType::Object(layout) = expected
+            && let LayoutKind::Pointer { pointee, .. } = &layouts.get(*layout).kind
+            && super::super::native_verification_type(
+                &environment.program.metadata,
+                layouts,
+                pointee,
+                None,
+            )? == source_type
+        {
+            let reference = allocate_shared_value(values, *expected);
+            let instruction = if let Some(home) = places
+                .place(*argument)
+                .and_then(|home| places.references().get(&home).copied())
+            {
+                ir::Instruction::Portable(ir::PortableInstruction::Move {
+                    destination: reference,
+                    source: home,
+                })
+            } else {
+                ir::Instruction::Portable(ir::PortableInstruction::MakeWholeReference {
+                    destination: reference,
+                    pointee_type: pointee.clone(),
+                    object: *argument,
+                })
+            };
+            instructions.push((instruction, Vec::new()));
+            lowered.push(reference);
+            continue;
+        }
         let loaded;
         let argument = if mode == ParameterMode::Borrow
             && source_type != pointee_type

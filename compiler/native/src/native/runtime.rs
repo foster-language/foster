@@ -698,16 +698,12 @@ fn main() {
     fn compiled_program_uses_installed_host_provider_and_preserves_cleanup() {
         let compilation = crate::compile(
             r#"
-import core.result
 import core.result.*
 
-import std.fs
 import std.fs.*
 
-import std.time
 import std.time.*
 
-import std.net.tcp
 import std.net.tcp.*
 
 func use_socket(socket: Connection) -> Int [consume socket] {
@@ -1568,22 +1564,16 @@ func main() -> Int {
     fn failures_release_native_frames_and_transferred_arguments() {
         let compilation = crate::compile(
             r#"
-import core.string
 import core.string.*
 
-import core.result
 import core.result.*
 
-import core.list
 import core.list.*
 
-import std.process
 import std.process.*
 
-import std.path
 import std.path.*
 
-import std.iter
 import std.iter.*
 
 import core.copy.Copy
@@ -1894,28 +1884,20 @@ fn main() {
     fn managed_text_and_arguments_release_all_native_allocations() {
         let compilation = crate::compile(
             r#"
-import core.string
 import core.string.*
 
-import core.option
 import core.option.*
 
-import core.result
 import core.result.*
 
-import core.list
 import core.list.*
 
-import core.byte
 import core.byte.*
 
-import core.bytes
 import core.bytes.*
 
-import std.process
 import std.process.*
 
-import std.iter
 import std.iter.*
 
 type Box { text: String }
@@ -2020,3 +2002,11 @@ mod borrowed_callable_test;
 #[cfg(test)]
 #[path = "call_regions_test.rs"]
 mod call_regions_test;
+
+#[cfg(test)]
+#[path = "bulk_copy_test.rs"]
+mod bulk_copy_test;
+
+#[cfg(test)]
+#[path = "references_test.rs"]
+mod references_test;

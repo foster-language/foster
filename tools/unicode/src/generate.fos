@@ -11,8 +11,6 @@ import core.result.Result
 import core.string.String
 import core.string.StringBuilder
 
-import std.fs as fs
-
 import std.fs.*
 import std.crypto.sha256
 

@@ -1,4 +1,3 @@
-import core.copy
 import core.copy.Copy
 import core.copy.*
 import core.result

@@ -145,7 +145,7 @@ fn init_creates_a_project_that_commands_discover_from_nested_directories() {
 }
 
 #[test]
-fn projects_compile_and_run_transitive_path_dependencies() {
+fn projects_compile_and_run_transitive_path_dependencies_with_wildcard_imports() {
     let root = temporary_directory("path-dependencies");
     let app = root.join("app");
     let middle = root.join("middle");
@@ -160,7 +160,7 @@ fn projects_compile_and_run_transitive_path_dependencies() {
     .unwrap();
     fs::write(
         app.join("src/main.fos"),
-        "import middle\nfunc main() -> Int { middle::answer() }\n",
+        "import middle.*\nfunc main() -> Int { assert(answer() == middle::answer())\nmiddle::answer() }\n",
     )
     .unwrap();
     fs::write(
@@ -170,7 +170,7 @@ fn projects_compile_and_run_transitive_path_dependencies() {
     .unwrap();
     fs::write(
         middle.join("src/lib.fos"),
-        "import helper\nimport leaf\npub func answer() -> Int { leaf::base() + helper::increment() }\n",
+        "import helper.*\nimport leaf.*\npub func answer() -> Int { assert(base() == leaf::base())\nassert(increment() == helper::increment())\nleaf::base() + helper::increment() }\n",
     )
     .unwrap();
     fs::write(
@@ -968,10 +968,8 @@ fn pack_writes_deterministic_runnable_archive_with_resources() {
     fs::create_dir_all(directory.join("resources/config")).unwrap();
     fs::write(
         directory.join("main.fos"),
-        r#"import core.result
-import core.result.*
+        r#"import core.result.*
 
-import std.fs
 import std.fs.*
 
 

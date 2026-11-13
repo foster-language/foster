@@ -1,4 +1,3 @@
-import secret
 import secret.*
 
 type Imitation {

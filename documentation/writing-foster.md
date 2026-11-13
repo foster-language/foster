@@ -251,7 +251,9 @@ root filename: normally `main.fos` for an executable, explicitly `lib.fos` for a
 A dependency's selected entry is imported using its dependency key, without a `.main`
 or `.lib` suffix. The entry filename is relative to the source directory. Filesystem paths define
 modules. `import std.net.tcp` imports that module; `tcp::connect(...)` calls a
-module function. A module import binds only its namespace.
+module function. A plain module import binds only its namespace; `import module.*`
+binds that namespace and its immediate public declarations together, so a separate
+`import module` is unnecessary.
 Use `import core.result.Result` for a named type or `import std.fs.read_text` for a
 named function. `import module.*` selects all public immediate types, functions without
 `self`, and constants. Named imports can use `as`.
@@ -274,13 +276,16 @@ func classify(value: &FilePath) -> Int {
 func main() -> Int { classify(path("answer")) }
 ```
 
-A wildcard brings public types and functions into scope together:
+A module wildcard brings its namespace, public types and functions into scope together:
 
 ```foster
 import core.copy.*
 
 func duplicate<T & Copy>(value: &T) -> T { copy(value) }
-func main() -> Int { duplicate(42) }
+func main() -> Int {
+    assert(copy::copy(42) == 42)
+    duplicate(42)
+}
 ```
 
 ## Multiline text and substitution

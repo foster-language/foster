@@ -1,0 +1,16 @@
+// Separate pre-existing discrepancy: VM returns 42; the frozen native compiler
+// snapshots the read-only scalar parameter and fails the final assertion.
+func observed(value: &Int, callback: &func() -> () [mut $captures]) -> Int {
+    let before = value
+    callback()
+    before + value
+}
+func main() -> Int {
+    let number = 10
+    let change = [& number] () -> {
+        number = 32
+        ()
+    }
+    assert(observed(number, change) == 42, "read-only scalar alias changed by callback")
+    42
+}

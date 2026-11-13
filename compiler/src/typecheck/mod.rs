@@ -860,6 +860,12 @@ impl<'a> Checker<'a> {
                 .enumerate()
                 .map(|(index, ((ty, parameter), mode))| {
                     let name = &self.hir.locals[parameter.local].name;
+                    // A generic input may specialize to a scalar too.
+                    let scalar = self.is_copy_type(&ty) || matches!(ty, Ty::Generic(_));
+                    let alias_reshape = function.effects.iter().any(|effect| {
+                        effect.kind == crate::ast::EffectKind::Reshape
+                            && effect.target.root != *name
+                    });
                     if *mode == crate::ast::ParameterMode::Borrow
                         && (crate::hir::queries::type_exposes_group(
                             function.return_type.as_ref(),
@@ -873,18 +879,23 @@ impl<'a> Checker<'a> {
                                     )
                             },
                         ) || required_storage[index]
-                            || (function.receiver != Some(parameter.local)
+                            || ((function.receiver != Some(parameter.local)
+                                || scalar
+                                || alias_reshape)
                                 && crate::hir::queries::parameter_requires_storage(
                                     name,
                                     None,
                                     &function.effects,
+                                    scalar,
                                 ))
                             || (function.receiver == Some(parameter.local)
                                 && crate::hir::queries::receiver_requires_storage(
                                     self.hir,
                                     function_id,
                                 )))
-                        && !matches!(ty, Ty::Reference(..))
+                        // Inferred partial parameters acquire the target's
+                        // storage contract after their placeholder resolves.
+                        && !matches!(ty, Ty::Reference(..) | Ty::Variable(_))
                     {
                         Ty::Reference(name.clone(), Box::new(ty))
                     } else {

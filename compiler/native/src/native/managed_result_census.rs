@@ -4,13 +4,14 @@ use foster_compiler_core::package::{DependencySource, ProjectInputs, ProjectSour
 use std::path::PathBuf;
 
 struct Project {
+    name: &'static str,
     root: PathBuf,
     taker: PathBuf,
 }
 impl ProjectInputs for Project {
     fn source(&self) -> ProjectSource {
         ProjectSource {
-            name: "managed-result-census".into(),
+            name: self.name.into(),
             root: self.root.clone(),
             source_root: self.root.join("src"),
             entry: "main.fos".into(),
@@ -40,6 +41,124 @@ fn managed_result_taker_allocation_census() {
 #[ignore = "manual Taker call-region allocation census; requires sibling taker_foster and native linking"]
 fn call_region_taker_allocation_census() {
     census(true);
+}
+
+/// Build normal, uninstrumented timing images from one prepared program. The
+/// existing test-only lowering switch disables call regions alone.
+#[test]
+#[ignore = "manual scanning ablation build; set FOSTER_CALL_REGION_SWEEP_DIR"]
+fn build_call_region_length_sweep() {
+    let output = PathBuf::from(
+        std::env::var_os("FOSTER_CALL_REGION_SWEEP_DIR").expect("set sweep directory"),
+    );
+    let taker = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../taker_foster")
+        .canonicalize()
+        .unwrap();
+    let compilation = foster_compiler_core::check_project(&Project {
+        name: "scanner-loop-sweep",
+        root: output.join("consumer"),
+        taker,
+    })
+    .unwrap();
+    let options = CompileOptions { optimize: true };
+    let prepared = prepare_with_options(&compilation, options).unwrap();
+    fs::write(output.join("optimized.ir"), prepared.emit_ir()).unwrap();
+    let regions = super::super::call_regions::Analysis::analyze(&prepared);
+    assert!(!regions.used.is_empty(), "no eligible call regions");
+    for enabled in [false, true] {
+        let directory = output.join(if enabled { "after" } else { "before" });
+        fs::create_dir_all(&directory).unwrap();
+        let physical = if enabled {
+            prepared.physical_ir().unwrap()
+        } else {
+            physical::without_call_regions(&prepared, options).unwrap()
+        };
+        fs::write(directory.join("physical.ir"), physical.emit_ir()).unwrap();
+        let artifact = physical.emit_object().unwrap();
+        fs::write(directory.join("verified-program.obj"), &artifact.bytes).unwrap();
+        link_executable(artifact, &directory.join("scanner.exe"), options).unwrap();
+    }
+}
+
+#[test]
+#[ignore = "manual summary-consumer ablation; set FOSTER_SUMMARY_SWEEP_DIR"]
+fn build_summary_consumer_ablation() {
+    let output =
+        PathBuf::from(std::env::var_os("FOSTER_SUMMARY_SWEEP_DIR").expect("set sweep directory"));
+    let taker = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../taker_foster")
+        .canonicalize()
+        .unwrap();
+    let compilation = foster_compiler_core::check_project(&Project {
+        name: "scanner-loop-sweep",
+        root: output.join("consumer"),
+        taker,
+    })
+    .unwrap();
+    let options = CompileOptions { optimize: true };
+    let prepared = prepare_with_options(&compilation, options).unwrap();
+    fs::write(output.join("optimized.ir"), prepared.emit_ir()).unwrap();
+    let mut expected = None;
+    use super::super::function_summaries::RewriteOrder;
+    for (name, references, failures, order) in [
+        ("control", true, true, RewriteOrder::ReferenceFirst),
+        (
+            "no-reference-rewrite",
+            false,
+            true,
+            RewriteOrder::ReferenceFirst,
+        ),
+        (
+            "no-failure-rewrite",
+            true,
+            false,
+            RewriteOrder::ReferenceFirst,
+        ),
+        (
+            "no-summary-rewrites",
+            false,
+            false,
+            RewriteOrder::ReferenceFirst,
+        ),
+        ("failure-first", true, true, RewriteOrder::FailureFirst),
+        (
+            "prune-before-references",
+            true,
+            true,
+            RewriteOrder::PruneBeforeReferences,
+        ),
+        ("no-new-merges", true, true, RewriteOrder::NoNewMerges),
+        (
+            "no-reclamation-reuse",
+            true,
+            true,
+            RewriteOrder::NoReclamationReuse,
+        ),
+    ] {
+        let directory = output.join(name);
+        fs::create_dir_all(&directory).unwrap();
+        let physical =
+            super::super::function_summaries::with_rewrites(references, failures, order, || {
+                prepared.physical_ir()
+            })
+            .unwrap();
+        let summaries = physical
+            .functions()
+            .iter()
+            .map(|f| (f.id(), f.summary()))
+            .collect::<Vec<_>>();
+        if let Some(expected) = &expected {
+            assert_eq!(&summaries, expected);
+        } else {
+            expected = Some(summaries);
+        }
+        fs::write(directory.join("physical.ir"), physical.emit_ir()).unwrap();
+        let artifact = physical.emit_object().unwrap();
+        fs::write(directory.join("program.obj"), &artifact.bytes).unwrap();
+        link_executable(artifact, &directory.join("scanner.exe"), options).unwrap();
+        eprintln!("built {name}");
+    }
 }
 
 fn census(call_regions: bool) {
@@ -93,6 +212,7 @@ fn census(call_regions: bool) {
         fs::write(temporary.path.join("src/main.fos"), &program).unwrap();
         fs::write(output.join(format!("{name}.fos")), program).unwrap();
         let compilation = foster_compiler_core::check_project(&Project {
+            name: "managed-result-census",
             root: temporary.path.clone(),
             taker: taker.clone(),
         })

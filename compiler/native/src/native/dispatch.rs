@@ -345,7 +345,14 @@ pub(super) fn adapt_result(
         store_physical_value(builder, object, code_offset, code);
         // The method returned an owned environment; transfer that reference.
         store_physical_value(builder, object, environment_offset, value);
-        store_physical_value(builder, object, release_offset, release);
+        super::callable_cleanup::store_release(
+            builder,
+            object,
+            release_offset,
+            release,
+            callable_layout,
+            backend.release_thunks[&environment_layout],
+        );
         return Ok(object);
     }
     let Some(conversion) = erased_conversion(actual, expected, backend.ir.layouts) else {

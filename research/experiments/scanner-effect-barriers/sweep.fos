@@ -1,0 +1,227 @@
+// Diagnostic ASCII kernels, not replacements for the Unicode scanner.
+import taker.taker.*
+import taker.chars.*
+import core.bytes.Bytes
+import core.code_point.*
+import core.string.*
+import core.int
+import std.time.ContinuousClock
+
+func lower_predicate() -> CharPredicate {
+    (c: &CodePoint) -> c >= 'a' && c <= 'z'
+}
+
+func referenced_index(data: &Bytes, predicate: &CharPredicate, end: &Int) -> Int {
+    end = 0
+    while end < data.length {
+        let c = from_code_point(data[end].int)
+        break if !predicate(c)
+        end = end + 1
+    }
+    end
+}
+
+func local_index(data: &Bytes, predicate: &CharPredicate) -> Int {
+    let end = 0
+    while end < data.length {
+        let c = from_code_point(data[end].int)
+        break if !predicate(c)
+        end = end + 1
+    }
+    end
+}
+
+func value_callback(data: &Bytes, predicate: &func(CodePoint) -> Bool) -> Int {
+    let end = 0
+    while end < data.length {
+        let c = from_code_point(data[end].int)
+        break if !predicate(c)
+        end = end + 1
+    }
+    end
+}
+
+func inline_range(data: &Bytes) -> Int {
+    let end = 0
+    while end < data.length {
+        let byte = data[end].int
+        break if byte < 97 || byte > 122
+        end = end + 1
+    }
+    end
+}
+
+func full_text(parser: &Taker<String>, text: &String, iterations: Int) -> Int {
+    let sum = 0
+    let index = 0
+    while index < iterations {
+        sum = sum + value(parse_all(parser, text)).byte_length()
+        index = index + 1
+    }
+    sum
+}
+
+func prefix_text(parser: &Taker<String>, text: &String, iterations: Int) -> Int {
+    let sum = 0
+    let index = 0
+    while index < iterations {
+        sum = sum + value(parse(parser, text)).byte_length()
+        index = index + 1
+    }
+    sum
+}
+
+func reuse_input(parser: &Taker<String>, cursor: &Input, iterations: Int) -> Int {
+    let sum = 0
+    let index = 0
+    while index < iterations {
+        sum = sum + value(parser(cursor)).byte_length()
+        index = index + 1
+    }
+    sum
+}
+
+func full_count(parser: &Taker<Int>, text: &String, iterations: Int) -> Int {
+    let sum = 0
+    let index = 0
+    while index < iterations {
+        sum = sum + value(parse_all(parser, text))
+        index = index + 1
+    }
+    sum
+}
+
+func measure(name: &String, expected: Int, workload: &func(Int) -> Int) {
+    let clock = ContinuousClock.new()
+    let iterations = 1
+    loop {
+        let start = clock.now()
+        let sum = workload(iterations)
+        let elapsed = start.until(clock.now()).total_nanoseconds()
+        assert(sum == expected * iterations)
+        break if elapsed >= 50000000
+        iterations = iterations * 2
+    }
+    let warm = 0
+    while warm < 2 {
+        assert(workload(iterations) == expected * iterations)
+        warm = warm + 1
+    }
+    let sample = 0
+    while sample < 5 {
+        let start = clock.now()
+        let sum = workload(iterations)
+        let elapsed = start.until(clock.now()).total_nanoseconds()
+        assert(sum == expected * iterations)
+        println("""%name%,%iterations%,%elapsed%,%sum%""")
+        sample = sample + 1
+    }
+}
+
+func batch_ref_index(data: &Bytes, predicate: &CharPredicate, iterations: Int) -> Int {
+    let sum = 0
+    let index = 0
+    let end = 0
+    while index < iterations {
+        sum = sum + referenced_index(data, predicate, end)
+        index = index + 1
+    }
+    sum
+}
+
+func batch_local_index(data: &Bytes, predicate: &CharPredicate, iterations: Int) -> Int {
+    let sum = 0
+    let index = 0
+    let end = 0
+    while index < iterations {
+        sum = sum + local_index(data, predicate)
+        index = index + 1
+    }
+    sum
+}
+
+func batch_value_callback(data: &Bytes, predicate: &func(CodePoint) -> Bool, iterations: Int) -> Int {
+    let sum = 0
+    let index = 0
+    let end = 0
+    while index < iterations {
+        sum = sum + value_callback(data, predicate)
+        index = index + 1
+    }
+    sum
+}
+
+func batch_inline_range(data: &Bytes, iterations: Int) -> Int {
+    let sum = 0
+    let index = 0
+    let end = 0
+    while index < iterations {
+        sum = sum + inline_range(data)
+        index = index + 1
+    }
+    sum
+}
+
+func main() -> Int {
+    let parser = take_while(lower_predicate())
+    let counter = count_while(lower_predicate())
+    let predicate = lower_predicate()
+    let value_predicate = (c: CodePoint) -> c >= 'a' && c <= 'z'
+    :case_1 {
+        let text = "a"
+        let partial = text + "!"
+        let cursor = input(text)
+        let data = text.bytes
+        measure("full_text_1", 1, [& parser, & text] (n: Int) -> full_text(parser, text, n))
+        measure("full_count_1", 1, [& counter, & text] (n: Int) -> full_count(counter, text, n))
+        measure("prefix_text_1", 1, [& parser, & partial] (n: Int) -> prefix_text(parser, partial, n))
+        measure("reuse_input_1", 1, [& parser, & cursor] (n: Int) -> reuse_input(parser, cursor, n))
+        measure("ref_index_1", 1, [& data, & predicate] (n: Int) -> batch_ref_index(data, predicate, n))
+        measure("local_index_1", 1, [& data, & predicate] (n: Int) -> batch_local_index(data, predicate, n))
+        measure("value_callback_1", 1, [& data, & value_predicate] (n: Int) -> batch_value_callback(data, value_predicate, n))
+        measure("inline_range_1", 1, [& data] (n: Int) -> batch_inline_range(data, n))
+    }
+    :case_16 {
+        let text = "abcdefghijklmnop"
+        let partial = text + "!"
+        let cursor = input(text)
+        let data = text.bytes
+        measure("full_text_16", 16, [& parser, & text] (n: Int) -> full_text(parser, text, n))
+        measure("full_count_16", 16, [& counter, & text] (n: Int) -> full_count(counter, text, n))
+        measure("prefix_text_16", 16, [& parser, & partial] (n: Int) -> prefix_text(parser, partial, n))
+        measure("reuse_input_16", 16, [& parser, & cursor] (n: Int) -> reuse_input(parser, cursor, n))
+        measure("ref_index_16", 16, [& data, & predicate] (n: Int) -> batch_ref_index(data, predicate, n))
+        measure("local_index_16", 16, [& data, & predicate] (n: Int) -> batch_local_index(data, predicate, n))
+        measure("value_callback_16", 16, [& data, & value_predicate] (n: Int) -> batch_value_callback(data, value_predicate, n))
+        measure("inline_range_16", 16, [& data] (n: Int) -> batch_inline_range(data, n))
+    }
+    :case_256 {
+        let text = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuv"
+        let partial = text + "!"
+        let cursor = input(text)
+        let data = text.bytes
+        measure("full_text_256", 256, [& parser, & text] (n: Int) -> full_text(parser, text, n))
+        measure("full_count_256", 256, [& counter, & text] (n: Int) -> full_count(counter, text, n))
+        measure("prefix_text_256", 256, [& parser, & partial] (n: Int) -> prefix_text(parser, partial, n))
+        measure("reuse_input_256", 256, [& parser, & cursor] (n: Int) -> reuse_input(parser, cursor, n))
+        measure("ref_index_256", 256, [& data, & predicate] (n: Int) -> batch_ref_index(data, predicate, n))
+        measure("local_index_256", 256, [& data, & predicate] (n: Int) -> batch_local_index(data, predicate, n))
+        measure("value_callback_256", 256, [& data, & value_predicate] (n: Int) -> batch_value_callback(data, value_predicate, n))
+        measure("inline_range_256", 256, [& data] (n: Int) -> batch_inline_range(data, n))
+    }
+    :case_4096 {
+        let text = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmn"
+        let partial = text + "!"
+        let cursor = input(text)
+        let data = text.bytes
+        measure("full_text_4096", 4096, [& parser, & text] (n: Int) -> full_text(parser, text, n))
+        measure("full_count_4096", 4096, [& counter, & text] (n: Int) -> full_count(counter, text, n))
+        measure("prefix_text_4096", 4096, [& parser, & partial] (n: Int) -> prefix_text(parser, partial, n))
+        measure("reuse_input_4096", 4096, [& parser, & cursor] (n: Int) -> reuse_input(parser, cursor, n))
+        measure("ref_index_4096", 4096, [& data, & predicate] (n: Int) -> batch_ref_index(data, predicate, n))
+        measure("local_index_4096", 4096, [& data, & predicate] (n: Int) -> batch_local_index(data, predicate, n))
+        measure("value_callback_4096", 4096, [& data, & value_predicate] (n: Int) -> batch_value_callback(data, value_predicate, n))
+        measure("inline_range_4096", 4096, [& data] (n: Int) -> batch_inline_range(data, n))
+    }
+    0
+}

@@ -657,7 +657,6 @@ func main() -> Int {
 fn language_version_five_reserves_try_for_result_propagation() {
     assert!(foster::compile("func try() -> Int { 1 }").is_err());
     let propagation = r#"
-import core.result
 import core.result.*
 
 

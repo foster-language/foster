@@ -67,6 +67,22 @@ pub struct OwnershipEffects {
     pub failure_after_result: FailurePath,
 }
 
+impl OwnershipEffects {
+    /// Normal-path resource work. Failure-only release lists do not execute
+    /// unless the operation fails and exits through its existing cleanup path.
+    pub(super) fn has_normal_actions(&self) -> bool {
+        self.retain_result.is_some()
+            || self.retain_source.is_some()
+            || self.release.is_some()
+            || self.pattern.is_some()
+            || self.temporary.is_some()
+            || !self.transfers.is_empty()
+            || self.replacement.is_some()
+            || self.store.is_some()
+            || !self.overwrites.is_empty()
+    }
+}
+
 pub(super) fn plan(
     function: &ir::Function,
     cleanup: &FailureCleanup,

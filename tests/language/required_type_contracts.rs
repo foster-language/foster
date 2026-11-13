@@ -164,7 +164,6 @@ fn list_requirements_are_callable_through_a_composed_view() {
     assert_eq!(
         foster::run(
             r#"
-import core.result
 import core.result.*
 
 import core.option.Option

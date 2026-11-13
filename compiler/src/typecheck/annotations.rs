@@ -207,7 +207,19 @@ impl Checker<'_> {
                 parameters: crate::types::Parameter::try_from_parts(
                     parameters
                         .iter()
-                        .map(|parameter| self.annotation_type(module, parameter, generics))
+                        .enumerate()
+                        .map(|(index, parameter)| {
+                            let ty = self.annotation_type(module, parameter, generics)?;
+                            let scalar = self.is_copy_type(&ty) || matches!(ty, Ty::Generic(_));
+                            // Anonymous borrowed inputs still have original slots.
+                            // Erased calls forward them under the same alias rules.
+                            Ok::<_, FosterError>(if parameter_modes.get(index) == Some(&crate::ast::ParameterMode::Borrow)
+                                && !matches!(ty, Ty::Reference(..))
+                                && crate::hir::queries::parameter_requires_storage("_", None, effects, scalar)
+                            {
+                                Ty::Reference("_".into(), Box::new(ty))
+                            } else { ty })
+                        })
                         .collect::<Result<_, _>>()?,
                     parameter_modes.clone(),
                 )

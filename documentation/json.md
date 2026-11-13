@@ -5,7 +5,6 @@ object order and exact number spelling, and returns typed errors instead of
 coercing mismatched values.
 
 ```foster
-import std.json
 import std.json.JsonError
 import std.json.JsonParseOptions
 import std.json.JsonWriteOptions

@@ -371,6 +371,10 @@ reuse a storage home. Native physical representation inference propagates layout
 definitions through block arguments to a fixed point, including loop backedges. It does not read
 construction registers or storage hints. Logical flow proves source-language facts; native inference
 selects physical layouts and callable ABIs. They remain distinct analyses over the same graph.
+Before exposing a callable binding through a reference, including an implicit borrowed
+argument to an indirect call, inference normalizes its owning place to an erased wrapper.
+Every SSA alias of that place uses the same representation, so replacement and cleanup
+continue to refer to the original binding rather than a temporary wrapper.
 Different closure environments join at a uniform callable ABI, and erased/concrete values join
 at an erased ABI. Native edge legalization inserts conversions before parallel argument assignment
 and releases the old owners on the affected edge. Storage hints remain ownership locations during
@@ -378,6 +382,15 @@ legalization, rather than identities for type inference.
 `compiler/native/src/native/inference.rs` owns the fixed-point solver; its `instructions` and `representations`
 modules contain result-layout rules and layout/ABI helpers. Empty storage tokens receive layouts
 from their receiving blocks or callee ABIs, without constraining live producers backwards.
+
+Logical flow snapshots share both their type chunks and pages of the chunk index.
+Updating one value copies its affected leaf and index page, preserving independent
+branch states without copying a large flat index at every instruction.
+The cleanup verifier joins incoming arguments at each caller/target/result site.
+Unknown recursive field paths fold only when the same projection site repeats in
+their ancestry; separate roots and finite paths remain distinct. References retain
+their destructor-owning ancestors through these projections. These analysis changes
+do not alter the runtime release plan or native aliasing rules.
 
 The portable, versioned bytecode remains the VM's execution and distribution format. The native
 IR is a shared internal backend boundary rather than a replacement for bytecode, leaving room for
@@ -481,6 +494,212 @@ result graph is dead. Public native entries and erased callable ABIs are unchang
 this optimization does not change language storage groups or the VM representation.
 
 Cranelift performs machine-specific optimization after native representation and ABI lowering.
+Native primitive reference reads and writes lower to ordinary typed memory
+operations against their original slots. They remain mutable accesses across
+aliasing stores and calls; retains, replacement and cleanup stay explicit.
+Borrowed primitive scalars keep their caller's storage when the function may
+mutate or reshape any incoming group, including a callback's captures. A read-only
+parameter can alias that group, so its later reads must observe those writes.
+This also applies to primitive receivers and generic inputs that may specialize
+to scalars, including symbols. Binding replacement through another incoming
+group also preserves the caller's storage for managed values such as strings
+and records. Immutable iterator factories explicitly copy the borrowed value
+when creating their independent snapshot.
+Functions with only read effects can still receive scalar snapshots.
+Erased callable parameters use a consistent borrowing ABI, forwarding storage
+addresses across read-only and effectful views. Pure concrete implementations
+can load a snapshot in their entry adapter. Guarded callable specialization
+performs the same loads and ownership transfers before invoking or inlining
+these implementations, retaining the indirect fallback and failure boundary.
+Owned scalar parameters use private snapshot addresses in this ABI too. This keeps
+value and borrowed scalar callback views compatible through nested callable results
+and aggregate fields without substituting a snapshot for an explicit reference.
+When a scalar contract already permits a value snapshot, its ABI address uses
+private temporary storage. This keeps the source binding and its loop-carried SSA
+versions eligible for register allocation instead of making them memory-backed. Reference-typed
+contracts still forward original storage; this does not infer nonaliasing from
+physical stack slots or remove cleanup, failure boundaries, or cancellation polls.
+Explicit native metadata carries these snapshot values into guarded calls.
+By-value targets consume the SSA value directly. Fallback and reference-taking
+targets use a small helper that initializes the temporary address and invokes the
+original indirect ABI. Keeping address-taking in that helper prevents machine
+loop optimizations from hoisting it into the caller and causing extra spills.
+The helper owns only scalar temporaries; call completion and managed cleanup
+stay in the caller. No memory access is marked invariant.
+Bounded predicate-loop versioning dispatches once at function entry on both
+callable code and environment descriptor. It currently accepts anonymous borrowed
+CodePoint-to-Bool predicates whose concrete bodies satisfy scalar inlining.
+SSA forwarding must prove that every use in the selected loop refers to the same
+incoming callable. Address-taken or replaceable bindings and mixed CFG origins
+exclude the optimization. At most two target versions are emitted; other targets
+retain the generic body. Versions retain the original ownership plan, parameter
+transfers, allocation region, UTF-8 fallback and logical cancellation polls.
+
+Physical check cleanup proves integer bounds from constants and narrow integer
+extensions, propagating their union through CFG inputs. It starts at unknown
+bounds, so an unresolved induction back edge cannot create an assumed range.
+Only comparisons with a proven result are folded. Successful failure checks
+also establish an execution-local clear-state fact. Duplicate status loads can
+be removed only while that fact holds on every incoming path; unknown calls and
+stores invalidate it. Poll-flag loads and scheduling opportunities remain in
+place, and no alias-sensitive memory read is declared immutable.
+Explicit reference-load caching keeps available values in SSA and forwards
+write-through scalar stores. Unknown calls and potentially aliasing writes invalidate
+mutable-slot facts; uncertain CFG merges reload storage. Only the private
+immutable Bytes ABI permits retaining data-pointer and length facts across calls
+and writes. These facts never apply to mutable list/builder headers, polling
+state, record fields, or caller reference slots, and no extra read is speculated.
+
+Optimized physical preparation prunes proven unreachable control flow before
+transitive effect and storage-write analysis. Range and local failure cleanup
+can produce integer constants; bounded constant equality/inequality evaluation
+folds their conditional branches while preserving the selected edge's complete
+argument list. Fresh CFG and dominator analysis removes blocks unreachable from
+entry, including dead cycles, and clears unused jump/exception tables. Memory
+loads, source read annotations, branch frequency and unresolved phi values never
+prove a condition. Surviving calls, stores, cleanup and poll instructions stay
+at their original sites. Instruction, failure-context, poll-join and reference-cache
+facts are filtered to surviving definitions before interprocedural analysis.
+Unknown branches and their cleanup remain conservative. Summaries are still
+computed before the rewrites they authorize; pruning does not use those summaries
+to justify its own removal. Unoptimized compilation retains the original CFG.
+
+Native lowering retains instruction-specific memory effects for private reference-count
+updates, versioned failure/context observations, and verified value/home writes.
+Counter updates and observations preserve available reference values; counter atomics
+retain their original ordering. A possible final release still calls its destructor
+at the original site, and that call initially invalidates the cache. Value writes preserve a
+cached slot only when a common SSA base and nonoverlapping byte ranges prove it safe;
+different incoming pointers are never assumed disjoint. These three effects cannot
+change execution-local failure state. Unclassified writes, calls, synchronization,
+scheduling, host calls and reentry keep conservative barriers. Effect facts do not
+remove or cache cancellation polls, move writes, or change cleanup destinations.
+
+Completed physical functions also carry transitive may-effect summaries for mutation,
+destruction, reentry, failure and scheduling. Analysis includes generated release helpers,
+implicit cleanup and concrete direct callees. A monotone worklist propagates the union
+of effects through recursive call-graph components; unresolved indirect calls and unknown
+imports carry all effects. Only reviewed versioned runtime primitives have narrower import
+summaries. The same closed runtime contract supplies execution observations, transitive
+summaries and value-storage write footprints. Execution-state writes and value-storage writes
+remain distinct, and unrecognized names stay unknown in all three consumers.
+A summary describes possibilities, not whether a runtime release is the last owner.
+Local stores can conservatively count as mutation; source `read` contracts and different
+group names never imply purity or disjointness.
+
+Exact direct-call summaries feed reference caching and failure-check cleanup after all
+function bodies are available. Failure, reentry or scheduling prevents reusing a clear
+failure fact. Destruction alone does not: reviewed memory deallocation cannot change
+execution failure state. A summary with destruction but no mutation, reentry, failure
+or scheduling identifies memory-only reclamation. Across such a call, a verified primitive
+borrow can retain its scalar value because its storage remains valid for the invocation.
+Arbitrary references still reload: absence of user cleanup does not prove their storage
+survives deallocation. Custom cleanup, runtime handles and opaque releases contribute
+their actual transitive effects or remain unknown. No destructor or free is delayed.
+
+Callable environment release dispatch has provenance separate from invocation effects.
+Lowering records the release thunk installed in each callable's immutable release slot;
+only surviving constructor stores contribute targets. In a closed module, a callable
+layout's cleanup uses the union of these targets in the same recursive effect fixed point.
+Owned captures therefore contribute their original nested cleanup, including user destructors,
+while a mutating or failing callable body does not itself make capture cleanup effectful.
+Imports that can introduce or replace callable-containing storage make this proof unavailable,
+including nested buffers, records, variants, and erased payloads. The reviewed allocation and
+deallocation primitives only supply or consume storage. Missing constructor evidence stays
+unknown. The native entry ABI accepts process arguments rather than external callable objects;
+ordinary callable invocation uses the code installed by those same constructors. Invocation
+and opaque release dispatch retain their conservative effects. Release calls, ownership,
+destruction order, failure cleanup, and lifetime barriers remain at their original sites.
+
+A second pre-rewrite analysis records fixed byte ranges written relative to incoming
+parameter addresses. Direct calls substitute actual arguments through the call graph,
+including recursive components. Fixed pointer offsets and unanimous forwarded addresses
+retain provenance; pointer-loaded targets, mixed origins, unknown calls and synchronization
+remain unknown. Frame writes are treated as local only when their substituted ranges fit
+inside the actual stack slot, both in summaries and at individual calls. Each summary is bounded
+to 64 ranges and each origin query to 128 visits; overflow or budget exhaustion falls back
+to conservative barriers. A mutating call without destruction, reentry or scheduling can
+preserve a cached slot only when every substituted write is proven disjoint. Different
+arguments and differently named groups may alias, so they never establish disjointness.
+Scheduling remains live and includes possible embedding callbacks. Calls, polls, counter
+atomics, writes and cleanup retain their original observable behavior.
+The artifact exposes the conservative pre-rewrite summary through `PhysicalFunction.summary()`;
+analysis never uses an optimization's own removals to justify that optimization.
+
+Reference-cache SSA construction runs during lowering. After transitive effects are
+available, refinement reuses the existing cache seeds to remove redundant reads,
+without adding another set of cache phis or resumed-edge repair loads. Stronger
+cleanup proofs can otherwise keep additional cold-path values live across a hot
+loop and spill its scan state. This separates effect precision from the cost of
+expanding register live ranges. Precise callable cleanup summaries and failure-check
+elimination remain enabled; aliasing stores, reentry, scheduling, lifetime barriers,
+published state and the original cleanup sites retain their existing rules.
+
+Shared-context polls separate their clear fast path, successful resumed path and
+failure cleanup before joining normal execution. Bounded SSA cache promotion carries
+available scalar reference/home values through loop back edges and these joins. If
+reentry invalidates a value, a mandatory nontrapping read in the join's straight-line
+read/pure-operation prefix can instead reload on the successful resumed edge. Failure
+edges never gain reads, and writes/calls/check branches end that prefix. Every original
+store remains at its original position, publishing state before callbacks or scheduling;
+the callback's writes are reloaded afterward. Live poll-word reads and cleanup order
+remain unchanged. Unsupported joins and uncertain aliases keep normal reloads.
+
+Function-local, word-sized explicit stack homes retain their layout and stores while
+their available values can flow through SSA parameters. Stack addresses can be computed
+at entry without reading storage. Distinct explicit stack slots, and callee-local slots
+versus incoming parameter storage, are disjoint; arbitrary derived pointers still may
+alias. A whole-function use audit marks a stack slot private only when every address,
+including nonzero-offset addresses, is used solely as a load/store address. Such a home
+cannot be mutated by callbacks and can retain its SSA value across ordinary calls. At
+a scheduling poll, a successful-edge reload instead shortens the value lifetime across
+the runtime call. Any address
+passed, stored as data, forwarded or used in address arithmetic keeps conservative barriers.
+
+Verified fixed-size primitive borrowed parameters retain valid storage for the invocation.
+Their matching scalar slot reads, and initialized word-sized homes in the current frame,
+may be repaired after any successful resumed poll,
+including consecutive polls before the next source read. This proof comes from logical
+parameter ownership and the borrowed reference layout, not from an arbitrary pointer's
+representation. Other references retain the mandatory-read-prefix restriction. No read is
+added to a failed poll's cleanup edge. Promotion is bounded to 128 slot merges per function
+and 32 construction rounds.
+
+Checked full-span Bytes slices retain the immutable backing object instead of
+allocating and copying its data. Bounds are checked first; partial slices keep
+their copying path. Public Bytes/String result bindings remain independent and
+keep the backing alive after the source is replaced or dropped.
+
+An adjacent same-type owned copy followed by the last drop of its source can
+transfer the existing reference-count token. Elision requires exactly those two
+source uses, unaddressed storage and no replacement/overwrite effects. Nothing
+can call, write, poll or destroy an object between the sites; all later ownership
+and cleanup actions retain their original timing. Other pairs keep normal counts.
+Borrowed captured callables retain
+their transitive environment effects when selecting scalar storage.
+Optimized preparation removes unused infallible reference reads with one backward
+liveness walk before ownership planning. SSA edge arguments are dependencies of
+their destination block parameters rather than unconditional uses. This removes
+dead transport cycles as well as their initial reads. Managed transport is removable
+only when every origin is a borrowed ABI read and at least one such origin anchors
+the cycle; owned and unknown inputs remain live. ABI parameters, captures, failure
+owners, actual instruction operands and addressable homes remain roots. Removed
+definitions retain stable SSA identities without storage hints. Managed record
+representations and all stores, calls and cleanup actions remain unchanged.
+
+Optimized native `core.list.List.copy_slice` specializations for built-in Int,
+Float, Bool, Byte, CodePoint, and unit elements allocate the entire destination
+backing store once. `copy_list` uses that same range-copy path. Logical element
+types and pointer-free physical storage must both qualify; managed elements,
+records, erased values, and user Copy implementations keep the library's ordered
+element-copy algorithm. Bounds checks retain the library's assertion message.
+Copies run in at most 64 KiB chunks with cancellation checks between chunks;
+failure releases both the incoming native snapshot and any allocated destination.
+The existing separate list header and data-allocation ABI is unchanged. Native
+pointer-free buffer cloning, tails, and growth also use bulk byte copies; managed
+buffer cloning retains its element ownership actions. VM copying remains the
+reference library implementation, with no source or bytecode-format change.
+
 Native preparation infers SSA representations and contract views first, then finalizes field
 storage and physical layouts. ABI lowering and verification use that frozen registry;
 native verification rejects contract-view conversions missing from the storage plan. Storage
@@ -614,6 +833,11 @@ Foster replacement, inline scalar/representation primitive, typed runtime import
 Strings use the ordinary String record descriptor and owned Bytes storage. Generated boundary
 adapters allocate and access this storage; Rust host responses copy text into it before releasing
 their temporary buffers. Static literals are borrowed UTF-8 source data, not Rust String objects.
+Direct String constructors use the same canonical native type as literals and declared results.
+Call-region constructor checks resolve that type to its managed layout, retaining the ordinary
+cleanup and nonpublication requirements. `String.copy()` constructs an independent wrapper in
+Foster, exposing its allocation to existing result-storage and region analysis while sharing
+immutable byte storage. These wrappers retain their normal headers and cleanup actions.
 Argument field access and indexing use ordinary record/list instructions. `.bytes` retains the
 underlying immutable Bytes, and `String.from_utf8(move bytes)` validates and constructs a String
 in Foster without a decoding intrinsic or native storage copy. Native text property helpers remain
@@ -649,6 +873,64 @@ transfer one owned reference into the generated entry point; returned packets ar
 and released using their `Bytes` cleanup thunk.
 These checks establish signature compatibility; they do not by themselves prove runtime ownership
 behavior; the cleanup guarantees and limits are described below.
+
+## Optimization architecture review
+
+The November 2026 scanning review keeps the frontend, shared SSA, specialized native
+SSA and physical SSA boundaries. Each resolves a different contract: source loan
+validity, backend-independent values, concrete storage and resource identities,
+then actual helper and failure control flow. Collapsing these boundaries would
+make ownership and effect reasoning depend on machine lowering details.
+
+The implemented simplifications remove repeated dead-reference scans in favor of
+dependency liveness, run poll placement after the authoritative ownership plan,
+and share the closed runtime effect contract between its three consumers.
+Reference setup prologues preserve the first real poll on each path while allowing
+later bounded regions to coalesce. The experiment and complete measured length
+sweep are in `research/experiments/compiler-architecture` and
+`research/results/compiler-architecture-2026-11-11.json`.
+
+On the measured Windows AMD64 host with Java 21, three rotating process forks
+and five checked batches per workload produced these median full-text parse times.
+The baseline is the frozen compiler from the preceding storage-proofs experiment;
+both Foster compilers consume the same source tree.
+
+| Input bytes | Foster before ns | Foster after ns | Time reduction | Java ns |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 1109.3 | 1113.7 | -0.4% | 16.6 |
+| 16 | 1173.9 | 1154.7 | 1.6% | 42.5 |
+| 256 | 2212.6 | 1928.1 | 12.9% | 563.7 |
+| 4096 | 18595.1 | 14173.1 | 23.8% | 8697.8 |
+
+The 20% elapsed-time target is exceeded for 4096 bytes but remains unmet for the
+primary 256-byte case. Short-input fixed overhead remains substantial. The full
+report includes parser component workloads, fork medians, checksums, code hashes,
+allocation diagnostics and validation; these numbers do not establish a general
+application or compilation speedup.
+
+Proven unreachable physical paths are now removed before transitive analyses;
+the follow-up experiment is in `research/experiments/physical-cfg`, with measured
+results in `research/results/physical-cfg-2026-11-12.json`. It removes 225 physical
+blocks and 43 call instructions in the scanner build. Effect summaries and the
+scan loop's encoded instruction bytes before linking remain unchanged; the seven-fork sweep
+shows no demonstrated scanning speedup. Allocation and copy counts match, and
+both allocation ledgers balance. The remaining
+structural candidates are shared CFG edge traversal and explicit analysis
+preservation at mutation boundaries. These are follow-up proposals, not
+implemented optimizations. Exact callable cleanup provenance could improve effect
+precision, but unknown callbacks and destructors must remain barriers. Pruning
+unreachable layout and literal emission targets build cost and size separately
+from program runtime.
+
+LLVM's [analysis preservation model](https://llvm.org/docs/NewPassManager.html)
+supports making invalidation explicit. MLIR's
+[effect resources](https://mlir.llvm.org/docs/Rationale/SideEffectsAndSpeculation/)
+support separating resource domains; they do not replace byte-range alias proofs.
+Rust's [MIR pass ordering](https://rustc-dev-guide.rust-lang.org/mir/passes.html)
+and [dataflow framework](https://rustc-dev-guide.rust-lang.org/mir/dataflow.html)
+provide useful comparisons for resolving resource work before low-level optimization
+and using fixed-point worklists. Foster retains its own aliasing, cleanup and
+scheduling contracts.
 
 ## Runtime cleanup guarantees and limits
 
@@ -692,15 +974,20 @@ The handle cannot escape into Foster values or another execution context.
 Callback and embedded-execution save/restore and cleanup continue to update the same context.
 Cancellation polls continue to return their own failure status, avoiding a duplicate query.
 
-Optimized native preparation coalesces redundant block-entry polls across scalar control flow.
-It retains function-entry polls and every DFS back-edge target's poll, so every reachable cycle,
+Optimized native preparation plans ownership before coalescing redundant block-entry polls
+across bounded control flow. It retains function-entry polls and every DFS back-edge target's poll, so every reachable cycle,
 including an irreducible cycle, still polls. Between these points it uses the maximum distance
 over all incoming paths, retaining another poll before a combined region would exceed 64 native
 IR instructions including terminators. This is a bound on newly combined scalar regions, not on
 machine instruction count, an existing large basic block, or arbitrary host-call latency.
-Calls, allocation, ownership operations, managed operands and edge rebinding, dispatch, host
-operations, and future waits are conservative barriers: their existing entry poll and the next
-available block-entry poll remain. Removed poll results become unused SSA seeds, and failure
+Calls, allocation, actual normal-path ownership actions, addressable edge rebinding, dispatch,
+host operations, and future waits are conservative barriers: their existing entry poll and the next
+available block-entry poll remain. Verified inline reference reads and primitive stores, bounded
+scalar computations and non-addressable SSA token transport can share a region when their
+ownership plans contain no normal-path actions. Failure-only cleanup remains attached to its
+original instruction. If reference legalization prepends an unpolled ABI setup block, every path
+retains its first actual poll rather than disabling coalescing for that function.
+Removed poll results become unused SSA seeds, and failure
 cleanup indices move with their original instructions; retained polls use the same ownership
 safe points. Unoptimized compilation retains the original block-entry polling.
 
@@ -735,6 +1022,11 @@ Shared lowering captures scalar value reads before evaluating later operands or 
 cleanup. Native legalization implements those captures with direct loads or scalar moves;
 later storage reloads cannot change an already-captured operand. Borrowed arguments and
 receivers continue to identify their original storage.
+Conditional branches and assertions read borrowed Boolean pointees before testing
+them; branch reads precede either edge's cleanup. Iterator element references keep
+their original storage and are not interpreted as Boolean pointer values. C argument
+packet construction likewise dereferences borrowed Bytes before reading its data
+and length, preserving embedded zero bytes and independent reply snapshots.
 Projected record and list receivers are borrowed during field, index, and read-only method
 access. Reading a nested scalar therefore does not retain an intermediate record or
 list snapshot that would force a later write to detach from existing aliases.

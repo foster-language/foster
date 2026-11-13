@@ -1,4 +1,3 @@
-import library
 import library.*
 
 func main() -> Int {

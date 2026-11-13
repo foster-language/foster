@@ -91,10 +91,10 @@ fn generated_resource_parameters_use_public_root_effect_bounds() {
 #[test]
 fn c_resources_are_private_and_cannot_cross_remote_boundaries() {
     for source in [
-        "import std.ffi\nimport std.ffi.*\n\nfunc main() -> CResource { CResource { token: 1 } }",
-        "import std.ffi\nimport std.ffi.*\n\nfunc transfer(value: &CResource) { remote value }\nfunc main() {}",
-        "import std.ffi\nimport std.ffi.*\n\ntype Box<T> { value: T }\nfunc transfer(value: &Box<CResource>) { remote value }\nfunc main() {}",
-        "import std.ffi\nimport std.ffi.*\n\nimport core.result.*\ntype Box { value: Result<CResource, Int> }\nfunc transfer(value: &Box) { remote value }\nfunc main() {}",
+        "import std.ffi.*\n\nfunc main() -> CResource { CResource { token: 1 } }",
+        "import std.ffi.*\n\nfunc transfer(value: &CResource) { remote value }\nfunc main() {}",
+        "import std.ffi.*\n\ntype Box<T> { value: T }\nfunc transfer(value: &Box<CResource>) { remote value }\nfunc main() {}",
+        "import std.ffi.*\n\nimport core.result.*\ntype Box { value: Result<CResource, Int> }\nfunc transfer(value: &Box) { remote value }\nfunc main() {}",
     ] {
         let error = foster::compile(source)
             .expect_err("unsafe C ownership must be rejected")

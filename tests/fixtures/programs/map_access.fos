@@ -1,8 +1,6 @@
 import core.option
 import core.option.Option
 
-import core.copy
-
 import core.copy.*
 import core.list
 import core.list.List

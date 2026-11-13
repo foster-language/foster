@@ -15,7 +15,6 @@ fn json_guide_example_runs() {
 fn moving_a_local_does_not_consume_a_same_named_caller_parameter() {
     let compilation = foster::compile(
         r#"
-import core.string
 import core.string.*
 
 func count(value: String) -> Int [consume value] { value.length }

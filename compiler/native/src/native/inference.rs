@@ -173,8 +173,6 @@ pub(super) fn infer_value_types(
     }
     // Unreachable blocks can contain calls on unavailable bindings. Such tokens
     // have no producer layout; the callee's ABI supplies their use-site constraint.
-    let callable_storage =
-        callable_storage::CallableStorage::analyze(function, instance, environment)?;
     for instruction in function.blocks.iter().flat_map(|block| &block.instructions) {
         let ir::Instruction::Portable(instruction) = &instruction.instruction else {
             continue;
@@ -237,6 +235,8 @@ pub(super) fn infer_value_types(
     }
     loop {
         let previous = result.clone();
+        let callable_storage =
+            callable_storage::CallableStorage::analyze(function, instance, environment, &result)?;
         callable_storage.apply(&mut result, &empty, environment);
         for &(argument, parameter, entry) in &edges {
             if empty.contains(&argument) {

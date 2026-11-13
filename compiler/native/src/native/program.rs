@@ -17,6 +17,9 @@ pub struct NativeFunction {
     pub(super) home_types: std::collections::BTreeMap<u16, NativeType>,
     /// Verified source storage roots, retained separately from physical home hints.
     pub(super) storage_places: crate::codegen::shared::PlaceFacts,
+    /// Native ABI-only references to scalar snapshots, proven by the logical
+    /// callable contract. This evidence is independent of allocation hints.
+    pub(super) scalar_snapshots: HashMap<ir::Value, ir::Value>,
     ownership: Vec<Vec<OwnershipEffects>>,
     logical_signature: LogicalSignature,
     management: Vec<MemoryManagement>,
@@ -165,6 +168,22 @@ fn prepare_shared(
             LayoutKind::Builtin {
                 ty: ExecutableType::List(element),
             } => vec![(**element).clone()],
+            LayoutKind::Builtin {
+                ty: ExecutableType::Function { parameters, .. },
+            } => parameters
+                .iter()
+                .filter(|parameter| {
+                    parameter.mode == ParameterMode::Borrow
+                        || super::representation::callable_scalar_parameter(&parameter.ty)
+                })
+                .map(|parameter| {
+                    let mut ty = &parameter.ty;
+                    while let ExecutableType::Reference(value) = ty {
+                        ty = value;
+                    }
+                    ty.clone()
+                })
+                .collect(),
             _ => Vec::new(),
         })
         .chain(
@@ -281,7 +300,7 @@ fn prepare_shared(
         let source = &prepared.program.functions[&instance.key.function];
         let source_states = &facts[&instance.key.function];
         let environment = prepared.environment();
-        let (mut lowered, mut failure_cleanup) =
+        let (mut lowered, mut failure_cleanup, scalar_snapshots) =
             crate::compiler::profile::measure("native.lower", || {
                 lower_shared_to_native_ir(
                     representations,
@@ -294,7 +313,7 @@ fn prepare_shared(
             })?;
         if optimized {
             super::optimization::run(&mut lowered, &mut failure_cleanup);
-            super::polling::run(&mut lowered, &mut failure_cleanup);
+            super::reference_liveness::run(&mut lowered, &mut failure_cleanup);
         }
         // Pruned definitions remain zero-valued SSA seeds so value identities
         // stay valid. They are not writes to the original binding's storage:
@@ -307,6 +326,7 @@ fn prepare_shared(
         lowered.verify(&prepared.function_types).map_err(|error| {
             native_error(format!("invalid native IR for `{}`: {error}", source.name))
         })?;
+        verify_scalar_snapshot_uses(&lowered, &scalar_snapshots)?;
         super::contract_results::verify(&lowered, environment)?;
         super::erasure::verify(&lowered, environment)?;
         for instruction in lowered.blocks.iter().flat_map(|block| &block.instructions) {
@@ -385,7 +405,18 @@ fn prepare_shared(
                     .collect()
             })
             .collect();
-        let ownership = super::ownership_ir::plan(&lowered, &failure_cleanup, environment)?;
+        let mut ownership = super::ownership_ir::plan(&lowered, &failure_cleanup, environment)?;
+        if optimized {
+            // Polling consumes the authoritative resource plan rather than
+            // guessing lifetime effects from the representation of SSA edges.
+            super::polling::run(&mut lowered, &mut failure_cleanup, &mut ownership);
+            lowered.verify(&prepared.function_types).map_err(|error| {
+                native_error(format!(
+                    "invalid native polling IR for `{}`: {error}",
+                    source.name
+                ))
+            })?;
+        }
         super::ownership_ir::verify(&lowered, &ownership, &home_types, environment)?;
         prepared.functions.push(NativeFunction {
             instance: instance.clone(),
@@ -393,6 +424,7 @@ fn prepare_shared(
             mutable_parameter_homes,
             home_types,
             storage_places: shared.places(instance.key.function).clone(),
+            scalar_snapshots,
             ownership,
             management,
             logical_signature: LogicalSignature {
@@ -411,6 +443,67 @@ fn prepare_shared(
         });
     }
     Ok(prepared)
+}
+
+/// ABI-only references may be materialized at their consuming call, rather
+/// than at their IR definition. Keep that proof explicit through preparation.
+fn verify_scalar_snapshot_uses(
+    function: &ir::Function,
+    snapshots: &HashMap<ir::Value, ir::Value>,
+) -> Result<(), FosterError> {
+    let mut uses = HashMap::<ir::Value, usize>::new();
+    let mut definitions = HashSet::new();
+    for block in &function.blocks {
+        for entry in &block.instructions {
+            if let ir::Instruction::Portable(ir::PortableInstruction::MakeWholeReference {
+                destination,
+                object,
+                ..
+            }) = &entry.instruction
+                && snapshots.get(destination) == Some(object)
+            {
+                definitions.insert(*destination);
+            }
+            for operand in entry.operands() {
+                if !snapshots.contains_key(&operand) {
+                    continue;
+                }
+                match &entry.instruction {
+                    ir::Instruction::Portable(ir::PortableInstruction::CallValue {
+                        callee,
+                        ..
+                    }) if *callee != operand => {
+                        *uses.entry(operand).or_default() += 1;
+                    }
+                    ir::Instruction::Portable(ir::PortableInstruction::Drop { .. }) => {}
+                    _ => {
+                        return Err(native_error(
+                            "ABI scalar snapshot reference escaped its call",
+                        ));
+                    }
+                }
+            }
+        }
+        let mut escaped = false;
+        block.terminator.clone().rewrite_values(|value| {
+            escaped |= snapshots.contains_key(&value);
+            value
+        });
+        if escaped {
+            return Err(native_error(
+                "ABI scalar snapshot reference escaped through a control-flow edge",
+            ));
+        }
+    }
+    if snapshots
+        .keys()
+        .any(|reference| !definitions.contains(reference) || uses.get(reference) != Some(&1))
+    {
+        return Err(native_error(
+            "ABI scalar snapshot reference must have one definition and one consuming call",
+        ));
+    }
+    Ok(())
 }
 
 impl NativeProgram<'_> {

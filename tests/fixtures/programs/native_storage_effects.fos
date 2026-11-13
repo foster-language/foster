@@ -1,0 +1,63 @@
+import core.string.String
+
+type Pair {
+    first: Int
+    second: Int
+}
+type Resource {
+    number: Int
+}
+impl Resource {
+    func deinit() -> () {
+        println(self.number)
+    }
+}
+
+func write(target: &Int) -> () {
+    target = 32
+}
+func write_middle(target: &Int) -> () {
+    write(target)
+}
+func observe(value: &Int, target: &Int) -> Int {
+    let before = value
+    write_middle(target)
+    before + value
+}
+func reclaim(value: &Int, text: &String) -> Int {
+    let before = value
+    :scratch {
+        let temporary = text.copy()
+        assert(temporary == text)
+    }
+    before + value
+}
+func callback(value: &Int, change: &func() -> () [mut $captures]) -> Int {
+    let before = value
+    change()
+    before + value
+}
+
+func main() -> Int {
+    let resource = Resource {
+        number: 7
+    }
+    let pair = Pair {
+        first: 21
+        second: 0
+    }
+    assert(observe(pair.first, pair.second) == 42)
+    assert(pair.first == 21 && pair.second == 32)
+    let number = 10
+    assert(observe(number, number) == 42)
+    number = 21
+    assert(reclaim(number, "preserved λ🙂") == 42)
+    number = 10
+    let change = [& number] () -> {
+        number = 32
+        ()
+    }
+    assert(callback(number, change) == 42)
+    println(100)
+    42
+}

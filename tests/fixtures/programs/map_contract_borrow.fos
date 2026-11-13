@@ -9,8 +9,6 @@ import std.collections.map.MapLookup
 import std.collections.hash_map
 import std.collections.hash_map.HashMap
 
-import std.collections.hashing
-
 import std.collections.hashing.*
 
 type Item {

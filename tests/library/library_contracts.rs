@@ -1,5 +1,50 @@
 use foster::ast::{TypeExpr, VariantKind};
 
+fn public_effect_is_logical(
+    module: &str,
+    owner: &str,
+    parameters: &[foster::ast::Parameter],
+    effect: &foster::ast::Effect,
+) -> bool {
+    let list_receiver = module == "core.list" && owner == "List" && effect.target.root == "self";
+    let list_parameter = parameters.iter().any(|parameter| {
+        if parameter.name != effect.target.root { return false; }
+        let mut ty = parameter.ty.as_ref();
+        while let Some(TypeExpr::Reference { value, .. }) = ty { ty = Some(value); }
+        matches!(ty, Some(TypeExpr::Named(name, arguments)) if name == "List" && arguments.len() == 1)
+    });
+    effect.target.children.is_empty()
+        || (effect.target.children == ["$items"] && (list_receiver || list_parameter))
+}
+
+#[test]
+fn public_effect_audit_accepts_list_items_without_exposing_private_storage() {
+    for (parameter, target, expected) in [
+        ("&List<Byte>", "output$items", true),
+        ("List<Int>", "output$items", true),
+        ("&Int", "output$items", false),
+        ("&List<Byte>", "missing$items", false),
+        ("&List<Byte>", "output.value", false),
+        ("&List<Byte>", "output$items.value", false),
+    ] {
+        let program = foster::parse(&format!(
+            "func append(output: {parameter}) -> () [reshape {target}] {{ () }}"
+        ))
+        .unwrap();
+        let function = &program.functions[0];
+        assert_eq!(
+            public_effect_is_logical(
+                "core.float",
+                "Float",
+                &function.parameters,
+                &function.effects[0]
+            ),
+            expected,
+            "{parameter}: {target}"
+        );
+    }
+}
+
 #[test]
 fn option_result_ownership_survives_bytecode_round_trips() {
     let compilation = foster::compile(include_str!(
@@ -135,7 +180,6 @@ fn integer_storage_is_private_and_bootstrapped() {
 fn nested_receiver_results_reject_an_unrelated_implementation() {
     let error = foster::compile(
         r#"
-import core.option
 import core.option.*
 
 interface Wrapped { pub func wrap() -> Option<Self> [consume self] }
@@ -172,16 +216,15 @@ fn library_declarations_use_current_type_forms_and_explicit_public_signatures() 
             .map(|part| part.as_os_str().to_str().unwrap())
             .collect::<Vec<_>>()
             .join(".");
-        let public_effects = |owner: &str, name: &str, effects: &[foster::ast::Effect]| {
+        let public_effects = |owner: &str,
+                              name: &str,
+                              parameters: &[foster::ast::Parameter],
+                              effects: &[foster::ast::Effect]| {
             for effect in effects {
                 // List$items is the documented logical element-storage projection.
                 // Other explicit public bounds describe receiver/parameter storage.
-                let list_items = module == "core.list"
-                    && owner == "List"
-                    && effect.target.root == "self"
-                    && effect.target.children == ["$items"];
                 assert!(
-                    effect.target.children.is_empty() || list_items,
+                    public_effect_is_logical(&module, owner, parameters, effect),
                     "{module}.{owner}.{name}: public effect exposes storage path {}",
                     effect.target
                 );
@@ -196,18 +239,60 @@ fn library_declarations_use_current_type_forms_and_explicit_public_signatures() 
                             "Int" | "Float" | "Bool" | "Byte" | "CodePoint" | "Symbol"))
             )
         };
+        // Mutable scalar outputs require the caller's storage, including aliases
+        // observed by callbacks (for example String.scalar_prefix_end's count).
+        let unnecessary_scalar_borrow =
+            |parameters: &[foster::ast::Parameter], effects: &[foster::ast::Effect]| {
+                parameters.iter().any(|parameter| {
+                    borrowed_scalar(parameter)
+                        && !effects.iter().any(|effect| {
+                            effect.target.root == parameter.name
+                                && effect.target.children.is_empty()
+                                && matches!(
+                                    effect.kind,
+                                    foster::ast::EffectKind::Mut | foster::ast::EffectKind::Reshape
+                                )
+                        })
+                })
+            };
         for function in &program.functions {
             if function.public && function.effects_explicit {
                 public_effects(
                     function.owner.as_deref().unwrap_or(""),
                     &function.name,
+                    &function.parameters,
                     &function.effects,
                 );
             }
             // This helper is deliberately usable as a generic borrowed-key hasher.
             let key_callback = module == "std.collections.hashing" && function.name == "integer";
+            // Implementations may infer effects while their public requirement
+            // supplies the explicit storage contract audited below.
+            let declaration = (!function.effects_explicit)
+                .then(|| {
+                    program
+                        .records
+                        .iter()
+                        .map(|record| (&record.name, &record.methods))
+                        .chain(
+                            program
+                                .variants
+                                .iter()
+                                .map(|variant| (&variant.name, &variant.methods)),
+                        )
+                        .filter(|(owner, _)| Some(owner.as_str()) == function.owner.as_deref())
+                        .flat_map(|(_, methods)| methods)
+                        .find(|method| {
+                            Some(method.name.as_str()) == function.name.rsplit('.').next()
+                        })
+                })
+                .flatten();
+            let (parameters, effects) = declaration.map_or(
+                (function.parameters.as_slice(), function.effects.as_slice()),
+                |method| (method.parameters.as_slice(), method.effects.as_slice()),
+            );
             assert!(
-                key_callback || !function.parameters.iter().any(borrowed_scalar),
+                key_callback || !unnecessary_scalar_borrow(parameters, effects),
                 "{module}.{}: scalar inputs should use values unless their storage is required",
                 function.name
             );
@@ -249,10 +334,15 @@ fn library_declarations_use_current_type_forms_and_explicit_public_signatures() 
         {
             for required in methods {
                 if required.public {
-                    public_effects(owner, &required.name, &required.effects);
+                    public_effects(
+                        owner,
+                        &required.name,
+                        &required.parameters,
+                        &required.effects,
+                    );
                 }
                 assert!(
-                    !required.parameters.iter().any(borrowed_scalar),
+                    !unnecessary_scalar_borrow(&required.parameters, &required.effects),
                     "{module}.{owner}.{}: scalar requirements should use value parameters",
                     required.name
                 );
@@ -370,22 +460,16 @@ fn library_declarations_use_current_type_forms_and_explicit_public_signatures() 
 fn resource_and_entropy_types_support_their_explicit_contract_views() {
     foster::compile(
         r#"
-import std.fs
 import std.fs.*
 
-import std.io
 import std.io.*
 
-import std.resource
 import std.resource.*
 
-import std.net.tcp
 import std.net.tcp.*
 
-import std.random
 import std.random.*
 
-import std.random.secure
 import std.random.secure.*
 
 func text<E>(value: &TextWriter<E>) -> () {}
@@ -441,10 +525,8 @@ fn map_contract_borrows_preserve_storage() {
 fn map_contract_borrows_reject_invalidated_storage() {
     let error = foster::compile(
         r#"
-import core.option
 import core.option.*
 
-import std.collections.map
 import std.collections.map.*
 
 func lookup(values: &Map<String, Int>) -> Option<&[values] Int> {

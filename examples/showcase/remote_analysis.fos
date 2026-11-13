@@ -1,7 +1,5 @@
 //! Remote actors, futures, and asynchronous source-analysis aggregation.
 
-import std.sequence
-
 import std.sequence.*
 import core.string.String
 

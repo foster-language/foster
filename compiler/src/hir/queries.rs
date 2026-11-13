@@ -3,16 +3,19 @@ use crate::ast;
 use super::{ExprId, LocalId, PackageHir};
 
 /// Borrowed parameters need their caller's place when the result exposes it or
-/// the function can mutate it. The source parameter already names that group.
+/// the function can mutate it. Any reshape can replace an overlapping binding;
+/// scalar snapshots also need protection against mutations through other groups,
+/// including callback captures.
 pub(crate) fn parameter_requires_storage(
     name: &str,
     result: Option<&ast::TypeExpr>,
     effects: &[ast::Effect],
+    scalar: bool,
 ) -> bool {
     type_exposes_group(result, name)
         || effects.iter().any(|effect| {
-            effect.target.root == name
-                && matches!(effect.kind, ast::EffectKind::Mut | ast::EffectKind::Reshape)
+            effect.kind == ast::EffectKind::Reshape
+                || ((effect.target.root == name || scalar) && effect.kind == ast::EffectKind::Mut)
         })
 }
 

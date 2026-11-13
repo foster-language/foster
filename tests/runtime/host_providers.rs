@@ -42,22 +42,16 @@ impl HostProvider for DeterministicHost {
 fn vm_uses_installed_provider_for_files_clocks_network_and_drop() {
     let compilation = foster::compile(
         r#"
-import core.result
 import core.result.*
 
-import std.host
 import std.host.*
 
-import std.fs
 import std.fs.*
 
-import std.io
 import std.io.*
 
-import std.time
 import std.time.*
 
-import std.net.tcp
 import std.net.tcp.*
 
 
@@ -100,19 +94,14 @@ func main() -> Int {
 #[test]
 fn application_providers_can_be_implemented_in_foster() {
     let compilation = foster::compile(r#"
-import core.bytes
 import core.bytes.*
 
-import core.result
 import core.result.*
 
-import std.host
 import std.host.*
 
-import std.io
 import std.io.*
 
-import std.net.tcp
 import std.net.tcp.*
 
 import std.path as paths

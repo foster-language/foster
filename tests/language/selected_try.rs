@@ -56,7 +56,6 @@ fn selected_try_syntax_round_trips_and_rejects_malformed_selectors() {
 #[test]
 fn selected_try_consumes_owned_operands() {
     let source = r#"
-import core.drop
 import core.drop.*
 
 interface Item implements Drop {}

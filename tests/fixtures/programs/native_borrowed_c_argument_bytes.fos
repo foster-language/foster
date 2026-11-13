@@ -1,0 +1,38 @@
+import core.bytes.Bytes
+import core.byte
+import std.ffi.CArguments
+
+type Resource {
+    number: Int
+}
+impl Resource {
+    func deinit() -> () {
+        println(self.number)
+    }
+}
+
+func append(arguments: &CArguments, data: &Bytes) -> () {
+    arguments.bytes(data)
+}
+
+func main() -> Int {
+    let resource = Resource {
+        number: 7
+    }
+    let arguments = CArguments.with_capacity(1)
+    let bytes = Bytes.from([Byte.unchecked(1), Byte.unchecked(0), Byte.unchecked(255), Byte.unchecked(42)])
+    append(arguments, bytes)
+    let first = arguments.reply()
+    assert(first.length == 13)
+    assert(first[0].int == 0 && first[1].int == 4)
+    assert(first[9].int == 1 && first[10].int == 0 && first[11].int == 255 && first[12].int == 42)
+    arguments.c_string("λ")
+    arguments.bytes(Bytes.empty())
+    let second = arguments.reply()
+    assert(second.length == 32)
+    assert(second[13].int == 3 && second[21].int == 206 && second[22].int == 187 && second[23].int == 0)
+    assert(first.length == 13 && first[12].int == 42)
+    assert(bytes.length == 4 && bytes[2].int == 255)
+    println(100)
+    42
+}

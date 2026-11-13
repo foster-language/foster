@@ -8,7 +8,6 @@ import std.host.RuntimeHost
 import std.io
 import std.io.ReadReady
 
-import std.net.tcp
 import std.net.tcp.NetworkError
 import std.net.tcp.Connection
 import std.net.tcp.Listener

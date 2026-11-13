@@ -18,7 +18,6 @@ import std.time.Instant
 import std.time.zone
 import std.time.zone.TimeZone
 
-import tzdata
 import tzdata.*
 
 func expected(records: &Bytes, position: &Int) -> Int {

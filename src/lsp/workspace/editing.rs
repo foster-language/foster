@@ -361,7 +361,7 @@ impl Workspace {
             else {
                 continue;
             };
-            let namespace = path == *target && !import.wildcard;
+            let namespace = path == *target;
             if namespace {
                 if qualifier.as_ref() == Some(local) {
                     items.extend(exported.clone());
@@ -369,7 +369,9 @@ impl Workspace {
                 if qualifier.is_none() {
                     insert_completion(&mut items, local, CompletionItemKind::MODULE, None);
                 }
-                continue;
+                if !import.wildcard {
+                    continue;
+                }
             }
             if qualifier.is_some() {
                 continue;
@@ -378,7 +380,11 @@ impl Workspace {
             for (name, item) in exported {
                 let (owner, member) = name.rsplit_once('.').unwrap_or(("", name));
                 if (import.wildcard && owner == prefix) || (!import.wildcard && name == prefix) {
-                    let name = import.alias.as_deref().unwrap_or(member);
+                    let name = import
+                        .alias
+                        .as_deref()
+                        .filter(|_| !import.wildcard)
+                        .unwrap_or(member);
                     let mut item = item.clone();
                     item.label = name.into();
                     item.insert_text = Some(name.into());
@@ -784,6 +790,15 @@ mod tests {
         let items = complete("import std.fs.read_text as read\nfunc edit() { rea| }");
         assert!(items.contains_key("read"));
         assert!(!items.contains_key("read_text"));
+    }
+
+    #[test]
+    fn wildcard_import_completion_exposes_the_namespace_and_public_items() {
+        let items = complete("import std.fs.*\nfunc edit() { | }");
+        assert_eq!(items["fs"].kind, Some(CompletionItemKind::MODULE));
+        assert!(items.contains_key("read_text"));
+        let items = complete("import std.fs.*\nfunc edit() { fs::| }");
+        assert!(items.contains_key("read_text"));
     }
 
     #[test]

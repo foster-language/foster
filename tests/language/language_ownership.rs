@@ -22,7 +22,6 @@ func main() -> Int { inspect(false) }
 
     let moved = foster::compile(
         r#"
-import core.string
 import core.string.*
 
 func discard_text(value: String) -> () [consume value] {}
@@ -187,7 +186,7 @@ type Counter {
 }
 
 impl Counter {
-    func increment(amount: &Int) -> Int [mut self] {
+    func increment(amount: Int) -> Int [mut self.value] {
         self.value = self.value + amount
         self.value
     }
@@ -233,10 +232,8 @@ func main() -> Int {
 #[test]
 fn remote_assertion_failures_are_delivered_through_futures() {
     let source = r#"
-import core.result
 import core.result.*
 
-import core.remote_error
 import core.remote_error.*
 
 type Worker {}
@@ -2772,7 +2769,6 @@ func main() -> Int {
 #[test]
 fn expression_temporaries_are_destroyed_on_try_return_paths() {
     let source = r#"
-import core.result
 import core.result.*
 
 

@@ -4,6 +4,13 @@ import core.string.*
 import core.option.Option
 import core.result.Result
 
+func heap_bytes() -> Bytes {
+    Bytes.from([Byte.unchecked(97), Byte.unchecked(206), Byte.unchecked(187), Byte.unchecked(240), Byte.unchecked(159), Byte.unchecked(153), Byte.unchecked(130)])
+}
+func surviving_span() -> Bytes {
+    let source = heap_bytes()
+    source.slice(0, source.length)
+}
 func main() -> Int {
     let raw = Bytes.from([Byte.unchecked(0), Byte.unchecked(128), Byte.unchecked(255), Byte.unchecked(42)])
     let copied = raw.slice(1, 3)
@@ -12,6 +19,20 @@ func main() -> Int {
     assert(raw.slice(0, 0).length == 0)
     assert(raw.slice(4, 4).length == 0)
     assert(raw.copy().hex() == raw.hex())
+    :independent {
+        let source = heap_bytes()
+        let whole = source.slice(0, source.length)
+        let duplicate = source.copy()
+        source = "x".bytes
+        assert(whole.hex() == "61cebbf09f9982")
+        assert(duplicate.hex() == whole.hex())
+        let writable = whole.list()
+        writable[0] = Byte.unchecked(122)
+        assert(whole.hex() == "61cebbf09f9982")
+        assert(duplicate.hex() == whole.hex())
+        assert(Bytes.empty().slice(0, 0).length == 0)
+        assert(surviving_span().hex() == "61cebbf09f9982")
+    }
     branch String.from_utf8(move copied) {
         Result.Error(_) -> ()
         _ -> panic("arbitrary byte slices must not become text")

@@ -111,6 +111,15 @@ pub type String implements Copy, Sequence<String>, Sized, Iterable<String> {
     /// Returns the longest prefix whose Unicode scalars satisfy `predicate`.
     /// Passes each scalar by value, stopping at the first false result.
     pub func scalar_take_while(predicate: &func(CodePoint) -> Bool) -> String [read predicate, read self]
+    /// Scans Unicode scalars from a scalar-aligned UTF-8 byte offset, returning the accepted end byte offset.
+    /// Writes the accepted scalar count to `count`. Calls `predicate` once per inspected scalar,
+    /// including the first rejected scalar, using a stable byte snapshot. Asserts for an invalid start.
+    /// Resets `count` before scanning and increments it after each accepted scalar, so a callback
+    /// borrowing `count` observes the accepted prefix. An invalid start leaves `count` untouched.
+    pub func scalar_prefix_end(start: Int, predicate: &func(&CodePoint) -> Bool, count: &Int) -> Int [read self, read predicate, mut count]
+    /// Copies the UTF-8 byte range `[start, end)` as independent text; immutable backing may be shared.
+    /// Asserts unless the bounds are ordered, in range, and at Unicode scalar boundaries.
+    pub func byte_slice(start: Int, end: Int) -> String [read self]
     /// Slices a clamped half-open scalar range; this may split a grapheme cluster.
     pub func scalar_slice(start: Int, end: Int) -> String [read self]
     /// Returns the longest prefix whose grapheme clusters satisfy `predicate`.
@@ -151,7 +160,9 @@ impl String {
 
     /// Returns an independent text value; immutable byte storage may be shared.
     pub func copy() -> Self [read self] {
-        self + ""
+        String {
+            value: self.bytes
+        }
     }
 
     /// Validates UTF-8 in Foster and takes ownership of the immutable byte storage without decoding or copying it.
@@ -237,6 +248,47 @@ impl String {
             end = source.checkpoint()
         }
         decode_bytes(source.data.slice(0, end))
+    }
+
+    /// Scans a stable UTF-8 snapshot from `start`, writing the accepted scalar count.
+    /// Calls `predicate` once per inspected scalar, including the rejected scalar.
+    /// Returns the accepted end byte offset; asserts unless `start` is a scalar boundary in range.
+    /// Resets `count` before scanning, then increments it after each accepted scalar. Callbacks may
+    /// observe that binding through a read-only borrow; an invalid start leaves it untouched.
+    pub func scalar_prefix_end(start: Int, predicate: &func(&CodePoint) -> Bool, count: &Int) -> Int {
+        let data = self.bytes
+        assert(byte_boundary?(data, start))
+        let end = start
+        count = 0
+        while end < data.length {
+            let first = data[end].int
+            let c = branch {
+                first < 128 -> from_code_point(first)
+                _ -> scalar_at(data, end)
+            }
+            break if !predicate(c)
+            end = branch {
+                first < 128 -> end + 1
+                _ -> end + scalar_width(first)
+            }
+            count = count + 1
+        }
+        end
+    }
+
+    /// Copies a checked scalar-aligned UTF-8 byte range as independent text.
+    /// Asserts for reversed, out-of-range, or split-scalar bounds; immutable backing may be shared.
+    pub func byte_slice(start: Int, end: Int) -> String {
+        let data = self.bytes
+        // Whole text already proves both boundaries. Build an independent
+        // String owner directly, without calling checked byte slicing.
+        return String {
+            value: self.bytes
+        } if start == 0 && end == data.length
+        assert(end >= start && byte_boundary?(data, start) && byte_boundary?(data, end))
+        String {
+            value: data.slice(start, end)
+        }
     }
 
     /// Slices a clamped half-open scalar range; this may split a grapheme cluster.
@@ -624,14 +676,14 @@ impl StringCursor {
     /// Reads the next scalar without changing the position.
     pub func peek() -> Option<CodePoint> {
         branch {
-            self.offset >= self.data.length -> Option.None _ -> Option.Some(self.scalar())
+            self.offset >= self.data.length -> Option.None _ -> Option.Some(scalar_at(self.data, self.offset))
         }
     }
     /// Moves to a scalar-aligned UTF-8 byte offset in `[0, byte_length]`.
     /// Returns false for an invalid boundary or out-of-range offset without moving.
     /// Offsets do not encode source identity; use checkpoints from this snapshot.
     pub func restore(position: Int) -> Bool {
-        return false if !self.boundary?(position)
+        return false if !byte_boundary?(self.data, position)
         self.offset = position
         true
     }
@@ -645,7 +697,7 @@ impl StringCursor {
     /// Copies text between scalar-aligned byte offsets `[start, end)` without moving.
     /// Returns `None` for reversed bounds, out-of-range offsets, or split UTF-8 scalars.
     pub func copy_text_span(start: Int, end: Int) -> Option<String> {
-        return Option.None if end < start || !self.boundary?(start) || !self.boundary?(end)
+        return Option.None if end < start || !byte_boundary?(self.data, start) || !byte_boundary?(self.data, end)
         // The snapshot is validated UTF-8; scalar-aligned endpoints preserve validity.
         Option.Some(String {
             value: self.data.slice(start, end)
@@ -659,14 +711,6 @@ impl StringCursor {
     pub func empty?() -> Bool {
         self.offset == self.data.length
     }
-    /// Checks that an offset does not split a UTF-8 encoding.
-    func boundary?(position: Int) -> Bool {
-        return false if position < 0 || position > self.data.length
-        return true if position == self.data.length
-        let first = self.data[position].int
-        first < 128 || first >= 192
-    }
-
     /// Returns the next complete Unicode scalar, or None after exhaustion.
     pub func next() -> Option<CodePoint> {
         branch {
@@ -677,28 +721,37 @@ impl StringCursor {
 
     /// Reads one scalar and advances the byte offset; callers ensure the cursor is nonempty.
     func next_scalar() -> CodePoint {
-        let value = self.scalar()
+        let value = scalar_at(self.data, self.offset)
         self.offset = self.offset + scalar_width(self.data[self.offset].int)
         value
     }
 
-    /// Decodes the scalar at the current nonempty position without advancing.
-    func scalar() -> CodePoint {
-        let first = self.data[self.offset].int
-        let width = scalar_width(first)
-        let scalar = branch {
-            width == 1 -> first
-            width == 2 -> first - 192
-            width == 3 -> first - 224
-            _ -> first - 240
-        }
-        let index = 1
-        while index < width {
-            scalar = scalar * 64 + self.data[self.offset + index].int - 128
-            index = index + 1
-        }
-        from_code_point(scalar)
+}
+
+/// Checks an offset against validated UTF-8 without indexing past either end.
+func byte_boundary?(data: &Bytes, position: Int) -> Bool {
+    return false if position < 0 || position > data.length
+    return true if position == data.length
+    let first = data[position].int
+    first < 128 || first >= 192
+}
+
+/// Decodes a nonempty scalar-aligned position in validated UTF-8 storage.
+func scalar_at(data: &Bytes, offset: Int) -> CodePoint {
+    let first = data[offset].int
+    let width = scalar_width(first)
+    let scalar = branch {
+        width == 1 -> first
+        width == 2 -> first - 192
+        width == 3 -> first - 224
+        _ -> first - 240
     }
+    let index = 1
+    while index < width {
+        scalar = scalar * 64 + data[offset + index].int - 128
+        index = index + 1
+    }
+    from_code_point(scalar)
 }
 /// Returns the encoded width of a valid UTF-8 leading byte.
 func scalar_width(first: Int) -> Int {
@@ -794,6 +847,29 @@ test "string algorithms preserve Unicode text" {
     assert("".split(",") == [""])
     assert("AZλ🙂".lower() == "azλ🙂")
     assert("azλ🙂".upper() == "AZΛ🙂")
+    ()
+}
+
+test "byte slices and prefix checkpoints preserve scalar boundaries" {
+    let text = "zaλ中🙂é!?"
+    let count = 99
+    let end = text.scalar_prefix_end(1, (c: &CodePoint) -> c != '!', count)
+    assert(count == 6 && end == 14)
+    assert(text.byte_slice(1, end) == "aλ中🙂é")
+    assert(text.byte_slice(0, text.byte_length()) == text)
+    assert(text.byte_slice(end, end) == "")
+    assert(text.scalar_prefix_end(end, (c: &CodePoint) -> false, count) == end)
+    assert(count == 0)
+    assert(text.scalar_prefix_end(text.byte_length(), (c: &CodePoint) -> panic("past end"), count) == text.byte_length())
+    assert(count == 0)
+    assert("".scalar_prefix_end(0, (c: &CodePoint) -> panic("empty predicate"), count) == 0)
+    assert(count == 0)
+    let original = "aλ🙂"
+    let copied = original.copy()
+    let bytes = original.bytes
+    original = "changed"
+    assert(copied == "aλ🙂" && bytes.hex() == "61cebbf09f9982")
+    assert(original == "changed")
     ()
 }
 

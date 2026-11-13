@@ -204,6 +204,11 @@ fn copy_native_buffer_elements(
     let length = builder
         .ins()
         .load(word, MemFlagsData::trusted(), source, length_offset as i32);
+    if element.pointee.is_none() {
+        let bytes = builder.ins().imul_imm_u(length, i64::from(element.size));
+        copy_native_bytes(builder, module, target_data, source_data, bytes)?;
+        return Ok(());
+    }
     let loop_block = builder.create_block();
     let copy = builder.create_block();
     let finish = builder.create_block();
@@ -281,6 +286,16 @@ pub(super) fn native_buffer_tail(
     let target_data = builder
         .ins()
         .load(word, MemFlagsData::trusted(), target, data_offset as i32);
+    if element.pointee.is_none() {
+        let first = builder
+            .ins()
+            .iadd_imm_s(source_data, i64::from(element.size));
+        let bytes = builder
+            .ins()
+            .imul_imm_u(tail_length, i64::from(element.size));
+        copy_native_bytes(builder, module, target_data, first, bytes)?;
+        return Ok(target);
+    }
     let loop_block = builder.create_block();
     let copy = builder.create_block();
     let finish = builder.create_block();
@@ -324,7 +339,11 @@ fn copy_native_buffer_data(
     target_data: ClifValue,
     length: ClifValue,
     element: ValueLayout,
-) {
+) -> Result<(), FosterError> {
+    if element.pointee.is_none() {
+        let bytes = builder.ins().imul_imm_u(length, i64::from(element.size));
+        return copy_native_bytes(builder, module, target_data, source_data, bytes);
+    }
     let word = module.target_config().pointer_type();
     let loop_block = builder.create_block();
     let copy = builder.create_block();
@@ -352,6 +371,7 @@ fn copy_native_buffer_data(
     let next = builder.ins().iadd_imm_s(index, 1);
     builder.ins().jump(loop_block, &[next.into()]);
     builder.switch_to_block(finish);
+    Ok(())
 }
 
 pub(super) fn allocate_native_buffer_dynamic(
@@ -495,7 +515,7 @@ fn push_native_buffer_with_cleanup(
         },
         &[size, align],
     )?;
-    copy_native_buffer_data(builder, module, old_data, new_data, length, element);
+    copy_native_buffer_data(builder, module, old_data, new_data, length, element)?;
     store_physical_value(builder, object, data_offset, new_data);
     store_physical_value(builder, object, capacity_offset, new_capacity);
     let old_size = builder

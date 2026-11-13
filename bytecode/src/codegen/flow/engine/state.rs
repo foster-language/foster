@@ -8,9 +8,56 @@ use std::collections::{HashMap, HashSet};
 // SSA numbering can include many block arguments. Share unchanged chunks between
 // program points instead of cloning a dense type array for every instruction.
 const BINDING_CHUNK: usize = 64;
+const BINDING_PAGE: usize = 64;
+type BindingChunk = std::sync::Arc<Vec<Option<ExecutableType>>>;
+
+// Share the chunk index as well as its leaves. Large SSA graphs can have many
+// block arguments: cloning a flat chunk index at every instruction is quadratic
+// even when almost all type chunks are unchanged.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct BindingChunks {
+    pages: Vec<std::sync::Arc<Vec<BindingChunk>>>,
+    len: usize,
+}
+impl BindingChunks {
+    fn empty(len: usize, empty: &BindingChunk) -> Self {
+        let mut pages = Vec::with_capacity(len.div_ceil(BINDING_PAGE));
+        if len >= BINDING_PAGE {
+            let page = std::sync::Arc::new(vec![empty.clone(); BINDING_PAGE]);
+            pages.resize(len / BINDING_PAGE, page);
+        }
+        let remainder = len % BINDING_PAGE;
+        if remainder != 0 {
+            pages.push(std::sync::Arc::new(vec![empty.clone(); remainder]));
+        }
+        Self { pages, len }
+    }
+    fn len(&self) -> usize {
+        self.len
+    }
+    fn iter(&self) -> impl Iterator<Item = &BindingChunk> {
+        self.pages
+            .iter()
+            .flat_map(|page| page.iter())
+            .take(self.len)
+    }
+}
+impl std::ops::Index<usize> for BindingChunks {
+    type Output = BindingChunk;
+    fn index(&self, index: usize) -> &Self::Output {
+        assert!(index < self.len);
+        &self.pages[index / BINDING_PAGE][index % BINDING_PAGE]
+    }
+}
+impl std::ops::IndexMut<usize> for BindingChunks {
+    fn index_mut(&mut self, index: usize) -> &mut Self::Output {
+        assert!(index < self.len);
+        &mut std::sync::Arc::make_mut(&mut self.pages[index / BINDING_PAGE])[index % BINDING_PAGE]
+    }
+}
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FlowBindings {
-    chunks: Vec<std::sync::Arc<Vec<Option<ExecutableType>>>>,
+    chunks: BindingChunks,
     empty: std::sync::Arc<Vec<Option<ExecutableType>>>,
     len: usize,
 }
@@ -18,7 +65,7 @@ impl FlowBindings {
     pub fn empty(len: usize) -> Self {
         let empty = std::sync::Arc::new(vec![None; BINDING_CHUNK]);
         Self {
-            chunks: vec![empty.clone(); len.div_ceil(BINDING_CHUNK)],
+            chunks: BindingChunks::empty(len.div_ceil(BINDING_CHUNK), &empty),
             empty,
             len,
         }
@@ -306,6 +353,36 @@ pub(super) fn merge_state(
 #[cfg(test)]
 mod binding_tests {
     use super::*;
+    #[test]
+    fn flow_snapshots_share_index_pages_and_isolate_boundary_writes() {
+        let boundary = BINDING_CHUNK * BINDING_PAGE;
+        let mut original = FlowBindings::empty(boundary * 3 + 1);
+        original[0] = Some(ExecutableType::Integer);
+        original[boundary] = Some(ExecutableType::Bool);
+        let mut branch = original.clone();
+        assert!(std::sync::Arc::ptr_eq(
+            &original.chunks.pages[0],
+            &branch.chunks.pages[0]
+        ));
+        branch[boundary] = None;
+        branch[boundary * 3] = Some(ExecutableType::Byte);
+        assert_eq!(original[boundary], Some(ExecutableType::Bool));
+        assert_eq!(original[boundary * 3], None);
+        assert!(std::sync::Arc::ptr_eq(
+            &original.chunks.pages[0],
+            &branch.chunks.pages[0]
+        ));
+        assert!(!std::sync::Arc::ptr_eq(
+            &original.chunks.pages[1],
+            &branch.chunks.pages[1]
+        ));
+        assert_eq!(
+            branch.present().map(|(index, _)| index).collect::<Vec<_>>(),
+            vec![0, boundary * 3]
+        );
+        assert_eq!(branch.iter().count(), boundary * 3 + 1);
+        assert!(FlowBindings::empty(0).present().next().is_none());
+    }
     #[test]
     fn flow_snapshots_isolate_writes_across_chunk_boundaries() {
         let mut original = FlowBindings::empty(BINDING_CHUNK * 3 + 1);

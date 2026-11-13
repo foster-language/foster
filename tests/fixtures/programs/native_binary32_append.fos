@@ -1,0 +1,45 @@
+import core.bytes.Bytes
+import core.byte
+import core.float
+import std.ffi.CArguments
+
+type Resource {
+    number: Int
+}
+impl Resource {
+    func deinit() -> () {
+        println(self.number)
+    }
+}
+
+func main() -> Int {
+    let resource = Resource {
+        number: 7
+    }
+    let output = [Byte.unchecked(42)]
+    let expected = [Byte.unchecked(42)]
+    for value in [0.0, -0.0, 1.0, -2.5, 0.15625, 1.0000000596046448, 1.0000001788139343, 1e-45, -1e-45, 1e-50, 3.4028234663852886e38, 1e300, -1e300, (-1.0).sqrt()] {
+        value.append_f32_le_bytes(output)
+        for octet in value.to_f32_le_bytes() {
+            expected.push(octet)
+        }
+    }
+    assert(Bytes.from(move output) == Bytes.from(move expected))
+    let sized = CArguments.with_capacity(24)
+    let growing = CArguments.empty()
+    sized.integer(-42)
+    sized.floating(-2.5)
+    sized.integer(255)
+    growing.integer(-42)
+    growing.floating(-2.5)
+    growing.integer(255)
+    let snapshot = sized.reply()
+    assert(snapshot == growing.reply())
+    assert(snapshot.length == 25)
+    sized.integer(100)
+    growing.integer(100)
+    assert(sized.reply() == growing.reply())
+    assert(snapshot.length == 25)
+    println(100)
+    42
+}

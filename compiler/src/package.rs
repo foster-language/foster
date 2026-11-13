@@ -1120,7 +1120,6 @@ impl Package {
                 }) {
                     // Rebasing a root file must preserve its source-level qualifier.
                     if count == import.path.len()
-                        && !import.wildcard
                         && import.alias.is_none()
                         && import.path.last() != rewritten.last()
                     {

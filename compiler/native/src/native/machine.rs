@@ -130,9 +130,12 @@ pub(super) fn store_physical_value(
     offset: u32,
     value: ClifValue,
 ) {
-    builder
+    let inst = builder
         .ins()
         .store(MemFlagsData::trusted(), value, object, offset as i32);
+    builder
+        .memory_effects
+        .record(inst, super::memory_effects::Effect::ValueWrite);
 }
 
 pub(super) fn physical_cranelift_type(kind: ScalarKind, pointer_type: ClifType) -> ClifType {

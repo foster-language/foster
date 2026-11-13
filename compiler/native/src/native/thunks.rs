@@ -29,7 +29,7 @@ fn concrete_closure_target(
         .map(|target| (target, captures.len()))
 }
 
-fn reference_callable_signature(
+pub(super) fn reference_callable_signature(
     layouts: NativeLayouts<'_>,
     callable: LayoutId,
     actual: &[NativeType],
@@ -50,7 +50,7 @@ fn reference_callable_signature(
     }
     let expected = parameters
         .iter()
-        .map(|p| super::native_verification_type(layouts.metadata, layouts.logical, &p.ty, None))
+        .map(|p| super::callable_parameter_type(layouts.metadata, layouts.logical, p))
         .collect::<Result<Vec<_>, _>>()?;
     let expected_result =
         super::native_verification_type(layouts.metadata, layouts.logical, expected_result, None)?;
@@ -180,17 +180,41 @@ pub(super) fn define_function(
     backend: &NativeBackend<'_>,
     result_constructor: Option<ir::Value>,
 ) -> Result<(), FosterError> {
+    let regional = backend.region_functions.get(&prepared.instance.ir_function) == Some(&native_id);
+    if result_constructor.is_none()
+        && backend.callable_specialization
+        && super::loop_versioning::define(module, prepared, native_id, backend, regional)?
+    {
+        return Ok(());
+    }
+    define_function_body(
+        module,
+        prepared,
+        native_id,
+        backend,
+        result_constructor,
+        regional,
+        None,
+    )
+}
+
+pub(super) fn define_function_body(
+    module: &mut PhysicalModule,
+    prepared: &NativeFunction,
+    native_id: FuncId,
+    backend: &NativeBackend<'_>,
+    result_constructor: Option<ir::Value>,
+    regional: bool,
+    version: Option<&super::loop_versioning::Version>,
+) -> Result<(), FosterError> {
     let instance = &prepared.instance;
     let function = &backend.ir.program.functions[&instance.key.function];
-    let frontend_config = module.target_config();
     let mut context = module.make_context();
     context.func.signature = super::machine::context_signature(
         module,
         &backend.ir.function_types[&instance.ir_function],
     );
-    if result_constructor.is_some()
-        || backend.region_functions.get(&instance.ir_function) == Some(&native_id)
-    {
+    if result_constructor.is_some() || regional {
         context
             .func
             .signature
@@ -200,15 +224,21 @@ pub(super) fn define_function(
     let mut builder_context = FunctionBuilderContext::new();
     {
         let mut builder = FunctionBuilder::new(&mut context.func, &mut builder_context);
-        lower_native_ir(
-            &mut builder,
-            module,
-            prepared,
-            backend,
-            result_constructor,
-            backend.region_functions.get(&instance.ir_function) == Some(&native_id),
-        )?;
-        builder.finalize(frontend_config);
+        if !backend.bulk_copies
+            || result_constructor.is_some()
+            || !super::bulk_copy::lower(&mut builder, module, prepared, backend, regional)?
+        {
+            lower_native_ir(
+                &mut builder,
+                module,
+                prepared,
+                backend,
+                result_constructor,
+                regional,
+                version,
+            )?;
+        }
+        builder.finish(module, native_id);
     }
     module
         .plan_function(native_id, &mut context)
@@ -228,7 +258,6 @@ pub(super) fn define_context_entry(
     let target = prepared.instance.ir_function;
     let mut context = module.make_context();
     context.func.signature = signature(module, &backend.ir.function_types[&target]);
-    let config = module.target_config();
     let mut builder_context = FunctionBuilderContext::new();
     {
         let mut builder = FunctionBuilder::new(&mut context.func, &mut builder_context);
@@ -243,7 +272,7 @@ pub(super) fn define_context_entry(
         let results = builder.inst_results(call).to_vec();
         builder.ins().return_(&results);
         builder.seal_all_blocks();
-        builder.finalize(config);
+        builder.finish(module, entry_id);
     }
     module
         .plan_function(entry_id, &mut context)
@@ -281,7 +310,6 @@ pub(super) fn define_callable_thunks(
         };
         let mut context = module.make_context();
         context.func.signature = signature(module, &thunk_signature);
-        let frontend_config = module.target_config();
         let mut builder_context = FunctionBuilderContext::new();
         {
             let mut builder = FunctionBuilder::new(&mut context.func, &mut builder_context);
@@ -337,7 +365,7 @@ pub(super) fn define_callable_thunks(
             let results = builder.inst_results(call).to_vec();
             builder.ins().return_(&results);
             builder.seal_all_blocks();
-            builder.finalize(frontend_config);
+            builder.finish(module, thunk_id);
         }
         module
             .plan_function(thunk_id, &mut context)
@@ -421,7 +449,6 @@ pub(super) fn define_remote_thunks(
                 result: NativeType::Int,
             },
         );
-        let frontend_config = module.target_config();
         let mut builder_context = FunctionBuilderContext::new();
         {
             let mut builder = FunctionBuilder::new(&mut context.func, &mut builder_context);
@@ -481,7 +508,7 @@ pub(super) fn define_remote_thunks(
                 native_to_remote_word(&mut builder, module, result, target_signature.result);
             builder.ins().return_(&[result]);
             builder.seal_all_blocks();
-            builder.finalize(frontend_config);
+            builder.finish(module, thunk_id);
         }
         module
             .plan_function(thunk_id, &mut context)

@@ -1,0 +1,87 @@
+import std.process.Arguments
+import core.bytes.Bytes
+import core.code_point.*
+
+func integer(first: Bool) -> func(&Int) -> Int {
+    branch first {
+        true -> (value: &Int) -> value + 2
+        false -> (value: &Int) -> value - 2
+    }
+}
+func floating(first: Bool) -> func(&Float) -> Float {
+    branch first {
+        true -> (value: &Float) -> value + 2.0
+        false -> (value: &Float) -> value - 2.0
+    }
+}
+func apply_integer(callback: &func(&Int) -> Int, value: &Int) -> Int {
+    callback(value)
+}
+func apply_float(callback: &func(&Float) -> Float, value: &Float) -> Float {
+    callback(value)
+}
+func borrow_first(left: &Int, right: &Int) -> &[left] Int {
+    & left
+}
+func borrow_select(callback: &func(&[left] Int, &Int) -> &[left] Int, left: &Int, right: &Int) -> &[left] Int {
+    callback(& left, & right)
+}
+func count_characters(callback: &func(&CodePoint) -> Bool, length: Int) -> Int {
+    let count = 0
+    let index = 0
+    while index < length {
+        let character = branch index == 127 {
+            true -> 'λ'
+            _ -> 'a'
+        }
+        if callback(character) {
+            count = count + 1
+        }
+        index = index + 1
+    }
+    count
+}
+func byte_count(callback: &func(&CodePoint) -> Bool, data: &Bytes) -> Int {
+    let end = 0
+    while end < data.length {
+        let c = from_code_point(data[end].int)
+        break if !callback(c)
+        end = end + 1
+    }
+    end
+}
+func point_predicate() -> func(&CodePoint) -> Bool {
+    (c: &CodePoint) -> c == 'a'
+}
+func changing_predicates(first: &func(&CodePoint) -> Bool) -> Int {
+    let accepted = 0
+    let index = 0
+    while index < 2 {
+        if first('a') {
+            accepted = accepted + 1
+        }
+        first = (c: &CodePoint) -> false
+        index = index + 1
+    }
+    accepted
+}
+
+func main(arguments: Arguments) -> Int {
+    let first = arguments.values.length == 0
+    let number = branch first {
+        true -> 40 _ -> 44
+    }
+    let real = branch first {
+        true -> 40.0 _ -> 44.0
+    }
+    assert(apply_float(floating(first), real) == 42.0)
+    assert(count_characters((c: &CodePoint) -> c >= 'a' && c <= 'z', 256) == 255)
+    assert(byte_count((c: &CodePoint) -> c >= 'a' && c <= 'z', "abc!def".bytes) == 3)
+    assert(byte_count((c: &CodePoint) -> c >= 'a' && c <= 'z', "".bytes) == 0)
+    let changeable = point_predicate()
+    assert(changing_predicates(changeable) == 1)
+    let view = borrow_select(borrow_first, number, 1)
+    assert(apply_integer(integer(first), number) == 42)
+    assert(view.copy() == number)
+    apply_integer(integer(first), number)
+}

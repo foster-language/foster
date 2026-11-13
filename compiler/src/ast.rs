@@ -136,6 +136,8 @@ pub struct MethodRequirement {
 pub struct Import {
     pub span: std::ops::Range<usize>,
     pub path: Vec<String>,
+    /// For wildcard imports, only internal module rebasing may set this alias;
+    /// it preserves the namespace name without renaming the selected items.
     pub alias: Option<String>,
     pub wildcard: bool,
 }

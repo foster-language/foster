@@ -313,10 +313,8 @@ func main() -> Int {
 fn initializes_address_taken_pattern_binding_homes() {
     let compilation = foster::compile(
         r#"
-import core.list
 import core.list.*
 
-import core.option
 import core.option.*
 
 enum Tree = Empty | Array(List<Int>)
@@ -392,16 +390,12 @@ func main() -> Int {
 fn lowers_native_lists_and_core_list_algorithms() {
     let compilation = foster::compile(
         r#"
-import core.list
 import core.list.*
 
-import core.option
 import core.option.*
 
-import core.float
 import core.float.*
 
-import core.byte
 import core.byte.*
 
 
@@ -449,16 +443,12 @@ func main() -> Int {
 fn lowers_string_algorithms_and_descriptor_backed_bytes() {
     let compilation = foster::compile(
         r#"
-import core.byte
 import core.byte.*
 
-import core.string
 import core.string.*
 
-import core.bytes
 import core.bytes.*
 
-import core.result
 import core.result.*
 
 
@@ -498,13 +488,10 @@ func main() -> String {
 fn lowers_foster_written_byte_buffers_over_native_lists() {
     let compilation = foster::compile(
         r#"
-import core.byte
 import core.byte.*
 
-import core.bytes
 import core.bytes.*
 
-import core.bytes.buffer
 import core.bytes.buffer.*
 
 
@@ -756,10 +743,8 @@ fn lowers_native_path_environment_filesystem_clock_and_entropy_services() {
     let executable = directory.join(format!("host-services{}", std::env::consts::EXE_SUFFIX));
     let compilation = foster::compile(
         r#"
-import core.bytes
 import core.bytes.*
 
-import core.result
 import core.result.*
 
 import std.env as environment
@@ -768,16 +753,13 @@ import std.env.*
 import std.fs as filesystem
 import std.fs.*
 
-import std.io
 import std.io.*
 
 import std.path as paths
 import std.path.*
 
-import std.random
 import std.random.*
 
-import std.time
 import std.time.*
 
 
@@ -878,10 +860,8 @@ fn lowers_native_tcp_resource_handles() {
     });
     let source = format!(
         r#"
-import core.result
 import core.result.*
 
-import std.net.tcp
 import std.net.tcp.*
 
 

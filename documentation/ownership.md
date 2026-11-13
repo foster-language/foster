@@ -123,7 +123,6 @@ restore a parent that was moved out.
 `core.copy.Copy` adds explicit copying for ownership-bearing values:
 
 ```foster
-import core.copy
 import core.copy.Copy
 import core.copy.*
 import core.drop

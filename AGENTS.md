@@ -35,7 +35,8 @@ and the standard library are written in `.fos` files.
   `value.field`, and `value.method()`. Zero-argument methods still require `()`.
 - Imports expose public declarations; a public type does not make its fields public.
   Modules, types, functions without `self`, and constants use the same `import` form.
-  `import module.*` selects immediate public declarations together. Use `as` for named aliases.
+  `import module.*` binds the module namespace and selects immediate public declarations
+  together; a separate `import module` is unnecessary. Use `as` for named aliases.
 - Methods and required methods have implicit `self`; omit it from parameter lists.
   Function declarations in types and enums are public by default; `impl` functions
   are private by default and need `pub` for public implementations.

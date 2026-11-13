@@ -108,19 +108,26 @@ pub(super) fn lower(
         Builtin::CArgumentsInteger | Builtin::CArgumentsFloat => builder.ins().iconst(word, 8),
         Builtin::CArgumentsReserve => lowered[1],
         Builtin::CArgumentsBytes => {
-            let NativeType::Object(bytes_layout) = function.value_type(arguments[1]) else {
+            let (bytes, bytes_type) = native_reference_receiver(
+                builder,
+                module,
+                lowered[1],
+                function.value_type(arguments[1]),
+                backend,
+            )?;
+            let NativeType::Object(bytes_layout) = bytes_type else {
                 return Err(native_error("C argument extension requires Bytes"));
             };
             let (data, length) = native_bytes_layout(bytes_layout, objects)?;
             source_data = Some(builder.ins().load(
                 word,
                 MemFlagsData::trusted(),
-                lowered[1],
+                bytes,
                 data as i32,
             ));
             builder
                 .ins()
-                .load(word, MemFlagsData::trusted(), lowered[1], length as i32)
+                .load(word, MemFlagsData::trusted(), bytes, length as i32)
         }
         _ => unreachable!(),
     };

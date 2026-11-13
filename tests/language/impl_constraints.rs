@@ -62,7 +62,6 @@ fn symbolic_constraints_are_order_independent_and_deduplicated() {
 fn constrained_bodies_keep_requirements_in_closures_and_reference_calls() {
     runs(
         r#"
-import core.copy
 import core.copy.*
 
 type Box<T> { value: T }
@@ -117,7 +116,6 @@ func main() -> Int { Pair { key: 0, value: Item { value: 42 } }.read() }
 #[test]
 fn structural_arguments_check_conditional_method_availability() {
     let source = r#"
-import core.copy
 import core.copy.*
 
 pub interface Answer { pub func answer() -> Int }
@@ -136,7 +134,6 @@ func main() -> Int { answer(Box { value: 1 }) }
 #[test]
 fn unconstrained_generic_cannot_forward_to_constrained_method() {
     let source = r#"
-import core.copy
 import core.copy.*
 
 type Box<T> { value: T }
@@ -165,7 +162,7 @@ fn conditional_runtime_hooks_are_rejected() {
         "deinit() -> () { () }",
     ] {
         let source = format!(
-            "import core.copy\nimport core.copy.*\n\ntype Box<T> {{ value: T }}\nimpl Box<T & Copy> {{ func {member} }}\nfunc main() -> Int {{ 42 }}"
+            "import core.copy.*\n\ntype Box<T> {{ value: T }}\nimpl Box<T & Copy> {{ func {member} }}\nfunc main() -> Int {{ 42 }}"
         );
         let error = foster::compile(&source).err().unwrap();
         assert!(
@@ -179,7 +176,6 @@ fn conditional_runtime_hooks_are_rejected() {
 #[test]
 fn overload_selection_filters_unsatisfied_constraints() {
     let source = r#"
-import core.copy
 import core.copy.*
 
 type Item { value: Int }
@@ -199,7 +195,6 @@ func main() -> Int { Box { value: Item { value: 1 } }.answer(true) }
 fn multiple_requirements_and_generic_forwarding() {
     runs(
         r#"
-import core.copy
 import core.copy.*
 
 pub interface Number { pub func number() -> Int [read self] }
@@ -222,7 +217,6 @@ func main() -> Int { Box { value: Item { value: 42 } }.number() }
 #[test]
 fn constrained_associated_function_value_is_checked() {
     let source = r#"
-import core.copy
 import core.copy.*
 
 type Box<T> { value: T }
@@ -244,7 +238,6 @@ func main() -> Int {
 fn conditional_methods_do_not_discharge_unconditional_contracts() {
     let error = foster::compile(
         r#"
-import core.copy
 import core.copy.*
 
 pub type Box<T> { value: T, pub func answer() -> Int }
@@ -265,7 +258,6 @@ fn requirement_checks_result_and_effects() {
     ] {
         let source = format!(
             r#"
-import core.copy
 import core.copy.*
 
 pub type Item {{ value: Int }}
@@ -309,7 +301,6 @@ func main() -> Int {
 fn runtime_conformance_cannot_erase_conditional_methods() {
     let error = foster::compile(
         r#"
-import core.copy
 import core.copy.*
 
 pub interface Answer { pub func answer() -> Int }
@@ -345,7 +336,7 @@ fn constraints_do_not_create_ordered_specialization() {
         "impl Box<T & Copy> { func answer() -> Int { 42 } }\nimpl Box<T> { func answer() -> Int { 0 } }",
     ] {
         let source = format!(
-            "import core.copy\nimport core.copy.*\n\ntype Box<T> {{ value: T }}\n{methods}\nfunc main() -> Int {{ 42 }}"
+            "import core.copy.*\n\ntype Box<T> {{ value: T }}\n{methods}\nfunc main() -> Int {{ 42 }}"
         );
         assert!(foster::compile(&source).is_err());
     }
@@ -355,7 +346,6 @@ fn constraints_do_not_create_ordered_specialization() {
 fn copy_constraint_preserves_the_concrete_result_type() {
     let compilation = foster::compile(
         r#"
-import core.copy
 import core.copy.*
 
 type Box<T> { value: T }
@@ -377,7 +367,6 @@ func main() -> Int { Box { value: 42 }.copied() }
 fn missing_copy_is_rejected_even_when_the_method_body_does_not_copy() {
     let error = foster::compile(
         r#"
-import core.copy
 import core.copy.*
 
 type NoCopy { value: Int }
@@ -395,7 +384,6 @@ func main() -> Int { Box { value: NoCopy { value: 1 } }.answer() }
 fn explicit_impl_clause_satisfies_copy_without_type_composition() {
     let compilation = foster::compile(
         r#"
-import core.copy
 import core.copy.*
 
 pub type Item { value: Int }

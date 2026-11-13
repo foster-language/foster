@@ -248,6 +248,19 @@ impl Checker<'_> {
                     // pointee's ownership. Retained reference types still unify their
                     // groups normally, including callable result provenance.
                     let expected = match (self.resolved(a.ty), self.resolved(b.ty.clone())) {
+                        // The anonymous reference on an effectful borrowed-scalar
+                        // contract preserves storage for possible alias writes.
+                        // A pure value implementation can read that slot once;
+                        // native callable adaptation performs the load.
+                        (Ty::Reference(group, value), actual)
+                            if !invariant
+                                && group == "_"
+                                && a.mode == crate::ast::ParameterMode::Borrow
+                                && b.mode == crate::ast::ParameterMode::Borrow
+                                && !matches!(actual, Ty::Reference(..)) =>
+                        {
+                            *value
+                        }
                         (Ty::Reference(_, value), actual)
                             if !invariant
                                 && a.mode == crate::ast::ParameterMode::Consume

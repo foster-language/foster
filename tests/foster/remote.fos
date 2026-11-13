@@ -9,7 +9,7 @@ type Counter {
 type Inspector {}
 
 impl Counter {
-    func increment(amount: &Int) -> Int [mut self] {
+    func increment(amount: Int) -> Int [mut self.value] {
         self.value = self.value + amount
         self.value
     }

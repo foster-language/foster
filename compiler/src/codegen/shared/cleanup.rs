@@ -214,6 +214,8 @@ pub(crate) fn verify(
         places: Vec::new(),
         place_ids: HashMap::new(),
         installed: HashSet::new(),
+        plain_parents: HashMap::new(),
+        plain_projections: HashSet::new(),
     };
     let origins = original_item_origins(shared);
     let mut roots = compilation
@@ -338,7 +340,7 @@ struct Graph<'a> {
     queue: VecDeque<(Node, Item)>,
 
     obligations: HashMap<Allocation, Obligation>,
-    calls: HashMap<(Instance, FunctionId, Vec<Node>, Node), Instance>,
+    calls: HashMap<(Instance, FunctionId, Node), Instance>,
     invocations: Vec<Invocation>,
     pending: VecDeque<Instance>,
     moves: Vec<(Instance, Node, std::ops::Range<usize>)>,
@@ -346,6 +348,8 @@ struct Graph<'a> {
     places: Vec<StoragePlace>,
     place_ids: HashMap<StoragePlace, usize>,
     installed: HashSet<(Node, Action)>,
+    plain_parents: HashMap<Node, Node>,
+    plain_projections: HashSet<(Node, Node, Selector, Option<crate::hir::RecordId>)>,
 }
 
 impl Graph<'_> {
@@ -396,6 +400,32 @@ impl Graph<'_> {
         }
         node
     }
+    fn plain_field(
+        &mut self,
+        source: Node,
+        selector: Selector,
+        destination: Node,
+        expected: Option<crate::hir::RecordId>,
+    ) -> Node {
+        // Unknown recursive input has no allocation identity to stop field-path
+        // expansion. Fold only a repeated projection site in its own ancestry;
+        // different roots and finite, distinct projection sites stay separate.
+        let mut ancestor = source;
+        while let Some(parent) = self.plain_parents.get(&ancestor).copied() {
+            if self
+                .plain_projections
+                .contains(&(ancestor, destination, selector.clone(), expected))
+            {
+                return ancestor;
+            }
+            ancestor = parent;
+        }
+        let field = self.field(source, selector.clone());
+        self.plain_parents.entry(field).or_insert(source);
+        self.plain_projections
+            .insert((field, destination, selector, expected));
+        field
+    }
     fn load(&mut self, source: Node, selector: Selector, destination: Node, borrow: bool) {
         self.action(
             source,
@@ -404,6 +434,15 @@ impl Graph<'_> {
     }
 
     fn reference(&mut self, slot: Node, mut owners: Vec<Allocation>) -> Item {
+        // Ancestors matter here only when extracting through this reference
+        // would leave their deinit an incomplete item. Contents-only ancestors
+        // impose no such restriction; retaining every combination of them makes
+        // recursive projection graphs grow without adding cleanup evidence.
+        owners.retain(|owner| {
+            self.obligations
+                .get(owner)
+                .is_some_and(|obligation| obligation.plan.requires_complete_item())
+        });
         owners.sort_unstable();
         owners.dedup();
         let place = StoragePlace { slot, owners };
@@ -477,10 +516,12 @@ impl Graph<'_> {
         arguments: &[Node],
         result: Node,
     ) -> Instance {
-        let key = (caller, function, arguments.to_vec(), result);
-        if let Some(instance) = self.calls.get(&key) {
-            return *instance;
-        }
+        // A loop can feed a fresh receiver allocation back to this same call.
+        // Keep contexts per caller, target and result site, then propagate every
+        // incoming argument into that context. Allocation-dependent keys unfold
+        // such loops forever instead of reaching a dataflow fixed point.
+        let key = (caller, function, result);
+        let previous = self.calls.get(&key).copied();
         // Distinct invocations keep generic containers separate. Recursive calls
         // fold into their active ancestor so the finite analysis still converges.
         let mut ancestor = Some(caller);
@@ -492,9 +533,10 @@ impl Graph<'_> {
             }
             ancestor = self.invocations[instance].parent;
         }
-        let instance =
-            recursive.unwrap_or_else(|| self.enter(function, Some(caller), arguments.to_vec()));
-        if recursive.is_none() {
+        let instance = previous
+            .or(recursive)
+            .unwrap_or_else(|| self.enter(function, Some(caller), arguments.to_vec()));
+        if previous.is_none() && recursive.is_none() {
             self.invocations[instance].result = Some(result);
         }
         self.calls.insert(key, instance);
@@ -777,7 +819,38 @@ impl Graph<'_> {
         }
     }
     fn solve(&mut self) -> Result<(), FosterError> {
+        #[cfg(test)]
+        let trace = std::env::var_os("FOSTER_CLEANUP_TRACE").is_some();
+        #[cfg(test)]
+        let mut steps = 0usize;
         while !self.pending.is_empty() || !self.queue.is_empty() {
+            #[cfg(test)]
+            {
+                steps += 1;
+                if trace && steps % 5000 == 0 {
+                    let mut counts = HashMap::new();
+                    for invocation in &self.invocations {
+                        *counts.entry(invocation.function).or_insert(0usize) += 1;
+                    }
+                    let mut counts = counts.into_iter().collect::<Vec<_>>();
+                    counts.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
+                    let top = counts
+                        .iter()
+                        .take(5)
+                        .map(|(function, count)| {
+                            (
+                                self.shared
+                                    .functions()
+                                    .get(function)
+                                    .map(|f| f.name.as_str())
+                                    .unwrap_or("<intrinsic>"),
+                                *count,
+                            )
+                        })
+                        .collect::<Vec<_>>();
+                    eprintln!("cleanup steps={steps} nodes={} calls={} invocations={} places={} fields_without_owner={} max_actions={} max_values={} queue={} top={top:?}", self.values.len(), self.calls.len(), self.invocations.len(), self.places.len(), self.nodes.keys().filter(|key| matches!(key, Key::Field(owner, _) if !self.obligations.contains_key(owner))).count(), self.actions.iter().map(Vec::len).max().unwrap_or(0), self.values.iter().map(HashSet::len).max().unwrap_or(0), self.queue.len());
+                }
+            }
             if let Some(instance) = self.pending.pop_front() {
                 self.build(instance)?;
                 continue;
@@ -797,11 +870,11 @@ impl Graph<'_> {
     fn apply(&mut self, node: Node, action: &Action, item: Item) {
         match (action, item) {
             (Action::Enter(instance), _) => self.schedule(*instance),
-            (Action::Load(selector, destination, borrow, _, _), Item::Plain) => {
+            (Action::Load(selector, destination, borrow, owners, expected), Item::Plain) => {
                 if *borrow {
-                    let field = self.field(node, selector.clone());
+                    let field = self.plain_field(node, selector.clone(), *destination, *expected);
                     self.seed(field, Item::Plain);
-                    let reference = self.reference(field, Vec::new());
+                    let reference = self.reference(field, owners.clone());
                     self.seed(*destination, reference);
                 } else {
                     self.seed(*destination, Item::Plain);
@@ -963,6 +1036,180 @@ impl Graph<'_> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore = "manual full C binding tool verifier profile"]
+    fn cbind_project_cleanup_profile() {
+        use crate::package::{DependencySource, ProjectInputs, ProjectSource};
+        struct Project(std::path::PathBuf);
+        impl ProjectInputs for Project {
+            fn source(&self) -> ProjectSource {
+                ProjectSource {
+                    name: "foster_cbind".into(),
+                    root: self.0.clone(),
+                    source_root: self.0.join("src"),
+                    entry: "main.fos".into(),
+                }
+            }
+            fn dependency_sources(&self) -> Result<Vec<DependencySource>, FosterError> {
+                Ok(Vec::new())
+            }
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tools/cbind")
+            .canonicalize()
+            .unwrap();
+        let start = std::time::Instant::now();
+        let timeout = std::env::var("FOSTER_CLEANUP_TIMEOUT_SECONDS")
+            .ok()
+            .and_then(|value| value.parse::<u64>().ok())
+            .unwrap_or(300);
+        let result = crate::compiler::cancellation::scope(
+            move || start.elapsed() > std::time::Duration::from_secs(timeout),
+            || crate::check_project(&Project(root)),
+        );
+        assert!(result.is_ok(), "C binding check: {result:?}");
+        println!("C binding verification completed in {:?}", start.elapsed());
+    }
+
+    fn empty_graph(shared: &SharedProgram) -> Graph<'_> {
+        Graph {
+            shared,
+            nodes: HashMap::new(),
+            values: Vec::new(),
+            edges: Vec::new(),
+            actions: Vec::new(),
+            queue: VecDeque::new(),
+            obligations: HashMap::new(),
+            calls: HashMap::new(),
+            invocations: Vec::new(),
+            pending: VecDeque::new(),
+            moves: Vec::new(),
+            built: HashSet::new(),
+            places: Vec::new(),
+            place_ids: HashMap::new(),
+            installed: HashSet::new(),
+            plain_parents: HashMap::new(),
+            plain_projections: HashSet::new(),
+        }
+    }
+
+    #[test]
+    fn call_sites_join_fresh_receivers_and_keep_distinct_results() {
+        let compilation = crate::compile("type Receiver { value: Int }\nfunc cleanup_receiver_value(item: &Receiver) -> Int { item.value }\nfunc main() -> Int { cleanup_receiver_value(Receiver { value: 42 }) }").unwrap();
+        let shared = compilation.shared_program(false).unwrap();
+        let target = *shared
+            .functions()
+            .iter()
+            .find(|(_, body)| body.name == "cleanup_receiver_value")
+            .unwrap()
+            .0;
+        let mut graph = empty_graph(&shared);
+        let caller = graph.enter(shared.metadata().main.unwrap(), None, Vec::new());
+        let result = graph.fresh();
+        let first = graph.fresh();
+        graph.own(first, None, CleanupPlan::Contents);
+        let first = graph.singleton(Item::Allocation(first));
+        let invocation = graph.call(caller, target, &[first], result);
+        for _ in 0..64 {
+            let receiver = graph.fresh();
+            graph.own(receiver, None, CleanupPlan::Contents);
+            let argument = graph.singleton(Item::Allocation(receiver));
+            assert_eq!(graph.call(caller, target, &[argument], result), invocation);
+        }
+        let parameter = graph.value(invocation, shared.functions()[&target].parameters[0]);
+        assert_eq!(graph.values[parameter].len(), 65);
+        let other_result = graph.fresh();
+        assert_ne!(
+            graph.call(caller, target, &[first], other_result),
+            invocation
+        );
+        assert_eq!(graph.invocations.len(), 3);
+    }
+
+    #[test]
+    fn unknown_projection_cycles_fold_without_merging_finite_paths_or_owners() {
+        let compilation = crate::compile("func main() -> Int { 42 }").unwrap();
+        let shared = compilation.shared_program(false).unwrap();
+        let mut graph = empty_graph(&shared);
+        let root = graph.fresh();
+        let first_site = graph.fresh();
+        let second_site = graph.fresh();
+        let selector = Selector::Field("next".into());
+        let first = graph.plain_field(root, selector.clone(), first_site, None);
+        let second = graph.plain_field(first, selector.clone(), second_site, None);
+        assert_ne!(first, second);
+        assert_eq!(
+            graph.plain_field(second, selector.clone(), second_site, None),
+            second
+        );
+        let other_root = graph.fresh();
+        assert_ne!(
+            graph.plain_field(other_root, selector.clone(), first_site, None),
+            first
+        );
+        let mut graph = empty_graph(&shared);
+        let root = graph.fresh();
+        let destination = graph.fresh();
+        let owner = graph.fresh();
+        graph.own(
+            owner,
+            None,
+            CleanupPlan::Complete(shared.metadata().main.unwrap()),
+        );
+        graph.seed(root, Item::Plain);
+        graph.action(
+            root,
+            Action::Load(selector, destination, true, vec![owner], None),
+        );
+        graph.edge(destination, root);
+        let polls = std::rc::Rc::new(std::cell::Cell::new(0));
+        let probe = polls.clone();
+        crate::compiler::cancellation::scope(
+            move || {
+                probe.set(probe.get() + 1);
+                probe.get() > 1000
+            },
+            || graph.solve(),
+        )
+        .unwrap();
+        assert!(polls.get() < 1000);
+        assert_eq!(graph.places.len(), 1);
+        for place in &graph.places {
+            assert_eq!(place.owners, [owner]);
+        }
+    }
+    #[test]
+    fn projection_histories_share_references_without_losing_destructor_ancestors() {
+        let compilation = crate::compile("func main() -> Int { 42 }").unwrap();
+        let shared = compilation.shared_program(false).unwrap();
+        let mut graph = empty_graph(&shared);
+        let slot = graph.fresh();
+        let owner = graph.fresh();
+        graph.own(
+            owner,
+            None,
+            CleanupPlan::Complete(shared.metadata().main.unwrap()),
+        );
+        let original = graph.reference(slot, vec![owner]);
+        let mut history = vec![owner];
+        for _ in 0..64 {
+            let plain = graph.fresh();
+            graph.own(plain, None, CleanupPlan::Contents);
+            history.push(plain);
+            assert_eq!(graph.reference(slot, history.clone()), original);
+        }
+        assert_eq!(graph.places.len(), 1);
+        let Item::Reference(place) = original else {
+            unreachable!()
+        };
+        assert_eq!(graph.places[place].owners, [owner]);
+        let other_slot = graph.fresh();
+        assert_ne!(graph.reference(other_slot, history), original);
+        assert_ne!(graph.reference(slot, Vec::new()), original);
+    }
+
     const TYPES: &str = r#"
 pub type View { pub text: String }
 pub type Item { pub extra: String, pub text: String }

@@ -237,7 +237,6 @@ fn malformed_record_pattern_metadata_is_rejected() {
 #[test]
 fn destructuring_cannot_move_fields_out_of_drop_owners() {
     let source = r#"
-import core.drop
 import core.drop.*
 
 type Item { value: Int }

@@ -253,6 +253,11 @@ pub(super) fn runtime_call_with_cleanup(
             "runtime helper `{name}` has inconsistent argument count"
         )));
     }
+    if let Some(value) =
+        super::references::lower(builder, module, name, source_signature, arguments)?
+    {
+        return Ok(value);
+    }
     if name == abi::CANCELLATION_POINT {
         abi::verify_call(name, source_signature).map_err(native_error)?;
         let state = acquire_failure_state(builder, module)?;
@@ -267,20 +272,22 @@ pub(super) fn runtime_call_with_cleanup(
                 abi::poll_state::POLL_FLAGS_OFFSET,
             );
             let slow = builder.create_block();
+            let fast = builder.create_block();
             let schedule = builder.create_block();
             let done = builder.create_block();
-            builder.append_block_param(done, types::I8);
             let clear = builder.ins().iconst(types::I8, 0);
-            builder.ins().brif(flags, slow, &[], done, &[clear.into()]);
+            builder.ins().brif(flags, slow, &[], fast, &[]);
+            builder.switch_to_block(fast);
+            builder.ins().jump(done, &[]);
             builder.switch_to_block(slow);
             builder.set_cold_block(slow);
             // An existing failure goes directly to cleanup, without spending a
             // scheduling tick or invoking a cancellation callback.
             let failed = inline_failure_pending(builder, state);
-            let yes = builder.ins().iconst(types::I8, 1);
-            builder
-                .ins()
-                .brif(failed, done, &[yes.into()], schedule, &[]);
+            propagate_native_failure_status(builder, module, failed, cleanup);
+            let checked = builder.current_block().expect("clear poll failure state");
+            builder.set_cold_block(checked);
+            builder.ins().jump(schedule, &[]);
             builder.switch_to_block(schedule);
             builder.set_cold_block(schedule);
             let reference = runtime_reference(
@@ -294,13 +301,26 @@ pub(super) fn runtime_call_with_cleanup(
             )?;
             let call = builder.ins().call(reference, &[state]);
             builder.failure_polls.push(call);
+            builder.reference_facts.poll_calls.insert(call);
             // Cancellation, callbacks and suspension may have changed the slot.
             let pending = inline_failure_pending(builder, state);
-            builder.ins().jump(done, &[pending.into()]);
+            propagate_native_failure_status(builder, module, pending, cleanup);
+            let resumed = builder
+                .current_block()
+                .expect("successful poll continuation");
+            builder.set_cold_block(resumed);
+            builder.ins().jump(done, &[]);
+            builder
+                .reference_facts
+                .polls
+                .push(super::reference_cache::PollJoin {
+                    join: done,
+                    fast,
+                    resumed,
+                });
+            builder.check_facts.clear.insert(done, state);
             builder.switch_to_block(done);
-            let result = builder.block_params(done)[0];
-            propagate_native_failure_status(builder, module, result, cleanup);
-            return Ok(result);
+            return Ok(clear);
         }
         let reference = runtime_reference(
             builder,
@@ -323,6 +343,11 @@ pub(super) fn runtime_call_with_cleanup(
     }
     let reference = runtime_reference(builder, module, name, source_signature)?;
     let call = builder.ins().call(reference, arguments);
+    if super::memory_effects::runtime_effects(name).observes_execution {
+        builder
+            .memory_effects
+            .record(call, super::memory_effects::Effect::Observation);
+    }
     let result = builder.inst_results(call)[0];
     if name == abi::CANCELLATION_POINT_IN {
         // The poll already queried failure after handling cooperative scheduling.
@@ -346,6 +371,17 @@ fn runtime_reference(
     source_signature: &ir::Signature,
 ) -> Result<cranelift_codegen::ir::FuncRef, FosterError> {
     let contract = abi::verify_call(name, source_signature).map_err(native_error)?;
+    // ALLOC supplies zeroed storage; DEALLOC only consumes its address. Neither
+    // introduces or replaces initialized callable slots. Only the compiler's
+    // subsequent immutable-slot stores establish that provenance.
+    if !matches!(name, abi::ALLOC | abi::DEALLOC) {
+        module
+            .callable_cleanup
+            .unknown_result(source_signature.result);
+        for &parameter in &source_signature.parameters {
+            module.callable_cleanup.unknown_result(parameter);
+        }
+    }
     let pointer_type = module.target_config().pointer_type();
     let mut signature = module.make_signature();
     signature
@@ -475,12 +511,16 @@ pub(super) fn propagate_native_failure_with_cleanup(
 fn inline_failure_pending(builder: &mut FunctionBuilder<'_>, state: ClifValue) -> ClifValue {
     // Observation only: no scheduler, cancellation callback, or budget update.
     // The versioned execution-state getter guarantees this prefix's layout.
-    builder.ins().load(
+    let value = builder.ins().load(
         types::I8,
         super::MemFlagsData::trusted(),
         state,
         abi::poll_state::FAILURE_PENDING_OFFSET,
-    )
+    );
+    if let cranelift_codegen::ir::ValueDef::Result(inst, _) = builder.func.dfg.value_def(value) {
+        builder.check_facts.observations.insert(inst, state);
+    }
+    value
 }
 
 fn propagate_native_failure_status(
@@ -497,6 +537,9 @@ fn propagate_native_failure_status(
     let existing = builder.failure_return(&actions);
     let failed = existing.unwrap_or_else(|| builder.create_block());
     let continuation = builder.create_block();
+    if let Some(state) = builder.failure_state {
+        builder.check_facts.clear.insert(continuation, state);
+    }
     builder.ins().brif(pending, failed, &[], continuation, &[]);
     if existing.is_some() {
         builder.switch_to_block(continuation);

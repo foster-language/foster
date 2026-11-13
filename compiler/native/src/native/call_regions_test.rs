@@ -1,6 +1,52 @@
 use super::*;
 
 #[test]
+fn canonical_string_constructors_preserve_call_region_eligibility() {
+    let compilation = crate::compile(
+        r#"
+import core.string.String
+enum Wrapped = Text(String)
+func wrapped(text: &String) -> Wrapped {
+    Wrapped.Text(text.copy().byte_slice(0, text.byte_length()))
+}
+func length(result: &Wrapped) -> Int {
+    branch result { Wrapped.Text(text) -> text.byte_length() }
+}
+func main() -> Int {
+    let text = "abc"
+    let index = 0
+    while index < 4 {
+        assert(length(wrapped(text)) == 3)
+        index = index + 1
+    }
+    42
+}
+"#,
+    )
+    .unwrap();
+    let prepared = prepare(&compilation).unwrap();
+    let analysis = super::super::call_regions::Analysis::analyze(&prepared);
+    let slice = prepared
+        .functions
+        .iter()
+        .find(|f| f.ir.name == "String.byte_slice")
+        .unwrap();
+    assert!(slice.ir.blocks.iter().flat_map(|b| &b.instructions).any(|entry| {
+        matches!(entry.instruction, ir::Instruction::Portable(Instruction::MakeRecord { destination, .. })
+            if slice.ir.value_type(destination) == NativeType::String)
+    }));
+    assert!(analysis.safe.contains(&slice.instance.ir_function));
+    assert!(analysis.used.contains(&slice.instance.ir_function));
+    let copy = prepared
+        .functions
+        .iter()
+        .find(|f| f.ir.name == "String.copy")
+        .unwrap();
+    assert!(analysis.safe.contains(&copy.instance.ir_function));
+    assert!(analysis.used.contains(&copy.instance.ir_function));
+}
+
+#[test]
 fn call_regions_preserve_nested_cleanup_and_reduce_allocations() {
     let fixture = include_str!("../../../../tests/fixtures/programs/native_call_regions.fos");
     let failing = fixture.replace(

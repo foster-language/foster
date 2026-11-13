@@ -194,6 +194,7 @@ impl PackageHir {
                         let local = import
                             .alias
                             .clone()
+                            .filter(|_| !import.wildcard)
                             .unwrap_or_else(|| name.rsplit('.').next().unwrap().into());
                         self.modules[module]
                             .imported_values
@@ -209,6 +210,7 @@ impl PackageHir {
                         let local = import
                             .alias
                             .clone()
+                            .filter(|_| !import.wildcard)
                             .unwrap_or_else(|| name.rsplit('.').next().unwrap().into());
                         self.modules[module]
                             .imported_values
@@ -234,6 +236,7 @@ impl PackageHir {
                         let local = import
                             .alias
                             .clone()
+                            .filter(|_| !import.wildcard)
                             .unwrap_or_else(|| name.rsplit('.').next().unwrap().into());
                         self.modules[module]
                             .imported_types
@@ -374,6 +377,25 @@ mod tests {
         check("import items.Foo.*", "Child { value: 42 }.value").unwrap();
         assert!(check("import items.Foo.*", "Value(42)").is_err());
         assert!(check("import items.Foo.read", "42").is_err());
+    }
+
+    #[test]
+    fn module_wildcards_also_bind_the_namespace() {
+        let compilation = check(
+            "import items.*\nfunc read_imported(value: &items::Foo) -> Int { value.read() }",
+            "let value = Foo.create()\nitems::answer() + answer() + items::ANSWER + ANSWER + read_imported(value) - 168",
+        )
+        .unwrap();
+        assert_eq!(crate::vm::run(&compilation).unwrap(), crate::vm::Value::Integer(42));
+        check("import items\nimport items.*", "items::answer()").unwrap();
+        check("import items.*\nimport items", "items::answer()").unwrap();
+        assert!(check("import items.*\nfunc hidden(value: &items::Hidden) -> Int { 42 }", "42").is_err());
+        assert!(check("import items.*\nimport core.int as items", "42").is_err());
+        check("import items.*\nfunc items() -> Int { 42 }", "items() + items::answer() - 42").unwrap();
+        check("import items.*", "let items = Foo.create()\nitems.read()").unwrap();
+        check("import core.copy.*", "copy(42)").unwrap();
+        // A type wildcard exposes its members without importing the whole module.
+        assert!(check("import items.Foo.*", "items::answer()").is_err());
     }
 
     #[test]

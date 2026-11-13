@@ -83,7 +83,7 @@ pub(in crate::native) fn lower_shared_to_native_ir(
     function_signature: &ir::Signature,
     instance: &SpecializationKey,
     environment: NativeIrEnvironment<'_>,
-) -> Result<(ir::Function, FailureCleanup), FosterError> {
+) -> Result<(ir::Function, FailureCleanup, HashMap<ir::Value, ir::Value>), FosterError> {
     let FunctionRepresentations {
         body,
         inferred,
@@ -91,6 +91,7 @@ pub(in crate::native) fn lower_shared_to_native_ir(
         ..
     } = representations;
     let shared = &body;
+    let mut scalar_snapshots = HashMap::new();
     let projections = &inferred.projections;
     let reference_homes = places.references();
     let assignment_references = places.assignment_references(&instance.substitutions);
@@ -190,6 +191,7 @@ pub(in crate::native) fn lower_shared_to_native_ir(
                 environment,
                 &mut values,
                 NativeFunctionFacts {
+                    scalar_snapshots: &mut scalar_snapshots,
                     places,
                     projections,
                     reference_homes: if matches!(
@@ -258,6 +260,33 @@ pub(in crate::native) fn lower_shared_to_native_ir(
             }
         }
         let mut terminator = block.terminator.clone();
+        if let ir::Terminator::Branch { condition, .. } = &mut terminator {
+            // Iterators can yield a borrowed scalar. A condition reads its
+            // pointee at the branch, before either edge releases local owners.
+            let mut reads = Vec::new();
+            *condition = super::instructions::read_scalar_operand(
+                *condition,
+                &mut values,
+                environment,
+                &mut reads,
+            )?;
+            let reads = reads
+                .into_iter()
+                .map(|(instruction, _)| instruction)
+                .collect::<Vec<_>>();
+            record_cleanup(
+                &reads,
+                owned_home_values(&state, reference_homes).chain(temporaries.iter().copied()),
+                block_index,
+                instructions.len(),
+                &values,
+                &mut failure_cleanup,
+            );
+            for instruction in reads {
+                instructions.push(instruction);
+                spans.push(block.terminator_span.clone());
+            }
+        }
         // Native calls transfer consumed arguments instead of retaining VM
         // aliases. Do not resurrect their old storage at a later block join.
         let mut clear_transferred = |arguments: &mut Vec<ir::Value>| {
@@ -620,6 +649,7 @@ pub(in crate::native) fn lower_shared_to_native_ir(
             blocks,
         },
         failure_cleanup,
+        scalar_snapshots,
     ))
 }
 

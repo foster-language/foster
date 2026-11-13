@@ -1,0 +1,56 @@
+import core.string.String
+import core.string.StringBuilder
+
+type Resource {
+    number: Int
+}
+impl Resource {
+    func deinit() -> () {
+        println(self.number)
+    }
+}
+
+func check_prefix(text: &String, start: Int, predicate: &func(&CodePoint) -> Bool, count: &Int) -> Int {
+    text.scalar_prefix_end(start, predicate, count)
+}
+
+func main() -> Int {
+    let resource = Resource {
+        number: 7
+    }
+    let builder = StringBuilder.empty()
+    builder.append("aλ🙂")
+    let original = (move builder).finish()
+    let copied = original.copy()
+    let bytes = original.bytes
+    original = "replaced"
+    assert(copied == "aλ🙂" && copied.byte_length() == 7)
+    assert(bytes.length == 7 && bytes.hex() == "61cebbf09f9982")
+    assert(original == "replaced")
+    let count = 99
+    let predicate = [& count, & resource] (c: &CodePoint) -> {
+        assert(resource.number == 7)
+        // The callback observes the same output binding through another borrow.
+        assert(count == branch {
+            c == 'a' -> 0
+            c == 'λ' -> 1
+            c == '🙂' -> 2
+            c == '!' -> 3
+            _ -> -1
+        })
+        c != '!'
+    }
+    let text = "zaλ🙂!?"
+    let end = check_prefix(text, 1, predicate, count)
+    assert(end == 8 && count == 3)
+    assert(text.byte_slice(1, end) == "aλ🙂")
+    assert(text.byte_slice(end, end) == "")
+    assert(text.byte_slice(0, text.byte_length()) == text)
+    assert(check_prefix(text, text.byte_length(), (c: &CodePoint) -> panic("empty scan called predicate"), count) == text.byte_length())
+    assert(count == 0)
+    assert(check_prefix(text, 2, (c: &CodePoint) -> false, count) == 2 && count == 0)
+    assert(check_prefix("", 0, (c: &CodePoint) -> panic("empty scan called predicate"), count) == 0)
+    assert(count == 0)
+    println(100)
+    42
+}

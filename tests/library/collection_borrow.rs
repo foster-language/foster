@@ -52,7 +52,6 @@ func main() -> Int {
 #[test]
 fn reference_payload_assignment_updates_the_original_scalar() {
     let source = r#"
-import core.option
 import core.option.*
 
 type Box { pub value: Int }
@@ -82,10 +81,8 @@ fn mutation_through_a_collection_borrow_requires_mutation_effects() {
     for subject in ["values.borrow(0)", "borrowed"] {
         let source = format!(
             r#"
-import core.option
 import core.option.*
 
-import core.list
 import core.list.*
 
 type Item {{ pub value: Int }}
@@ -126,16 +123,12 @@ fn collection_borrows_cannot_survive_removal_or_escape_the_owner() {
         ] {
             let source = format!(
                 r#"
-import core.option
 import core.option.*
 
-import core.list
 import core.list.*
 
-import std.collections.map
 import std.collections.map.*
 
-import std.collections.hash_map
 import std.collections.hash_map.*
 
 type Item {{ pub value: Int }}
@@ -165,10 +158,8 @@ fn collection_get_is_not_available() {
 #[test]
 fn collection_borrow_can_forward_an_exposed_input_group() {
     let source = r#"
-import core.option
 import core.option.*
 
-import core.list
 import core.list.*
 
 func selected(values: &List<Int>) -> Option<&[values] Int> {

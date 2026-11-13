@@ -213,16 +213,16 @@ fn permitted(
             Instruction::MakeRecord { destination, .. }
             | Instruction::MakeVariant { destination, .. },
         ) => {
-            let NativeType::Object(layout) = body.value_type(*destination) else {
-                return false;
-            };
-            !NativeLayouts {
+            let layouts = NativeLayouts {
                 metadata: &env.program.metadata,
                 logical: env.layouts,
                 physical: env.physical_layouts,
-            }
-            .cleanup_plan(layout)
-            .requires_complete_item()
+            };
+            // Canonical String values have the same managed record storage as
+            // their constructors. ABI tags must not invalidate this proof.
+            layouts
+                .managed_layout(body.value_type(*destination))
+                .is_some_and(|layout| !layouts.cleanup_plan(layout).requires_complete_item())
         }
         ir::Instruction::Portable(
             Instruction::SpawnRemote { .. }

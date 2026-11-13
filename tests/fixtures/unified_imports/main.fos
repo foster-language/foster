@@ -1,4 +1,3 @@
-import api
 import api.*
 import api.Counter.*
 import api.Counter.from as counter
@@ -10,9 +9,14 @@ import core.code_point.CodePoint.from as point
 import core.option.Option
 import core.result.Result
 
-const EXPECTED = expected
+const EXPECTED = api::ANSWER
+
+func read_imported(value: &api::Counter) -> Int {
+    value.read()
+}
 
 func main() -> Int {
+    assert(api.length == 2)
     assert(api::answer() == EXPECTED)
     assert(answer() == expected)
     assert(floating(expected) == 42.0)
@@ -27,6 +31,7 @@ func main() -> Int {
     }
     let constructor = counter
     let value = constructor(BASE)
+    assert(read_imported(value) == BASE)
     assert(value.read() == 40 && value.from() == 40)
     assert(adjusted(Child {
         value: 40

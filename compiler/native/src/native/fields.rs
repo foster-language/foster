@@ -94,12 +94,7 @@ fn lower_native_field_static(
     ) {
         let (data_offset, length_offset) = native_bytes_layout(layout, objects)?;
         let word = module.target_config().pointer_type();
-        let length = builder.ins().load(
-            word,
-            MemFlagsData::trusted(),
-            receiver,
-            length_offset as i32,
-        );
+        let length = super::reference_cache::immutable_load(builder, word, receiver, length_offset);
         let result = match field {
             "empty?" => builder.ins().icmp_imm_s(IntCC::Equal, length, 0),
             "length" => length,
@@ -115,9 +110,7 @@ fn lower_native_field_static(
                     length,
                 )?;
                 let data =
-                    builder
-                        .ins()
-                        .load(word, MemFlagsData::trusted(), receiver, data_offset as i32);
+                    super::reference_cache::immutable_load(builder, word, receiver, data_offset);
                 builder
                     .ins()
                     .load(types::I8, MemFlagsData::trusted(), data, 0)

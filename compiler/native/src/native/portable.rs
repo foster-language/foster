@@ -164,6 +164,8 @@ pub(super) fn lower_portable_native(
         values,
         homes,
         mutable_parameter_homes,
+        scalar_snapshots,
+        known_predicate,
         backend,
         ..
     } = context;
@@ -393,11 +395,11 @@ pub(super) fn lower_portable_native(
                     length_offset,
                 } => {
                     let word = module.target_config().pointer_type();
-                    let length = builder.ins().load(
+                    let length = super::reference_cache::immutable_load(
+                        builder,
                         word,
-                        MemFlagsData::trusted(),
                         get(object),
-                        length_offset as i32,
+                        length_offset,
                     );
                     let outside =
                         builder
@@ -411,11 +413,11 @@ pub(super) fn lower_portable_native(
                         get(index),
                         length,
                     )?;
-                    let data = builder.ins().load(
+                    let data = super::reference_cache::immutable_load(
+                        builder,
                         word,
-                        MemFlagsData::trusted(),
                         get(object),
-                        data_offset as i32,
+                        data_offset,
                     );
                     (
                         builder.ins().iadd(data, get(index)),
@@ -874,6 +876,27 @@ pub(super) fn lower_portable_native(
             callee,
             arguments,
         } => {
+            if let Some(known) = known_predicate.filter(|known| known.aliases.contains(callee)) {
+                // The entry dispatch proved this exact target and layout for a
+                // stable SSA callable. Only the ABI-only POD argument is copied.
+                let input = arguments[0];
+                let value = if let Some(value) = scalar_snapshots.get(&input) {
+                    get(value)
+                } else {
+                    builder
+                        .ins()
+                        .load(types::I32, MemFlagsData::trusted(), get(&input), 0)
+                };
+                return super::callable_specialization::invoke(
+                    builder,
+                    module,
+                    known.layout,
+                    known.environment,
+                    &[value],
+                    backend,
+                )
+                .map(Some);
+            }
             let NativeType::Object(layout) = function.value_type(*callee) else {
                 return Err(native_error(
                     "dynamic call requires a concrete closure layout",
@@ -906,19 +929,36 @@ pub(super) fn lower_portable_native(
                     callable,
                     environment_offset as i32,
                 );
-                let mut lowered = Vec::with_capacity(arguments.len() + 1);
-                lowered.push(environment);
-                lowered.extend(arguments.iter().map(get));
+                let snapshots = arguments
+                    .iter()
+                    .map(|argument| {
+                        scalar_snapshots
+                            .get(argument)
+                            .map(|value| {
+                                Ok::<_, FosterError>(
+                                    super::callable_specialization::ArgumentSnapshot {
+                                        value: get(value),
+                                        ty: function.value_type(*value),
+                                    },
+                                )
+                            })
+                            .transpose()
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                let ordinary = arguments
+                    .iter()
+                    .zip(&snapshots)
+                    .map(|(argument, snapshot)| snapshot.is_none().then(|| get(argument)))
+                    .collect::<Vec<_>>();
                 let mut abi_parameters = vec![NativeType::Opaque];
                 abi_parameters.extend(
                     parameters
                         .iter()
                         .map(|parameter| {
-                            native_verification_type(
+                            super::callable_parameter_type(
                                 objects.layouts.metadata,
                                 objects.layouts.logical,
-                                &parameter.ty,
-                                None,
+                                parameter,
                             )
                         })
                         .collect::<Result<Vec<_>, _>>()?,
@@ -934,24 +974,46 @@ pub(super) fn lower_portable_native(
                     module,
                     code,
                     environment,
-                    &lowered[1..],
+                    &ordinary,
                     &ir::Signature {
                         parameters: abi_parameters[1..].to_vec(),
                         result,
                     },
+                    &snapshots,
                     backend,
                 )?;
-                let signature = signature(
-                    module,
-                    &ir::Signature {
-                        parameters: abi_parameters,
-                        result,
-                    },
-                );
-                let signature = builder.func.import_signature(signature);
-                let call = builder.ins().call_indirect(signature, code, &lowered);
+                let result = if snapshots.iter().any(Option::is_some) {
+                    super::callable_specialization::snapshot_call(
+                        builder,
+                        module,
+                        code,
+                        environment,
+                        &ordinary,
+                        &snapshots,
+                        &ir::Signature {
+                            parameters: abi_parameters[1..].to_vec(),
+                            result,
+                        },
+                    )?
+                } else {
+                    let mut lowered = vec![environment];
+                    lowered.extend(
+                        ordinary
+                            .into_iter()
+                            .map(|value| value.expect("ordinary argument")),
+                    );
+                    let signature = signature(
+                        module,
+                        &ir::Signature {
+                            parameters: abi_parameters,
+                            result,
+                        },
+                    );
+                    let signature = builder.func.import_signature(signature);
+                    let call = builder.ins().call_indirect(signature, code, &lowered);
+                    builder.inst_results(call)[0]
+                };
                 propagate_native_failure(builder, module)?;
-                let result = builder.inst_results(call)[0];
                 if let Some(done) = specialized {
                     builder.ins().jump(done, &[result.into()]);
                     builder.switch_to_block(done);
@@ -1257,11 +1319,10 @@ pub(super) fn lower_portable_native(
                             let parameter_types = parameters
                                 .iter()
                                 .map(|p| {
-                                    native_verification_type(
+                                    super::callable_parameter_type(
                                         objects.layouts.metadata,
                                         objects.layouts.logical,
-                                        &p.ty,
-                                        None,
+                                        p,
                                     )
                                 })
                                 .collect::<Result<Vec<_>, _>>()?;
@@ -1505,6 +1566,22 @@ pub(super) fn lower_portable_native(
                         lowered[2],
                         length,
                     )?;
+                    let full_start = builder.ins().icmp_imm_s(IntCC::Equal, lowered[1], 0);
+                    let full_end = builder.ins().icmp(IntCC::Equal, lowered[2], length);
+                    let full = if source_layout == result_layout {
+                        builder.ins().band(full_start, full_end)
+                    } else {
+                        builder.ins().iconst(types::I8, 0)
+                    };
+                    let shared = builder.create_block();
+                    let copied = builder.create_block();
+                    let finished = builder.create_block();
+                    builder.append_block_param(finished, word);
+                    builder.ins().brif(full, shared, &[], copied, &[]);
+                    builder.switch_to_block(shared);
+                    objects.retain(builder, lowered[0], source_layout);
+                    builder.ins().jump(finished, &[lowered[0].into()]);
+                    builder.switch_to_block(copied);
                     let source = builder.ins().load(
                         word,
                         MemFlagsData::trusted(),
@@ -1516,7 +1593,9 @@ pub(super) fn lower_portable_native(
                         allocate_native_bytes(builder, module, objects, result_layout, count)?;
                     let source = builder.ins().iadd(source, lowered[1]);
                     copy_native_bytes(builder, module, data, source, count)?;
-                    object
+                    builder.ins().jump(finished, &[object.into()]);
+                    builder.switch_to_block(finished);
+                    builder.block_params(finished)[0]
                 }
                 NativeIntrinsic::Inline(NativeInlineIntrinsic::BytesToList) => {
                     let NativeType::Object(result_layout) = function.value_type(*destination)

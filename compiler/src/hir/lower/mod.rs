@@ -339,7 +339,6 @@ impl PackageHir {
                 .iter()
                 .filter(|import| {
                     import.alias.as_deref() != Some(ast::ITERATION_OPTION_MODULE)
-                        && !import.wildcard
                         && hir.module_named(&import.path.join(".")).is_some()
                 })
                 .map(|import| {
@@ -522,9 +521,6 @@ fn resolve_imports(
             continue;
         }
         let path = import.path.join(".");
-        if import.wildcard {
-            continue;
-        }
         let Some(module) = hir.module_named(&path) else {
             continue;
         };
@@ -532,7 +528,13 @@ fn resolve_imports(
             .alias
             .clone()
             .unwrap_or_else(|| import.path.last().expect("import path is nonempty").clone());
-        imports.insert(local_name, module);
+        if let Some(previous) = imports.insert(local_name.clone(), module)
+            && previous != module
+        {
+            return Err(FosterError::runtime(format!(
+                "imported module namespace `{local_name}` is ambiguous; use a module alias"
+            )));
+        }
     }
     Ok(imports)
 }

@@ -32,7 +32,6 @@ Integer range APIs use half-open bounds. `[start, end)` contains `start` but doe
 import core.result
 import core.result.Result
 
-import std.random
 import std.random.RandomError
 import std.random.SeedableRandom
 import std.random.SplittableRandom
@@ -75,7 +74,6 @@ Algorithms accept the contract rather than a particular generator:
 import core.result
 import core.result.Result
 
-import std.random
 import std.random.RandomError
 import std.random.SeedableRandom
 import std.random.SplittableRandom
@@ -115,7 +113,6 @@ other secrets.
 import core.result
 import core.result.Result
 
-import std.random
 import std.random.RandomError
 import std.random.SeedableRandom
 import std.random.SplittableRandom
@@ -154,7 +151,6 @@ generator's capacity.
 import core.result
 import core.result.Result
 
-import std.random
 import std.random.RandomError
 import std.random.SeedableRandom
 import std.random.SplittableRandom
@@ -197,13 +193,11 @@ Import `std.random.secure` when unpredictability is a correctness requirement:
 import core.result
 import core.result.Result
 
-import std.random
 import std.random.RandomError
 import std.random.SeedableRandom
 import std.random.SplittableRandom
 import std.random.SystemRandom
 import std.random.*
-import std.random.secure
 import std.random.secure.EntropySource
 import std.random.secure.SecureRandom
 import std.random.secure.*
@@ -238,7 +232,6 @@ variants:
 import core.result
 import core.result.Result
 
-import std.random
 import std.random.RandomError
 import std.random.SeedableRandom
 import std.random.SplittableRandom
@@ -248,7 +241,6 @@ import std.random.generator
 import std.random.generator.LehmerRandom
 import std.random.generator.FastRandom
 
-import std.random.sequence
 
 import std.random.sequence.*
 

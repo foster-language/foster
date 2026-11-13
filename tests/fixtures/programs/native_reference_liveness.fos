@@ -1,0 +1,42 @@
+import core.string.String
+
+type Resource {
+    number: Int
+    text: String
+}
+impl Resource {
+    func deinit() -> () {
+        println(self.number)
+    }
+}
+
+func collect(value: &Resource, change: &func() -> () [reshape $captures]) -> Int {
+    let index = 0
+    let total = 0
+    while index < 3 {
+        change()
+        assert(value.text == "current")
+        total = total + value.number
+        index = index + 1
+    }
+    total
+}
+
+func main() -> Int {
+    let resource = Resource {
+        number: 1
+        text: "current"
+    }
+    let change = [& resource] () -> {
+        resource = Resource {
+            number: resource.number + 1
+            text: "current"
+        }
+        if resource.number == 3 {
+            println(100)
+        }
+        ()
+    }
+    assert(collect(resource, change) == 9)
+    42
+}

@@ -14,7 +14,6 @@ import std.fs.File
 import std.fs.*
 import std.io.IoError
 
-import std.net.tcp
 import std.net.tcp.NetworkError
 import std.net.tcp.Connection
 import std.net.tcp.Listener

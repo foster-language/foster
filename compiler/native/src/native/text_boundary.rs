@@ -130,7 +130,7 @@ pub(super) fn define(
         };
         builder.ins().return_(&[value]);
         builder.seal_all_blocks();
-        builder.finalize(module.target_config());
+        builder.finish(module, id);
         module
             .plan_function(id, &mut context)
             .map_err(|error| native_error(format!("cannot define {name}: {error}")))?;
@@ -227,7 +227,7 @@ fn define_arguments(
     store_physical_value(&mut builder, object, values.offset, items);
     builder.ins().return_(&[object]);
     builder.seal_all_blocks();
-    builder.finalize(module.target_config());
+    builder.finish(module, id);
     module
         .plan_function(id, &mut context)
         .map_err(|error| native_error(format!("cannot define argument importer: {error}")))?;

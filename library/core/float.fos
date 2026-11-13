@@ -18,6 +18,8 @@ import core.int.Int
 import core.bytes.Bytes
 
 import core.list
+import core.list.List
+import core.byte
 
 type FloatHost {}
 
@@ -138,6 +140,19 @@ impl Float implements Copy {
         FloatHost.f32_bits(self).to_le_bytes().slice(0, 4)
     }
 
+    /// Appends four little-endian IEEE binary32 bytes, preserving existing output.
+    /// Uses the same rounding, signed-zero, subnormal and canonical-NaN rules as
+    /// to_f32_le_bytes, without constructing an intermediate Bytes value.
+    /// Appending invalidates element borrows into output; its capacity may grow.
+    pub func append_f32_le_bytes(output: &List<Byte>) -> () [read self, reshape output$items] {
+        let bits = FloatHost.f32_bits(self)
+        output.push(Byte.unchecked(bits.modulo(256)))
+        output.push(Byte.unchecked((bits / 256).modulo(256)))
+        output.push(Byte.unchecked((bits / 65536).modulo(256)))
+        output.push(Byte.unchecked(bits / 16777216))
+        ()
+    }
+
     /// Encodes four big-endian IEEE binary32 bytes without consuming `self`.
     /// Rounds to nearest, ties to even; overflow becomes infinity and underflow supports subnormals.
     /// Preserves signed zero; every NaN encodes the quiet NaN bit pattern `0x7fc00000`.
@@ -246,4 +261,16 @@ test "numeric conversion and rounding preserve inputs" {
     assert(value.round() == 2.0)
     assert(value.truncate() == 2.0)
     assert(value == 2.5)
+}
+
+test "binary32 appends preserve prefixes and match encoding at rounding boundaries" {
+    let output = [Byte.unchecked(42)]
+    let expected = [Byte.unchecked(42)]
+    for value in [0.0, -0.0, 1.0, -2.5, 0.15625, 1.0000000596046448, 1.0000001788139343, 1e-45, -1e-45, 1e-50, 3.4028234663852886e38, 1e300, -1e300, (-1.0).sqrt()] {
+        value.append_f32_le_bytes(output)
+        for octet in value.to_f32_le_bytes() {
+            expected.push(octet)
+        }
+    }
+    assert(Bytes.from(move output) == Bytes.from(move expected))
 }

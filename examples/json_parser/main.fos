@@ -1,6 +1,5 @@
 //! Remote parsing workers and result aggregation built around the JSON parser module.
 
-import parser
 import parser.*
 
 import core.result.Result
