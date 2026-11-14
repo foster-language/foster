@@ -300,6 +300,10 @@ opt-level = 2
 [profile.test.build-override]
 opt-level = 2
 
+# Build scripts execute the compiler to generate embedded Foster tools.
+[profile.release.build-override]
+opt-level = 2
+
 [[test]]
 name = "interfaces"
 path = "tests/language/interfaces.rs"

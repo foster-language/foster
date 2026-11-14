@@ -1060,8 +1060,10 @@ fn conditional_branches_without_a_default_have_a_unit_fallback() {
     let empty = foster::compile("func main() { branch {} }").unwrap_err();
     assert!(empty.message.contains("no arms"), "{empty:?}");
 
-    let legacy = foster::compile("func main() { branch { true -> 1 else -> 0 } }").unwrap_err();
-    assert!(legacy.message.contains("expected expression"));
+    assert_eq!(
+        foster::run("func main() -> Int { branch { false -> 0 else -> 42 } }").unwrap(),
+        Value::Integer(42),
+    );
 }
 
 #[test]

@@ -1,0 +1,68 @@
+type Counter {
+    value: Int
+}
+type Token {
+    id: Int
+}
+impl Token {
+    func deinit() -> () {
+        println(self.id)
+    }
+}
+func condition(counter: &Counter, answer: Bool) -> Bool [mut counter.value] {
+    counter.value = counter.value + 1
+    answer
+}
+func subject(counter: &Counter) -> Int [mut counter.value] {
+    counter.value = counter.value + 1
+    7
+}
+func selected(flag: Bool) -> Int {
+    let token = Token {
+        id: 1
+    }
+    branch {
+        flag -> {
+            return 40
+        }
+        else -> 2
+    }
+}
+func main() -> Int {
+    let counter = Counter {
+        value: 0
+    }
+    assert(branch {
+        condition(counter, false) -> 0
+        condition(counter, true) -> 42
+        else -> panic("unselected fallback")
+    } == 42)
+    assert(counter.value == 2)
+    assert(branch subject(counter) {
+        0 -> 0
+        else -> branch {
+            false -> 0
+            else -> 42
+        }
+    } == 42)
+    assert(counter.value == 3)
+    branch {
+        false -> panic("unselected condition")
+        else -> ()
+        condition(counter, true) -> panic("test after fallback")
+    }
+    assert(counter.value == 3)
+    let first = Counter {
+        value: 0
+    }
+    let second = Counter {
+        value: 1
+    }
+    let chosen = branch false {
+        true -> & first
+        else -> & second
+    }
+    chosen.value = 42
+    assert(first.value == 0 && second.value == 42)
+    selected(true) + selected(false)
+}

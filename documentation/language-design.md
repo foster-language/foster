@@ -366,7 +366,7 @@ transfers. A single action must start on the same line as the condition; braces
 may start on the following line. Parenthesize direct record literals in conditions.
 Use braces when a body's first token (such as `(` or `[`) could extend the condition.
 This is statement syntax; use `branch` to select a value or express alternatives.
-There is no `else`. Postfix guards remain limited to `return`, `break`, and `continue`.
+`if` has no `else` arm. Postfix guards remain limited to `return`, `break`, and `continue`.
 
 `assert` requires a `Bool` condition and may include a `String` message:
 
@@ -799,8 +799,12 @@ declare the same case label, Foster requires the qualified spelling.
 
 ## Branch expressions
 
-`branch` is an expression. A subjectless conditional branch may omit its `_`
-catch-all arm. The omitted arm acts as `_ -> ()`: when no condition matches,
+`branch` is an expression. Use `else -> ...` or `_ -> ...` for a catch-all arm
+in either a conditional branch or a subject branch. Both spellings select the
+arm unconditionally when reached, in source order. `else` is an arm keyword,
+not a nested pattern or an `if` alternative.
+A subjectless conditional branch may omit its catch-all arm.
+The omitted arm acts as `else -> ()`: when no condition matches,
 the branch does nothing and produces unit. Its completing arms must therefore
 produce `()`; arms that return, break, continue, or diverge are also allowed.
 A conditional branch producing a non-unit value needs an explicit fallback.
@@ -810,7 +814,7 @@ Empty branches are invalid.
 branch {
     value < 0 -> :negative
     value > 0 -> :positive
-    _ -> :zero
+    else -> :zero
 }
 ```
 
@@ -829,9 +833,9 @@ all arms recursively: `true` and `false` cover Bool, and `Some(true)`, `Some(fal
 and `None` cover an optional Bool. Nested enum alternatives and combinations of
 record fields follow the same rule. Omitted record fields are unconstrained;
 coverage must include every combination, not merely each field value separately.
-A top-level binding, `_`, or irrefutable record pattern is a catch-all.
+A top-level binding, `_`, `else`, or irrefutable record pattern is a catch-all.
 Incomplete matches report a missing pattern. Numeric, text, and other open literal
-domains still need a covering binding or `_`; structural type tests do not establish
+domains still need a covering binding, `_`, or `else`; structural type tests do not establish
 exhaustiveness. Coverage does not assume a subject's current literal value or use
 arbitrary condition expressions to prove a subjectless branch complete.
 For example, `Match({ value, input: rest })` binds selected fields of an enum payload.

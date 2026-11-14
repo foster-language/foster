@@ -1,4 +1,39 @@
 #[test]
+fn else_and_wildcard_fallbacks_share_branch_semantics() {
+    let source = include_str!("../fixtures/programs/branch_else.fos");
+    for source in [source.to_owned(), source.replace("else", "_")] {
+        let compilation = foster::compile(&source).unwrap();
+        for optimize in [false, true] {
+            assert_eq!(
+                foster::vm::run_with_options(&compilation, foster::vm::CompileOptions { optimize })
+                    .unwrap()
+                    .to_string(),
+                "42"
+            );
+        }
+    }
+}
+
+#[test]
+fn else_is_an_arm_fallback_and_requires_an_arrow() {
+    for source in [
+        "func main() -> Int { branch { false -> 0 else 42 } }",
+        "func main() -> Int { branch 0 { else 42 } }",
+        "enum Choice = Some(Int)\nfunc main() -> Int { branch Choice.Some(0) { Choice.Some(else) -> 42 } }",
+        "func main() { let else = 42 }",
+        "func main() { if false {} else {} }",
+    ] {
+        assert!(foster::parse(source).is_err(), "{source}");
+    }
+    for source in [
+        "func main() -> Int { branch { false -> 0 else -> true } }",
+        "func main() -> Int { branch 0 { 0 -> 0 else -> true } }",
+    ] {
+        assert!(foster::compile(source).is_err(), "{source}");
+    }
+}
+
+#[test]
 fn expanded_branch_coverage_executes_all_cases() {
     let compilation =
         foster::compile(include_str!("../fixtures/programs/branch_coverage.fos")).unwrap();

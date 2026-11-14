@@ -17,6 +17,10 @@ assert.match("%{escape(text)}%", new RegExp(expressionSubstitution.begin));
 assert.match("%{escape(text)}%", new RegExp(expressionSubstitution.end));
 assert.ok(expressionSubstitution.patterns.some((item) => item.include === "#interpolation-braces"));
 const operators = grammar.repository.operators.patterns;
+const controlKeyword = grammar.repository.keywords.patterns.find(
+  (keyword) => keyword.name === "keyword.control.foster",
+);
+assert.match("else", new RegExp(`^(?:${controlKeyword.match})$`));
 const logicalOperator = operators.find(
   (operator) => operator.name === "keyword.operator.logical.foster",
 );

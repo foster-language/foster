@@ -336,7 +336,10 @@ prohibition on partial moves from a `deinit` owner apply normally.
 
 **S-10 — Selection and repetition.** A subject branch evaluates its subject once. Branch arms
 are considered in source order; the first matching arm executes and does not fall through.
-A nonempty subjectless `branch { ... }` without `_` has an implicit `_ -> ()`
+`else -> ...` and `_ -> ...` are equivalent unconditional fallback arms in both
+subject and subjectless branches. `else` is only valid as a whole arm test;
+nested patterns still use `_` for ignored values.
+A nonempty subjectless `branch { ... }` without a fallback has an implicit `_ -> ()`
 arm. If no condition matches, it completes with unit and no arm body runs.
 The implicit arm participates in result typing, ownership, and initialization
 checks; value-producing arms must be compatible with unit. Subject branches

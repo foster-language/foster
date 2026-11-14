@@ -539,6 +539,15 @@ func main() -> Int {
 }
 
 #[test]
+fn else_branch_fallback_preserves_aliasing_and_cleanup_on_both_backends() {
+    check_stdout(
+        "branch-else",
+        include_str!("../fixtures/programs/branch_else.fos"),
+        "1\n1\n42",
+    );
+}
+
+#[test]
 fn conditional_branch_implicit_default_on_both_backends() {
     check(
         "conditional-branch-default",

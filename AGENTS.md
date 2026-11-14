@@ -30,7 +30,8 @@ and the standard library are written in `.fos` files.
 - Use `func`, mutable `let`, newline-separated statements, and `()` for unit.
 - Use `branch` to select a value. Use `if condition statement` or
   `if condition { ... }` for conditional execution; a completing `if` produces
-  `()`. Postfix `if` only guards `return`, `break`, or `continue`. There is no `else`.
+  `()`. Postfix `if` only guards `return`, `break`, or `continue`. `if` has no `else`.
+  Branch fallback arms accept `else -> ...` or `_ -> ...`; nested wildcard patterns use `_`.
 - Use dotted imports, `module::function()`, `Type.factory()`, `Enum.Case(...)`,
   `value.field`, and `value.method()`. Zero-argument methods still require `()`.
 - Imports expose public declarations; a public type does not make its fields public.

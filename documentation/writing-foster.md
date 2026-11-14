@@ -392,17 +392,19 @@ func main() -> Int {
     }
     branch {
         total == 40 -> total + counter.value
-        _ -> 0
+        else -> 0
     }
 }
 ```
 
 `branch` chooses a value or statement block. Its conditions are checked in order;
-`_` is the fallback. Result-producing arms must have compatible types. A `Bool`
+`else -> ...` is the fallback; `_ -> ...` is also valid. Both spellings work
+with a subject or with conditions. Nested patterns still use `_` to ignore a value.
+Result-producing arms must have compatible types. A `Bool`
 subject match is exhaustive when it handles both `true` and `false`.
 Coverage also combines nested enum and record patterns across arms.
 
-A subjectless `branch { ... }` can omit `_` when its completing arms produce
+A subjectless `branch { ... }` can omit the fallback when its completing arms produce
 unit. No matching condition means do nothing and produce `()`, equivalent to
 an implicit `_ -> ()`. Arms may also transfer control. A non-unit result still
 needs a fallback; subject branches keep their exhaustiveness rules.
@@ -431,7 +433,7 @@ for guarded transfers. Other statements use `if condition statement` on one line
 or `if condition { ... }` for a block. The condition must be `Bool` and runs first;
 a false condition skips the body. A completing `if` produces `()`, discarding any
 body result. Body-local declarations do not escape. Use `branch` to choose a value
-or express alternatives; there is no `else`. In `if` and loop conditions,
+or express alternatives; `if` has no `else` arm. In `if` and loop conditions,
 parenthesize a direct record literal to distinguish its braces from the body.
 Use a braced body when an action could be parsed as part of the condition, such
 as an action starting with `(` or `[`.
@@ -708,7 +710,7 @@ enum CopyError = NotCopyable
 func attempt<T>(value: &T) -> Result<T, CopyError> [read value] {
     branch value {
         is Copy -> Result.Ok(value.copy())
-        _ -> Result.Error(CopyError.NotCopyable)
+        else -> Result.Error(CopyError.NotCopyable)
     }
 }
 
@@ -723,7 +725,7 @@ func main() -> Int {
 `is Type` checks whether the value satisfies that type, including user-defined
 interfaces. The matching arm keeps its original type and gains access
 to the established contract. `Copy` uses the same rule; it is not a separate
-pattern operation. A `_` fallback is required. Parameterized test targets are not
+pattern operation. An `else` or `_` fallback is required. Parameterized test targets are not
 yet supported.
 See [type patterns](language-design.md#type-patterns) for the bounds.
 

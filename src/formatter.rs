@@ -160,6 +160,20 @@ mod tests {
     }
 
     #[test]
+    fn preserves_else_and_wildcard_branch_fallbacks() {
+        for fallback in ["else", "_"] {
+            let source = format!(
+                "func main() -> Int {{ branch 0 {{ 1 -> {{ 0 }} {fallback} -> {{ 42 }} }} }}\n"
+            );
+            let expected = format!(
+                "func main() -> Int {{\n    branch 0 {{\n        1 -> {{\n            0\n        }}\n        {fallback} -> {{\n            42\n        }}\n    }}\n}}\n"
+            );
+            assert_eq!(format(&source).unwrap(), expected);
+            assert_eq!(format(&expected).unwrap(), expected);
+        }
+    }
+
+    #[test]
     fn expands_inline_blocks_and_preserves_program_behavior() {
         let source = "func main() -> Int { branch { true -> { 42 } _ -> { 0 } } }\n";
         let expected = "func main() -> Int {\n    branch {\n        true -> {\n            42\n        }\n        _ -> {\n            0\n        }\n    }\n}\n";

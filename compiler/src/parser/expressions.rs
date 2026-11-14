@@ -605,7 +605,14 @@ impl Parser {
         self.newlines();
         let mut arms = Vec::new();
         while !self.at(&TokenKind::RBrace) && !self.at(&TokenKind::Eof) {
-            let test = if subject.is_some() {
+            let start = self.peek().range.start;
+            let test = if self.take(&TokenKind::Else) {
+                if subject.is_some() {
+                    BranchTest::Pattern(self.spanned_pattern(start, Pattern::Wildcard))
+                } else {
+                    BranchTest::Wildcard
+                }
+            } else if subject.is_some() {
                 BranchTest::Pattern(self.pattern()?)
             } else if self.take_ident("_") {
                 BranchTest::Wildcard
