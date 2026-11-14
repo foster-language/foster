@@ -56,13 +56,14 @@ pub(super) fn compact(program: &mut Program) -> bool {
         // makes large scope-owner sets needlessly quadratic in memory and time.
         let colorable = |register: &Register| !pinned.contains(register);
         for (index, instruction) in function.instructions.iter().enumerate() {
-            add_clique(
+            // The preceding live-in set is already a clique in this graph.
+            // Only newly live registers can introduce missing edges. This is
+            // independent of CFG adjacency: interference edges only accumulate.
+            add_live_clique(
                 &mut interference,
-                &live.live_in[index]
-                    .iter()
-                    .copied()
-                    .filter(&colorable)
-                    .collect::<Vec<_>>(),
+                &live.live_in[index],
+                index.checked_sub(1).map(|previous| &live.live_in[previous]),
+                &pinned,
             );
             let definitions = definitions(instruction)
                 .into_iter()
@@ -147,6 +148,24 @@ fn add_clique(graph: &mut HashMap<Register, HashSet<Register>>, registers: &[Reg
     }
 }
 
+fn add_live_clique(
+    graph: &mut HashMap<Register, HashSet<Register>>,
+    current: &HashSet<Register>,
+    previous: Option<&HashSet<Register>>,
+    pinned: &HashSet<Register>,
+) {
+    for left in current {
+        if pinned.contains(left) || previous.is_some_and(|set| set.contains(left)) {
+            continue;
+        }
+        for right in current {
+            if !pinned.contains(right) {
+                add_edge(graph, *left, *right);
+            }
+        }
+    }
+}
+
 fn add_edge(graph: &mut HashMap<Register, HashSet<Register>>, left: Register, right: Register) {
     if left == right {
         return;
@@ -187,4 +206,67 @@ pub(super) fn rewrite_registers(
     mapping: &HashMap<Register, Register>,
 ) {
     instruction.visit_registers_mut(|register| *register = mapping[register]);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn full_clique(
+        graph: &mut HashMap<Register, HashSet<Register>>,
+        live: &HashSet<Register>,
+        pinned: &HashSet<Register>,
+    ) {
+        for left in live.difference(pinned) {
+            for right in live.difference(pinned) {
+                add_edge(graph, *left, *right);
+            }
+        }
+    }
+
+    #[test]
+    fn incremental_live_cliques_match_every_small_set_transition() {
+        let set = |mask: u8| {
+            (0..6)
+                .filter(|bit| mask & (1 << bit) != 0)
+                .map(Register)
+                .collect::<HashSet<_>>()
+        };
+        for pinned in [set(0), set(1), set(0b101010), set(63)] {
+            for before in 0..64 {
+                let previous = set(before);
+                let mut initial = HashMap::new();
+                full_clique(&mut initial, &previous, &pinned);
+                for after in 0..64 {
+                    let current = set(after);
+                    let mut expected = initial.clone();
+                    full_clique(&mut expected, &current, &pinned);
+                    let mut actual = initial.clone();
+                    add_live_clique(&mut actual, &current, Some(&previous), &pinned);
+                    assert_eq!(actual, expected, "live sets {before} -> {after}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn incremental_live_cliques_match_disconnected_and_repeated_sequences() {
+        let pinned = HashSet::from([Register(0), Register(u16::MAX)]);
+        let mut actual = HashMap::new();
+        let mut expected = HashMap::new();
+        let mut previous = None;
+        for step in 0..512 {
+            // Repeat large sets, then shrink, grow, and replace them entirely.
+            // Register numbering and linear instruction order carry no CFG proof.
+            let live = (0..40)
+                .filter(|index| (index + step / 4) % 7 < step % 5)
+                .map(|index| Register(index * 997))
+                .chain([Register(0), Register(u16::MAX)])
+                .collect();
+            full_clique(&mut expected, &live, &pinned);
+            add_live_clique(&mut actual, &live, previous.as_ref(), &pinned);
+            assert_eq!(actual, expected, "sequence step {step}");
+            previous = Some(live);
+        }
+    }
 }

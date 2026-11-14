@@ -1207,6 +1207,7 @@ impl Checker<'_> {
     ) -> Result<Option<FunctionId>, FosterError> {
         let initial_substitutions = self.substitutions.clone();
         let initial_next_variable = self.next_variable;
+        let declared = !self.hir.functions_named(module, qualified_name).is_empty();
         let mut found = Vec::new();
         for function in self.hir.functions_named(module, qualified_name) {
             self.substitutions = initial_substitutions.clone();
@@ -1265,6 +1266,9 @@ impl Checker<'_> {
         self.substitutions = initial_substitutions;
         self.next_variable = initial_next_variable;
         match found.as_slice() {
+            [] if declared => Err(FosterError::runtime(format!(
+                "method implementation `{qualified_name}` is incompatible with its composed contract"
+            ))),
             [] => Ok(None),
             [(function, substitutions, next_variable)] => {
                 self.substitutions = substitutions.clone();

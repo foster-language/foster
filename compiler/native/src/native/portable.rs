@@ -14,6 +14,34 @@ use super::{
     write_native_separator, write_native_value, zero_i64,
 };
 
+fn callback_packet_borrowed(
+    parameters: &[NativeType],
+    result: NativeType,
+    bytes: crate::codegen::layout::LayoutId,
+    layouts: &crate::codegen::layout::Registry,
+) -> Result<bool, FosterError> {
+    let packet = NativeType::Object(bytes);
+    if result == packet {
+        if parameters == [packet] {
+            return Ok(false);
+        }
+        if let [NativeType::Object(pointer)] = parameters
+            && matches!(
+                &layouts.get(*pointer).kind,
+                LayoutKind::Pointer {
+                    pointee: crate::codegen::types::ExecutableType::Bytes,
+                    ownership: crate::codegen::layout::Ownership::Borrowed,
+                }
+            )
+        {
+            return Ok(true);
+        }
+    }
+    Err(native_error(
+        "callback adapter must accept Bytes or &Bytes and return owned Bytes packets",
+    ))
+}
+
 fn callback_owned_type(
     ty: &crate::codegen::types::ExecutableType,
     layouts: &crate::codegen::layout::Registry,
@@ -1280,8 +1308,7 @@ pub(super) fn lower_portable_native(
                         .ok_or_else(|| native_error("callback requires Bytes layout"))?;
                     let packet_type = NativeType::Object(bytes);
                     let word = module.target_config().pointer_type();
-                    let (code, environment, safe) = match &objects.layouts.logical.get(layout).kind
-                    {
+                    let callback = match &objects.layouts.logical.get(layout).kind {
                         LayoutKind::Closure {
                             function: target,
                             specialization,
@@ -1292,13 +1319,12 @@ pub(super) fn lower_portable_native(
                                 substitutions: specialization.clone(),
                             }];
                             let target_signature = &backend.ir.function_types[&target];
-                            if target_signature.parameters[captures.len()..] != [packet_type]
-                                || target_signature.result != packet_type
-                            {
-                                return Err(native_error(
-                                    "callback adapter must accept and return Bytes packets",
-                                ));
-                            }
+                            let borrowed_packet = callback_packet_borrowed(
+                                &target_signature.parameters[captures.len()..],
+                                target_signature.result,
+                                bytes,
+                                objects.layouts.logical,
+                            )?;
                             let safe = callback_environment_safe(
                                 builder, module, backend, layout, lowered[0],
                             );
@@ -1306,7 +1332,12 @@ pub(super) fn lower_portable_native(
                                 backend.callable_thunks[&(layout, None)],
                                 builder.func,
                             );
-                            (builder.ins().func_addr(word, code), lowered[0], safe)
+                            (
+                                builder.ins().func_addr(word, code),
+                                lowered[0],
+                                safe,
+                                borrowed_packet,
+                            )
                         }
                         LayoutKind::Builtin {
                             ty:
@@ -1332,11 +1363,12 @@ pub(super) fn lower_portable_native(
                                 result,
                                 None,
                             )?;
-                            if parameter_types != [packet_type] || result_type != packet_type {
-                                return Err(native_error(
-                                    "callback adapter must accept and return Bytes packets",
-                                ));
-                            }
+                            let borrowed_packet = callback_packet_borrowed(
+                                &parameter_types,
+                                result_type,
+                                bytes,
+                                objects.layouts.logical,
+                            )?;
                             let PhysicalKind::Callable {
                                 code_offset,
                                 environment_offset,
@@ -1400,16 +1432,19 @@ pub(super) fn lower_portable_native(
                             builder.ins().jump(join, &[invalid.into()]);
                             builder.switch_to_block(join);
                             let safe = builder.block_params(join)[0];
-                            (code, environment, safe)
+                            (code, environment, safe, borrowed_packet)
                         }
                         _ => return Err(native_error("callback requires a closure adapter")),
                     };
+                    let (code, environment, safe, borrowed_packet) = callback;
                     let release =
                         module.declare_func_in_func(backend.release_thunks[&layout], builder.func);
                     let release = builder.ins().func_addr(word, release);
                     let packet_release =
                         module.declare_func_in_func(backend.release_thunks[&bytes], builder.func);
                     let packet_release = builder.ins().func_addr(word, packet_release);
+                    let borrowed_packet =
+                        builder.ins().iconst(types::I8, i64::from(borrowed_packet));
                     runtime_call(
                         builder,
                         module,
@@ -1424,6 +1459,7 @@ pub(super) fn lower_portable_native(
                                 NativeType::String,
                                 NativeType::Int,
                                 NativeType::Bool,
+                                NativeType::Bool,
                             ],
                             result: packet_type,
                         },
@@ -1436,6 +1472,7 @@ pub(super) fn lower_portable_native(
                             lowered[1],
                             lowered[2],
                             safe,
+                            borrowed_packet,
                         ],
                     )?
                 }

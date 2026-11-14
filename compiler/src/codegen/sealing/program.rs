@@ -89,8 +89,9 @@ fn seal_construction(construction: &storage::Program) -> Result<SealedFunctions,
         if function.intrinsic_stub {
             continue;
         }
-        let (shared, _sources) =
-            seal_function_with_evidence(&construction.metadata.constants, &result_types, function)?;
+        let (shared, _sources) = crate::compiler::profile::measure("shared.seal_function", || {
+            seal_function_with_evidence(&construction.metadata.constants, &result_types, function)
+        })?;
         source_maps.insert(*id, _sources);
         functions.insert(*id, shared);
     }
@@ -99,12 +100,13 @@ fn seal_construction(construction: &storage::Program) -> Result<SealedFunctions,
         .map(|(id, function)| (*id, function.signature.clone()))
         .collect::<HashMap<_, _>>();
     for (id, function) in &functions {
-        function.verify(&signatures).map_err(|error| {
-            LowerError(format!(
-                "invalid shared IR in `{}`: {error}",
-                construction.functions[id].name
-            ))
-        })?;
+        crate::compiler::profile::measure("shared.verify_ssa", || function.verify(&signatures))
+            .map_err(|error| {
+                LowerError(format!(
+                    "invalid shared IR in `{}`: {error}",
+                    construction.functions[id].name
+                ))
+            })?;
     }
     for (id, shared) in &functions {
         crate::codegen::shared::places::validate_bindings(shared, &source_maps[id].write_bindings)

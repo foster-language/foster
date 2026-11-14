@@ -12,6 +12,7 @@ fn main() {
 }
 
 fn compile_tool() {
+    let started = std::time::Instant::now();
     let manifest = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let root = manifest
         .ancestors()
@@ -35,10 +36,22 @@ fn compile_tool() {
     }
     let compilation = foster_compiler_core::compile(&source)
         .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let checked = started.elapsed();
     let program =
         foster_compiler_core::vm::compile(&compilation).expect("embedded bytecode compilation");
+    let compiled = started.elapsed();
     let bytes =
         foster_compiler_core::vm::encode_program(&program).expect("embedded bytecode encoding");
     let output = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     fs::write(output.join("tool.fbc"), bytes).expect("embedded bytecode must be writable");
+    if env::var("FOSTER_COMPILER_PROFILE").as_deref() == Ok("1") {
+        let finished = started.elapsed();
+        eprintln!(
+            "FOSTER_EMBEDDED_PROFILE {name}: check={:.3}s vm={:.3}s encode/write={:.3}s total={:.3}s",
+            checked.as_secs_f64(),
+            (compiled - checked).as_secs_f64(),
+            (finished - compiled).as_secs_f64(),
+            finished.as_secs_f64(),
+        );
+    }
 }

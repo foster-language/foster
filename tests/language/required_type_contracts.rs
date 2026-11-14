@@ -75,7 +75,9 @@ func main() -> Int { through(Implementation {}) }
     );
     let error = foster::compile(&specialized).unwrap_err();
     assert!(
-        error.message.contains("missing required method `apply`"),
+        error
+            .message
+            .contains("method implementation `Implementation.apply` is incompatible"),
         "{error}"
     );
 }

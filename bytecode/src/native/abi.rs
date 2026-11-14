@@ -52,7 +52,7 @@ pub const FLOAT32_BITS: &str = "foster_rt_v5_float32_bits";
 pub const C_EXCHANGE: &str = "foster_rt_v5_c_exchange";
 pub const C_EXCHANGE_SCALARS: &str = "foster_rt_v5_c_exchange_scalars";
 pub const C_EXCHANGE_BUFFER: &str = "foster_rt_v5_c_exchange_buffer";
-pub const C_CALLBACK_NEW: &str = "foster_rt_v5_c_callback_new";
+pub const C_CALLBACK_NEW: &str = "foster_rt_v5_c_callback_new_v2";
 pub const C_CALLBACK_RELEASE: &str = "foster_rt_v5_c_callback_release";
 pub const C_CALLBACK_POLL: &str = "foster_rt_v5_c_callback_poll";
 pub const C_CALLBACK_ERROR: &str = "foster_rt_v5_c_callback_error";
@@ -264,7 +264,7 @@ runtime_functions! {
     C_EXCHANGE: (Pointer Borrowed, Pointer Borrowed, I64 Value, I64 Value, U8 Value, Pointer Borrowed) -> Pointer Owned;
     C_EXCHANGE_SCALARS: (Pointer Borrowed, Pointer Borrowed, I64 Value, Pointer Borrowed, I64 Value) -> Pointer Owned;
     C_EXCHANGE_BUFFER: (Pointer Borrowed, Pointer Borrowed, I64 Value, Pointer Borrowed, Pointer Borrowed, I64 Value, I64 Value) -> Pointer Owned;
-    C_CALLBACK_NEW: (Pointer Borrowed, Pointer Borrowed, Pointer Consumed, Pointer Borrowed, Pointer Borrowed, Pointer Borrowed, I64 Value, U8 Value) -> Pointer Owned;
+    C_CALLBACK_NEW: (Pointer Borrowed, Pointer Borrowed, Pointer Consumed, Pointer Borrowed, Pointer Borrowed, Pointer Borrowed, I64 Value, U8 Value, U8 Value) -> Pointer Owned;
     C_CALLBACK_RELEASE: (I64 Value) -> U8 Scalar;
     C_CALLBACK_POLL: (I64 Value) -> Pointer Owned;
     C_CALLBACK_ERROR: (I64 Value) -> Pointer Owned;

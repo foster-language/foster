@@ -243,6 +243,17 @@ fn lower_impl(
         .map_err(|error| {
             native_error(format!("cannot configure Cranelift optimization: {error}"))
         })?;
+    // Addressable homes and cleanup storage can make generated frames larger
+    // than a guard page. Touch each page before moving the stack pointer past
+    // it, including on Windows where jumping over the guard leaves it uncommitted.
+    for (setting, value) in [
+        ("enable_probestack", "true"),
+        ("probestack_strategy", "inline"),
+    ] {
+        flag_builder.set(setting, value).map_err(|error| {
+            native_error(format!("cannot configure native stack probes: {error}"))
+        })?;
+    }
     // Keep entry-point fetch alignment stable as cold cleanup tails change size.
     flag_builder
         .set("log2_min_function_alignment", "4")

@@ -123,6 +123,7 @@ struct NativeCallback {
     owner: usize,
     release: unsafe extern "C" fn(usize) -> u8,
     release_packet: unsafe extern "C" fn(usize) -> u8,
+    borrowed_packet: bool,
 }
 impl Drop for NativeCallback {
     fn drop(&mut self) {
@@ -136,12 +137,25 @@ impl Drop for NativeCallback {
 impl NativeCallback {
     fn call(&self, payload: &[u8]) -> Result<Vec<u8>, String> {
         let previous = with_failure(|failure| failure.borrow_mut().take());
-        let input = owned_bytes(payload);
+        let mut input = owned_bytes(payload);
         // SAFETY: `code` has the generated packet callback signature. `input` is
-        // a newly owned Bytes reference consumed by the entry point; the closure
+        // either a newly owned Bytes reference or the address of its borrowed
+        // storage, as declared by the adapter; the closure
         // environment is kept live by this guard's owner reference. The callback
         // registry confines execution to its registration thread.
-        let output = unsafe { (self.code)(self.environment, input) };
+        let argument = if self.borrowed_packet {
+            (&mut input as *mut usize) as usize
+        } else {
+            input
+        };
+        let output = unsafe { (self.code)(self.environment, argument) };
+        if self.borrowed_packet {
+            // Borrowing adapters never consume this owner. Release its current
+            // binding on success and failure, after all callback borrows end.
+            unsafe {
+                (self.release_packet)(input);
+            }
+        }
         let failure = with_failure(|failure| failure.replace(previous));
         if let Some(failure) = failure {
             return Err(failure);
@@ -161,7 +175,7 @@ impl NativeCallback {
     }
 }
 #[unsafe(no_mangle)]
-extern "C" fn foster_rt_v5_c_callback_new(
+extern "C" fn foster_rt_v5_c_callback_new_v2(
     code: usize,
     environment: usize,
     owner: usize,
@@ -170,6 +184,7 @@ extern "C" fn foster_rt_v5_c_callback_new(
     signature: usize,
     mode: i64,
     owned: u8,
+    borrowed_packet: u8,
 ) -> usize {
     // SAFETY: Native callback lowering supplies non-null executable addresses
     // with these exact C signatures and transfers one owner reference. The owner
@@ -187,6 +202,7 @@ extern "C" fn foster_rt_v5_c_callback_new(
         release_packet: unsafe {
             std::mem::transmute::<usize, unsafe extern "C" fn(usize) -> u8>(release_packet)
         },
+        borrowed_packet: borrowed_packet != 0,
     };
     let result = if may::coroutine::is_coroutine() {
         Err("C callbacks cannot be registered in remote tasks".into())

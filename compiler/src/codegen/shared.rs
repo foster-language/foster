@@ -42,7 +42,7 @@ pub struct SharedProgram {
 impl SharedProgram {
     /// Resolve storage evidence without changing source contracts or SSA place identities.
     pub(crate) fn preserve_storage(&mut self) -> Result<(), FosterError> {
-        storage::preserve(self)?;
+        crate::compiler::profile::measure("shared.refine_storage", || storage::preserve(self))?;
         for (id, function) in &self.program.bodies {
             let places = PlaceFacts::build(
                 function,

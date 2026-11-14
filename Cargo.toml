@@ -300,7 +300,11 @@ opt-level = 2
 [profile.test.build-override]
 opt-level = 2
 
-# Build scripts execute the compiler to generate embedded Foster tools.
+# Build scripts execute the compiler to generate embedded Foster tools. Keep the
+# host compiler optimized even when the requested executable uses the dev profile.
+[profile.dev.build-override]
+opt-level = 2
+
 [profile.release.build-override]
 opt-level = 2
 

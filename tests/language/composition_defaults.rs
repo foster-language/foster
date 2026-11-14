@@ -61,7 +61,11 @@ func main() {{ C {{ value: 1 }}.action(2) }}
 "#
         );
         let error = foster::compile(&source).unwrap_err().to_string();
-        assert!(error.contains("incompatible"), "{error}");
+        assert!(
+            error.contains("incompatible") && error.contains("action"),
+            "{error}"
+        );
+        assert!(!error.contains("missing required method"), "{error}");
     }
 }
 

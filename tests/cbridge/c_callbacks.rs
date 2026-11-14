@@ -38,37 +38,46 @@ fn callbacks_preserve_state_lifetimes_and_thread_boundaries_on_both_backends() {
     // A name relative to the workspace root: the VM run resolves it against
     // the current directory, and the native executables resolve the bare file
     // name beside themselves.
-    let output = foster::foreign::build(
-        &fixture.join("callbacks.json"),
-        &directory.join("callbacks.dll"),
-        std::path::Path::new("clang"),
-        "target/callback-tests/callbacks.dll",
-    )
-    .unwrap();
-    let source = fs::read_to_string(output.with_extension("fos")).unwrap()
-        + "\n"
-        + &fs::read_to_string(fixture.join("callbacks.fos")).unwrap();
-    fs::write(directory.join("test.fos"), &source).unwrap();
-    let compiled = foster::compile(&source).unwrap();
-    assert_eq!(
-        foster::vm::run(&compiled).unwrap().to_string(),
-        "Result.Ok(42)"
-    );
-    for optimize in [false, true] {
-        let executable = directory.join(format!("callbacks-{optimize}.exe"));
-        foster::native::build_executable(
-            &compiled,
-            &executable,
-            foster::native::CompileOptions { optimize },
+    for borrowed_packet in [true, false] {
+        // A separate DLL gives each VM run fresh C fixture state.
+        let module_path = format!("target/callback-tests/callbacks-{borrowed_packet}.dll");
+        let output = foster::foreign::build(
+            &fixture.join("callbacks.json"),
+            &directory.join(format!("callbacks-{borrowed_packet}.dll")),
+            std::path::Path::new("clang"),
+            &module_path,
         )
         .unwrap();
-        let run = Command::new(executable).output().unwrap();
-        assert!(
-            run.status.success(),
-            "native callback fixture failed: {}\n{}",
-            run.status,
-            String::from_utf8_lossy(&run.stderr)
+        let source = fs::read_to_string(output.with_extension("fos")).unwrap()
+            + "\n"
+            + &fs::read_to_string(fixture.join("callbacks.fos")).unwrap();
+        let source = if borrowed_packet {
+            source
+        } else {
+            source.replace("(payload: &Bytes) ->", "(payload: Bytes) ->")
+        };
+        fs::write(directory.join("test.fos"), &source).unwrap();
+        let compiled = foster::compile(&source).unwrap();
+        assert_eq!(
+            foster::vm::run(&compiled).unwrap().to_string(),
+            "Result.Ok(42)"
         );
-        assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "Result.Ok(42)");
+        for optimize in [false, true] {
+            let executable = directory.join(format!("callbacks-{borrowed_packet}-{optimize}.exe"));
+            foster::native::build_executable(
+                &compiled,
+                &executable,
+                foster::native::CompileOptions { optimize },
+            )
+            .unwrap();
+            let run = Command::new(executable).output().unwrap();
+            assert!(
+                run.status.success(),
+                "native callback fixture failed: {}\n{}",
+                run.status,
+                String::from_utf8_lossy(&run.stderr)
+            );
+            assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "Result.Ok(42)");
+        }
     }
 }

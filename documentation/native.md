@@ -22,6 +22,9 @@ is the default; `--no-optimize` disables shared SSA, Cranelift, and linker optim
 Optimized native compilation removes redundant scalar copies and block parameters, threads
 jump-only blocks, and reserves addressable stack storage for values used by reference.
 Ownership operations, checked arithmetic, and cancellation behavior remain intact.
+Generated functions probe stack pages inline before allocating large frames, in
+both optimization modes. This lets Windows commit guard pages as addressable
+homes and cleanup storage grow the stack.
 Erased callable invocations have bounded fast paths for reachable closure targets with
 matching native signatures. Code and environment-descriptor guards preserve the original
 indirect ABI as a fallback, including reference adapters. Selected targets share the caller's

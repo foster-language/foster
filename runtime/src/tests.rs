@@ -696,3 +696,66 @@ fn binary_adapter_preserves_every_byte_without_utf8_validation() {
     assert_eq!(unsafe { bytes_value(value) }, bytes);
     unsafe { drop(Box::from_raw(value as *mut Vec<u8>)) };
 }
+
+#[test]
+fn callback_packet_ownership_is_released_once_on_success_and_failure() {
+    thread_local! {
+        static RELEASES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+    unsafe extern "C" fn release_packet(value: usize) -> u8 {
+        RELEASES.with(|count| count.set(count.get() + 1));
+        unsafe { drop(Box::from_raw(value as *mut Vec<u8>)) };
+        0
+    }
+    unsafe extern "C" fn release_environment(_: usize) -> u8 {
+        0
+    }
+    unsafe extern "C" fn callback(mode: usize, argument: usize) -> usize {
+        let borrowed = mode & 1 != 0;
+        let input = if borrowed {
+            unsafe { *(argument as *const usize) }
+        } else {
+            argument
+        };
+        assert_eq!(unsafe { bytes_value(input) }, &[0, 255, 42]);
+        if !borrowed {
+            unsafe {
+                release_packet(input);
+            }
+        }
+        if mode & 2 != 0 {
+            with_failure(|failure| *failure.borrow_mut() = Some("callback failed".into()));
+            0
+        } else {
+            owned_bytes(&[42, 255, 0])
+        }
+    }
+    for borrowed_packet in [false, true] {
+        for fails in [false, true] {
+            RELEASES.with(|count| count.set(0));
+            with_failure(|failure| *failure.borrow_mut() = Some("outer failure".into()));
+            let callback = NativeCallback {
+                code: callback,
+                environment: usize::from(borrowed_packet) | (usize::from(fails) << 1),
+                owner: 0,
+                release: release_environment,
+                release_packet,
+                borrowed_packet,
+            };
+            let result = callback.call(&[0, 255, 42]);
+            if fails {
+                assert_eq!(result.unwrap_err(), "callback failed");
+            } else {
+                assert_eq!(result.unwrap(), [42, 255, 0]);
+            }
+            assert_eq!(
+                RELEASES.with(|count| count.get()),
+                if fails { 1 } else { 2 }
+            );
+            assert_eq!(
+                with_failure(|failure| failure.borrow_mut().take()).as_deref(),
+                Some("outer failure")
+            );
+        }
+    }
+}

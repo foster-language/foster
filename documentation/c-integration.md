@@ -347,6 +347,12 @@ ABI version 1 installs a packet dispatcher; opaque monotonic tokens identify
 handlers. Neither a Foster object address nor a C function address enters Foster
 source. Stale tokens fail instead of dereferencing released handler memory.
 
+Generated packet adapters borrow their `Bytes` input and return owned `Bytes`.
+The native boundary keeps the input owner live until the adapter returns and
+releases it on success and failure. Custom packet adapters may also consume their
+input; then the adapter owns its cleanup. Borrowed packet storage is call-scoped,
+and replies transfer ownership back to the bridge.
+
 The complete handler and registration example is in
 [`tests/fixtures/c_bridge/callbacks.fos`](../tests/fixtures/c_bridge/callbacks.fos),
 with its matching header and manifest alongside it. `tests/cbridge/c_callbacks.rs` runs
