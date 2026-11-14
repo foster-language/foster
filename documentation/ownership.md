@@ -464,6 +464,18 @@ to the result. Movement never extends a referenced owner's lifetime. Borrowing a
 stored callable uses its captured references; an owned callback result does not
 borrow the collection slot merely because the callback was borrowed.
 
+Ownership lowering builds constructor provenance through one projection-preserving
+operation for record fields, list elements, and enum payloads. Moving a stored
+value into a binding or supplied closure capture transfers its existing contents;
+it does not create a new loan of the binding. Call evaluation, consumed-argument
+tracking, and result provenance use the finalized call plan's operands in source
+order. Result analysis still distinguishes borrowing an operand's storage from
+forwarding references already inside it, and ownership transfers at invocation
+only after all arguments have evaluated successfully.
+Unknown method results use the same recursive borrower-free proof as unknown
+function results. A closure can carry receiver loans even when its signature
+contains no reference type; opaque interface results can carry hidden loans too.
+
 Invalidation comes from the callee's typed `reshape` and `consume` effects, including indirect and
 extension calls; it is not inferred from a method's spelling. A guarded return applies effects from
 its guard to both successors, while effects that occur only while evaluating its returned value do

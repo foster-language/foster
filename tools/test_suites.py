@@ -6,6 +6,46 @@ import tomllib
 ROOT = Path(__file__).resolve().parent.parent
 SUITES = ("language", "runtime", "library", "tooling", "cbridge")
 
+# Overlapping integration selections for local iteration. Completion always adds
+# the full ownership and backend parity targets; CI keeps its broader planner.
+GROUPS = {
+    "contracts": ("capability_contracts", "required_type_contracts", "interfaces",
+                  "callable_provenance", "parameter_groups", "library_contracts"),
+    "ownership": ("ownership_soundness", "language_ownership", "callable_provenance",
+                  "enum_payload_references", "record_destructuring", "named_scopes"),
+    "optimization": ("backend_parity", "native"),
+    "parser": ("language", "branch_coverage", "local_declaration_diagnostics"),
+    "cleanup": ("ownership_soundness", "backend_parity", "remote_lifetime"),
+}
+
+
+def select_iteration_targets(suites, groups=None, paths=None, stage="completion"):
+    """Explicit allowlist for iteration; unknown paths select every target."""
+    if stage not in {"iteration", "completion"}:
+        raise ValueError(f"unknown test stage: {stage}")
+    chosen = set(groups or [])
+    for group in chosen:
+        if group not in GROUPS:
+            raise ValueError(f"unknown test group: {group}")
+    for path in paths or []:
+        path = path.replace("\\", "/")
+        if path.startswith("compiler/src/typecheck/") or path == "compiler/src/types/permissions.rs":
+            chosen.update(("contracts", "ownership"))
+        elif path.startswith("compiler/src/ownership/"):
+            chosen.update(("ownership", "cleanup"))
+        elif path.startswith("compiler/src/parser/"):
+            chosen.add("parser")
+        elif path.startswith("compiler/src/codegen/shared/"):
+            chosen.update(("optimization", "cleanup"))
+        else:
+            return select_targets(suites)
+    if not chosen:
+        return select_targets(suites)
+    targets = {target for group in chosen for target in GROUPS[group]}
+    if stage == "completion":
+        targets.update(("ownership_soundness", "backend_parity"))
+    return select_targets(suites, selected_tests=sorted(targets))
+
 
 def load_suites(root=ROOT):
     manifest = tomllib.loads((root / "Cargo.toml").read_text(encoding="utf-8"))

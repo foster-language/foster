@@ -240,35 +240,13 @@ pub(super) fn run(shared: SharedProgram) -> Result<SharedProgram, FosterError> {
                     )));
                 }
             }
-            // The caller's existing owners, references, shapes, and cleanup bindings
-            // must survive the expansion exactly; only scalar temporaries were added.
-            let old = &before.program.bodies[&id];
-            if before.places(id).references() != shared.places(id).references()
-                || before.places(id).borrowed() != shared.places(id).borrowed()
-                || before.write_bindings(id) != shared.write_bindings(id)
-            {
+            if before.write_bindings(id) != shared.write_bindings(id) {
                 return Err(FosterError::runtime(format!(
-                    "method inlining changed original reference bindings in {}",
-                    old.name
+                    "method inlining changed original write bindings in {}",
+                    original.name
                 )));
             }
-            for index in 0..old.values.len() {
-                let value = old.values.value(index).unwrap();
-                // An inlined assertion can make formerly opaque failure paths
-                // unreachable. Retained facts may narrow, but never gain a shape.
-                if shared
-                    .facts(id)
-                    .value_types(value)
-                    .iter()
-                    .any(|ty| !before.facts(id).value_types(value).contains(ty))
-                    || before.places(id).place(value) != shared.places(id).place(value)
-                {
-                    return Err(FosterError::runtime(format!(
-                        "method inlining changed original storage in {}",
-                        old.name
-                    )));
-                }
-            }
+            before.verify_retained_storage(shared, id, |_| false, "method inlining")?;
         }
         Ok(())
     })

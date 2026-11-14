@@ -53,6 +53,46 @@ impl RewrittenGraph {
 }
 
 impl SharedProgram {
+    /// Existing values may lose unreachable shapes, but retained storage and
+    /// reference bindings must keep their identity. Passes explicitly identify
+    /// eliminated values; their eligibility checks remain pass-specific.
+    pub(super) fn verify_retained_storage(
+        &self,
+        after: &Self,
+        id: FunctionId,
+        eliminated: impl Fn(ir::Value) -> bool,
+        pass: &str,
+    ) -> Result<(), FosterError> {
+        let body = &self.program.bodies[&id];
+        if self.places(id).references() != after.places(id).references()
+            || self.places(id).borrowed() != after.places(id).borrowed()
+        {
+            return Err(FosterError::runtime(format!(
+                "{pass} changed retained reference bindings in {}",
+                body.name
+            )));
+        }
+        for index in 0..body.values.len() {
+            let value = body.values.value(index).unwrap();
+            if eliminated(value) {
+                continue;
+            }
+            if self.places(id).place(value) != after.places(id).place(value)
+                || after
+                    .facts(id)
+                    .value_types(value)
+                    .iter()
+                    .any(|ty| !self.facts(id).value_types(value).contains(ty))
+            {
+                return Err(FosterError::runtime(format!(
+                    "{pass} changed retained storage in {}",
+                    body.name
+                )));
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn rewritten_graph(&self) -> RewrittenGraph {
         RewrittenGraph {
             program: self.program.clone(),
@@ -266,6 +306,34 @@ mod tests {
             assert!(Arc::ptr_eq(&before.projections[id], &after.projections[id]));
             assert!(Arc::ptr_eq(&before.cleanup[id], &after.cleanup[id]));
         }
+    }
+
+    #[test]
+    fn retained_storage_allows_narrowing_but_rejects_new_shapes() {
+        use crate::codegen::types::ExecutableType;
+        let before = baseline();
+        let id = before.metadata().main.unwrap();
+        let value = before.functions()[&id].values.value(0).unwrap();
+        let mut after = before.clone();
+        // A removed failure/branch path may remove possible shapes.
+        Arc::make_mut(after.facts.get_mut(&id).unwrap()).values[value.index()].clear();
+        before
+            .verify_retained_storage(&after, id, |_| false, "test")
+            .unwrap();
+        Arc::make_mut(after.facts.get_mut(&id).unwrap()).values[value.index()]
+            .push(ExecutableType::Unknown);
+        assert!(
+            before
+                .verify_retained_storage(&after, id, |_| false, "test")
+                .is_err()
+        );
+        // Only an explicitly eliminated value is exempt from shape preservation.
+        before
+            .verify_retained_storage(&after, id, |v| v == value, "test")
+            .unwrap();
+        before
+            .verify_retained_storage(&before, id, |_| false, "test")
+            .unwrap();
     }
 
     #[test]

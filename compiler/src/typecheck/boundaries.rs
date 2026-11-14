@@ -2,30 +2,34 @@
 //! These supplement coercion and MIR loans; they do not replace either check.
 use super::*;
 
+/// Matching representation-preserving shells only. Never traverse interface
+/// fields as if they described the actual item's storage.
+fn storage_children<'a>(expected: &'a Ty, actual: &'a Ty) -> (&'a [Ty], &'a [Ty]) {
+    match (expected, actual) {
+        (Ty::Reference(_, a), Ty::Reference(_, b))
+        | (Ty::RawList(a), Ty::RawList(b))
+        | (Ty::Sequence(a), Ty::Sequence(b))
+        | (Ty::Remote(a), Ty::Remote(b))
+        | (Ty::Future(a), Ty::Future(b)) => (
+            std::slice::from_ref(a.as_ref()),
+            std::slice::from_ref(b.as_ref()),
+        ),
+        (Ty::Record(a, aa), Ty::Record(b, ba)) if a == b => (aa, ba),
+        (Ty::Variant(a, aa), Ty::Variant(b, ba)) if a == b => (aa, ba),
+        _ => (&[], &[]),
+    }
+}
+
 /// Corresponding reference origins in a representation-preserving type shell.
 /// Interface fields are deliberately not structural: hidden storage remains in
 /// the original item's ownership/provenance evidence, not an invented layout.
 fn reference_pairs<'a>(expected: &'a Ty, actual: &'a Ty, out: &mut Vec<(&'a str, &'a str)>) {
-    match (expected, actual) {
-        (Ty::Reference(a, av), Ty::Reference(b, bv)) => {
-            out.push((a, b));
-            reference_pairs(av, bv, out);
-        }
-        (Ty::RawList(a), Ty::RawList(b))
-        | (Ty::Sequence(a), Ty::Sequence(b))
-        | (Ty::Remote(a), Ty::Remote(b))
-        | (Ty::Future(a), Ty::Future(b)) => reference_pairs(a, b, out),
-        (Ty::Record(a, aa), Ty::Record(b, ba)) if a == b => {
-            for (a, b) in aa.iter().zip(ba) {
-                reference_pairs(a, b, out);
-            }
-        }
-        (Ty::Variant(a, aa), Ty::Variant(b, ba)) if a == b => {
-            for (a, b) in aa.iter().zip(ba) {
-                reference_pairs(a, b, out);
-            }
-        }
-        _ => {}
+    if let (Ty::Reference(a, _), Ty::Reference(b, _)) = (expected, actual) {
+        out.push((a, b));
+    }
+    let (expected, actual) = storage_children(expected, actual);
+    for (a, b) in expected.iter().zip(actual) {
+        reference_pairs(a, b, out);
     }
 }
 
@@ -54,24 +58,9 @@ impl Checker<'_> {
         }
         let (Some(expected_result), Some(actual_result)) = (result(expected), result(actual))
         else {
-            match (expected, actual) {
-                (Ty::RawList(a), Ty::RawList(b))
-                | (Ty::Sequence(a), Ty::Sequence(b))
-                | (Ty::Remote(a), Ty::Remote(b))
-                | (Ty::Future(a), Ty::Future(b)) => {
-                    self.check_callable_result_origins(a, b, function)?
-                }
-                (Ty::Record(a, aa), Ty::Record(b, ba)) if a == b => {
-                    for (a, b) in aa.iter().zip(ba) {
-                        self.check_callable_result_origins(a, b, function)?;
-                    }
-                }
-                (Ty::Variant(a, aa), Ty::Variant(b, ba)) if a == b => {
-                    for (a, b) in aa.iter().zip(ba) {
-                        self.check_callable_result_origins(a, b, function)?;
-                    }
-                }
-                _ => {}
+            let (expected, actual) = storage_children(expected, actual);
+            for (a, b) in expected.iter().zip(actual) {
+                self.check_callable_result_origins(a, b, function)?;
             }
             return Ok(());
         };

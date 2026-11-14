@@ -530,3 +530,30 @@ fn alias_projection_cycles_widen_without_losing_possible_origins() {
     assert!(places.contains(&owner), "{places:?}");
     assert!(places.len() <= 8, "{places:?}");
 }
+#[test]
+fn aggregate_and_callable_moves_retain_the_original_loan_until_last_use() {
+    let source = include_str!("../../../tests/fixtures/programs/aggregate_loan_movement.fos");
+    let checked = crate::compile(source).unwrap();
+    for optimize in [false, true] {
+        assert_eq!(
+            crate::vm::run_with_options(&checked, crate::vm::CompileOptions { optimize }).unwrap(),
+            crate::vm::Value::Integer(42)
+        );
+    }
+    let invalid = source.replace("// invalidate-before-use", "items.push(9)");
+    let error = match crate::compile(&invalid) {
+        Err(error) => error,
+        Ok(_) => panic!("aggregate movement discarded the original loan"),
+    };
+    assert_eq!(error.code.as_deref(), Some("E0401"), "{error:#?}");
+
+    // The ordinary Iterator contract explicitly permits reshaping captured
+    // storage while advancing. Its returned callback must not silently lose
+    // the existing loan; BorrowIterator above has the narrower mut contract.
+    let broad = source.replace("forwarded.iterator()", "(move forwarded).into_iterator()");
+    let error = match crate::compile(&broad) {
+        Err(error) => error,
+        Ok(_) => panic!("opaque iterator advancement discarded callback loans"),
+    };
+    assert_eq!(error.code.as_deref(), Some("E0401"), "{error:#?}");
+}

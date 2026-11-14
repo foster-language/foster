@@ -22,19 +22,7 @@ pub(super) struct NativeLayouts<'a> {
 
 impl NativeLayouts<'_> {
     pub(super) fn cleanup_plan(self, layout: LayoutId) -> crate::codegen::cleanup::CleanupPlan {
-        use crate::codegen::cleanup::CleanupPlan;
-        use crate::types::NominalTypeId;
-        match &self.logical.get(layout).kind {
-            LayoutKind::Record { record, .. } => {
-                self.metadata.cleanup_plan(NominalTypeId::Record(*record))
-            }
-            LayoutKind::Variant { variant_type, .. } => self
-                .metadata
-                .cleanup_plan(NominalTypeId::Variant(*variant_type)),
-            LayoutKind::Pointer { .. } => CleanupPlan::Trivial,
-            LayoutKind::Opaque => CleanupPlan::Original,
-            LayoutKind::Closure { .. } | LayoutKind::Builtin { .. } => CleanupPlan::Contents,
-        }
+        self.logical.get(layout).cleanup_plan(self.metadata)
     }
     pub(super) fn management(self, ty: NativeType) -> MemoryManagement {
         match ty {

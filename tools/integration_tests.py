@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 
-from test_suites import SUITES, load_suites, select_targets
+from test_suites import GROUPS, SUITES, load_suites, select_targets, select_iteration_targets
 
 
 def main():
@@ -23,13 +23,25 @@ def main():
                         help="component suites; combined with any --test targets")
     parser.add_argument("--list", action="store_true", help="list selected targets without building")
     parser.add_argument("--target-dir", default="target")
+    parser.add_argument("--group", action="append", choices=GROUPS,
+                        help="compiler concern; repeat to combine groups")
+    parser.add_argument("--changed-file", action="append",
+                        help="changed repository path; unknown paths run everything")
+    parser.add_argument("--stage", choices=("iteration", "completion"), default="completion",
+                        help="completion adds full ownership and backend parity targets")
     args = parser.parse_args()
     if args.jobs < 1 or (args.threads is not None and args.threads < 1):
         parser.error("jobs and threads must be positive")
     threads = args.threads or max(1, (os.cpu_count() or 1) // args.jobs)
     root = Path(__file__).resolve().parent.parent
     try:
-        targets = select_targets(load_suites(root), args.suite, args.test)
+        suites = load_suites(root)
+        if args.group or args.changed_file:
+            targets = select_iteration_targets(suites, args.group, args.changed_file, args.stage)
+            if args.suite or args.test:
+                targets = sorted(set(targets) | set(select_targets(suites, args.suite, args.test)))
+        else:
+            targets = select_targets(suites, args.suite, args.test)
     except ValueError as error:
         parser.error(str(error))
     if args.list:
@@ -43,6 +55,7 @@ def main():
     for name in targets:
         command.extend(["--test", name])
     executables = {}
+    build_started = time.monotonic()
     with subprocess.Popen(command, cwd=root, stdout=subprocess.PIPE, text=True) as build:
         for line in build.stdout:
             try:
@@ -61,7 +74,10 @@ def main():
                     message["target"]["name"], Path(message["manifest_path"]).parent
                 )
         if build.wait():
+            print(f"Build failed after {time.monotonic() - build_started:.1f}s", flush=True)
             return build.returncode
+    build_seconds = time.monotonic() - build_started
+    print(f"Build completed in {build_seconds:.1f}s", flush=True)
     found = {name for name, _ in executables.values()}
     if found != set(targets):
         print(f"Integration target discovery mismatch: expected {targets}, found {sorted(found)}",
@@ -83,6 +99,7 @@ def main():
         return name, code, time.monotonic() - start, log
 
     failed = 0
+    results = []
     started = time.monotonic()
     print(f"Running {len(executables)} targets: {args.jobs} binaries, {threads} threads each", flush=True)
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
@@ -93,11 +110,20 @@ def main():
         ]
         for future in as_completed(futures):
             name, code, elapsed, log = future.result()
+            results.append({"target": name, "exit_code": code, "seconds": elapsed,
+                            "log": str(log)})
             print(f"{'PASS' if code == 0 else 'FAIL'} {name} ({elapsed:.1f}s): {log}", flush=True)
             if code:
                 failed += 1
                 print(log.read_text(encoding="utf-8", errors="replace"))
-    print(f"Completed {len(executables)} targets in {time.monotonic() - started:.1f}s: "
+    run_seconds = time.monotonic() - started
+    report = logs / "timings.json"
+    report.write_text(json.dumps({"build_seconds": build_seconds, "run_seconds": run_seconds,
+                                 "jobs": args.jobs, "threads": threads,
+                                 "targets": sorted(results, key=lambda r: r["target"])},
+                                indent=2) + "\n", encoding="utf-8")
+    print(f"Timing report: {report}", flush=True)
+    print(f"Completed {len(executables)} targets in {run_seconds:.1f}s: "
           f"{len(executables) - failed} passed, {failed} failed", flush=True)
     return 1 if failed else 0
 

@@ -333,9 +333,19 @@ return layouts remain distinct flow possibilities. References keep their origina
 and storage identities. Native preparation consumes this shared evidence directly, selecting
 storage, field offsets, and cleanup from the original item rather than its visible contract.
 
+Cleanup-plan classification belongs to the logical layout, before native physical
+lowering. Nominal allocations use the same metadata destructor lookup as the VM;
+borrowed pointers own no target cleanup, and opaque views retain the original plan.
+
 The shared boundary also publishes verified place facts: logical storage roots, incoming
 reference targets, borrowed bindings, and pattern assignment targets. Reference writes must
 retain their storage root; field and index projections retain their explicit SSA operands.
+Inlining and scalar replacement share the retained-storage preservation check:
+existing reference bindings and places keep their identities, and possible value
+shapes may narrow but cannot expand. Only scalar replacement's explicitly eliminated
+values are exempt from the retained-value check; pass-specific eligibility and
+new-scalar checks still apply.
+
 Optimization rebuilds these facts before publication. Native lowering queries them for
 reborrows, replacement, closure capture, and reads through caller storage. Allocation hints
 only select backend homes and cannot establish those relationships.

@@ -28,11 +28,15 @@ fn slices_and_their_cursors_cannot_escape_or_survive_source_reshaping() {
     for body in [
         "let values = [Item { value: 42 }]\nlet view = values.slice(0, 1)\nvalues.push(Item { value: 1 })\nview.length",
         "let view = :local { let values = [Item { value: 42 }]\nvalues.slice(0, 1) }\nview.length",
-        "let values = [Item { value: 42 }]\nlet view = values.slice(0, 1)\nlet cursor = view.iterator()\nvalues.push(Item { value: 1 })\nbranch cursor.next() { Option.Some(item) -> item.value\nOption.None -> 0 }",
+        "let values = [Item { value: 42 }]\nlet view = values.slice(0, 1)\nlet cursor = (move view).iterator()\nvalues.push(Item { value: 1 })\nbranch cursor.next() { Option.Some(item) -> item.value\nOption.None -> 0 }",
     ] {
         let source = format!(
             "import core.list.List\nimport core.option.Option\ntype Item {{ value: Int }}\nfunc main() -> Int {{\n{body}\n}}"
         );
+        if source.contains("values.push(Item { value: 1 })") {
+            foster::compile(&source.replace("values.push(Item { value: 1 })", "()"))
+                .expect("the same view or cursor must work before reshaping its owner");
+        }
         let error = foster::compile(&source).unwrap_err();
         assert!(
             error.message.contains("borrow") || error.message.contains("reference"),

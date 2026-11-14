@@ -256,6 +256,12 @@ The relevant implementation is split by responsibility:
 Compilation first infers effects, updates HIR, and repeats until no function contract changes. It
 then performs a final checked type/effect pass before loan and ownership validation.
 
+Contract-origin checks share one traversal of matching reference, collection,
+remote, future, and nominal generic shells. Callable inputs reverse the checking
+direction; results preserve it. The traversal never treats interface fields as
+the original item's layout. Permission compatibility and writable-storage
+invariance remain separate checks; sharing the traversal does not weaken either.
+
 ## Current limits
 
 Provenance can become conservative:

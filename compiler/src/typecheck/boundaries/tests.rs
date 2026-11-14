@@ -223,11 +223,19 @@ fn nested_callable_result_origins_cannot_be_relabelled_by_erasure() {
     };
     // Check the normalized boundary contracts before caller argument groups
     // could merge. The same check must run through borrowed/container views.
-    for shell in 0..3 {
+    for shell in 0..8 {
         let wrap = |ty| match shell {
             0 => ty,
             1 => Ty::Reference("callable".into(), Box::new(ty)),
-            _ => Ty::Record(record, vec![ty]),
+            2 => Ty::Record(record, vec![ty]),
+            3 => Ty::RawList(Box::new(ty)),
+            4 => Ty::Sequence(Box::new(ty)),
+            5 => Ty::Remote(Box::new(ty)),
+            6 => Ty::Future(Box::new(ty)),
+            _ => Ty::Record(
+                record,
+                vec![Ty::Future(Box::new(Ty::RawList(Box::new(ty))))],
+            ),
         };
         let expected = wrap(callback("left"));
         let actual = wrap(callback("right"));
@@ -241,6 +249,15 @@ fn nested_callable_result_origins_cannot_be_relabelled_by_erasure() {
         assert!(error.notes.iter().any(|n| n.contains("origin dependency")));
         checker
             .check_callable_result_origins(&actual, &actual, function)
+            .unwrap();
+        // Nested callback inputs reverse the boundary direction; wrapping a
+        // callback in storage must not bypass that contravariant check either.
+        let takes = |ty| Ty::Function(vec![ty], Box::new(Ty::Int));
+        checker
+            .check_callable_result_origins(&takes(expected), &takes(actual.clone()), function)
+            .unwrap_err();
+        checker
+            .check_callable_result_origins(&takes(actual.clone()), &takes(actual), function)
             .unwrap();
     }
 }

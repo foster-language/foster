@@ -647,17 +647,7 @@ impl Machine {
                     let values = elements
                         .iter()
                         .copied()
-                        .map(|register| {
-                            if matches!(
-                                element_type,
-                                crate::codegen::types::ExecutableType::Reference(_)
-                                    | crate::codegen::types::ExecutableType::Generic(_)
-                            ) {
-                                Ok(bind(frame, register))
-                            } else {
-                                read(frame, register)
-                            }
-                        })
+                        .map(|register| storage_operand(frame, register, element_type))
                         .collect::<Result<_, _>>()?;
                     write(frame, *destination, Value::list(values))?;
                 }
@@ -712,24 +702,10 @@ impl Machine {
                                 .layout()
                                 .index(name)
                                 .expect("verified record field")];
-                            let field_type = match &field.ty {
-                                crate::codegen::types::ExecutableType::Generic(name) => metadata
-                                    .parameters
-                                    .iter()
-                                    .position(|parameter| parameter == name)
-                                    .and_then(|index| type_arguments.get(index))
-                                    .unwrap_or(&field.ty),
-                                ty => ty,
-                            };
-                            let value = if matches!(
-                                field_type,
-                                crate::codegen::types::ExecutableType::Reference(_)
-                                    | crate::codegen::types::ExecutableType::Generic(_)
-                            ) {
-                                bind(frame, *register)
-                            } else {
-                                read(frame, *register)?
-                            };
+                            let field_type = field
+                                .ty
+                                .substitute_arguments(&metadata.parameters, type_arguments);
+                            let value = storage_operand(frame, *register, &field_type)?;
                             Ok((name.clone(), value))
                         })
                         .collect::<Result<Vec<_>, RuntimeError>>()?;
@@ -766,26 +742,13 @@ impl Machine {
                     type_arguments,
                 } => {
                     let metadata = &self.program.metadata.variants[variant];
-                    let substitutions = metadata
-                        .parameters
-                        .iter()
-                        .cloned()
-                        .zip(type_arguments.iter().cloned())
-                        .collect();
                     let payload: Vec<_> = payload
                         .iter()
                         .copied()
                         .zip(&metadata.payload)
                         .map(|(register, ty)| {
-                            if matches!(
-                                ty.substitute(&substitutions),
-                                crate::codegen::types::ExecutableType::Reference(_)
-                                    | crate::codegen::types::ExecutableType::Generic(_)
-                            ) {
-                                Ok(bind(frame, register))
-                            } else {
-                                read(frame, register)
-                            }
+                            let ty = ty.substitute_arguments(&metadata.parameters, type_arguments);
+                            storage_operand(frame, register, &ty)
                         })
                         .collect::<Result<_, _>>()?;
                     let payload = super::value::VariantPayload::from(payload);
@@ -1992,6 +1955,21 @@ fn read(frame: &Frame<'_>, register: Register) -> Result<Value, RuntimeError> {
         value = reference.read()?;
     }
     Ok(value)
+}
+
+/// Aggregate storage keeps reference handles and unresolved generic values;
+/// reading either through its pointee would replace its storage identity.
+fn storage_operand(
+    frame: &Frame<'_>,
+    register: Register,
+    ty: &crate::codegen::types::ExecutableType,
+) -> Result<Value, RuntimeError> {
+    use crate::codegen::types::ExecutableType as E;
+    if matches!(ty, E::Reference(_) | E::Generic(_)) {
+        Ok(bind(frame, register))
+    } else {
+        read(frame, register)
+    }
 }
 
 fn bind(frame: &Frame<'_>, register: Register) -> Value {

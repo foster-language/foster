@@ -4,7 +4,6 @@ use super::{
     metadata::ProgramMetadata,
     types::ExecutableType as E,
 };
-use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Access {
@@ -151,15 +150,9 @@ pub fn field(metadata: &ProgramMetadata, receiver: &E, name: &str) -> Option<Pro
             if let Some(record) = metadata.records.get(record)
                 && let Some(slot) = record.fields().iter().find(|slot| slot.name == name)
             {
-                let substitutions = record
-                    .parameters
-                    .iter()
-                    .cloned()
-                    .zip(arguments.iter().cloned())
-                    .collect::<HashMap<_, _>>();
                 return Some(ProjectionType {
                     meaning: Meaning::StoredField,
-                    item: slot.ty.substitute(&substitutions),
+                    item: slot.ty.substitute_arguments(&record.parameters, arguments),
                 });
             }
             if Some(*record) == metadata.string_record {

@@ -465,6 +465,20 @@ impl ExecutableType {
         self.substitute_with(&|name| substitutions.get(name).cloned())
     }
 
+    /// Instantiate a nominal storage schema using declaration-order arguments.
+    /// Substitution is simultaneous: an argument's own generic names are not
+    /// rebound by the schema. Missing arguments leave their names unresolved.
+    pub fn substitute_arguments(&self, parameters: &[String], arguments: &[Self]) -> Self {
+        self.substitute_with(&|name| {
+            parameters
+                .iter()
+                .zip(arguments)
+                .rev()
+                .find(|(parameter, _)| parameter.as_str() == name)
+                .map(|(_, argument)| argument.clone())
+        })
+    }
+
     /// Replace generic leaves using a sorted specialization shared by both backends.
     /// Unbound names remain generic, and replacement values are copied without recursively
     /// applying the same substitutions to them.
@@ -535,6 +549,34 @@ impl ExecutableType {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nominal_arguments_preserve_nested_storage_and_simultaneous_substitution() {
+        use ExecutableType as E;
+        let parameters = vec!["T".into(), "U".into()];
+        let arguments = vec![E::Reference(Box::new(E::Generic("U".into()))), E::Integer];
+        let schema = E::List(Box::new(E::Generic("T".into())));
+        assert_eq!(
+            schema.substitute_arguments(&parameters, &arguments),
+            E::List(Box::new(E::Reference(Box::new(E::Generic("U".into())))))
+        );
+        // The replacement's U belongs to its caller; it is not rebound to Int.
+        assert_eq!(
+            E::Generic("U".into()).substitute_arguments(&parameters, &arguments[..1]),
+            E::Generic("U".into())
+        );
+        let nested = E::Function {
+            parameters: crate::types::Parameter::from_parts(
+                vec![schema.clone()],
+                vec![crate::ast::ParameterMode::Borrow],
+            ),
+            result: Box::new(E::Reference(Box::new(E::Generic("U".into())))),
+        };
+        assert_eq!(
+            nested.substitute_arguments(&parameters, &arguments),
+            nested.substitute(&parameters.into_iter().zip(arguments).collect())
+        );
+    }
 
     #[test]
     fn alternatives_and_intersections_have_distinct_identity_and_normalization() {

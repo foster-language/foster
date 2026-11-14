@@ -13,6 +13,12 @@ record. Parameter counts are derived. `InstructionBody` checks separately suppli
 instructions and locations, and its editing methods preserve their alignment.
 The wire format still validates its independently encoded counts during decoding.
 
+VM aggregate operands, logical projection types, and native nominal layouts use
+the same declaration-order generic substitution. Arguments retain their own
+generic names rather than being rebound by another argument in the schema.
+List elements, record fields, and enum payloads share the VM's storage-operand
+read: references and unresolved generics keep their handles; other values are read.
+
 `compiler::Compilation` exposes immutable checked analysis. Consuming it with
 `into_analysis()` gives editable data without the checked guarantee. Editor
 recovery returns `RecoveryCompilation`, which cannot be passed to code generation.

@@ -520,17 +520,8 @@ impl<'a> Builder<'a> {
         if let Some(destination) = destination {
             let value = if self.copy_expression(expression) {
                 BorrowValue::Empty
-            } else if matches!(context, Context::Consume)
-                && !self.copy_expression(expression)
-                && matches!(
-                    self.hir.expressions[expression],
-                    hir::Expr::Name(ResolvedName::Local(_))
-                        | hir::Expr::Member { .. }
-                        | hir::Expr::Index { .. }
-                )
-                && let Some(place) = self.owned_place(expression)
-            {
-                BorrowValue::MovePlace(place)
+            } else if matches!(context, Context::Consume) {
+                self.moved_borrow_value(expression)
             } else {
                 self.borrow_value(expression)
             };
@@ -587,7 +578,7 @@ impl<'a> Builder<'a> {
                     self.expression(*value, Context::Consume);
                 }
             }
-            hir::Expr::Call { callee, arguments } => {
+            hir::Expr::Call { callee, .. } => {
                 let plan = self.types.call_plan(*callee);
                 self.expression(*callee, Context::Call);
                 let mut transferred = Vec::new();
@@ -604,42 +595,34 @@ impl<'a> Builder<'a> {
                         span: self.span(object),
                     });
                 }
-                let parameter_modes = plan
-                    .arguments
-                    .iter()
-                    .map(|operand| operand.parameter.mode)
-                    .collect::<Vec<_>>();
-                for (index, argument) in arguments.iter().enumerate() {
-                    let context = if parameter_modes.get(index)
-                        == Some(&crate::ast::ParameterMode::Consume)
-                    {
+                for operand in &plan.arguments {
+                    let argument = operand.expression;
+                    let context = if operand.parameter.mode == crate::ast::ParameterMode::Consume {
                         Context::Consume
                     } else {
                         Context::Borrow
                     };
-                    self.expression(*argument, context);
+                    self.expression(argument, context);
                     if matches!(context, Context::Consume) {
                         // Earlier arguments remain caller-owned if evaluating a
                         // later argument fails. Ownership transfers at invocation.
-                        transferred.push(self.materialize_temporary(*argument));
+                        transferred.push(self.materialize_temporary(argument));
                     }
-                    if matches!(context, Context::Borrow) && self.owned_place(*argument).is_none() {
-                        let place = self.materialize_temporary(*argument);
+                    if matches!(context, Context::Borrow) && self.owned_place(argument).is_none() {
+                        let place = self.materialize_temporary(argument);
                         self.emit(Operation::Use {
                             place,
                             mode: UseMode::Borrow,
-                            span: self.span(*argument),
+                            span: self.span(argument),
                         });
                     }
                 }
-                for (index, argument) in arguments.iter().enumerate() {
-                    if parameter_modes.get(index) == Some(&crate::ast::ParameterMode::Consume) {
-                        let value = self.borrow_value(*argument);
-                        self.emit(Operation::RemoteConsume {
-                            value,
-                            span: self.span(expression),
-                        });
-                    }
+                for operand in plan.consumed_arguments() {
+                    let value = self.borrow_value(operand.expression);
+                    self.emit(Operation::RemoteConsume {
+                        value,
+                        span: self.span(expression),
+                    });
                 }
                 self.emit_call_invalidations(*callee, expression);
                 for place in transferred {
@@ -662,11 +645,9 @@ impl<'a> Builder<'a> {
                     self.terminate(Terminator::Fail);
                     self.current = self.block();
                 }
-                let retained = arguments
-                    .iter()
-                    .zip(&parameter_modes)
-                    .filter(|(_, mode)| **mode == crate::ast::ParameterMode::Consume)
-                    .map(|(argument, _)| self.borrow_value(*argument))
+                let retained = plan
+                    .consumed_arguments()
+                    .map(|operand| self.borrow_value(operand.expression))
                     .collect::<Vec<_>>();
                 if !retained.is_empty() {
                     for (destination, kind) in super::effects::call_mutations(self.types, *callee) {
@@ -702,29 +683,26 @@ impl<'a> Builder<'a> {
                     .expression_type(expression)
                     .is_some_and(|ty| self.types.is_future(ty))
                     && (matches!(
-                        self.types.resolved_call(*callee),
+                        plan.resolved(),
                         Some(crate::types::ResolvedCall::Method { remote: true, .. })
-                    ) || self
-                        .types
-                        .resolved_function_for_callee(*callee)
-                        .is_some_and(|function| {
-                            returns_remote_request(
-                                self.hir,
-                                self.types,
-                                function,
-                                &mut std::collections::HashSet::new(),
-                            )
-                        }))
+                    ) || plan.function().is_some_and(|function| {
+                        returns_remote_request(
+                            self.hir,
+                            self.types,
+                            function,
+                            &mut std::collections::HashSet::new(),
+                        )
+                    }))
                 {
                     let mut origins = if matches!(
-                        self.types.resolved_call(*callee),
+                        plan.resolved(),
                         Some(crate::types::ResolvedCall::Method { remote: true, .. })
                     ) {
                         Vec::new()
                     } else {
-                        arguments
+                        plan.arguments
                             .iter()
-                            .map(|argument| self.borrow_value(*argument))
+                            .map(|operand| self.borrow_value(operand.expression))
                             .collect::<Vec<_>>()
                     };
                     if let hir::Expr::Member { object, .. } = self.hir.expressions[*callee] {
@@ -746,7 +724,7 @@ impl<'a> Builder<'a> {
                 }
                 if let hir::Expr::Member { object, name } = &self.hir.expressions[*callee]
                     && name == "resolve"
-                    && arguments.is_empty()
+                    && plan.arguments.is_empty()
                     && self
                         .types
                         .expression_type(*object)
@@ -1278,6 +1256,40 @@ impl<'a> Builder<'a> {
         }
     }
 
+    /// Transfer stored contents, never borrow the binding holding them. A computed
+    /// value retains the provenance established by its expression.
+    fn moved_borrow_value(&mut self, expression: ExprId) -> BorrowValue {
+        self.owned_place(expression)
+            .map(BorrowValue::MovePlace)
+            .unwrap_or_else(|| self.borrow_value(expression))
+    }
+
+    /// Constructors preserve projection identity and source order. Scalar values
+    /// contribute no loans; owned operands carry their existing dependencies.
+    fn projected_borrow_values(
+        &mut self,
+        values: impl IntoIterator<Item = (hir::Projection, ExprId)>,
+    ) -> BorrowValue {
+        BorrowValue::Fields(
+            values
+                .into_iter()
+                .map(|(projection, value)| (vec![projection], self.owned_borrow_value(value)))
+                .collect(),
+        )
+    }
+
+    fn indexed_borrow_values(&mut self, values: impl IntoIterator<Item = ExprId>) -> BorrowValue {
+        self.projected_borrow_values(values.into_iter().enumerate().map(|(index, value)| {
+            (
+                hir::Projection::Index {
+                    expression: value,
+                    constant: Some(i64::try_from(index).expect("aggregate index fits in i64")),
+                },
+                value,
+            )
+        }))
+    }
+
     fn owned_borrow_value(&mut self, expression: ExprId) -> BorrowValue {
         if self.copy_expression(expression) {
             BorrowValue::Empty
@@ -1324,34 +1336,11 @@ impl<'a> Builder<'a> {
                 .owned_place(expression)
                 .map(BorrowValue::Place)
                 .unwrap_or(BorrowValue::Empty),
-            hir::Expr::List(values) => BorrowValue::Fields(
-                values
-                    .iter()
-                    .enumerate()
-                    .map(|(index, value)| {
-                        (
-                            vec![hir::Projection::Index {
-                                expression: *value,
-                                constant: Some(
-                                    i64::try_from(index)
-                                        .expect("list literal index fits in an i64"),
-                                ),
-                            }],
-                            self.owned_borrow_value(*value),
-                        )
-                    })
-                    .collect(),
-            ),
-            hir::Expr::Record { fields, .. } => BorrowValue::Fields(
+            hir::Expr::List(values) => self.indexed_borrow_values(values.iter().copied()),
+            hir::Expr::Record { fields, .. } => self.projected_borrow_values(
                 fields
                     .iter()
-                    .map(|(name, value)| {
-                        (
-                            vec![hir::Projection::Field(name.clone())],
-                            self.owned_borrow_value(*value),
-                        )
-                    })
-                    .collect(),
+                    .map(|(name, value)| (hir::Projection::Field(name.clone()), *value)),
             ),
             hir::Expr::Closure { function, captures } => BorrowValue::Callable {
                 targets: self.callable_targets(*function),
@@ -1369,10 +1358,7 @@ impl<'a> Builder<'a> {
                                     })?;
                                     self.issue_reborrow(origin, self.span(expression))
                                 }
-                                (_, Some(source)) => self
-                                    .owned_place(source)
-                                    .map(BorrowValue::MovePlace)
-                                    .unwrap_or_else(|| self.borrow_value(source)),
+                                (_, Some(source)) => self.moved_borrow_value(source),
                                 (CaptureMode::Ref, None) => {
                                     let origin = Self::local_place(capture.local);
                                     self.issue_reborrow(origin, self.span(expression))
@@ -1390,9 +1376,7 @@ impl<'a> Builder<'a> {
                 targets: self.callable_targets(*function),
                 environment: Box::new(BorrowValue::Empty),
             },
-            hir::Expr::Call { callee, arguments } => {
-                self.call_result_borrow_value(*callee, arguments)
-            }
+            hir::Expr::Call { callee, .. } => self.call_result_borrow_value(*callee),
             hir::Expr::Branch { .. } => BorrowValue::Empty,
             hir::Expr::MoveOut(value) => {
                 crate::semantics::expression_place(self.hir, &self.types.member_kinds, *value)
@@ -1487,12 +1471,12 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn call_result_borrow_value(&mut self, callee: ExprId, arguments: &[ExprId]) -> BorrowValue {
+    fn call_result_borrow_value(&mut self, callee: ExprId) -> BorrowValue {
         let plan = self.types.call_plan(callee);
         if plan.result.closed_value {
             return BorrowValue::Empty;
         }
-        let mut contents = self.call_result_contents(callee, arguments);
+        let mut contents = self.call_result_contents(callee);
         if let Some(target) = plan.function() {
             let offset = usize::from(plan.receiver.is_some());
             let storage_arguments = self.result_provenance[&target]
@@ -1520,7 +1504,7 @@ impl<'a> Builder<'a> {
         }
         if let hir::Expr::Member { object, .. } = self.hir.expressions[callee]
             && !self.reference_expression(object)
-            && self.callee_borrows_receiver(callee)
+            && plan.borrows_receiver
             && let Some(origin) = self
                 .owned_place(object)
                 .or_else(|| self.active_temporaries.get(&object).cloned())
@@ -1579,31 +1563,23 @@ impl<'a> Builder<'a> {
         self.borrow_value(expression)
     }
 
-    fn callee_borrows_receiver(&self, callee: ExprId) -> bool {
-        self.types.call_plan(callee).borrows_receiver
+    /// Both direct summaries and unknown-call fallbacks distinguish a loan of
+    /// operand storage from loans already carried inside that operand.
+    fn call_operand_contents(&mut self, operand: &crate::types::calls::CallOperand) -> BorrowValue {
+        if operand.parameter.mode == crate::ast::ParameterMode::Borrow
+            && !operand.result_borrows_storage
+        {
+            self.borrow_pointee_contents(operand.expression)
+        } else {
+            self.borrow_value(operand.expression)
+        }
     }
 
-    fn call_result_contents(&mut self, callee: ExprId, arguments: &[ExprId]) -> BorrowValue {
+    fn call_result_contents(&mut self, callee: ExprId) -> BorrowValue {
         let plan = self.types.call_plan(callee);
         if matches!(plan.target, crate::types::calls::CallTarget::Variant(_)) {
-            return BorrowValue::Fields(
-                arguments
-                    .iter()
-                    .enumerate()
-                    .map(|(index, argument)| {
-                        (
-                            vec![hir::Projection::Index {
-                                expression: *argument,
-                                constant: Some(
-                                    i64::try_from(index)
-                                        .expect("variant payload index fits in i64"),
-                                ),
-                            }],
-                            self.owned_borrow_value(*argument),
-                        )
-                    })
-                    .collect(),
-            );
+            return self
+                .indexed_borrow_values(plan.arguments.iter().map(|operand| operand.expression));
         }
         let direct = plan.function();
         let Some(function) = direct else {
@@ -1631,23 +1607,18 @@ impl<'a> Builder<'a> {
             };
             return BorrowValue::Invocation {
                 callee: Box::new(environment),
-                arguments: arguments
+                arguments: plan
+                    .arguments
                     .iter()
-                    .enumerate()
-                    .map(|(index, argument)| {
-                        let consumes = plan.arguments[index].parameter.mode
-                            == crate::ast::ParameterMode::Consume;
-                        let exposes_storage = plan.arguments[index].result_borrows_storage;
-                        let contents = if consumes || exposes_storage {
-                            self.borrow_value(*argument)
-                        } else {
-                            self.borrow_pointee_contents(*argument)
-                        };
+                    .map(|operand| {
+                        let argument = operand.expression;
+                        let exposes_storage = operand.result_borrows_storage;
+                        let contents = self.call_operand_contents(operand);
                         if exposes_storage
-                            && !self.reference_expression(*argument)
+                            && !self.reference_expression(argument)
                             && let Some(origin) = self
-                                .owned_place(*argument)
-                                .or_else(|| self.active_temporaries.get(argument).cloned())
+                                .owned_place(argument)
+                                .or_else(|| self.active_temporaries.get(&argument).cloned())
                         {
                             let loan = self.issue_reborrow(origin, self.span(callee));
                             self.loans.last_mut().unwrap().may_target_descendants = true;
@@ -1670,36 +1641,16 @@ impl<'a> Builder<'a> {
                 .receiver
                 .as_ref()
                 .expect("receiver provenance has a receiver plan");
-            let storage = receiver.parameter.mode == crate::ast::ParameterMode::Borrow;
-            values.push(if storage && !receiver.result_borrows_storage {
-                self.borrow_pointee_contents(object)
-            } else {
-                self.borrow_value(object)
-            });
+            debug_assert_eq!(receiver.expression, object);
+            values.push(self.call_operand_contents(receiver));
         }
         values.extend(
             summary
                 .parameters
                 .iter()
-                .filter_map(|parameter| {
-                    parameter
-                        .checked_sub(offset)
-                        .map(|argument| (*parameter, argument))
-                })
-                .filter_map(|(parameter, argument)| {
-                    arguments
-                        .get(argument)
-                        .map(|argument| (parameter, *argument))
-                })
-                .map(|(parameter, argument)| {
-                    let operand = &plan.arguments[parameter - offset];
-                    let storage = operand.parameter.mode == crate::ast::ParameterMode::Borrow;
-                    if storage && !operand.result_borrows_storage {
-                        self.borrow_pointee_contents(argument)
-                    } else {
-                        self.borrow_value(argument)
-                    }
-                }),
+                .filter_map(|parameter| parameter.checked_sub(offset))
+                .filter_map(|argument| plan.arguments.get(argument))
+                .map(|operand| self.call_operand_contents(operand)),
         );
         let environment = BorrowValue::Merge(values);
         match &summary.callable {

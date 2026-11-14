@@ -1,0 +1,46 @@
+import core.option.Option
+
+type Holder<T> {
+    value: T
+}
+enum Parcel<T> = Stored(T)
+
+func wrap<T>(value: T) -> Holder<T> {
+    Holder {
+        value: move value
+    }
+}
+func unwrap<T>(holder: Holder<T>) -> T {
+    move holder.value
+}
+func unpack<T>(parcel: Parcel<T>) -> T {
+    branch parcel {
+        Parcel.Stored(value) -> move value
+    }
+}
+func add(value: &Int, offset: Int) -> Int {
+    value + offset
+}
+func invoke(action: &func(Int) -> Int, offset: Int) -> Int {
+    action(offset)
+}
+
+func main() -> Int {
+    let items = [40]
+    let selected = & items[0]
+    let wrapped = wrap(move selected)
+    let stored = Parcel.Stored(move wrapped)
+    let value = unwrap(unpack(move stored))
+    let callback = [move value] (offset: Int) -> add(value, offset)
+    let callbacks = [(move callback)]
+    let forwarded = move callbacks
+    let cursor = forwarded.iterator()
+    let action = branch cursor.next() {
+        Option.Some(action) -> move action
+        Option.None -> panic("missing callback")
+    }
+    // invalidate-before-use
+    let answer = invoke(action, 2)
+    items.push(9)
+    answer
+}

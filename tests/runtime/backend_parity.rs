@@ -4254,3 +4254,12 @@ fn ordinary_iterator_algorithms_preserve_borrowed_storage_and_callbacks() {
         Ok("42"),
     );
 }
+
+#[test]
+fn aggregate_and_callable_moves_preserve_original_loan_storage() {
+    check(
+        "aggregate-loan-movement",
+        include_str!("../fixtures/programs/aggregate_loan_movement.fos"),
+        Ok("42"),
+    );
+}

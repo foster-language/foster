@@ -110,6 +110,14 @@ impl CallPlan {
             .as_ref()
             .is_some_and(|r| r.parameter.mode == ParameterMode::Consume)
     }
+
+    /// Source-order arguments whose ownership transfers at invocation. Borrowed
+    /// arguments remain in the plan for evaluation and provenance, not transfer.
+    pub fn consumed_arguments(&self) -> impl Iterator<Item = &CallOperand> {
+        self.arguments
+            .iter()
+            .filter(|operand| operand.parameter.mode == ParameterMode::Consume)
+    }
 }
 
 impl TypeInformation {
@@ -338,13 +346,15 @@ impl TypeInformation {
                 }
                 _ => type_exposes_group(self, signature.result, "self"),
             };
+            let may_borrow = results::may_borrow(hir, self, signature.result);
             let result = CallResultContract {
                 closed_value: results::unborrowed_value(self, signature.result),
-                may_borrow: results::may_borrow(hir, self, signature.result),
+                may_borrow,
                 fallback_parameters: results::parameter_origins(self, &signature),
-                receiver_contents: receiver.as_ref().is_some_and(|operand| {
-                    results::receiver_contents(self, operand.expression, signature.result)
-                }),
+                // Unknown methods can forward hidden borrowers in their receiver,
+                // including callable environments and opaque interface storage.
+                // Use the same borrower-free proof as other unknown-call results.
+                receiver_contents: receiver.is_some() && may_borrow,
             };
             let failure = call_failure(hir, &target);
             self.call_plans.insert(

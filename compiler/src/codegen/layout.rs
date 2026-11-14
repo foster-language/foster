@@ -78,6 +78,29 @@ pub struct Layout {
     pub kind: LayoutKind,
 }
 
+impl Layout {
+    /// Cleanup follows the actual logical allocation, before physical lowering.
+    /// An opaque view keeps its original plan; a borrowed pointer owns no target.
+    pub fn cleanup_plan(
+        &self,
+        metadata: &crate::codegen::metadata::ProgramMetadata,
+    ) -> crate::codegen::cleanup::CleanupPlan {
+        use crate::codegen::cleanup::CleanupPlan;
+        use crate::types::NominalTypeId;
+        match &self.kind {
+            LayoutKind::Record { record, .. } => {
+                metadata.cleanup_plan(NominalTypeId::Record(*record))
+            }
+            LayoutKind::Variant { variant_type, .. } => {
+                metadata.cleanup_plan(NominalTypeId::Variant(*variant_type))
+            }
+            LayoutKind::Pointer { .. } => CleanupPlan::Trivial,
+            LayoutKind::Opaque => CleanupPlan::Original,
+            LayoutKind::Closure { .. } | LayoutKind::Builtin { .. } => CleanupPlan::Contents,
+        }
+    }
+}
+
 /// The only values a backend receives after representation legalization.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LegalType {
@@ -253,14 +276,11 @@ impl Registry {
         let LayoutKind::Record { name, fields, .. } = self.get(base).kind.clone() else {
             unreachable!()
         };
-        let substitutions = parameters
-            .into_iter()
-            .zip(arguments.iter().cloned())
-            .collect::<HashMap<_, _>>();
+
         let fields = fields
             .into_iter()
             .map(|mut field| {
-                field.ty = field.ty.substitute(&substitutions);
+                field.ty = field.ty.substitute_arguments(&parameters, arguments);
                 field
             })
             .collect::<Vec<_>>();
@@ -314,17 +334,14 @@ impl Registry {
         else {
             unreachable!()
         };
-        let substitutions = parameters
-            .into_iter()
-            .zip(arguments.iter().cloned())
-            .collect::<HashMap<_, _>>();
+
         let alternatives = alternatives
             .into_iter()
             .map(|mut alternative| {
                 alternative.payload = alternative
                     .payload
                     .iter()
-                    .map(|ty| ty.substitute(&substitutions))
+                    .map(|ty| ty.substitute_arguments(&parameters, arguments))
                     .collect();
                 alternative
             })
@@ -916,6 +933,60 @@ mod tests {
     use crate::vm::{BytecodeFunction, Register};
     use foster_bytecode::hir::{Function, FunctionId, Record, RecordId};
     use la_arena::{Idx, RawIdx};
+
+    #[test]
+    fn allocation_cleanup_uses_actual_nominal_identity_and_preserves_opaque_plans() {
+        use crate::codegen::{cleanup::CleanupPlan, metadata::ProgramMetadata};
+        use crate::types::{DEINIT_SLOT, NominalTypeId};
+        let record = RecordId::from_raw(la_arena::RawIdx::from_u32(0));
+        let variant_type = VariantTypeId::from_raw(la_arena::RawIdx::from_u32(0));
+        let callback = FunctionId::from_raw(la_arena::RawIdx::from_u32(1));
+        let mut metadata = ProgramMetadata::default();
+        metadata
+            .dispatch
+            .insert((NominalTypeId::Record(record), DEINIT_SLOT), callback);
+        let plan = |kind| {
+            Layout {
+                id: LayoutId(0),
+                boxed: true,
+                materialized: true,
+                kind,
+            }
+            .cleanup_plan(&metadata)
+        };
+        assert_eq!(
+            plan(LayoutKind::Record {
+                record,
+                name: "Item".into(),
+                arguments: vec![],
+                fields: vec![]
+            }),
+            CleanupPlan::Complete(callback)
+        );
+        assert_eq!(
+            plan(LayoutKind::Variant {
+                variant_type,
+                name: "Choice".into(),
+                arguments: vec![],
+                alternatives: vec![]
+            }),
+            CleanupPlan::Contents
+        );
+        assert_eq!(plan(LayoutKind::Opaque), CleanupPlan::Original);
+        assert_eq!(
+            plan(LayoutKind::Pointer {
+                pointee: ExecutableType::Erased,
+                ownership: Ownership::Borrowed
+            }),
+            CleanupPlan::Trivial
+        );
+        assert_eq!(
+            plan(LayoutKind::Builtin {
+                ty: ExecutableType::List(Box::new(ExecutableType::Erased))
+            }),
+            CleanupPlan::Contents
+        );
+    }
 
     #[test]
     fn record_fields_are_legalized_to_layout_order() {

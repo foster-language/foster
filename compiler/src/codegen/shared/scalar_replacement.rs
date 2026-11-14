@@ -608,32 +608,12 @@ pub(super) fn run(shared: SharedProgram) -> Result<SharedProgram, FosterError> {
                     ));
                 }
             }
-            if before.places(id).references() != shared.places(id).references()
-                || before.places(id).borrowed() != shared.places(id).borrowed()
-            {
-                return Err(FosterError::runtime(
-                    "scalar replacement changed a retained reference binding",
-                ));
-            }
-            let original = &before.program.bodies[&id];
-            for index in 0..original.values.len() {
-                let value = original.values.value(index).unwrap();
-                if eliminated.contains(&value) {
-                    continue;
-                }
-                if before.places(id).place(value) != shared.places(id).place(value)
-                    || shared
-                        .facts(id)
-                        .value_types(value)
-                        .iter()
-                        .any(|ty| !before.facts(id).value_types(value).contains(ty))
-                {
-                    return Err(FosterError::runtime(format!(
-                        "scalar replacement changed retained storage in {}",
-                        original.name
-                    )));
-                }
-            }
+            before.verify_retained_storage(
+                shared,
+                id,
+                |value| eliminated.contains(&value),
+                "scalar replacement",
+            )?;
         }
         Ok(())
     })
