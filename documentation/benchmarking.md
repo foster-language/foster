@@ -90,6 +90,27 @@ elimination. Integer arithmetic remains checked, floats are not reassociated, an
 homes are excluded. Changed graphs are verified and logical flow evidence is rebuilt before either
 backend consumes them. Native object emission caches a separate prepared variant for each mode.
 
+VM liveness packs the registers used by a function into bitset positions, then maps
+results back to the original register identities. Large gaps in register numbering
+therefore do not force sparse analysis; genuinely large state still falls back to sparse
+sets under the same dense-matrix memory cap. Dead-write elimination queries destination
+bits directly instead of materializing all live-register sets. Its removable instructions
+and pinned-storage rules are unchanged; deleting an unpinned write cannot disconnect a
+pinned move component.
+
+Storage refinement revisits return evidence and operand annotations only after a body's
+flow is rebuilt. Changed result schemas still invalidate every reachable direct, closure,
+remote, and contract caller. An exact whole-reference hint can reuse the existing flow
+when the known pointee and logical transfer remain identical. Nested reference wrappers
+or alternatives, projected-reference edits, and call-specialization edits retain ordinary
+reanalysis. Profiling separates `shared.refine_flow` from `shared.refine_storage` and counts
+refinement rounds, function visits, and flow rebuilds.
+
+A local C-bridge regeneration sample fell from 62 seconds to 53 seconds, excluding Rust
+compilation, with byte-identical output. Dead-write elimination fell from 11.0 to 6.9
+seconds and storage refinement from 10.1 to 5.2 seconds. Host load affects these timings;
+differential tests compare results and work counts rather than asserting elapsed time.
+
 Before those scalar passes, straight-line read-only methods on concrete, non-generic records
 can be expanded at direct method calls. Eligible methods return scalars, accept only scalar
 additional arguments, and contain at most 24 instructions. Each caller has a 96-instruction
@@ -147,7 +168,17 @@ speedup. Track compiler cost as well as runtime throughput when extending this p
 
 Liveness precomputes operands and CFG edges and uses a predecessor worklist with dense bitsets.
 The four dense matrices are capped at 32 MiB; larger layouts use a sparse worklist instead.
-Results retain the existing set interface used by SSA sealing, drop insertion, and register allocation.
+SSA sealing and drop insertion retain the set interface. Register allocation iterates compact
+live-in/live-out rows directly and computes newly incoming slots with a bitwise difference
+(the sparse fallback uses set membership). The graph still includes exactly the same live,
+operand, definition, and field-load interference edges, and pinned colors are unchanged.
+Differential unit checks compare compact rows with independent set liveness and compare
+the complete allocation graph with the former set-based construction.
+A subsequent isolated before/after C-bridge regeneration sample measured register allocation
+at 13.31 versus 7.16 seconds (46% less), and total regeneration at 66.25 versus
+58.75 seconds, with byte-identical output. This pair excludes Rust compilation;
+absolute timings vary with the host, so it is evidence for this workload rather
+than a timing requirement for tests.
 SSA constant propagation keeps one fact per immutable scalar identity and conservatively joins
 block arguments, avoiding a growing map snapshot per instruction. Constant interning uses a hash index with
 float-bit equality, and pool deduplication caches each old index's remapping.

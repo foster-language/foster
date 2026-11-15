@@ -1,25 +1,29 @@
 use std::collections::{HashMap, HashSet};
 
 use super::super::{BytecodeFunction, Instruction, Program, Register};
-use super::analysis::{definitions, liveness, uses};
+#[cfg(test)]
+use super::analysis::liveness;
+use super::analysis::{compact_liveness, definitions, uses};
 use super::storage::pinned;
 
 pub(super) fn eliminate_dead_writes(program: &mut Program) -> bool {
     let mut changed = false;
     for function in program.functions.values_mut() {
+        // Removed writes are unpinned, so they cannot disconnect a pinned move
+        // component or remove a storage-exposing operation.
+        let pinned = pinned(function);
         loop {
-            let live = liveness(function);
-            let pinned = pinned(function);
+            let live = super::analysis::live_definitions(function);
             let keep = function
                 .instructions
                 .iter()
                 .enumerate()
                 .map(|(index, instruction)| match instruction {
                     Instruction::LoadConstant { destination, .. } => {
-                        live.live_out[index].contains(destination) || pinned.contains(destination)
+                        live[index] || pinned.contains(destination)
                     }
                     Instruction::Move { destination, .. } => {
-                        live.live_out[index].contains(destination) || pinned.contains(destination)
+                        live[index] || pinned.contains(destination)
                     }
                     _ => true,
                 })
@@ -38,7 +42,7 @@ pub(super) fn compact(program: &mut Program) -> bool {
     let mut changed = false;
     for function in program.functions.values_mut() {
         let prefix = function.captures.saturating_add(function.parameter_count());
-        let live = liveness(function);
+        let live = compact_liveness(function);
         let pinned = pinned(function);
         let mut registers = (0..prefix).map(Register).collect::<HashSet<_>>();
         for instruction in &function.instructions {
@@ -59,12 +63,11 @@ pub(super) fn compact(program: &mut Program) -> bool {
             // The preceding live-in set is already a clique in this graph.
             // Only newly live registers can introduce missing edges. This is
             // independent of CFG adjacency: interference edges only accumulate.
-            add_live_clique(
-                &mut interference,
-                &live.live_in[index],
-                index.checked_sub(1).map(|previous| &live.live_in[previous]),
-                &pinned,
-            );
+            for left in live.newly_incoming(index).filter(&colorable) {
+                for right in live.incoming(index).filter(&colorable) {
+                    add_edge(&mut interference, left, right);
+                }
+            }
             let definitions = definitions(instruction)
                 .into_iter()
                 .filter(&colorable)
@@ -88,11 +91,14 @@ pub(super) fn compact(program: &mut Program) -> bool {
                 }
             }
             for definition in definitions {
-                for live in live.live_out[index].iter().filter(|r| colorable(r)) {
-                    add_edge(&mut interference, definition, *live);
+                for live in live.outgoing(index).filter(&colorable) {
+                    add_edge(&mut interference, definition, live);
                 }
             }
         }
+
+        #[cfg(test)]
+        assert_reference_interference(function, &pinned, &registers, &interference);
 
         let mut mapping = (0..prefix)
             .map(|register| (Register(register), Register(register)))
@@ -140,6 +146,54 @@ pub(super) fn compact(program: &mut Program) -> bool {
     changed
 }
 
+// Independently retain the former set-based graph construction as a test oracle.
+#[cfg(test)]
+fn assert_reference_interference(
+    function: &BytecodeFunction,
+    pinned: &HashSet<Register>,
+    registers: &HashSet<Register>,
+    actual: &HashMap<Register, HashSet<Register>>,
+) {
+    let live = liveness(function);
+    let mut expected = registers.iter().map(|r| (*r, HashSet::new())).collect();
+    let colorable = |r: &Register| !pinned.contains(r);
+    for (index, instruction) in function.instructions.iter().enumerate() {
+        for left in live.live_in[index].iter().filter(|r| colorable(r)) {
+            for right in live.live_in[index].iter().filter(|r| colorable(r)) {
+                add_edge(&mut expected, *left, *right);
+            }
+        }
+        let defs = definitions(instruction)
+            .into_iter()
+            .filter(&colorable)
+            .collect::<Vec<_>>();
+        add_clique(&mut expected, &defs);
+        add_clique(
+            &mut expected,
+            &uses(instruction)
+                .into_iter()
+                .filter(&colorable)
+                .collect::<Vec<_>>(),
+        );
+        if let Instruction::LoadField {
+            destination,
+            object,
+            ..
+        } = instruction
+        {
+            if colorable(destination) && colorable(object) {
+                add_edge(&mut expected, *destination, *object);
+            }
+        }
+        for definition in defs {
+            for output in live.live_out[index].iter().filter(|r| colorable(r)) {
+                add_edge(&mut expected, definition, *output);
+            }
+        }
+    }
+    assert_eq!(*actual, expected, "interference for {}", function.name);
+}
+
 fn add_clique(graph: &mut HashMap<Register, HashSet<Register>>, registers: &[Register]) {
     for (index, left) in registers.iter().enumerate() {
         for right in &registers[index + 1..] {
@@ -148,6 +202,7 @@ fn add_clique(graph: &mut HashMap<Register, HashSet<Register>>, registers: &[Reg
     }
 }
 
+#[cfg(test)]
 fn add_live_clique(
     graph: &mut HashMap<Register, HashSet<Register>>,
     current: &HashSet<Register>,
@@ -211,6 +266,111 @@ pub(super) fn rewrite_registers(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dead_writes_match_repeated_set_analysis_with_pinned_storage_and_cycles() {
+        use crate::codegen::types::ExecutableType;
+        let id = crate::hir::FunctionId::from_raw(la_arena::RawIdx::from_u32(0));
+        let mut seed = 17u32;
+        for case in 0..96 {
+            let mut next = || {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                seed
+            };
+            let mut instructions = Vec::new();
+            for index in 0..64 {
+                let destination = Register(((next() >> 16) % 8) as u16);
+                let source = Register(((next() >> 16) % 8) as u16);
+                let target = (next() >> 16) as usize % 64;
+                instructions.push(match (next() >> 16) % 8 {
+                    0 => Instruction::LoadConstant {
+                        destination,
+                        constant: 0,
+                    },
+                    1 | 2 => Instruction::Move {
+                        destination,
+                        source,
+                    },
+                    3 => Instruction::JumpIfFalse {
+                        condition: source,
+                        target,
+                    },
+                    4 => Instruction::Jump { target },
+                    5 => Instruction::Drop { register: source },
+                    6 if case % 2 == 0 => Instruction::MakeWholeReference {
+                        destination,
+                        object: source,
+                        pointee_type: ExecutableType::Integer,
+                    },
+                    _ if index == 63 => Instruction::Return { source },
+                    _ => Instruction::KeepAlive { register: source },
+                });
+            }
+            instructions[63] = Instruction::Return {
+                source: Register(0),
+            };
+            if case == 0 {
+                instructions = vec![Instruction::LoadConstant {
+                    destination: Register(0),
+                    constant: 0,
+                }];
+                instructions.extend((1..64).map(|i| Instruction::Move {
+                    destination: Register(i),
+                    source: Register(i - 1),
+                }));
+                instructions.push(Instruction::Return {
+                    source: Register(0),
+                });
+            }
+            let mut actual = Program::default();
+            actual.functions.insert(
+                id,
+                BytecodeFunction {
+                    name: "fixture".into(),
+                    intrinsic_stub: false,
+                    parameters: vec![],
+                    returns_reference: false,
+                    captures: 0,
+                    capture_types: vec![],
+                    result_type: ExecutableType::Integer,
+                    registers: 128,
+                    body: crate::codegen::storage::InstructionBody::new(
+                        instructions.into_iter().map(|i| (i, 0..0)),
+                    ),
+                },
+            );
+            let mut allocation = actual.clone();
+            compact(&mut allocation);
+            let mut expected = actual.clone();
+            let function = expected.functions.get_mut(&id).unwrap();
+            loop {
+                let live = liveness(function);
+                let protected = pinned(function);
+                let keep = function
+                    .instructions
+                    .iter()
+                    .enumerate()
+                    .map(|(i, instruction)| match instruction {
+                        Instruction::LoadConstant { destination, .. }
+                        | Instruction::Move { destination, .. } => {
+                            live.live_out[i].contains(destination)
+                                || protected.contains(destination)
+                        }
+                        _ => true,
+                    })
+                    .collect::<Vec<_>>();
+                if keep.iter().all(|keep| *keep) {
+                    break;
+                }
+                retain_without_jumps(function, keep);
+            }
+            eliminate_dead_writes(&mut actual);
+            assert_eq!(
+                actual.functions[&id], expected.functions[&id],
+                "case {case}"
+            );
+        }
+    }
 
     fn full_clique(
         graph: &mut HashMap<Register, HashSet<Register>>,

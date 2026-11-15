@@ -194,6 +194,168 @@ pub fn liveness_with_write_bindings(
     exit_uses: &HashSet<Slot>,
     reference_homes: &HashSet<Slot>,
 ) -> Liveness {
+    analyze_liveness(function, exit_uses, reference_homes).into_sets()
+}
+
+/// Whether any output of each instruction is live afterwards. Consumers that
+/// only test definitions need not materialize every live-in/live-out set.
+pub fn live_definitions(function: &Function) -> Vec<bool> {
+    let live = analyze_liveness(function, &HashSet::new(), &HashSet::new());
+    function
+        .instructions
+        .iter()
+        .enumerate()
+        .map(|(index, instruction)| {
+            definitions(instruction)
+                .into_iter()
+                .any(|slot| live.contains_out(index, slot))
+        })
+        .collect()
+}
+
+/// Liveness rows kept in their analysis representation, without per-row sets.
+pub struct CompactLiveness(LiveRows);
+
+pub fn compact_liveness(function: &Function) -> CompactLiveness {
+    CompactLiveness(analyze_liveness(function, &HashSet::new(), &HashSet::new()))
+}
+
+impl CompactLiveness {
+    pub fn incoming(&self, index: usize) -> impl Iterator<Item = Slot> + '_ {
+        self.row(index, false, None)
+    }
+
+    pub fn outgoing(&self, index: usize) -> impl Iterator<Item = Slot> + '_ {
+        self.row(index, true, None)
+    }
+
+    /// Incoming slots absent from the previous instruction's incoming row.
+    pub fn newly_incoming(&self, index: usize) -> impl Iterator<Item = Slot> + '_ {
+        self.row(index, false, index.checked_sub(1))
+    }
+
+    fn row(&self, index: usize, out: bool, previous: Option<usize>) -> LiveSlots<'_> {
+        match &self.0 {
+            LiveRows::Dense {
+                words,
+                incoming,
+                outgoing,
+                registers,
+                ..
+            } => {
+                let rows = if out { outgoing } else { incoming };
+                LiveSlots::Dense {
+                    rows: &rows[index * words..(index + 1) * words],
+                    excluded: previous.map(|i| &incoming[i * words..(i + 1) * words]),
+                    registers,
+                    word: 0,
+                    bits: 0,
+                }
+            }
+            LiveRows::Sparse(live) => LiveSlots::Sparse {
+                slots: if out {
+                    &live.live_out[index]
+                } else {
+                    &live.live_in[index]
+                }
+                .iter(),
+                excluded: previous.map(|i| &live.live_in[i]),
+            },
+        }
+    }
+}
+
+enum LiveSlots<'a> {
+    Dense {
+        rows: &'a [u64],
+        excluded: Option<&'a [u64]>,
+        registers: &'a [Slot],
+        word: usize,
+        bits: u64,
+    },
+    Sparse {
+        slots: std::collections::hash_set::Iter<'a, Slot>,
+        excluded: Option<&'a HashSet<Slot>>,
+    },
+}
+
+impl Iterator for LiveSlots<'_> {
+    type Item = Slot;
+    fn next(&mut self) -> Option<Slot> {
+        match self {
+            Self::Dense {
+                rows,
+                excluded,
+                registers,
+                word,
+                bits,
+            } => loop {
+                if *bits != 0 {
+                    let bit = bits.trailing_zeros() as usize;
+                    *bits &= *bits - 1;
+                    return Some(registers[(*word - 1) * 64 + bit]);
+                }
+                let value = *rows.get(*word)?;
+                *bits = value & !excluded.map_or(0, |row| row[*word]);
+                *word += 1;
+            },
+            Self::Sparse { slots, excluded } => slots
+                .find(|slot| !excluded.is_some_and(|set| set.contains(slot)))
+                .copied(),
+        }
+    }
+}
+
+enum LiveRows {
+    Dense {
+        words: usize,
+        incoming: Vec<u64>,
+        outgoing: Vec<u64>,
+        registers: Vec<Slot>,
+        indices: Vec<u16>,
+    },
+    Sparse(Liveness),
+}
+
+impl LiveRows {
+    fn contains_out(&self, index: usize, slot: Slot) -> bool {
+        match self {
+            Self::Dense {
+                words,
+                outgoing,
+                registers,
+                indices,
+                ..
+            } => {
+                let compact = usize::from(indices[usize::from(slot.0)]);
+                debug_assert_eq!(registers[compact], slot);
+                outgoing[index * words + compact / 64] & (1 << (compact % 64)) != 0
+            }
+            Self::Sparse(live) => live.live_out[index].contains(&slot),
+        }
+    }
+    fn into_sets(self) -> Liveness {
+        match self {
+            Self::Dense {
+                words,
+                incoming,
+                outgoing,
+                registers,
+                ..
+            } => Liveness {
+                live_in: register_sets(&incoming, words, &registers),
+                live_out: register_sets(&outgoing, words, &registers),
+            },
+            Self::Sparse(live) => live,
+        }
+    }
+}
+
+fn analyze_liveness(
+    function: &Function,
+    exit_uses: &HashSet<Slot>,
+    reference_homes: &HashSet<Slot>,
+) -> LiveRows {
     let count = function.instructions.len();
     let successors = (0..count)
         .map(|index| successors(&function.instructions, index))
@@ -233,24 +395,51 @@ pub fn liveness_with_write_bindings(
         def_sets.push(writes);
     }
     if words == 0 {
-        return Liveness {
+        return LiveRows::Sparse(Liveness {
             live_in: vec![HashSet::new(); count],
             live_out: vec![HashSet::new(); count],
-        };
+        });
     }
+    // Number only registers actually present in this graph. SSA revisions can
+    // leave large gaps in register numbers; those gaps are not liveness state.
+    let mut occupied = vec![0u64; words];
+    for operands in use_sets.iter().chain(&def_sets) {
+        for slot in operands {
+            occupied[usize::from(slot.0) / 64] |= 1 << (slot.0 % 64);
+        }
+    }
+    let mut registers = Vec::new();
+    for (word, mut bits) in occupied.into_iter().enumerate() {
+        while bits != 0 {
+            registers.push(Slot((word * 64 + bits.trailing_zeros() as usize) as u16));
+            bits &= bits - 1;
+        }
+    }
+    let words = registers.len().div_ceil(64);
     // Cap the four dense matrices at 32 MiB. Very large, sparse functions
     // retain sparse sets, but still use cached operands and a worklist.
     if count.saturating_mul(words) > 1 << 20 {
-        return sparse_liveness(&successors, &predecessors, use_sets, def_sets);
+        return LiveRows::Sparse(sparse_liveness(
+            &successors,
+            &predecessors,
+            use_sets,
+            def_sets,
+        ));
+    }
+    let mut indices = vec![0u16; usize::from(registers.last().unwrap().0) + 1];
+    for (index, slot) in registers.iter().enumerate() {
+        indices[usize::from(slot.0)] = index as u16;
     }
     let mut use_bits = vec![0u64; count * words];
     let mut def_bits = vec![0u64; count * words];
     for index in 0..count {
         for register in &use_sets[index] {
-            use_bits[index * words + usize::from(register.0) / 64] |= 1 << (register.0 % 64);
+            let compact = usize::from(indices[usize::from(register.0)]);
+            use_bits[index * words + compact / 64] |= 1 << (compact % 64);
         }
         for register in &def_sets[index] {
-            def_bits[index * words + usize::from(register.0) / 64] |= 1 << (register.0 % 64);
+            let compact = usize::from(indices[usize::from(register.0)]);
+            def_bits[index * words + compact / 64] |= 1 << (compact % 64);
         }
     }
     drop(use_sets);
@@ -283,11 +472,12 @@ pub fn liveness_with_write_bindings(
             }
         }
     }
-    // Convert once at the boundary; SSA sealing, drop insertion and register
-    // allocation keep their existing set API.
-    Liveness {
-        live_in: register_sets(&live_in, words),
-        live_out: register_sets(&live_out, words),
+    LiveRows::Dense {
+        words,
+        incoming: live_in,
+        outgoing: live_out,
+        registers,
+        indices,
     }
 }
 
@@ -402,7 +592,7 @@ fn sparse_liveness(
     Liveness { live_in, live_out }
 }
 
-fn register_sets(rows: &[u64], words: usize) -> Vec<HashSet<Slot>> {
+fn register_sets(rows: &[u64], words: usize, slots: &[Slot]) -> Vec<HashSet<Slot>> {
     rows.chunks_exact(words)
         .map(|row| {
             let mut registers =
@@ -410,9 +600,7 @@ fn register_sets(rows: &[u64], words: usize) -> Vec<HashSet<Slot>> {
             for (index, &word) in row.iter().enumerate() {
                 let mut remaining = word;
                 while remaining != 0 {
-                    registers.insert(Slot(
-                        (index * 64 + remaining.trailing_zeros() as usize) as u16,
-                    ));
+                    registers.insert(slots[index * 64 + remaining.trailing_zeros() as usize]);
                     remaining &= remaining - 1;
                 }
             }
@@ -465,6 +653,37 @@ mod tests {
         }
     }
 
+    fn assert_definition_queries(function: &Function) {
+        let expected = reference(function, &HashSet::new());
+        let compact = compact_liveness(function);
+        for index in 0..function.instructions.len() {
+            assert_eq!(
+                compact.incoming(index).collect::<HashSet<_>>(),
+                expected.live_in[index]
+            );
+            assert_eq!(
+                compact.outgoing(index).collect::<HashSet<_>>(),
+                expected.live_out[index]
+            );
+            let mut new = expected.live_in[index].clone();
+            if let Some(previous) = index.checked_sub(1) {
+                new.retain(|slot| !expected.live_in[previous].contains(slot));
+            }
+            assert_eq!(compact.newly_incoming(index).collect::<HashSet<_>>(), new);
+        }
+        let expected = function
+            .instructions
+            .iter()
+            .enumerate()
+            .map(|(index, instruction)| {
+                definitions(instruction)
+                    .iter()
+                    .any(|slot| expected.live_out[index].contains(slot))
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(live_definitions(function), expected);
+    }
+
     #[test]
     fn unreachable_scope_exit_keeps_owner_live_in_a_closed_loop() {
         let compilation = foster_compiler::compile("func main() -> Int { 0 }").unwrap();
@@ -493,6 +712,7 @@ mod tests {
             ]);
             function.body =
                 super::super::InstructionBody::new(instructions.into_iter().map(|i| (i, 0..0)));
+            assert_definition_queries(&function);
             let actual = liveness(&function);
             assert_eq!(
                 actual.live_in[header].contains(&Slot(1)),
@@ -559,6 +779,7 @@ mod tests {
                 .map(|i| (i, 0..0)),
             );
             let exits = HashSet::from([Slot(0), Slot(63), Slot(127)]);
+            assert_definition_queries(&function);
             let actual = liveness_with_exit_uses(&function, &exits);
             let expected = reference(&function, &exits);
             assert_eq!(
@@ -585,6 +806,7 @@ mod tests {
             .unwrap()
             .clone();
         function.body = Default::default();
+        assert_definition_queries(&function);
         assert!(liveness(&function).live_in.is_empty());
         function.body = crate::codegen::storage::InstructionBody::new(
             (vec![Instruction::Jump { target: 0 }])
@@ -600,12 +822,13 @@ mod tests {
             .map(|i| (i, 0..0)),
         );
         let exits = HashSet::from([Slot(65535)]);
+        assert_definition_queries(&function);
         let actual = liveness_with_exit_uses(&function, &exits);
         assert_eq!(actual.live_in, reference(&function, &exits).live_in);
         assert_eq!(actual.live_out, vec![HashSet::new()]);
     }
     #[test]
-    fn sparse_fallback_matches_reference_for_large_register_layouts() {
+    fn packed_and_sparse_liveness_match_reference_for_large_register_layouts() {
         let compilation = foster_compiler::compile("func main() -> Int { 0 }").unwrap();
         let program = crate::test_support::import(
             foster_compiler::vm::compile_library(&compilation).unwrap(),
@@ -633,6 +856,32 @@ mod tests {
             },
             0..0,
         );
+        assert!(matches!(
+            analyze_liveness(&function, &HashSet::new(), &HashSet::new()),
+            LiveRows::Dense { words: 1, .. }
+        ));
+        assert_definition_queries(&function);
+        let actual = liveness(&function);
+        let expected = reference(&function, &HashSet::new());
+        assert_eq!(actual.live_in, expected.live_in);
+        assert_eq!(actual.live_out, expected.live_out);
+        let mut instructions = function.instructions.to_vec();
+        instructions.insert(
+            0,
+            Instruction::MakeList {
+                destination: Slot(0),
+                element_type: crate::codegen::types::ExecutableType::Integer,
+                elements: (0..65535).map(Slot).collect(),
+            },
+        );
+        function.body = crate::codegen::storage::InstructionBody::new(
+            instructions.into_iter().map(|i| (i, 0..0)),
+        );
+        assert!(matches!(
+            analyze_liveness(&function, &HashSet::new(), &HashSet::new()),
+            LiveRows::Sparse(_)
+        ));
+        assert_definition_queries(&function);
         let actual = liveness(&function);
         let expected = reference(&function, &HashSet::new());
         assert_eq!(actual.live_in, expected.live_in);
