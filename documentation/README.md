@@ -1,7 +1,10 @@
 # Foster documentation
 
-Start with [Writing Foster](writing-foster.md) for complete, compiler-checked
-examples and the [library guide](../library/README.md) to choose APIs.
+If you are new to Foster, start with [Getting started](getting-started.md). Each
+example is a complete program you can run as you read.
+
+Once you have a program in mind, use the [library guide](../library/README.md) to
+find the APIs it needs, or the language reference below for a syntax question.
 
 ## Language and library
 
@@ -24,6 +27,8 @@ in the [roadmap](roadmap.md).
 ## Compiler contributors
 
 Follow [AGENTS.md](../AGENTS.md) and the [development policy](development-policy.md).
+[Writing Foster](writing-foster.md) is the detailed source-writing guide for
+contributors and coding agents.
 
 | Area | Reference |
 | --- | --- |

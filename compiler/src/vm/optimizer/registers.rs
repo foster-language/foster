@@ -12,30 +12,131 @@ pub(super) fn eliminate_dead_writes(program: &mut Program) -> bool {
         // Removed writes are unpinned, so they cannot disconnect a pinned move
         // component or remove a storage-exposing operation.
         let pinned = pinned(function);
+        let linear = !function.instructions.iter().any(|instruction| {
+            matches!(
+                instruction,
+                Instruction::Jump { .. } | Instruction::JumpIfFalse { .. }
+            )
+        });
         loop {
-            let live = super::analysis::live_definitions(function);
-            let keep = function
-                .instructions
-                .iter()
-                .enumerate()
-                .map(|(index, instruction)| match instruction {
-                    Instruction::LoadConstant { destination, .. } => {
-                        live[index] || pinned.contains(destination)
+            // No removable definitions means liveness cannot change this body.
+            if !function.instructions.iter().any(|instruction| {
+                removable_destination(instruction).is_some_and(|slot| !pinned.contains(&slot))
+            }) {
+                break;
+            }
+            let live = if linear {
+                // With no jumps, the reverse sweep computes exact liveness,
+                // including disconnected suffixes after returns, in one pass.
+                crate::compiler::profile::count("vm.dead_write_linear");
+                None
+            } else {
+                crate::compiler::profile::count("vm.dead_write_analysis");
+                Some(compact_liveness(function))
+            };
+            let mut keep = vec![true; function.instructions.len()];
+            if let Some(live) = &live {
+                let mut dead_move = false;
+                for (index, instruction) in function.instructions.iter().enumerate() {
+                    if let Some(destination) = removable_destination(instruction) {
+                        keep[index] =
+                            pinned.contains(&destination) || live.contains_out(index, destination);
+                        dead_move |=
+                            !keep[index] && matches!(instruction, Instruction::Move { .. });
                     }
-                    Instruction::Move { destination, .. } => {
-                        live[index] || pinned.contains(destination)
+                }
+                if keep.iter().all(|keep| *keep) {
+                    break;
+                }
+                // A dead constant has no reads. Removing it leaves predecessor
+                // liveness unchanged, so no further solve or sweep is needed.
+                if !dead_move {
+                    changed = true;
+                    retain_without_jumps(function, keep);
+                    break;
+                }
+                crate::compiler::profile::count("vm.dead_write_batch");
+            }
+            let mut needed = Needed::default();
+            for (index, instruction) in function.instructions.iter().enumerate().rev() {
+                // Reset at control-flow boundaries. In particular, incoming jump
+                // rows include implicit cleanup obligations on loop backedges.
+                // Within a straight-line suffix, dropping a write also drops its
+                // source use immediately, rather than requiring another analysis.
+                match instruction {
+                    Instruction::Return { source } => needed.reset(std::iter::once(*source)),
+                    Instruction::Jump { .. } | Instruction::JumpIfFalse { .. } => {
+                        needed.reset(live.as_ref().unwrap().incoming(index));
                     }
-                    _ => true,
-                })
-                .collect::<Vec<_>>();
+                    _ => {
+                        if let Some(destination) = removable_destination(instruction) {
+                            if !pinned.contains(&destination) && !needed.contains(destination) {
+                                keep[index] = false;
+                                continue;
+                            }
+                        }
+                        for definition in definitions(instruction) {
+                            needed.remove(definition);
+                        }
+                        for source in uses(instruction) {
+                            needed.insert(source);
+                        }
+                    }
+                }
+            }
             if keep.iter().all(|keep| *keep) {
                 break;
             }
             changed = true;
             retain_without_jumps(function, keep);
+            if linear {
+                break;
+            }
         }
     }
     changed
+}
+
+fn removable_destination(instruction: &Instruction) -> Option<Register> {
+    match instruction {
+        Instruction::LoadConstant { destination, .. } | Instruction::Move { destination, .. } => {
+            Some(*destination)
+        }
+        _ => None,
+    }
+}
+
+/// A reusable scratch row indexed by original slots; no set allocation per instruction.
+#[derive(Default)]
+struct Needed(Vec<u64>);
+
+impl Needed {
+    fn contains(&self, slot: Register) -> bool {
+        self.0
+            .get(usize::from(slot.0) / 64)
+            .is_some_and(|word| word & (1 << (slot.0 % 64)) != 0)
+    }
+
+    fn insert(&mut self, slot: Register) {
+        let word = usize::from(slot.0) / 64;
+        if word >= self.0.len() {
+            self.0.resize(word + 1, 0);
+        }
+        self.0[word] |= 1 << (slot.0 % 64);
+    }
+
+    fn remove(&mut self, slot: Register) {
+        if let Some(word) = self.0.get_mut(usize::from(slot.0) / 64) {
+            *word &= !(1 << (slot.0 % 64));
+        }
+    }
+
+    fn reset(&mut self, slots: impl Iterator<Item = Register>) {
+        self.0.fill(0);
+        for slot in slots {
+            self.insert(slot);
+        }
+    }
 }
 
 pub(super) fn compact(program: &mut Program) -> bool {
@@ -272,7 +373,7 @@ mod tests {
         use crate::codegen::types::ExecutableType;
         let id = crate::hir::FunctionId::from_raw(la_arena::RawIdx::from_u32(0));
         let mut seed = 17u32;
-        for case in 0..96 {
+        for case in 0..192 {
             let mut next = || {
                 seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
                 seed
@@ -309,7 +410,7 @@ mod tests {
             instructions[63] = Instruction::Return {
                 source: Register(0),
             };
-            if case == 0 {
+            if case == 0 || case == 6 {
                 instructions = vec![Instruction::LoadConstant {
                     destination: Register(0),
                     constant: 0,
@@ -321,6 +422,144 @@ mod tests {
                 instructions.push(Instruction::Return {
                     source: Register(0),
                 });
+                if case == 6 {
+                    instructions.insert(0, Instruction::Jump { target: 1 });
+                }
+            }
+            match case {
+                1 => {
+                    instructions = vec![
+                        Instruction::MakeWholeReference {
+                            destination: Register(1),
+                            object: Register(0),
+                            pointee_type: ExecutableType::Integer,
+                        },
+                        Instruction::LoadConstant {
+                            destination: Register(0),
+                            constant: 0,
+                        },
+                        Instruction::Return {
+                            source: Register(1),
+                        },
+                    ]
+                }
+                2 => {
+                    instructions = vec![
+                        Instruction::LoadConstant {
+                            destination: Register(0),
+                            constant: 0,
+                        },
+                        Instruction::LoadConstant {
+                            destination: Register(1),
+                            constant: 0,
+                        },
+                        Instruction::Move {
+                            destination: Register(2),
+                            source: Register(1),
+                        },
+                        Instruction::Jump { target: 2 },
+                        Instruction::Drop {
+                            register: Register(0),
+                        },
+                        Instruction::Return {
+                            source: Register(0),
+                        },
+                    ]
+                }
+                3 => {
+                    instructions = vec![
+                        Instruction::LoadConstant {
+                            destination: Register(1),
+                            constant: 0,
+                        },
+                        Instruction::Move {
+                            destination: Register(2),
+                            source: Register(1),
+                        },
+                        Instruction::Move {
+                            destination: Register(1),
+                            source: Register(2),
+                        },
+                        Instruction::Jump { target: 1 },
+                        Instruction::Return {
+                            source: Register(0),
+                        },
+                    ]
+                }
+                4 => {
+                    instructions = vec![
+                        Instruction::LoadConstant {
+                            destination: Register(65534),
+                            constant: 0,
+                        },
+                        Instruction::LoadConstant {
+                            destination: Register(u16::MAX),
+                            constant: 0,
+                        },
+                        Instruction::Move {
+                            destination: Register(32768),
+                            source: Register(u16::MAX),
+                        },
+                        Instruction::Return {
+                            source: Register(32768),
+                        },
+                    ]
+                }
+                7 => {
+                    instructions = vec![
+                        Instruction::LoadConstant {
+                            destination: Register(0),
+                            constant: 0,
+                        },
+                        Instruction::Return {
+                            source: Register(0),
+                        },
+                        Instruction::LoadConstant {
+                            destination: Register(1),
+                            constant: 0,
+                        },
+                        Instruction::Move {
+                            destination: Register(2),
+                            source: Register(1),
+                        },
+                        Instruction::Return {
+                            source: Register(2),
+                        },
+                        Instruction::LoadConstant {
+                            destination: Register(3),
+                            constant: 0,
+                        },
+                    ]
+                }
+                8 | 9 => {
+                    instructions = vec![
+                        Instruction::LoadConstant {
+                            destination: Register(0),
+                            constant: 0,
+                        },
+                        Instruction::JumpIfFalse {
+                            condition: Register(0),
+                            target: 4,
+                        },
+                        Instruction::LoadConstant {
+                            destination: Register(1),
+                            constant: 0,
+                        },
+                        if case == 8 {
+                            Instruction::KeepAlive {
+                                register: Register(0),
+                            }
+                        } else {
+                            Instruction::Return {
+                                source: Register(1),
+                            }
+                        },
+                        Instruction::Return {
+                            source: Register(0),
+                        },
+                    ]
+                }
+                _ => {}
             }
             let mut actual = Program::default();
             actual.functions.insert(
@@ -330,12 +569,19 @@ mod tests {
                     intrinsic_stub: false,
                     parameters: vec![],
                     returns_reference: false,
-                    captures: 0,
-                    capture_types: vec![],
+                    captures: u16::from(case == 5),
+                    capture_types: if case == 5 {
+                        vec![ExecutableType::Integer]
+                    } else {
+                        vec![]
+                    },
                     result_type: ExecutableType::Integer,
                     registers: 128,
                     body: crate::codegen::storage::InstructionBody::new(
-                        instructions.into_iter().map(|i| (i, 0..0)),
+                        instructions
+                            .into_iter()
+                            .enumerate()
+                            .map(|(index, i)| (i, index..index + 1)),
                     ),
                 },
             );
@@ -364,7 +610,34 @@ mod tests {
                 }
                 retain_without_jumps(function, keep);
             }
-            eliminate_dead_writes(&mut actual);
+            let (_, counts) =
+                crate::compiler::profile::collect_counters(|| eliminate_dead_writes(&mut actual));
+            if case == 0 {
+                assert!(!counts.contains_key("vm.dead_write_analysis"));
+                assert_eq!(
+                    counts["vm.dead_write_linear"], 1,
+                    "a whole jump-free chain is pruned in one sweep"
+                );
+            }
+            if case == 6 {
+                assert_eq!(
+                    counts["vm.dead_write_analysis"], 2,
+                    "a straight-line suffix after a jump is pruned in one round"
+                );
+            }
+            if case == 8 || case == 9 {
+                assert_eq!(counts["vm.dead_write_analysis"], 1);
+                assert!(
+                    !counts.contains_key("vm.dead_write_batch"),
+                    "constant-only changes and stable bodies need no batch sweep"
+                );
+            }
+            if case == 1 {
+                assert!(
+                    !counts.contains_key("vm.dead_write_analysis"),
+                    "fully pinned writes need no analysis"
+                );
+            }
             assert_eq!(
                 actual.functions[&id], expected.functions[&id],
                 "case {case}"

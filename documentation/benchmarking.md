@@ -98,6 +98,24 @@ bits directly instead of materializing all live-register sets. Its removable ins
 and pinned-storage rules are unchanged; deleting an unpinned write cannot disconnect a
 pinned move component.
 
+Dead-write elimination skips liveness when every candidate write is pinned. Jump-free
+functions need only one backward sweep, with each return seeding its source and
+unreachable trailing instructions handled independently. Functions with jumps use
+compact liveness to seed control-flow boundaries, including implicit cleanup uses
+on loop backedges. Within each straight-line suffix, a removed write immediately
+stops keeping its source live, so copy chains disappear together. Full reanalysis
+between rounds still resolves dependencies across jumps. Stable bodies skip the extra
+sweep; constant-only removals need no further round because they remove no reads.
+The `vm.dead_write_analysis`, `vm.dead_write_linear`, and `vm.dead_write_batch` counters
+distinguish full solves, jump-free sweeps, and extra block sweeps.
+Differential tests compare the final instructions, jump targets, and source spans
+with the repeated set-based analysis, including cyclic copies and divergent cleanup.
+An isolated local C-bridge comparison measured dead-write elimination at 7.00 versus
+4.72 seconds (33% less), with total regeneration at 48.64 versus 45.24 seconds and
+byte-identical output. The optimized run recorded 874 full analyses, 347 jump-free
+sweeps, and 241 block batches. These samples exclude Rust compilation and are not
+test thresholds; structural tests assert analysis counts on representative chains.
+
 Storage refinement revisits return evidence and operand annotations only after a body's
 flow is rebuilt. Changed result schemas still invalidate every reachable direct, closure,
 remote, and contract caller. An exact whole-reference hint can reuse the existing flow

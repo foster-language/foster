@@ -1,5 +1,8 @@
 # Writing Foster: a guide for coding agents
 
+For a first introduction to the language, read [Getting started](getting-started.md).
+This guide is a reference for writing and reviewing source in the repository.
+
 Use this guide when generating or editing `.fos` source. It teaches the common
 forms; [language design](language-design.md) is the full syntax reference and
 [semantics](semantics.md) defines behavior. Every `foster` code block below is a

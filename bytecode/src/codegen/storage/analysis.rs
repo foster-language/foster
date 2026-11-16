@@ -221,6 +221,11 @@ pub fn compact_liveness(function: &Function) -> CompactLiveness {
 }
 
 impl CompactLiveness {
+    /// Test a slot defined by this function without materializing its live row.
+    pub fn contains_out(&self, index: usize, slot: Slot) -> bool {
+        self.0.contains_out(index, slot)
+    }
+
     pub fn incoming(&self, index: usize) -> impl Iterator<Item = Slot> + '_ {
         self.row(index, false, None)
     }
@@ -657,6 +662,12 @@ mod tests {
         let expected = reference(function, &HashSet::new());
         let compact = compact_liveness(function);
         for index in 0..function.instructions.len() {
+            for slot in definitions(&function.instructions[index]) {
+                assert_eq!(
+                    compact.contains_out(index, slot),
+                    expected.live_out[index].contains(&slot)
+                );
+            }
             assert_eq!(
                 compact.incoming(index).collect::<HashSet<_>>(),
                 expected.live_in[index]

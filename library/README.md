@@ -1,5 +1,8 @@
 # Foster standard library
 
+If you are learning the language, work through [Getting started](../documentation/getting-started.md)
+first. This page covers choosing and using library APIs.
+
 The standard library provides text, collections, iteration, error values, time,
 randomness, and host I/O. Foundational types live under `core`; general-purpose
 facilities live under `std`. Import modules explicitly: Foster has no prelude
@@ -70,7 +73,7 @@ Iterator consumers and lazy adaptors are module functions, such as
 borrowing cursor's source loans and stricter mutation effects.
 
 
-## Getting started
+## A small library example
 
 Save this as `main.fos` and run `foster run main.fos`:
 

@@ -7,15 +7,12 @@ in Foster.
 
 ## Try it
 
+Start with [Getting started](documentation/getting-started.md) for a walkthrough
+from your first program to borrowing and error handling.
+
 Build with `cargo build --release --bin foster`. The executable is
 `target/release/foster` (`foster.exe` on Windows). Use release builds for normal
 execution and performance measurements.
-
-```powershell
-cargo run --release --bin foster -- run examples/live_inventory_pipeline.fos
-cargo run --release --bin foster -- check examples/json_parser
-cargo run --release --bin foster -- test library
-```
 
 With the executable on `PATH`:
 
@@ -27,9 +24,12 @@ foster check
 foster fmt --check
 ```
 
-Read [Writing Foster](documentation/writing-foster.md) for complete, tested
-programs, or browse the [examples](examples/README.md). Coding agents must also
-read [AGENTS.md](AGENTS.md).
+The [examples](examples/README.md) show larger programs, including a JSON parser
+and an inventory application.
+
+For compiler contributors and coding agents, [Writing Foster](documentation/writing-foster.md)
+collects the syntax and ownership rules to check before changing `.fos` source.
+Coding agents must also read [AGENTS.md](AGENTS.md).
 
 ## Projects and dependencies
 
