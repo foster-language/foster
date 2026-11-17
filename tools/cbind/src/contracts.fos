@@ -34,8 +34,8 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
     let declared_types = []
     for row in declarations.copy().split("\n") {
         let fields = row.copy().split("\t")
-        if fields.length >= 3 && ["F", "R"].contains?(fields[0]) declared.push(fields[1].copy())
-        if fields.length >= 3 && fields[0] == "T"declared_types.push(fields[1].copy())
+        if fields.length() >= 3 && ["F", "R"].contains?(fields[0]) declared.push(fields[1].copy())
+        if fields.length() >= 3 && fields[0] == "T"declared_types.push(fields[1].copy())
     }
     let replaced = []
     let reviewed = iter::collect(map::map(contracts.array(0, "operations", false).into_iterator(), [& contracts, & declared, & replaced] (operation: Int) -> {
@@ -66,7 +66,7 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
             let previous = native.copy()
             for row in declarations.copy().split("\n") {
                 let fields = row.copy().split("\t")
-                if fields.length >= 3 && fields[0] == "T" && fields[1] == native {
+                if fields.length() >= 3 && fields[0] == "T" && fields[1] == native {
                     native = fields[2].copy()
                     break
                 }
@@ -79,7 +79,7 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
         blocked.push(native.copy())
         for key in ["destroy", "close", "valid"] {
             let symbol = contracts.string(resource, key, key == "destroy")
-            if !symbol.empty? {
+            if !symbol.empty?() {
                 assert(declared.contains?(symbol), "resource function was not discovered: " + symbol)
                 excluded.push(symbol.copy())
             }
@@ -141,7 +141,7 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
     for callback in contracts.array(0, "callbacks", false) {
         callbacks.push(contracts.json(callback))
         let native = contracts.string(callback, "c_type", false)
-        if !native.empty? {
+        if !native.empty?() {
             assert(declared_types.contains?(native), "callback typedef was not discovered: " + native)
             callback_types.push(native.copy())
         }
@@ -149,7 +149,7 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
     members.push(""""callbacks":[%{callbacks.join(",")}%]""")
     let remaining = StringBuilder.empty()
     for line in report.copy().split("\n") {
-        continue if line.empty?
+        continue if line.empty?()
         let name = line.copy().split(":")[0]
         continue if replaced.contains?(name) || excluded.contains?(name) || blocked.contains?(name) || callback_types.contains?(name)
         remaining.append("""%line%\n""")
@@ -164,9 +164,9 @@ test "reviewed owners suppress copyable records and raw cleanup paths" {
     let reviewed = "{\"resources\":[{\"name\":\"Handle\",\"c_type\":\"HandleAlias\",\"destroy\":\"destroy\",\"by_value\":true}],\"operations\":[{\"name\":\"open\",\"symbol\":\"open\",\"result\":\"void\",\"creates\":\"Handle\"}]}"
     let result = apply(base, "open: unsupported\nother: unsupported\n", "T\tHandleAlias\tstruct Handle\nF\topen\tx\nF\tdestroy\tx\nF\tread\tx\n", reviewed)
     let tree = bridge::decode_json(result.manifest)
-    assert(tree.array(0, "records", true).length == 0)
-    assert(tree.array(0, "resources", true).length == 1)
-    assert(tree.array(0, "operations", true).length == 1)
+    assert(tree.array(0, "records", true).length() == 0)
+    assert(tree.array(0, "resources", true).length() == 1)
+    assert(tree.array(0, "operations", true).length() == 1)
     assert(result.report.contains?("other: unsupported") && result.report.contains?("read: native resource"))
     assert(!result.report.contains?("open: unsupported"))
 }

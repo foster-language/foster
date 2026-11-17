@@ -354,7 +354,7 @@ The harness records source/compiler hashes and checks every emitted batch checks
 The timed string-result checksum uses `byte_length()` on the fixed ASCII workloads,
 matching Java's constant-time string-length checksum. Checksum accumulation is part of
 the timed loop; checksum validation and printing are outside it. Earlier reports used
-Foster's grapheme-counting `String.length` there and therefore included additional Unicode
+Foster's grapheme-counting `String.length()` there and therefore included additional Unicode
 work. Those historical numbers describe that combined workload; use the current report
 for the corrected Java/native comparison.
 

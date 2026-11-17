@@ -133,7 +133,11 @@ impl Checker<'_> {
             } else {
                 self.inherent_method_overloads(function, &self.resolved(object_type.clone()), &name)
             };
-            if method_overloads.len() > 1 {
+            // Call syntax selects a declared method even when a stored field
+            // has the same name. Bare member syntax still selects the field.
+            let field_and_method =
+                method_overloads.len() == 1 && self.has_stored_member(&object_type, &name)?;
+            if method_overloads.len() > 1 || field_and_method {
                 return self.infer_overloaded_method_call(
                     function,
                     call,
@@ -864,8 +868,10 @@ impl Checker<'_> {
         if let Ty::Reference(_, value) = object {
             return self.infer_member(function, *value, name);
         }
-        if name == "bytes" && self.core_bytes_method(function, object.clone())?.is_some() {
-            return Ok(self.bytes_type());
+        if name == "bytes"
+            && let Some(method) = self.core_bytes_method(function, object.clone())?
+        {
+            return Ok(method);
         }
         if self.is_string_type(&object) {
             if name == "value" {
@@ -875,11 +881,11 @@ impl Checker<'_> {
                 return self.record_field_type(function, record, &arguments, name);
             }
             return match name {
-                "empty?" | "whitespace?" => Ok(Ty::Bool),
-                "length" => Ok(Ty::Int),
-                "head" => Ok(self.string_type()),
-                "rest" => Ok(self.string_type()),
-                "bytes" => Ok(self.bytes_type()),
+                "empty?" | "whitespace?" => Ok(self.observation_method(Ty::Bool)),
+                "length" => Ok(self.observation_method(Ty::Int)),
+                "head" => Ok(self.observation_method(self.string_type())),
+                "rest" => Ok(self.observation_method(self.string_type())),
+                "bytes" => Ok(self.observation_method(self.bytes_type())),
                 "iterator" => self.collection_iterator_method(self.string_type(), function),
                 member => {
                     self.primitive_method_type(function, self.string_type(), "core.string", member)
@@ -888,10 +894,10 @@ impl Checker<'_> {
         }
         if self.is_bytes_type(&object) {
             return match name {
-                "empty?" => Ok(Ty::Bool),
-                "length" => Ok(Ty::Int),
-                "head" => Ok(Ty::Byte),
-                "rest" => Ok(self.bytes_type()),
+                "empty?" => Ok(self.observation_method(Ty::Bool)),
+                "length" => Ok(self.observation_method(Ty::Int)),
+                "head" => Ok(self.observation_method(Ty::Byte)),
+                "rest" => Ok(self.observation_method(self.bytes_type())),
                 "iterator" => self.collection_iterator_method(Ty::Byte, function),
                 member => {
                     self.primitive_method_type(function, self.bytes_type(), "core.bytes", member)
@@ -906,8 +912,8 @@ impl Checker<'_> {
                 return self.record_field_type(function, record, &arguments, name);
             }
             return match name {
-                "empty?" => Ok(Ty::Bool),
-                "length" | "capacity" => Ok(Ty::Int),
+                "empty?" => Ok(self.observation_method(Ty::Bool)),
+                "length" | "capacity" => Ok(self.observation_method(Ty::Int)),
                 member => self.primitive_method_type(
                     function,
                     self.byte_buffer_type(),
@@ -918,8 +924,8 @@ impl Checker<'_> {
         }
         if self.list_element(&object).is_some() {
             return match name {
-                "empty?" => Ok(Ty::Bool),
-                "length" => Ok(Ty::Int),
+                "empty?" => Ok(self.observation_method(Ty::Bool)),
+                "length" => Ok(self.observation_method(Ty::Int)),
                 "iterator" => {
                     self.primitive_method_type(function, object.clone(), "core.list", "iterator")
                 }
@@ -927,12 +933,12 @@ impl Checker<'_> {
             };
         }
         match (object, name) {
-            (Ty::CodePoint, "whitespace?") => Ok(Ty::Bool),
-            (Ty::CodePoint, "string") => Ok(self.string_type()),
+            (Ty::CodePoint, "whitespace?") => Ok(self.observation_method(Ty::Bool)),
+            (Ty::CodePoint, "string") => Ok(self.observation_method(self.string_type())),
             (Ty::CodePoint, member) => {
                 self.primitive_method_type(function, Ty::CodePoint, "core.code_point", member)
             }
-            (Ty::Byte, "int") => Ok(Ty::Int),
+            (Ty::Byte, "int") => Ok(self.observation_method(Ty::Int)),
             (Ty::Byte, member) => {
                 self.primitive_method_type(function, Ty::Byte, "core.byte", member)
             }
@@ -951,27 +957,27 @@ impl Checker<'_> {
             (Ty::Float, member) => {
                 self.primitive_method_type(function, Ty::Float, "core.float", member)
             }
-            (Ty::RawBytes, "empty?") => Ok(Ty::Bool),
-            (Ty::RawBytes, "length") => Ok(Ty::Int),
-            (Ty::RawBytes, "head") => Ok(Ty::Byte),
-            (Ty::RawBytes, "rest") => Ok(Ty::RawBytes),
+            (Ty::RawBytes, "empty?") => Ok(self.observation_method(Ty::Bool)),
+            (Ty::RawBytes, "length") => Ok(self.observation_method(Ty::Int)),
+            (Ty::RawBytes, "head") => Ok(self.observation_method(Ty::Byte)),
+            (Ty::RawBytes, "rest") => Ok(self.observation_method(Ty::RawBytes)),
             (Ty::RawBytes, "iterator") => self.collection_iterator_method(Ty::Byte, function),
             (Ty::RawBytes, member) => {
                 self.primitive_method_type(function, Ty::RawBytes, "core.bytes", member)
             }
-            (Ty::RawByteBuffer, "empty?") => Ok(Ty::Bool),
-            (Ty::RawByteBuffer, "length" | "capacity") => Ok(Ty::Int),
+            (Ty::RawByteBuffer, "empty?") => Ok(self.observation_method(Ty::Bool)),
+            (Ty::RawByteBuffer, "length" | "capacity") => Ok(self.observation_method(Ty::Int)),
             (Ty::RawByteBuffer, member) => {
                 self.primitive_method_type(function, Ty::RawByteBuffer, "core.bytes.buffer", member)
             }
-            (Ty::Sequence(_), "empty?") => Ok(self.sequence_accessor_method(Ty::Bool)),
-            (Ty::Sequence(_), "length") => Ok(self.sequence_accessor_method(Ty::Int)),
-            (Ty::Sequence(element), "head") => Ok(self.sequence_accessor_method(*element)),
-            (sequence @ Ty::Sequence(_), "rest") => Ok(self.sequence_accessor_method(sequence)),
-            (Ty::RawList(_), "empty?") => Ok(Ty::Bool),
-            (Ty::RawList(_), "length") => Ok(Ty::Int),
-            (Ty::RawList(element), "head") => Ok(*element),
-            (list @ Ty::RawList(_), "rest") => Ok(list),
+            (Ty::Sequence(_), "empty?") => Ok(self.observation_method(Ty::Bool)),
+            (Ty::Sequence(_), "length") => Ok(self.observation_method(Ty::Int)),
+            (Ty::Sequence(element), "head") => Ok(self.observation_method(*element)),
+            (sequence @ Ty::Sequence(_), "rest") => Ok(self.observation_method(sequence)),
+            (Ty::RawList(_), "empty?") => Ok(self.observation_method(Ty::Bool)),
+            (Ty::RawList(_), "length") => Ok(self.observation_method(Ty::Int)),
+            (Ty::RawList(element), "head") => Ok(self.observation_method(*element)),
+            (list @ Ty::RawList(_), "rest") => Ok(self.observation_method(list)),
             (Ty::Record(record, arguments), member) => {
                 if self
                     .effective_record_fields(record, &arguments)?
@@ -1110,7 +1116,7 @@ impl Checker<'_> {
         })
     }
 
-    fn sequence_accessor_method(&self, result: Ty) -> Ty {
+    pub(super) fn observation_method(&self, result: Ty) -> Ty {
         Ty::Callable {
             parameters: Vec::new(),
             result: Box::new(result),
@@ -1219,7 +1225,7 @@ impl Checker<'_> {
         // Builtin sequence tails preserve their concrete representation. The inherited
         // Sequence.rest contract returns a Sequence, which would erase that information.
         if name == "rest" && (self.is_string_type(&object) || self.is_bytes_type(&object)) {
-            return Ok(Some(self.sequence_accessor_method(self.resolved(object))));
+            return Ok(Some(self.observation_method(self.resolved(object))));
         }
         match self.resolved(object) {
             Ty::Record(record, arguments) => {

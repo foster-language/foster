@@ -1,0 +1,125 @@
+import core.bytes.Bytes
+import core.bytes.buffer.ByteBuffer
+import core.byte
+import core.string.String
+import std.collections.Sized
+
+interface Blank {
+    func whitespace?() -> Bool [read self]
+}
+
+interface Ordinal {
+    func int() -> Int [read self]
+}
+
+pub type NumberBox {
+    value: Int
+}
+impl NumberBox {
+    pub func int() -> Int {
+        self.value
+    }
+}
+
+interface Textual {
+    func string() -> String [read self]
+}
+func textual(value: &Textual) -> String [read value] {
+    value.string()
+}
+
+pub type Stored implements Sized {
+    length: Int
+    bytes: String
+    head: Int
+    rest: Int
+    capacity: Int
+}
+
+impl Stored {
+    pub func length() -> Int [read self] {
+        self.length
+    }
+}
+
+func size(value: &Sized) -> Int [read value] {
+    value.length()
+}
+func sequence_size(value: &Sequence<String>) -> Int [read value] {
+    value.length()
+}
+func blank(value: &Blank) -> Bool [read value] {
+    value.whitespace?()
+}
+func ordinal(value: &Ordinal) -> Int [read value] {
+    value.int()
+}
+
+func independent_bytes() -> Bytes {
+    let owner = "ok"
+    owner.bytes()
+}
+
+func produce(calls: &Int) -> String {
+    calls = calls + 1
+    "abc"
+}
+
+func main() -> Int {
+    let text = "é猫"
+    assert(text.length() == 2)
+    assert(text.head() == "é")
+    assert(text.rest() == "猫")
+    assert(size(text) == 2)
+    assert(sequence_size(text) == 2)
+    assert(!text.empty?())
+
+    let data = text.bytes()
+    let tail = data.rest()
+    assert(data.length() == 6)
+    assert(tail.length() == 5)
+    assert(ordinal(data.head()) == 101)
+    assert(ordinal(NumberBox {
+        value: 41
+    }) == 41)
+    assert(independent_bytes().length() == 2)
+    assert(text.length() == 2)
+
+    let buffer = ByteBuffer.empty()
+    buffer.push(Byte.unchecked(7))
+    assert(buffer.length() == 1)
+    assert(buffer.capacity() >= 1)
+    assert(!buffer.empty?())
+    assert(size(buffer) == 1)
+    let values = [1, 2, 3]
+    assert(values.length() == 3)
+    assert(!values.empty?())
+    assert(size(values) == 3)
+    let slice = values.slice(0, 2)
+    assert(slice.length() == 2)
+    assert(slice.length == 2)
+    assert(size(slice) == 2)
+
+    assert(blank(" \t"))
+    assert(blank(' '))
+    assert(!blank('x'))
+    assert('λ'.string() == "λ")
+    assert(textual('λ') == "λ")
+
+    let stored = Stored {
+        length: 9, bytes: "saved", head: 1, rest: 2, capacity: 3
+    }
+    stored.length = 10
+    assert(stored.length == 10)
+    assert(stored.length() == 10)
+    assert(size(stored) == 10)
+    assert(stored.bytes == "saved")
+    assert(stored.head + stored.rest + stored.capacity == 6)
+
+    let calls = 0
+    assert(produce(calls).length() == 3)
+    assert(calls == 1)
+    assert(produce(calls).bytes().length() == 3)
+    assert(calls == 2)
+    42
+}

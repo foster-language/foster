@@ -13,8 +13,8 @@ func lower_predicate() -> CharPredicate {
 
 func referenced_index(data: &Bytes, predicate: &CharPredicate, end: &Int) -> Int {
     end = 0
-    while end < data.length {
-        let c = from_code_point(data[end].int)
+    while end < data.length() {
+        let c = from_code_point(data[end].int())
         break if !predicate(c)
         end = end + 1
     }
@@ -23,8 +23,8 @@ func referenced_index(data: &Bytes, predicate: &CharPredicate, end: &Int) -> Int
 
 func local_index(data: &Bytes, predicate: &CharPredicate) -> Int {
     let end = 0
-    while end < data.length {
-        let c = from_code_point(data[end].int)
+    while end < data.length() {
+        let c = from_code_point(data[end].int())
         break if !predicate(c)
         end = end + 1
     }
@@ -33,8 +33,8 @@ func local_index(data: &Bytes, predicate: &CharPredicate) -> Int {
 
 func value_callback(data: &Bytes, predicate: &func(CodePoint) -> Bool) -> Int {
     let end = 0
-    while end < data.length {
-        let c = from_code_point(data[end].int)
+    while end < data.length() {
+        let c = from_code_point(data[end].int())
         break if !predicate(c)
         end = end + 1
     }
@@ -43,8 +43,8 @@ func value_callback(data: &Bytes, predicate: &func(CodePoint) -> Bool) -> Int {
 
 func inline_range(data: &Bytes) -> Int {
     let end = 0
-    while end < data.length {
-        let byte = data[end].int
+    while end < data.length() {
+        let byte = data[end].int()
         break if byte < 97 || byte > 122
         end = end + 1
     }
@@ -171,7 +171,7 @@ func main() -> Int {
         let text = "a"
         let partial = text + "!"
         let cursor = input(text)
-        let data = text.bytes
+        let data = text.bytes()
         measure("full_text_1", 1, [& parser, & text] (n: Int) -> full_text(parser, text, n))
         measure("full_count_1", 1, [& counter, & text] (n: Int) -> full_count(counter, text, n))
         measure("prefix_text_1", 1, [& parser, & partial] (n: Int) -> prefix_text(parser, partial, n))
@@ -185,7 +185,7 @@ func main() -> Int {
         let text = "abcdefghijklmnop"
         let partial = text + "!"
         let cursor = input(text)
-        let data = text.bytes
+        let data = text.bytes()
         measure("full_text_16", 16, [& parser, & text] (n: Int) -> full_text(parser, text, n))
         measure("full_count_16", 16, [& counter, & text] (n: Int) -> full_count(counter, text, n))
         measure("prefix_text_16", 16, [& parser, & partial] (n: Int) -> prefix_text(parser, partial, n))
@@ -199,7 +199,7 @@ func main() -> Int {
         let text = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuv"
         let partial = text + "!"
         let cursor = input(text)
-        let data = text.bytes
+        let data = text.bytes()
         measure("full_text_256", 256, [& parser, & text] (n: Int) -> full_text(parser, text, n))
         measure("full_count_256", 256, [& counter, & text] (n: Int) -> full_count(counter, text, n))
         measure("prefix_text_256", 256, [& parser, & partial] (n: Int) -> prefix_text(parser, partial, n))
@@ -213,7 +213,7 @@ func main() -> Int {
         let text = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmn"
         let partial = text + "!"
         let cursor = input(text)
-        let data = text.bytes
+        let data = text.bytes()
         measure("full_text_4096", 4096, [& parser, & text] (n: Int) -> full_text(parser, text, n))
         measure("full_count_4096", 4096, [& counter, & text] (n: Int) -> full_count(counter, text, n))
         measure("prefix_text_4096", 4096, [& parser, & partial] (n: Int) -> prefix_text(parser, partial, n))

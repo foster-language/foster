@@ -77,8 +77,8 @@ impl SystemRandom {
     /// Returns a uniformly distributed 31-bit nonnegative integer from operating-system entropy.
     pub func next() -> Result<Int, RandomError> {
         let entropy = try self.bytes(4)
-        let first = entropy[0].int.modulo(128)
-        Result.Ok(((first * 256 + entropy[1].int) * 256 + entropy[2].int) * 256 + entropy[3].int)
+        let first = entropy[0].int().modulo(128)
+        Result.Ok(((first * 256 + entropy[1].int()) * 256 + entropy[2].int()) * 256 + entropy[3].int())
     }
 
     /// Returns the largest value produced by `SystemRandom.next`.
@@ -231,7 +231,7 @@ test "system randomness returns bounded values and requested bytes" {
             panic("system entropy was unavailable")
         }
         Result.Ok(value) -> {
-            assert(value.length == 16)
+            assert(value.length() == 16)
             ()
         }
     }

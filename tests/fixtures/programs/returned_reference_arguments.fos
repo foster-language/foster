@@ -10,12 +10,14 @@ func relay(value: &Int) -> &[value] Int {
 
 func set(value: &Int, replacement: &Int) -> Int [mut value] {
     value = replacement
+    value
 }
 
 type Writer {}
 impl Writer {
     func set(value: &Int, replacement: &Int) -> Int [mut value] {
         value = replacement
+        value
     }
 }
 

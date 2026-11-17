@@ -26,7 +26,7 @@ intrinsic type RawInt
 pub type Int implements Copy {
     value: RawInt
 
-    /// Reads `.bytes`: eight little-endian two's-complement bytes, leaving `self` unchanged.
+    /// Returns eight little-endian two's-complement bytes, leaving `self` unchanged.
     pub func bytes() -> Bytes [read self]
     /// Encodes eight little-endian two's-complement bytes without consuming `self`.
     pub func to_le_bytes() -> Bytes [read self]
@@ -94,7 +94,7 @@ impl Int {
         Result.Ok(IntHost.from_float(value))
     }
 
-    /// Reads `.bytes`: eight little-endian two's-complement bytes, leaving `self` unchanged.
+    /// Returns eight little-endian two's-complement bytes, leaving `self` unchanged.
     pub func bytes() -> Bytes [read self] {
         self.to_le_bytes()
     }
@@ -264,7 +264,7 @@ test "integer helpers cover signs ranges and powers" {
     assert((-4).absolute() == 4)
     assert(12.clamp(0, 10) == 10)
     assert(2.power(5) == 32)
-    assert(2.range(5).length == 3)
+    assert(2.range(5).length() == 3)
     ()
 }
 
@@ -273,8 +273,8 @@ func unsigned_string(value: Int) -> String {
     let quotient = value / 10
     let digit = value - quotient * 10
     branch {
-        quotient == 0 -> from_code_point(48 + digit).string
-        _ -> unsigned_string(quotient) + from_code_point(48 + digit).string
+        quotient == 0 -> from_code_point(48 + digit).string()
+        _ -> unsigned_string(quotient) + from_code_point(48 + digit).string()
     }
 }
 
@@ -284,8 +284,8 @@ func negative_string(value: Int) -> String {
     let remainder = value - quotient * 10
     let digit = -remainder
     branch {
-        quotient == 0 -> from_code_point(48 + digit).string
-        _ -> negative_string(quotient) + from_code_point(48 + digit).string
+        quotient == 0 -> from_code_point(48 + digit).string()
+        _ -> negative_string(quotient) + from_code_point(48 + digit).string()
     }
 }
 
@@ -307,21 +307,21 @@ test "checked float conversion truncates and reports invalid input" {
 }
 
 test "integer ranges preserve bounds and signed endpoints" {
-    assert(3.range(3).length == 0)
-    assert(4.range(2).length == 0)
+    assert(3.range(3).length() == 0)
+    assert(4.range(2).length() == 0)
     let crossing = (-2).range(3)
-    assert(crossing.length == 5)
+    assert(crossing.length() == 5)
     assert(crossing[0] == -2 && crossing[2] == 0 && crossing[4] == 2)
     let high = 9223372036854775806.range(9223372036854775807)
-    assert(high.length == 1 && high[0] == 9223372036854775806)
+    assert(high.length() == 1 && high[0] == 9223372036854775806)
     let low = (-9223372036854775807 - 1).range(-9223372036854775806)
-    assert(low.length == 2 && low[1] == -9223372036854775807)
+    assert(low.length() == 2 && low[1] == -9223372036854775807)
     ()
 }
 
 test "large integer ranges construct and iterate without recursion" {
     let values = 0.range(100000)
-    assert(values.length == 100000)
+    assert(values.length() == 100000)
     let expected = 0
     assert(values[0] == 0 && values[50000] == 50000 && values[99999] == 99999)
     for value in 0.range(128) {

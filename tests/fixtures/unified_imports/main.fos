@@ -16,14 +16,14 @@ func read_imported(value: &api::Counter) -> Int {
 }
 
 func main() -> Int {
-    assert(api.length == 2)
+    assert(api.length() == 2)
     assert(api::answer() == EXPECTED)
     assert(answer() == expected)
     assert(floating(expected) == 42.0)
     assert(point(expected) == Option.Some('*'))
     branch byte(expected) {
         Result.Ok(value) -> {
-            assert(value.int == expected)
+            assert(value.int() == expected)
         }
         Result.Error(_) -> {
             assert(false)

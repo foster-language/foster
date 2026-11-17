@@ -687,16 +687,76 @@ impl FunctionCompiler<'_> {
                     if let Some(crate::types::ResolvedCall::ContractMethod { slot, name, .. }) =
                         plan.resolved()
                     {
-                        let receiver = self.planned_operand(
-                            plan.receiver.as_ref().expect("interface receiver plan"),
-                            span.clone(),
-                        )?;
+                        let mut ty = self
+                            .types
+                            .expression_type(*object)
+                            .expect("typed observation receiver");
+                        while let crate::types::Type::Reference { value, .. } = self.types.types[ty]
+                        {
+                            ty = value;
+                        }
+                        let storage_observation = match &self.types.types[ty] {
+                            crate::types::Type::RawBytes => {
+                                matches!(name.as_str(), "empty?" | "length" | "head" | "rest")
+                            }
+                            crate::types::Type::RawList(_) => {
+                                matches!(name.as_str(), "empty?" | "length" | "head" | "rest")
+                            }
+                            crate::types::Type::RawByteBuffer => {
+                                matches!(name.as_str(), "empty?" | "length" | "capacity")
+                            }
+                            crate::types::Type::CodePoint => {
+                                matches!(name.as_str(), "whitespace?" | "string")
+                            }
+                            crate::types::Type::Byte => name == "int",
+                            crate::types::Type::Record { record, .. }
+                                if Some(*record) == self.types.core.string =>
+                            {
+                                matches!(name.as_str(), "empty?" | "whitespace?" | "bytes")
+                            }
+                            crate::types::Type::Record { record, .. }
+                                if Some(*record) == self.types.core.list =>
+                            {
+                                matches!(name.as_str(), "empty?" | "length")
+                            }
+                            crate::types::Type::Record { record, .. }
+                                if Some(*record) == self.types.core.bytes =>
+                            {
+                                matches!(name.as_str(), "empty?" | "length" | "head" | "rest")
+                            }
+                            crate::types::Type::Record { record, .. }
+                                if Some(*record) == self.types.core.byte_buffer =>
+                            {
+                                matches!(name.as_str(), "empty?" | "length" | "capacity")
+                            }
+                            _ => false,
+                        };
+                        let receiver = if storage_observation && plan.arguments.is_empty() {
+                            self.read_receiver(*object, span.clone())?
+                        } else {
+                            self.planned_operand(
+                                plan.receiver.as_ref().expect("interface receiver plan"),
+                                span.clone(),
+                            )?
+                        };
                         let arguments = plan
                             .arguments
                             .iter()
                             .map(|argument| self.planned_operand(argument, span.clone()))
                             .collect::<Result<Vec<_>, _>>()?;
                         let destination = self.allocate();
+                        if storage_observation && arguments.is_empty() {
+                            self.emit(
+                                Instruction::LoadField {
+                                    destination,
+                                    object: receiver,
+                                    field: name.clone(),
+                                    by_reference: false,
+                                },
+                                span,
+                            );
+                            return Ok(destination);
+                        }
                         self.emit(
                             Instruction::CallContractMethod {
                                 destination,
@@ -1076,50 +1136,6 @@ impl FunctionCompiler<'_> {
                 Ok(destination)
             }
             hir::Expr::Member { object, name } => {
-                if name == "bytes" {
-                    let mut ty = self.types.expression_type(*object);
-                    while let Some(id) = ty {
-                        if let crate::types::Type::Reference { value, .. } = &self.types.types[id] {
-                            ty = Some(*value);
-                        } else {
-                            break;
-                        }
-                    }
-                    let accessor = ty.and_then(|ty| match &self.types.types[ty] {
-                        crate::types::Type::Int => Some(("core.int", "Int.bytes")),
-                        crate::types::Type::Float => Some(("core.float", "Float.bytes")),
-                        crate::types::Type::Bool => Some(("core.bool", "Bool.bytes")),
-                        crate::types::Type::Byte => Some(("core.byte", "Byte.bytes")),
-                        crate::types::Type::CodePoint => {
-                            Some(("core.code_point", "CodePoint.bytes"))
-                        }
-                        crate::types::Type::Record { record, .. }
-                            if Some(*record) == self.types.core.bytes =>
-                        {
-                            Some(("core.bytes", "Bytes.bytes"))
-                        }
-                        _ => None,
-                    });
-                    if let Some((module, method)) = accessor {
-                        let function = self
-                            .hir
-                            .module_named(module)
-                            .and_then(|module| self.hir.function_named(module, method))
-                            .ok_or_else(|| self.unsupported("core byte accessor"))?;
-                        let argument = self.expression(*object)?;
-                        let destination = self.allocate();
-                        self.emit(
-                            Instruction::Call {
-                                destination,
-                                function,
-                                specialization: self.specialization(function, &[*object], id),
-                                arguments: vec![argument],
-                            },
-                            span,
-                        );
-                        return Ok(destination);
-                    }
-                }
                 if name == "value"
                     && self
                         .types
@@ -1127,35 +1143,6 @@ impl FunctionCompiler<'_> {
                         .is_some_and(|ty| matches!(self.types.types[ty], crate::types::Type::Int))
                 {
                     return self.expression(*object);
-                }
-                if matches!(name.as_str(), "length" | "head" | "rest")
-                    && self.types.expression_type(*object).is_some_and(|mut ty| {
-                        while let crate::types::Type::Reference { value, .. } =
-                            &self.types.types[ty]
-                        {
-                            ty = *value;
-                        }
-                        matches!(&self.types.types[ty], crate::types::Type::Record { record, .. }
-                            if Some(*record) == self.types.core.string)
-                    })
-                {
-                    let module = self.hir.module_named("core.string").expect("String module");
-                    let function = self
-                        .hir
-                        .function_named(module, &format!("String.{name}"))
-                        .ok_or_else(|| self.unsupported("String grapheme accessor"))?;
-                    let argument = self.expression(*object)?;
-                    let destination = self.allocate();
-                    self.emit(
-                        Instruction::Call {
-                            destination,
-                            function,
-                            specialization: self.specialization(function, &[*object], id),
-                            arguments: vec![argument],
-                        },
-                        span,
-                    );
-                    return Ok(destination);
                 }
                 let object = self.read_receiver(*object, span.clone())?;
                 let destination = self.allocate();

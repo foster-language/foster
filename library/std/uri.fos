@@ -41,7 +41,7 @@ impl Uri {
     /// authorities, paths, queries, or fragments. Scheme spelling is not normalized.
     pub static func parse(value: String) -> Result<Uri, UriError> {
         branch {
-            value.empty? -> invalid_uri(move value, "URI must not be empty")
+            value.empty?() -> invalid_uri(move value, "URI must not be empty")
             not scheme_start?(value.scalar_head()) -> invalid_uri(move value, "URI scheme must begin with an ASCII letter")
             _ -> begin_scheme(move value)
         }
@@ -82,7 +82,7 @@ func begin_scheme(value: String) -> Result<Uri, UriError> [consume value] {
 /// Scans the URI scheme until its separator.
 func parse_scheme(value: String, remaining: &String, index: Int) -> Result<Uri, UriError> {
     branch {
-        remaining.empty? -> invalid_uri(move value, "URI must contain a scheme separator")
+        remaining.empty?() -> invalid_uri(move value, "URI must contain a scheme separator")
         remaining.scalar_head() == ':' -> parsed_uri(move value, index)
         scheme_character?(remaining.scalar_head()) -> parse_scheme(move value, remaining.scalar_rest(), index + 1)
         _ -> invalid_uri(move value, "URI scheme contains an invalid character")
@@ -142,7 +142,7 @@ test "URIs parse schemes paths and invalid inputs" {
             value, message
         }) -> {
             assert(value == "1invalid")
-            assert(not message.empty?)
+            assert(not message.empty?())
             ()
         }
         Result.Ok(_) -> {

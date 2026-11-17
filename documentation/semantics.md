@@ -1,7 +1,7 @@
 # Foster semantic specification
 
-Status: **draft normative specification**, revision 19, 2026-11-04.
-Baseline: **language version 34, ownership-model version 12**.
+Status: **draft normative specification**, revision 21, 2026-11-17.
+Baseline: **language version 36, ownership-model version 12**.
 
 This specification states the observable meaning of Foster programs independently of the VM,
 Cranelift, reference counting, or physical layouts. It consolidates existing contracts; publishing
@@ -39,7 +39,7 @@ Expressions are classified by their resolved meaning, not by whether a backend r
 result with an address. A local is a place. A declared stored field rooted in a place and an indexed
 element rooted in a place are projected places. A reference expression produces a value that
 retains its origin place; stored projections through that reference can designate storage.
-Literals, operators, calls, constructors, branches, closures, and computed members produce values.
+Literals, operators, calls, constructors, branches, and closures produce values.
 A value may be materialized in temporary storage when a context needs a place, but that does not
 change the expression's category or extend the temporary's lifetime.
 
@@ -181,11 +181,11 @@ value, excluding surrogates. `Byte` and `CodePoint` widen losslessly when `Int` 
 integer arithmetic on them produces `Int`. Narrowing requires the appropriate checked API.
 There is no universal nullable type; absence is represented explicitly, commonly by `Option<T>`.
 
-The read-only computed `.bytes` member encodes `Int` as eight two's-complement bytes,
+The read-only `.bytes()` method encodes `Int` as eight two's-complement bytes,
 `Float` as eight IEEE-754 binary64 bytes, `CodePoint` as four Unicode scalar bytes,
 `Byte` as one byte, and `Bool` as one byte (`0` or `1`). Multi-byte scalar encodings
-default to little-endian on every target. `String.bytes` is UTF-8; `Bytes.bytes`
-returns an independent immutable byte value. Reading these properties does not consume
+default to little-endian on every target. `String.bytes()` is UTF-8; `Bytes.bytes()`
+returns an independent immutable byte value. Calling these methods does not consume
 the receiver. Scalar APIs require their corresponding core module imports.
 
 `Int`, `Float`, and `CodePoint` provide `to_le_bytes()` and `to_be_bytes()` for explicit
@@ -224,7 +224,7 @@ The following are library contracts, not new syntax:
 - Copying collection methods include `copy` in their names and require the relevant element
   capabilities at compile time. `List.copy_at` returns `Option<T>`; `None` means out of bounds.
 - `values[index]` can designate a projected place, and `& values[index]` borrows that place.
-- `String.bytes` produces byte data without consuming the string. An ordinary stored field named
+- `String.bytes()` produces byte data without consuming the string. An ordinary stored field named
   `bytes` does not acquire that behavior merely from its spelling.
 - `List.slice` checks half-open bounds and returns a borrowed view whose cursor yields references;
   it does not require element copying. The view cannot outlive or survive reshaping its source.
@@ -235,27 +235,25 @@ The following are library contracts, not new syntax:
   reuse and capacity growth must not change the resulting values or invalidate fewer loans than
   the published effect contract requires.
 
-A resolved member is one of a stored place, a computed value, or a method. Stored-place status
-comes from a field declaration. Compiler-provided computed members produce values and cannot be
-assigned to; their ordinary result type determines whether the result is copied or owned. Sharing
-immutable storage is an implementation detail and does not turn a computed result into a place.
-Foster does not provide user-defined getter/setter declarations or implicit getter-modify-setter
-write-back. This is a settled part of the current language rather than an unresolved accessor
-choice: user-defined computations are methods. Adding property declarations would be a language
-change and must not reinterpret existing fields or methods.
+A resolved member denotes a declared stored field or a method. Fields use `value.field`;
+computed observations use `value.method()`, including on built-in values and interfaces.
+Merely selecting a method does not call it, and bare method selections are rejected.
+An ordinary field named `length`, `bytes`, or `head` retains its storage semantics.
 
-Compiler-provided members have the following resolved classifications. The type checker records
-the classification on each member expression; effects, ownership, the VM, and native lowering use
-that shared result rather than inferring ownership from the member's spelling.
+Method calls produce values. Their result contracts determine copying, ownership,
+and borrowed provenance. Sharing immutable storage does not make a call result an
+assignable place. Foster has no getter/setter declarations or implicit write-back.
+The type checker records stored-place and method classifications; ownership and both
+backends use that resolved meaning rather than the member's spelling.
 
 | Operation | Classification |
 | --- | --- |
 | Declared field | Stored place when its receiver is a place |
-| `empty?`, `whitespace?`, `length`, `capacity`, scalar `head` | Computed copy value |
-| Core `.bytes`, owned `head`, and `rest` | Independent owned value; immutable storage may be shared |
-| A computed result whose declared type is a reference | Borrowed value retaining its group origin |
-| `iterator` selection | Method; calling it creates an independent owned cursor |
-| `List.copy_at` | `Option<T>` containing an explicit copy or absence for invalid bounds |
+| `empty?()`, `whitespace?()`, `length()`, `capacity()`, scalar `head()` | Copy result of a read-only method |
+| Core `bytes()`, owned `head()`, and `rest()` | Independent owned result; immutable storage may be shared |
+| A method returning a reference | Borrowed result retaining its group origin |
+| `iterator()` | Method returning a cursor with its declared ownership and borrowing contract |
+| `List.copy_at()` | `Option<T>` containing an explicit copy or absence for invalid bounds |
 | An index read used as a value | Reads the projected place; taking ownership moves its contents |
 | Indexing rooted in a place | Projected place |
 
@@ -315,18 +313,20 @@ transfer, and borrowing begin at creation according to ordinary closure-capture 
 invocation evaluates only the placeholder arguments and the resulting call; it does not reevaluate
 the captured operands.
 
-Empty function, method, closure, and test bodies produce the unit value `()`. Function bodies
-retain their final statement's value, including bound values, assigned values, and declared
-functions. Assertions and completed loops yield `()`. A guarded return's fallthrough path yields
-`()` when no subsequent statement supplies a result. Unconditional control transfers leave the
-body instead of manufacturing a result.
+A body's final expression supplies its result. Bindings, assignments, destructuring,
+and nested function declarations produce `()`, as do assertions and completed loops.
+Empty function, method, closure, and test bodies produce `()`. A guarded return's
+fallthrough path yields `()` when no subsequent statement supplies a result.
+Unconditional control transfers leave the body instead of manufacturing a result.
+These result rules also apply to branch arms and named scopes.
 
-A function or method with an explicit `-> ()` annotation evaluates and discards its implicit
-body result, as if followed by a final `()`. This also applies to nested named functions.
-Discarding a result does not skip evaluation, grant consumption rights, suppress effects or
-failures, or let a borrow escape. Ordinary expression-temporary and local cleanup still applies.
-Explicit returns remain checked against `()`. Result inference, anonymous closures, test bodies,
-and other result annotations are unchanged; this rule is not an implicit conversion to unit.
+A result annotation checks the body's result; it does not discard it. A `-> ()` body
+must produce unit when it completes normally. Follow a non-unit expression with `()`
+to evaluate it and discard its result. Explicit returns must also match the declared
+result type. Evaluation, effects, ownership transfer, failure propagation, and cleanup
+apply normally to discarded expressions. A final binding keeps its value in local
+storage until cleanup; returning that value requires a separate expression with the
+usual copying, ownership, or borrowing contract.
 
 Local record destructuring evaluates its source once and applies ordinary
 field-binding ownership in pattern order. Scalar fields copy, managed fields move,
@@ -686,6 +686,9 @@ Remaining work is organized in the [roadmap](roadmap.md). The main semantic limi
   callable relationships are not proved. See [analysis precision](analysis-precision.md).
 - Generic sequence head/rest adapters can copy tails; structural interface conformance and slicing do not
   promise zero-copy traversal.
+- Erased interface dispatch can fail to find ordinary scalar library methods, including
+  `Int.bytes()`. Direct calls work. Built-in scalar observations (`Byte.int()`,
+  `CodePoint.string()`, and `CodePoint.whitespace?()`) support interface dispatch in both backends.
 
 Resolving an open decision requires a documented rule, implementation, and conformance tests.
 Fixing an implementation violation should restore the contract without redefining the violating

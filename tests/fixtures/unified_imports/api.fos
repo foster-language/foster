@@ -19,7 +19,7 @@ pub func size(value: Int) -> Int {
     value
 }
 pub func size(value: &String) -> Int {
-    value.length
+    value.length()
 }
 
 impl Counter {

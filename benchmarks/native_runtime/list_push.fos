@@ -5,5 +5,5 @@ func main() -> Int {
         values.push(index)
         index = index + 1
     }
-    values.length
+    values.length()
 }

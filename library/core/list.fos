@@ -5,6 +5,7 @@
 //! This symbolic region is distinct from declared fields such as `self.value`.
 
 import std.collections.Collection
+import std.collections.Sized
 import std.iter.Iterator
 import std.iter.BorrowIterator
 import core.functions.Predicate
@@ -76,10 +77,15 @@ pub type List<T> implements Collection<T> {
 /// Obtain with List.slice; elements are borrowed, never copied. Reshaping the source invalidates the view.
 /// length counts elements in the view; borrow indexes from zero relative to its start.
 /// Iteration yields references, including for non-Copy elements in map-stored lists.
-pub type Slice<Storage> {
+pub type Slice<Storage> implements Sized {
     source: Storage
     start: Int
     pub length: Int
+}
+
+impl Slice<Storage> {
+    /// Returns the number of elements in this view without changing its source.
+    pub func length() -> Int [read self] { self.length }
 }
 
 impl<T> Slice<&[self] List<T>> {
@@ -131,7 +137,7 @@ impl List<T> {
     /// Borrows an indexed element; returns None only for an invalid index.
     pub func borrow(index: Int) -> Option<&[self] T> [read self] {
         branch {
-            index < 0 || index >= self.length -> Option.None
+            index < 0 || index >= self.length() -> Option.None
             _ -> Option.Some(& self[index])
         }
     }
@@ -141,12 +147,12 @@ impl List<T> {
     }
     /// Borrows the last element, or None for an empty list.
     pub func last() -> Option<&[self] T> {
-        self.borrow(self.length - 1)
+        self.borrow(self.length() - 1)
     }
     /// Tests membership by borrowing elements; requires no Copy.
     pub func contains?(expected: &T) -> Bool {
         let index = 0
-        while index < self.length {
+        while index < self.length() {
             return true if self[index] == expected
             index = index + 1
         }
@@ -156,7 +162,7 @@ impl List<T> {
     pub func map<U>(transform: &func(&T) -> U) -> List<U> {
         let result = []
         let index = 0
-        while index < self.length {
+        while index < self.length() {
             result.push(transform(self[index]))
             index = index + 1
         }
@@ -166,7 +172,7 @@ impl List<T> {
     pub func fold<U>(initial: U, combine: &func(U, &T) -> U) -> U [consume initial, read self] {
         let result = move initial
         let index = 0
-        while index < self.length {
+        while index < self.length() {
             result = combine(move result, self[index])
             index = index + 1
         }
@@ -175,7 +181,7 @@ impl List<T> {
     /// Borrows the first matching element, or None; visits left to right.
     pub func find(predicate: &Predicate<T>) -> Option<&[self] T> {
         let index = 0
-        while index < self.length {
+        while index < self.length() {
             return self.borrow(index) if predicate(self[index])
             index = index + 1
         }
@@ -184,7 +190,7 @@ impl List<T> {
     /// Borrows elements until a predicate succeeds; false for an empty list.
     pub func any?(predicate: &Predicate<T>) -> Bool {
         let index = 0
-        while index < self.length {
+        while index < self.length() {
             return true if predicate(self[index])
             index = index + 1
         }
@@ -193,7 +199,7 @@ impl List<T> {
     /// Borrows elements until a predicate fails; true for an empty list.
     pub func all?(predicate: &Predicate<T>) -> Bool {
         let index = 0
-        while index < self.length {
+        while index < self.length() {
             return false if !predicate(self[index])
             index = index + 1
         }
@@ -203,7 +209,7 @@ impl List<T> {
     pub func count(predicate: &Predicate<T>) -> Int {
         let count = 0
         let index = 0
-        while index < self.length {
+        while index < self.length() {
             if predicate(self[index]) count = count + 1
             index = index + 1
         }
@@ -215,7 +221,7 @@ impl List<T> {
     }
     /// Borrows a half-open range. Asserts unless 0 <= start <= end <= length.
     pub func slice(start: Int, end: Int) -> Slice<&[self] List<T>> {
-        assert(start >= 0 && end >= start && end <= self.length, "List.slice requires 0 <= start <= end <= length")
+        assert(start >= 0 && end >= start && end <= self.length(), "List.slice requires 0 <= start <= end <= length")
         Slice {
             source: & self, start, length: end - start
         }
@@ -236,11 +242,11 @@ impl List<T> {
     /// Removes and transfers an element, preserving the list and remaining order.
     /// Invalid indexes return None. Takes O(n); invalidates element loans.
     pub func remove(index: Int) -> Option<T> [reshape self] {
-        return Option.None if index < 0 || index >= self.length
+        return Option.None if index < 0 || index >= self.length()
         let remaining = []
         let removed = Option.None
         let offset = 0
-        while offset < self.length {
+        while offset < self.length() {
             let value = self.move_at(offset)
             branch {
                 offset == index -> {
@@ -257,7 +263,7 @@ impl List<T> {
     pub func drain() -> List<T> [reshape self] {
         let result = []
         let index = 0
-        while index < self.length {
+        while index < self.length() {
             result.push(self.move_at(index))
             index = index + 1
         }
@@ -266,7 +272,7 @@ impl List<T> {
     }
     /// Removes and transfers the last element, or None when empty.
     pub func pop() -> Option<T> {
-        self.remove(self.length - 1)
+        self.remove(self.length() - 1)
     }
     /// Consumes the list, transferring matching elements and destroying rejected ones.
     pub func filter(include: &Predicate<T>) -> List<T> [consume self] {
@@ -287,7 +293,7 @@ impl List<T> {
     /// Consumes the list and transfers elements in reverse order; no Copy is required.
     pub func reverse() -> List<T> [consume self, reshape self$items] {
         let result = []
-        let index = self.length
+        let index = self.length()
         while index > 0 {
             index = index - 1
             result.push(self.move_at(index))
@@ -313,7 +319,7 @@ impl List<T> {
     pub func take(count: Int) -> List<T> [consume self, reshape self$items] {
         let result = []
         let end = branch {
-            count < self.length -> count _ -> self.length
+            count < self.length() -> count _ -> self.length()
         }
         let index = 0
         while index < end {
@@ -329,7 +335,7 @@ impl List<T> {
         let index = branch {
             count < 0 -> 0 _ -> count
         }
-        while index < self.length {
+        while index < self.length() {
             result.push(self.move_at(index))
             index = index + 1
         }
@@ -340,7 +346,7 @@ impl List<T> {
     pub func flat_map<U>(transform: &func(&T) -> List<U>) -> List<U> {
         let result = []
         let index = 0
-        while index < self.length {
+        while index < self.length() {
             result = (move result).concat(transform(self[index]))
             index = index + 1
         }
@@ -375,7 +381,7 @@ type BorrowedListIterator<Storage> {
 impl<T> BorrowedListIterator<&[self] List<T>> implements BorrowIterator<&[self] T> {
     /// Borrows the next stored element without tying it to the cursor's mutable state.
     func next() -> Option<&[self] T> {
-        return Option.None if self.index >= self.source.length
+        return Option.None if self.index >= self.source.length()
         let index = self.index
         self.index = self.index + 1
         self.source.borrow(index)
@@ -388,7 +394,7 @@ type OwnedListIterator<T> implements Iterator<T> {
 impl OwnedListIterator<T> {
     /// Transfers one owned element; moved slots remain empty until cursor cleanup.
     func next() -> Option<T> {
-        return Option.None if self.index >= self.values.length
+        return Option.None if self.index >= self.values.length()
         let index = self.index
         self.index = self.index + 1
         Option.Some(self.values.move_at(index))
@@ -398,7 +404,7 @@ impl OwnedListIterator<T> {
 impl List<T & Copy> {
     /// Copies the first element; asserts that this list is nonempty.
     pub func copy_head() -> T {
-        assert(!self.empty?, "copy_head requires a nonempty list")
+        assert(!self.empty?(), "copy_head requires a nonempty list")
         self[0].copy()
     }
     /// Copies every element after the first; empty input returns empty.
@@ -408,12 +414,12 @@ impl List<T & Copy> {
 
     /// Explicitly copies every element into an independent list.
     pub func copy_list() -> Self {
-        self.copy_slice(0, self.length)
+        self.copy_slice(0, self.length())
     }
     /// Copies an indexed element; None means out of bounds.
     pub func copy_at(index: Int) -> Option<T> {
         branch {
-            index < 0 || index >= self.length -> Option.None _ -> Option.Some(self[index].copy())
+            index < 0 || index >= self.length() -> Option.None _ -> Option.Some(self[index].copy())
         }
     }
     /// Copies the first element, or None when empty.
@@ -422,11 +428,11 @@ impl List<T & Copy> {
     }
     /// Copies the last element, or None when empty.
     pub func copy_last() -> Option<T> {
-        self.copy_at(self.length - 1)
+        self.copy_at(self.length() - 1)
     }
     /// Copies a half-open range. Asserts unless 0 <= start <= end <= length.
     pub func copy_slice(start: Int, end: Int) -> List<T> {
-        assert(start >= 0 && end >= start && end <= self.length, "List.copy_slice requires 0 <= start <= end <= length")
+        assert(start >= 0 && end >= start && end <= self.length(), "List.copy_slice requires 0 <= start <= end <= length")
         let result = []
         let index = start
         while index < end {
@@ -439,7 +445,7 @@ impl List<T & Copy> {
     pub func copy_filter(include: &Predicate<T>) -> List<T> {
         let result = []
         let index = 0
-        while index < self.length {
+        while index < self.length() {
             if include(self[index]) result.push(self[index].copy())
             index = index + 1
         }
@@ -448,7 +454,7 @@ impl List<T & Copy> {
     /// Copies the first matching element, or None; predicates borrow originals.
     pub func copy_find(predicate: &Predicate<T>) -> Option<T> {
         let index = 0
-        while index < self.length {
+        while index < self.length() {
             return self.copy_at(index) if predicate(self[index])
             index = index + 1
         }
@@ -500,7 +506,7 @@ impl<> List<String> {
     pub func join(separator: &String) -> String {
         let output = StringBuilder.empty()
         let index = 0
-        while index < self.length {
+        while index < self.length() {
             if index > 0 output.append(separator)
             output.append(self[index])
             index = index + 1
@@ -528,13 +534,13 @@ test "list algorithms transform and aggregate values" {
 test "clear empties lists and permits repeated reuse" {
     let values = [1, 2, 3]
     values.clear()
-    assert(values.length == 0)
+    assert(values.length() == 0)
     values.clear()
     values.push(42)
-    assert(values.length == 1 && values[0] == 42)
+    assert(values.length() == 1 && values[0] == 42)
     let empty = values.copy_take(0)
     empty.clear()
-    assert(empty.length == 0)
+    assert(empty.length() == 0)
 }
 
 test "remove replaces caller storage and preserves element order" {
@@ -543,7 +549,7 @@ test "remove replaces caller storage and preserves element order" {
     assert(values == [10, 30])
     assert(values.remove(1) == Option.Some(30))
     assert(values.remove(0) == Option.Some(10))
-    assert(values.empty?)
+    assert(values.empty?())
     assert(values.remove(0) == Option.None)
 }
 

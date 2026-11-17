@@ -207,12 +207,12 @@ code points, grapheme clusters, bytes, case folding, and the purpose of the data
 
 | API | Position unit | Invalid bounds |
 | --- | --- | --- |
-| `String.length`, `String.slice` | Extended grapheme clusters | Slice bounds are clamped |
+| `String.length()`, `String.slice` | Extended grapheme clusters | Slice bounds are clamped |
 | `String.scalar_length()`, `scalar_slice` | Unicode scalars | Slice bounds are clamped |
 | `String.byte_length()` | UTF-8 bytes | No bounds argument |
 | `StringCursor.checkpoint`, `text_span` | UTF-8 bytes | Split scalars and invalid ranges are rejected |
-| `Bytes.length`, `Bytes.slice` | Bytes | Slice bounds assert |
-| `List.length`, `List.slice` | Elements | Slice bounds assert |
+| `Bytes.length()`, `Bytes.slice` | Bytes | Slice bounds assert |
+| `List.length()`, `List.slice` | Elements | Slice bounds assert |
 
 `List.slice` returns a borrowed range view without requiring element `Copy`.
 Iterate the view or call `borrow(index)` to access references into the source,
@@ -226,7 +226,7 @@ methods assert unless `0 <= start <= end <= length`. A slice iteration yields re
 A scalar is not necessarily a displayed character: combining marks and emoji
 sequences can contain several scalars. String counting, slicing, iteration, head/rest,
 first/last, reversal, and splitting on an empty separator keep extended grapheme clusters
-together. Cluster values are strings: `"é".length == 1`, while
+together. Cluster values are strings: `"é".length() == 1`, while
 `"é".scalar_length() == 2` and `"é".byte_length() == 3`.
 Use `code_points()`, `scalar_head`, `scalar_rest`, `scalar_slice`, and `scalar_take_while`
 when working with Unicode scalars explicitly. Unicode casing can also change length.
@@ -264,7 +264,7 @@ import std.iter.Iterator
 
 pub type Bag<T> implements Collection<T> { values: List<T> }
 impl Bag<T> {
-    pub func length() -> Int { self.values.length }
+    pub func length() -> Int { self.values.length() }
     pub func iterator() -> BorrowIterator<&[self] T> { self.values.iterator() }
     pub func into_iterator() -> Iterator<T> [consume self] {
         (move self.values).into_iterator()

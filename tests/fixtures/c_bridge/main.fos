@@ -95,7 +95,7 @@ func main(arguments: &Arguments) -> Result<Int, CError> {
         let empty = CArguments.empty()
         empty.bytes(Bytes.empty())
         let empty_copy = try bridge.call(5, empty)
-        assert(empty_copy.bytes().length == 0, "empty C buffer")
+        assert(empty_copy.bytes().length() == 0, "empty C buffer")
         let input = Bytes.from_hex("0061ff").unwrap_or(Bytes.empty())
         let data = CArguments.empty()
         data.bytes(input)

@@ -30,12 +30,12 @@ impl Range<T> {
 
     /// Returns whether the range is empty.
     pub func empty?() -> Bool {
-        self.values.empty?
+        self.values.empty?()
     }
 
     /// Returns the number of stored values in the range.
     pub func length() -> Int {
-        self.values.length
+        self.values.length()
     }
 
     /// Borrows the first stored element, or None when empty.

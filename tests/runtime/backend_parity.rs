@@ -2,6 +2,15 @@
 use foster::{native, vm};
 
 #[test]
+fn computed_observation_methods_preserve_values_fields_and_receivers() {
+    check(
+        "computed-observations",
+        include_str!("../fixtures/programs/computed_observations.fos"),
+        Ok("42"),
+    );
+}
+
+#[test]
 fn symbolic_regions_preserve_fields_and_callback_storage() {
     check(
         "symbolic-regions",
@@ -194,14 +203,14 @@ fn integer_ranges_handle_large_results_and_signed_boundaries() {
         r#"
 import core.int
 func main() -> Int {
-    assert(3.range(3).length == 0)
-    assert(4.range(2).length == 0)
+    assert(3.range(3).length() == 0)
+    assert(4.range(2).length() == 0)
     let high = 9223372036854775806.range(9223372036854775807)
-    assert(high.length == 1 && high[0] == 9223372036854775806)
+    assert(high.length() == 1 && high[0] == 9223372036854775806)
     let low = (-9223372036854775807 - 1).range(-9223372036854775806)
-    assert(low.length == 2 && low[1] == -9223372036854775807)
+    assert(low.length() == 2 && low[1] == -9223372036854775807)
     let values = (-50000).range(50000)
-    assert(values.length == 100000)
+    assert(values.length() == 100000)
     let expected = -50000
     assert(values[0] == -50000 && values[50000] == 0 && values[99999] == 49999)
     for value in (-50000).range(-49872) {
@@ -1226,10 +1235,10 @@ fn grapheme_accessors_work_without_imports() {
         r#"
 func main() -> Int {
     let text = "é👩‍💻"
-    let count = [move text] () -> text.length
+    let count = [move text] () -> text.length()
     assert(count() == 2)
-    assert("é!".head == "é")
-    assert("é!".rest == "!")
+    assert("é!".head() == "é")
+    assert("é!".rest() == "!")
     42
 }
 "#,
@@ -1264,12 +1273,12 @@ func tail<T>(values: &Sequence<T>) -> Sequence<T> { values.rest() }
 func main() -> Int {
     let text = "Aé!"
     let numbers = [1, 2, 3]
-    let octets = "abc".bytes
-    assert(text.rest() == text.rest)
+    let octets = "abc".bytes()
+    assert(text.rest() == "é!")
     assert(text.rest().rest() == "!")
     assert(numbers.copy_rest() == numbers.copy_rest())
     assert(numbers.copy_rest().copy_rest() == [3])
-    assert(octets.rest() == octets.rest)
+    assert(octets.rest().hex() == "6263")
     assert(octets.rest().hex() == "6263")
     assert("".rest() == "")
     assert(tail(text).head() == "é")
@@ -2087,11 +2096,11 @@ func main() -> Bool {
     assert(iter::collect(other) == ["a", "λ", "€", "🦀"])
     assert(iter::count("".iterator()) == 0)
     assert(iter::collect(take::take(map::map("aλ€🦀".iterator(), (value: String) -> value), 3)) == ["a", "λ", "€"])
-    let octets = "ab".bytes.iterator()
+    let octets = "ab".bytes().iterator()
     assert(octets.next() == Option.Some(Byte.unchecked(97)))
     assert(octets.next() == Option.Some(Byte.unchecked(98)))
     assert(octets.next() == Option.None)
-    assert(iter::count("".bytes.iterator()) == 0)
+    assert(iter::count("".bytes().iterator()) == 0)
     true
 }
 "#,
@@ -2136,7 +2145,7 @@ func main() -> Bool {
     assert(text.next() == Option.None)
     let characters = ['λ', '🦀'].into_iterator()
     assert(iter::collect(characters) == ['λ', '🦀'])
-    let octets = iterator("ab".bytes)
+    let octets = iterator("ab".bytes())
     assert(octets.next() == Option.Some(Byte.unchecked(97)))
     assert(octets.next() == Option.Some(Byte.unchecked(98)))
     assert(octets.next() == Option.None)
@@ -2174,10 +2183,10 @@ import core.string.*
 
 type TextSlice implements Sequence<String> { text: String }
 impl TextSlice {
-    func empty?() -> Bool { self.text.empty? }
-    func length() -> Int { self.text.length }
-    func head() -> String { self.text.head }
-    func rest() -> String { self.text.rest }
+    func empty?() -> Bool { self.text.empty?() }
+    func length() -> Int { self.text.length() }
+    func head() -> String { self.text.head() }
+    func rest() -> String { self.text.rest() }
 }
 func letters(values: Sequence<String>) -> List<String> [consume values] {
     let cursor = iter::copy_from_sequence(move values)
@@ -2189,7 +2198,7 @@ func main() -> Bool {
     assert(letters(TextSlice { text: "" }) == "".graphemes())
     assert(letters(TextSlice { text: "ab" }) == ["a", "b"])
     assert(measure(TextSlice { text: "λ🦀!" }) == 3)
-    assert(measure("ab".bytes) == 2)
+    assert(measure("ab".bytes()) == 2)
     assert(sequence::count("banana".graphemes(), (value: &String) -> value == "a") == 3)
     assert(sequence::count([1, 2, 3], (value: &Int) -> value > 1) == 2)
     true
@@ -2251,8 +2260,8 @@ func main() -> Bool {
     assert([[1], [2]] == [[1], [2]])
     assert([0.0] == [-0.0])
     assert(empty() == empty())
-    assert("abc".bytes == ("a" + "bc").bytes)
-    assert("abc".bytes != "abd".bytes)
+    assert("abc".bytes() == ("a" + "bc").bytes())
+    assert("abc".bytes() != "abd".bytes())
     assert([Point { x: 1, label: "a" }].contains?(Point { x: 1, label: "a" }))
     let nan = 0.0 / 0.0
     assert([nan] != [nan])
@@ -2502,6 +2511,7 @@ impl Counter {
 }
 func set(value: &Int, replacement: &Int) -> Int [mut value] {
     value = replacement
+    value
 }
 func take(value: String) -> () [consume value] { () }
 func main() -> Int {
@@ -2776,7 +2786,7 @@ fn remote_runtime_failures_stop_nested_execution() {
         ("division", "Int", "value / 0"),
         ("shift", "Byte", "Byte.unchecked(value) << 8"),
         ("bounds", "Int", "[value][9]"),
-        ("text-head", "String", "\"\".head"),
+        ("text-head", "String", "\"\".head()"),
         ("code-point", "CodePoint", "from_code_point(1114112)"),
         ("byte", "Byte", "Byte.unchecked(256)"),
         ("float", "Float", "parse_float(\"invalid\")"),
@@ -2801,7 +2811,7 @@ impl Worker {{
     }}
 }}
 func main() -> Bool {{
-    assert((Byte.unchecked(1) << 7).int == 128)
+    assert((Byte.unchecked(1) << 7).int() == 128)
     let worker = remote Worker {{}}
     (await worker.fail()).error?()
 }}
@@ -3065,7 +3075,7 @@ func main() -> Int {
     callbacks[0] = describe
     let listed_text = callbacks[0](selected)
     values.push(20)
-    assert(text.length + forwarded.length + snapshot.length + returned_text.length + listed_text.length == 30)
+    assert(text.length() + forwarded.length() + snapshot.length() + returned_text.length() + listed_text.length() == 30)
     let left = [10]
     let right = [20]
     let choice = branch { true -> Holder { callback: first }
@@ -3356,7 +3366,7 @@ func inspect(values: &ListView) -> Int {
     let mapped = values.map(increment)
     mapped.copy_at(0).unwrap_or(0)
 }
-func text_size(text: TextView) -> Int { (move text).trim().length }
+func text_size(text: TextView) -> Int { (move text).trim().length() }
 func fill(builder: &BufferView) -> Int {
     builder.push(Byte.unchecked(42))
     builder.length()
@@ -3642,6 +3652,20 @@ fn unit_results_agree_in_both_backends() {
         "func stopped() -> () { panic(\"unit result failure\") }\nfunc main() -> Int { stopped()\n42 }",
         Err("unit result failure"),
     );
+    for (label, statement) in [
+        (
+            "unit-binding-failure",
+            "let value = panic(\"unit statement failure\")",
+        ),
+        (
+            "unit-assignment-failure",
+            "let value = 0\nvalue = panic(\"unit statement failure\")",
+        ),
+    ] {
+        let source =
+            format!("func stopped() -> Int {{ {statement} }}\nfunc main() -> Int {{ stopped() }}");
+        check(label, &source, Err("unit statement failure"));
+    }
 }
 
 #[test]
@@ -3649,7 +3673,7 @@ fn unit_results_preserve_cleanup() {
     check_stdout(
         "unit-result-cleanup",
         include_str!("../fixtures/programs/unit_result_cleanup.fos"),
-        "1\n10\n2\n20\n3\n30\n5\n50\n40\n4\n42",
+        "1\n10\n2\n20\n3\n30\n5\n50\n6\n60\n7\n70\n40\n4\n42",
     );
 }
 

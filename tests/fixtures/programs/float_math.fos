@@ -11,11 +11,11 @@ func nan(value: &Float) -> () {
 }
 
 func positive_zero(value: &Float) -> () {
-    assert(value.bytes.hex() == "0000000000000000")
+    assert(value.bytes().hex() == "0000000000000000")
 }
 
 func negative_zero(value: &Float) -> () {
-    assert(value.bytes.hex() == "0000000000000080")
+    assert(value.bytes().hex() == "0000000000000080")
 }
 
 func exercise(value: &Float) -> () {

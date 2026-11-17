@@ -11,7 +11,7 @@ of pictures. Most programs use `String` and `CodePoint`, not the raw tables.
 | --- | --- | --- |
 | Code point | A numbered position in Unicode, conventionally written in hexadecimal such as `U+0041` for A | `CodePoint.as_int()` returns its number |
 | Scalar | A code point excluding the range reserved for UTF-16 surrogates | One `CodePoint` value |
-| Grapheme cluster | A group that often looks like one character, such as a letter plus its accent | `String.length`, `String.slice()` |
+| Grapheme cluster | A group that often looks like one character, such as a letter plus its accent | `String.length()`, `String.slice()` |
 | UTF-8 byte | A unit of encoded storage; a scalar takes one to four bytes | `String.byte_length()` |
 
 These distinctions follow the [Unicode glossary](https://www.unicode.org/glossary/).
@@ -28,7 +28,7 @@ import core.string.StringCursor
 
 func main() -> Int {
     let text = "é"
-    assert(text.length == 1)
+    assert(text.length() == 1)
     assert(text.scalar_length() == 2)
     assert(text.byte_length() == 3)
     assert(text.slice(0, 1) == text)

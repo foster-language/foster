@@ -139,7 +139,7 @@ impl ListMap<K, V> {
 
     /// Returns the number of entries in the map.
     pub func length() -> Int {
-        self.entries.length
+        self.entries.length()
     }
 
     /// Borrows an iterator in insertion order.
@@ -175,7 +175,7 @@ impl ListMap<K, V> {
 /// Finds a key without extracting owned entries or growing the call stack.
 func find_index<K, V>(entries: &List<Entry<K, V>>, key: &K) -> Int {
     let index = 0
-    while index < entries.length {
+    while index < entries.length() {
         return index if entries[index].key == key
         index = index + 1
     }
@@ -204,7 +204,7 @@ test "maps replace values without duplicating keys" {
         updated_collection.put("b", 3)
         move updated_collection
     }.keys()
-    assert(keys.length == 2)
+    assert(keys.length() == 2)
     assert(keys[0] == "a")
     assert(keys[1] == "b")
     let stored = :collection_update {
@@ -213,7 +213,7 @@ test "maps replace values without duplicating keys" {
         updated_collection.put("b", 3)
         move updated_collection
     }.values()
-    assert(stored.length == 2)
+    assert(stored.length() == 2)
     assert(stored[0] == 2)
     assert(stored[1] == 3)
 }

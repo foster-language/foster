@@ -713,7 +713,7 @@ func use_socket(socket: Connection) -> Int [consume socket] {
 }
 func main() -> Int {
     let file = File.from("virtual-file")
-    let bytes = branch file.read() { Result.Ok(value) -> value.length
+    let bytes = branch file.read() { Result.Ok(value) -> value.length()
         Result.Error(_) -> -1 }
     let ready = branch tcp::connect("virtual", 1) { Result.Ok(socket) -> use_socket(move socket)
         Result.Error(_) -> -1 }
@@ -1235,7 +1235,7 @@ func main() -> Int {
 
     #[test]
     fn scalar_replacement_failure_releases_retained_owners() {
-        let compilation = crate::compile("type Keep { text: String }\ntype Pair { value: Int }\nfunc main() -> Int { let keep = Keep { text: \"live owner\" }\nlet pair = Pair { value: 1 }\nlet i = 0\nwhile i < 2 { pair.value = pair.value + 1\ni = i + 1 }\nkeep.text.length + pair.value / 0 }").unwrap();
+        let compilation = crate::compile("type Keep { text: String }\ntype Pair { value: Int }\nfunc main() -> Int { let keep = Keep { text: \"live owner\" }\nlet pair = Pair { value: 1 }\nlet i = 0\nwhile i < 2 { pair.value = pair.value + 1\ni = i + 1 }\nkeep.text.length() + pair.value / 0 }").unwrap();
         let temporary = TemporaryDirectory::create().unwrap();
         for optimize in [false, true] {
             let options = CompileOptions { optimize };
@@ -1583,7 +1583,7 @@ func crash(kind: &String, text: &String) -> String {
     let keep = [Box { text: text + "nested" }]
     branch kind {
         "bounds" -> keep[9].text
-        "arithmetic" -> keep[text.length / 0].text
+        "arithmetic" -> keep[text.length() / 0].text
         "host" -> path::join(text, "child")
         _ -> {
             assert(false, text)
@@ -1901,15 +1901,15 @@ import std.process.*
 import std.iter.*
 
 type Box { text: String }
-impl Box { func deinit() -> () { assert(self.text.length >= 0, "nonnegative length in destructor") } }
+impl Box { func deinit() -> () { assert(self.text.length() >= 0, "nonnegative length in destructor") } }
 type Token { symbol: Symbol }
 type Echo { text: String }
-func identity(text: &String) -> String { String.from_utf8(text.bytes).unwrap_or("invalid") }
+func identity(text: &String) -> String { String.from_utf8(text.bytes()).unwrap_or("invalid") }
 impl Echo {
     func read() -> String { identity(self.text) }
 }
 func main(args: &Arguments) -> String {
-    return "" if args.values.empty?
+    return "" if args.values.empty?()
     assert(String.from_utf8(Bytes.from([Byte.unchecked(255)])).error?())
     let tokens = [Token { symbol: :ready }]
     assert(tokens[0].symbol == :ready, "symbol read")
@@ -1922,7 +1922,7 @@ func main(args: &Arguments) -> String {
     }
     let letters = (text + "λ🙂").iterator()
     assert(letters.next() == Option.Some("λ"), "grapheme cursor text")
-    let octets = (text + "λ").bytes.iterator()
+    let octets = (text + "λ").bytes().iterator()
     assert(octets.next() == Option.Some(Byte.unchecked(206)), "byte cursor text")
     let worker = remote Echo { text: identity(text) }
     let index = 0
@@ -1930,7 +1930,7 @@ func main(args: &Arguments) -> String {
         break if index == 32
         let pending = worker.read()
         let text_copy = box.text + "🙂"
-        let encoded = text_copy.bytes
+        let encoded = text_copy.bytes()
         assert(String.from_utf8(move encoded).unwrap_or("invalid") == text_copy, "UTF-8 round trip")
         let captured = [move text_copy] () -> text_copy
         assert(captured() == text + "🙂", "captured text")

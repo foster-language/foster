@@ -46,7 +46,7 @@ func main() -> Int {
     let values = [1]
     let list = & values
     list.push(2)
-    assert(list.length == 2)
+    assert(list.length() == 2)
     let append = branch true {
         _ -> {
             let borrowed = & values
@@ -55,7 +55,7 @@ func main() -> Int {
     }
     append(3)
     append(4)
-    assert(list.length == 4)
+    assert(list.length() == 4)
     let items = [Item {
         value: 1
     }, Item {

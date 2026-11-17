@@ -42,7 +42,7 @@ impl Box implements Copy {
 impl Storage implements Copy {
     func copy() -> Self {
         Storage {
-            items: self.items.copy_slice(0, self.items.length)
+            items: self.items.copy_slice(0, self.items.length())
         }
     }
 }
@@ -57,7 +57,7 @@ func match_second(value: &Int) -> Bool {
 }
 
 func read_bytes(value: &String) -> Bytes [read value] {
-    value.bytes
+    value.bytes()
 }
 
 func main() -> Int {
@@ -102,22 +102,22 @@ func algorithms() -> Option<Int> {
     assert(incremented.copy_at(4095).unwrap_or(-1) == 4096)
     assert(values.copy_filter((value: &Int) -> value < 2) == [0, 1])
     assert(values.copy_slice(2048, 2050) == [2048, 2049])
-    assert(values.length == 4096)
+    assert(values.length() == 4096)
     assert([[1], [], [2, 3]].flatten() == [1, 2, 3])
 
     let buffer = ByteBuffer.empty()
-    buffer.extend("abc".bytes)
+    buffer.extend("abc".bytes())
     let snapshot = buffer.copy_snapshot()
     buffer.push(Byte.unchecked(100))
     assert(snapshot.hex() == "616263")
     assert((move buffer).freeze().hex() == "61626364")
 
-    let text = from_code_point(0).string + "aλ€🙂"
-    assert(read_bytes(text).length == 11)
-    assert(text.reverse() == "🙂€λa" + from_code_point(0).string)
+    let text = from_code_point(0).string() + "aλ€🙂"
+    assert(read_bytes(text).length() == 11)
+    assert(text.reverse() == "🙂€λa" + from_code_point(0).string())
     assert(text.slice(1, 4) == "aλ€")
     assert(text.slice(4, 2) == "")
-    assert(text.slice(-10, 2) == from_code_point(0).string + "a")
+    assert(text.slice(-10, 2) == from_code_point(0).string() + "a")
     assert(text.ends_with?("€🙂"))
     assert(text.contains?("λ€"))
     assert(text.contains?(""))

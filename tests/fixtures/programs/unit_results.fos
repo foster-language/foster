@@ -18,6 +18,10 @@ func assignment() {
     let value = 1
     value = 42
 }
+func borrowed_binding() {
+    let values = [42]
+    let selected = & values[0]
+}
 func assertion() {
     assert(true)
 }
@@ -33,8 +37,9 @@ func guarded(stop: &Bool) {
 
 func main() -> Int {
     assert(empty() == ())
-    assert(binding() == 42)
-    assert(assignment() == 42)
+    assert(binding() == ())
+    assert(assignment() == ())
+    assert(borrowed_binding() == ())
     assert(assertion() == ())
     assert(loop_result() == ())
     assert(guarded(true) == ())
@@ -44,7 +49,7 @@ func main() -> Int {
     }
     assert(counter.empty() == ())
     assert(Counter.done() == ())
-    assert(counter.set(42) == 42)
+    assert(counter.set(42) == ())
     assert(counter.value == 42)
     let closure = () -> {}
     assert(closure() == ())
@@ -56,5 +61,15 @@ func main() -> Int {
     }
     assert(arm == ())
     assert(counter.value == 43)
+    let binding_closure = () -> {
+        let value = 42
+    }
+    assert(binding_closure() == ())
+    let values = [0]
+    let indexed = :write {
+        values[0] = 42
+    }
+    assert(indexed == ())
+    assert(values[0] == 42)
     42
 }

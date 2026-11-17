@@ -123,7 +123,7 @@ fn bulk_list_copy_preserves_bounds_and_partial_custom_failure_cleanup() {
 
 #[test]
 fn bulk_list_copy_allocates_once_and_cancels_between_chunks() {
-    let source = "import core.list.List\nfunc main() -> Int { let values = []\nlet index = 0\nwhile index < 20000 { values.push(index)\nindex = index + 1 }\nlet copied = values.copy_slice(1, 19999)\nassert(copied.length == 19998 && copied[0] == 1 && copied[19997] == 19998)\n42 }";
+    let source = "import core.list.List\nfunc main() -> Int { let values = []\nlet index = 0\nwhile index < 20000 { values.push(index)\nindex = index + 1 }\nlet copied = values.copy_slice(1, 19999)\nassert(copied.length() == 19998 && copied[0] == 1 && copied[19997] == 19998)\n42 }";
     let c = crate::compile(source).unwrap();
     for cancel in [false, true] {
         let out = native_run(&c, true, |s| {

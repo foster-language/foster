@@ -47,15 +47,15 @@ impl Stdin {
         let buffer = ByteBuffer.empty()
         loop {
             let chunk = try self.read(1)
-            if chunk.empty? {
+            if chunk.empty?() {
                 return Result.Ok(Option.None) if buffer.empty?()
                 return input_line((move buffer).freeze())
             }
-            if chunk[0].int == 10 {
+            if chunk[0].int() == 10 {
                 let contents = (move buffer).freeze()
-                if contents.length > 0 {
-                    if contents[contents.length - 1].int == 13 {
-                        return input_line(contents.slice(0, contents.length - 1))
+                if contents.length() > 0 {
+                    if contents[contents.length() - 1].int() == 13 {
+                        return input_line(contents.slice(0, contents.length() - 1))
                     }
                 }
                 return input_line(move contents)
@@ -120,7 +120,7 @@ pub interface Reader<E> {
 /// destination.
 pub interface Writer<E> {
     /// Writes a prefix of `contents` and returns its byte count.
-    /// For nonempty input, success must report `1..contents.length`; empty input may report zero.
+    /// For nonempty input, success must report `1..contents.length()`; empty input may report zero.
     /// Writing may replace internal storage and invalidate borrows into the writer.
     pub func write(contents: &Bytes) -> Result<Int, E> [reshape self]
     /// Makes buffered output visible to the destination.
@@ -161,7 +161,7 @@ pub func read_all<E>(reader: &Reader<E>) -> Result<Bytes, E> [reshape reader] {
 /// already accepted by the destination are not rolled back.
 pub func write_all<E>(writer: &Writer<E>, contents: &Bytes) -> Result<(), E> [reshape writer] {
     branch {
-        contents.empty? -> writer.flush()
+        contents.empty?() -> writer.flush()
         _ -> continue_write(writer, contents, writer.write(contents))
     }
 }
@@ -177,7 +177,7 @@ pub func copy<E>(reader: &Reader<E>, writer: &Writer<E>) -> Result<Int, E> [resh
 func read_remaining<E>(reader: &Reader<E>, buffer: ByteBuffer) -> Result<Bytes, E> [reshape reader, reshape buffer, consume buffer] {
     let chunk = try reader.read(8192)
     branch {
-        chunk.empty? -> Result.Ok((move buffer).freeze())
+        chunk.empty?() -> Result.Ok((move buffer).freeze())
         _ -> append_and_read(reader, move buffer, chunk)
     }
 }
@@ -191,14 +191,14 @@ func append_and_read<E>(reader: &Reader<E>, buffer: ByteBuffer, chunk: &Bytes) -
 /// Handles one partial write and retries the unwritten suffix.
 func continue_write<E>(writer: &Writer<E>, contents: &Bytes, outcome: Result<Int, E>) -> Result<(), E> [reshape writer, consume outcome] {
     let written = try move outcome
-    write_all(writer, contents.slice(written, contents.length))
+    write_all(writer, contents.slice(written, contents.length()))
 }
 
 /// Continues copying after requesting one chunk.
 func copy_remaining<E>(reader: &Reader<E>, writer: &Writer<E>, total: Int) -> Result<Int, E> [reshape reader, reshape writer] {
     let chunk = try reader.read(8192)
     branch {
-        chunk.empty? -> finish_copy(total, writer.flush())
+        chunk.empty?() -> finish_copy(total, writer.flush())
         _ -> write_copy_chunk(reader, writer, chunk, total, writer.write(chunk))
     }
 }
@@ -207,8 +207,8 @@ func copy_remaining<E>(reader: &Reader<E>, writer: &Writer<E>, total: Int) -> Re
 func write_copy_chunk<E>(reader: &Reader<E>, writer: &Writer<E>, chunk: &Bytes, total: Int, outcome: Result<Int, E>) -> Result<Int, E> [reshape reader, reshape writer, consume outcome] {
     let written = try move outcome
     branch {
-        written == chunk.length -> copy_remaining(reader, writer, total + written)
-        _ -> write_copy_chunk(reader, writer, chunk.slice(written, chunk.length), total + written, writer.write(chunk.slice(written, chunk.length)))
+        written == chunk.length() -> copy_remaining(reader, writer, total + written)
+        _ -> write_copy_chunk(reader, writer, chunk.slice(written, chunk.length()), total + written, writer.write(chunk.slice(written, chunk.length())))
     }
 }
 
@@ -239,10 +239,10 @@ impl IoTestReader {
             maximum < self.chunk_size -> maximum _ -> self.chunk_size
         }
         let amount = branch {
-            limit < self.remaining.length -> limit _ -> self.remaining.length
+            limit < self.remaining.length() -> limit _ -> self.remaining.length()
         }
         let chunk = self.remaining.slice(0, amount)
-        self.remaining = self.remaining.slice(amount, self.remaining.length)
+        self.remaining = self.remaining.slice(amount, self.remaining.length())
         Result.Ok(chunk)
     }
 }
@@ -251,7 +251,7 @@ impl IoTestWriter {
     /// Accepts a bounded chunk for the generic stream contract test.
     func write(contents: &Bytes) -> Result<Int, IoTestError> [reshape self.contents, read self.chunk_size] {
         let amount = branch {
-            self.chunk_size < contents.length -> self.chunk_size _ -> contents.length
+            self.chunk_size < contents.length() -> self.chunk_size _ -> contents.length()
         }
         self.contents = self.contents.concat(contents.slice(0, amount))
         Result.Ok(amount)

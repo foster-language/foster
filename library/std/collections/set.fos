@@ -65,7 +65,7 @@ impl ListSet<T> {
 
     /// Returns the number of values in the set.
     pub func length() -> Int {
-        self.values.length
+        self.values.length()
     }
 
     /// Borrows an iterator in insertion order.
@@ -85,7 +85,7 @@ impl ListSet<T> {
     /// Removes and transfers the equal stored value, or None when absent.
     pub func remove(value: &T) -> Option<T> {
         let index = 0
-        while index < self.values.length {
+        while index < self.values.length() {
             return self.values.remove(index) if self.values[index] == value
             index = index + 1
         }
@@ -114,7 +114,7 @@ test "sets preserve insertion order while removing duplicates" {
 /// Searches the remaining backing values for `expected`.
 func contains_value?<T>(values: &List<T>, expected: &T) -> Bool {
     let index = 0
-    while index < values.length {
+    while index < values.length() {
         return true if values[index] == expected
         index = index + 1
     }

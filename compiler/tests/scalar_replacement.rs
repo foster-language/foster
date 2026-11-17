@@ -142,7 +142,7 @@ fn scalar_replacement_carries_fields_through_diamonds_and_loop_backedges() {
 
 #[test]
 fn cfg_fields_preserve_all_scalar_representations() {
-    let compilation = foster_compiler::compile("import core.byte\ntype Data { zero: Float, nan: Float, flag: Bool, point: CodePoint, octet: Byte, unit: () }\nfunc main() -> Int { let data = Data { zero: -0.0, nan: 0.0 / 0.0, flag: true, point: 'λ', octet: Byte.unchecked(255), unit: () }\nlet i = 0\nwhile i < 2 { assert(1.0 / data.zero < 0.0)\ndata.flag = not data.flag\ni = i + 1 }\nassert(data.nan != data.nan)\nassert(data.flag)\nassert(data.point == 'λ')\nassert(data.octet.int == 255)\nassert(data.unit == ())\n42 }").unwrap();
+    let compilation = foster_compiler::compile("import core.byte\ntype Data { zero: Float, nan: Float, flag: Bool, point: CodePoint, octet: Byte, unit: () }\nfunc main() -> Int { let data = Data { zero: -0.0, nan: 0.0 / 0.0, flag: true, point: 'λ', octet: Byte.unchecked(255), unit: () }\nlet i = 0\nwhile i < 2 { assert(1.0 / data.zero < 0.0)\ndata.flag = not data.flag\ni = i + 1 }\nassert(data.nan != data.nan)\nassert(data.flag)\nassert(data.point == 'λ')\nassert(data.octet.int() == 255)\nassert(data.unit == ())\n42 }").unwrap();
     assert_eq!(records(&compilation, true, "main"), 0);
     run(&compilation, "42");
 }

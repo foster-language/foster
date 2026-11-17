@@ -6,7 +6,7 @@ const GRID = [NUMBERS, [1, 2]]
 func parse_map() -> Int {
     let total = 0
     for row in ROWS {
-        total = total + row.length
+        total = total + row.length()
     }
     total
 }

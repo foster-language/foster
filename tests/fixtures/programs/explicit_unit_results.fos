@@ -8,11 +8,13 @@ impl Counter {
 }
 func literal() -> () {
     42
+    ()
 }
 func scoped() -> () {
     :value {
         42
     }
+    ()
 }
 func declaration() -> () {
     func inner() -> Int {
@@ -32,12 +34,14 @@ func result(counter: &Counter) -> Int [mut counter] {
 }
 func call(counter: &Counter) -> () [mut counter] {
     result(counter)
+    ()
 }
 func selected(counter: &Counter, flag: &Bool) -> () [mut counter] {
     branch flag {
         true -> result(counter)
         false -> 0
     }
+    ()
 }
 func guarded(counter: &Counter, skip: &Bool) -> () [mut counter] {
     return () if skip
@@ -48,6 +52,7 @@ func local_borrow() -> () {
         value: 42
     }
     & local
+    ()
 }
 func inferred() {
     let value = 42
@@ -76,7 +81,7 @@ func main() -> Int {
     assert(guarded(counter, false) == ())
     assert(nested(counter) == ())
     assert(counter.value == 5)
-    assert(inferred() == 42)
+    assert(inferred() == ())
     let closure = () -> 42
     assert(closure() == 42)
     42

@@ -11,7 +11,7 @@ import core.result.Result
 import core.bytes.Bytes
 
 impl Byte implements Copy {
-    /// Reads `.bytes`: a one-byte immutable sequence, leaving `self` unchanged.
+    /// Returns a one-byte immutable sequence, leaving `self` unchanged.
     pub func bytes() -> Bytes [read self] {
         Bytes.from([self])
     }
@@ -48,7 +48,7 @@ pub type ByteError {
 
 test "byte conversion preserves values in range" {
     let valid = branch Byte.from(255) {
-        Result.Ok(value) -> value.int == 255
+        Result.Ok(value) -> value.int() == 255
         Result.Error(_) -> false
     }
     assert(valid)

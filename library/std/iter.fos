@@ -141,7 +141,7 @@ impl BytesIterator {
     /// Returns the next byte, or None after exhaustion.
     func next() -> Option<Byte> {
         branch {
-            self.index >= self.data.length -> Option.None
+            self.index >= self.data.length() -> Option.None
             _ -> {
                 let value = self.data[self.index]
                 self.index = self.index + 1

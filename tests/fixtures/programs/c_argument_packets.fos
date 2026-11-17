@@ -39,7 +39,7 @@ func main() -> Int {
         for index in 0.range(64) {
             mixed.integer(index)
         }
-        assert(mixed.reply().length == 546)
+        assert(mixed.reply().length() == 546)
         assert(first.hex() == "000000000000000080")
     }
     42

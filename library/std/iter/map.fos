@@ -35,7 +35,7 @@ pub func map<T, U>(cursor: Iterator<T>, transform: func(T) -> U [reshape $captur
 
 test "mapped iterators transform lazily" {
     let values = iter::collect(map([1, 2, 3].into_iterator(), (value: Int) -> value * 3))
-    assert(values.length == 3)
+    assert(values.length() == 3)
     assert(values[2] == 9)
     ()
 }

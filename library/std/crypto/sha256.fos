@@ -7,7 +7,7 @@
 //! ```foster
 //! import std.crypto.sha256
 //! func main() -> Int {
-//!     assert(sha256::digest("abc".bytes) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+//!     assert(sha256::digest("abc".bytes()) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
 //!     0
 //! }
 //! ```
@@ -84,14 +84,14 @@ func combine(table: &List<Int>, a: Int, b: Int, c: Int, mode: Int) -> Int {
 
 /// Decodes the standard's hexadecimal initial words and round constants.
 func words(text: &String) -> List<Int> {
-    let encoded = text.bytes
+    let encoded = text.bytes()
     let result = []
     let index = 0
-    while index != encoded.length {
+    while index != encoded.length() {
         let value = 0
         let count = 0
         while count != 8 {
-            let digit = encoded[index].int
+            let digit = encoded[index].int()
             value = value * 16 + branch {
                 digit <= 57 -> digit - 48 _ -> digit - 87
             }
@@ -108,7 +108,7 @@ pub func digest(input: &Bytes) -> String {
     let table = and_table()
     let constants = words("428a2f9871374491b5c0fbcfe9b5dba53956c25b59f111f1923f82a4ab1c5ed5d807aa9812835b01243185be550c7dc372be5d7480deb1fe9bdc06a7c19bf174e49b69c1efbe47860fc19dc6240ca1cc2de92c6f4a7484aa5cb0a9dc76f988da983e5152a831c66db00327c8bf597fc7c6e00bf3d5a7914706ca63511429296727b70a852e1b21384d2c6dfc53380d13650a7354766a0abb81c2c92e92722c85a2bfe8a1a81a664bc24b8b70c76c51a3d192e819d6990624f40e3585106aa07019a4c1161e376c082748774c34b0bcb5391c0cb34ed8aa4a5b9cca4f682e6ff3748f82ee78a5636f84c878148cc7020890befffaa4506cebbef9a3f7c67178f2")
     let state = words("6a09e667bb67ae853c6ef372a54ff53a510e527f9b05688c1f83d9ab5be0cd19")
-    let padded_length = (input.length + 9 + 63) / 64 * 64
+    let padded_length = (input.length() + 9 + 63) / 64 * 64
     let offset = 0
     while offset != padded_length {
         let schedule = []
@@ -120,8 +120,8 @@ pub func digest(input: &Bytes) -> String {
                 while byte_index != 4 {
                     let position = offset + index * 4 + byte_index
                     let byte = branch {
-                        position < input.length -> input[position].int
-                        position == input.length -> 128
+                        position < input.length() -> input[position].int()
+                        position == input.length() -> 128
                         position >= padded_length - 8 -> {
                             let divisor = 1
                             let remaining = padded_length - position - 1
@@ -129,7 +129,7 @@ pub func digest(input: &Bytes) -> String {
                                 divisor = divisor * 256
                                 remaining = remaining - 1
                             }
-                            let shifted = input.length * 8 / divisor
+                            let shifted = input.length() * 8 / divisor
                             shifted - shifted / 256 * 256
                         }
                         _ -> 0
@@ -186,13 +186,13 @@ pub func digest(input: &Bytes) -> String {
         offset = offset + 64
     }
     let output = StringBuilder.empty()
-    let digits = "0123456789abcdef".bytes
+    let digits = "0123456789abcdef".bytes()
     let hex_index = 0
     while hex_index != 8 {
         let hex_divisor = 268435456
         while hex_divisor != 0 {
             let hex_shifted = state[hex_index] / hex_divisor
-            output.push(from_code_point(digits[hex_shifted - hex_shifted / 16 * 16].int))
+            output.push(from_code_point(digits[hex_shifted - hex_shifted / 16 * 16].int()))
             hex_divisor = hex_divisor / 16
         }
         hex_index = hex_index + 1
@@ -201,7 +201,7 @@ pub func digest(input: &Bytes) -> String {
 }
 
 test "SHA-256 empty, short and multi-block known answers" {
-    assert(digest("".bytes) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
-    assert(digest("abc".bytes) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
-    assert(digest("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".bytes) == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1")
+    assert(digest("".bytes()) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+    assert(digest("abc".bytes()) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    assert(digest("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".bytes()) == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1")
 }

@@ -95,7 +95,7 @@ func main() -> Int {
     assert(size("") == 0)
     let buffer = ByteBuffer.empty()
     assert(size(buffer) == 0)
-    assert(sequence_size("ab".bytes) == 2)
+    assert(sequence_size("ab".bytes()) == 2)
     assert(collection_size([1, 2]) == 2)
     assert(connect(ClientOnly {}) == 20)
     assert(listen(ServerOnly {}) == 22)

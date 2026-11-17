@@ -19,8 +19,8 @@ import std.random.generator.LehmerRandom
 
 /// Chooses one list element with `source`, returning `None` for an empty list.
 pub func choose_with<T>(source: &RandomSource, values: &List<T>) -> Result<Option<&[values] T>, RandomError> [mut source] {
-    return Result.Ok(Option.None) if values.empty?
-    let index = try random::below_with(source, values.length)
+    return Result.Ok(Option.None) if values.empty?()
+    let index = try random::below_with(source, values.length())
     Result.Ok(values.borrow(index))
 }
 
@@ -42,7 +42,7 @@ pub func shuffle<T>(values: List<T>) -> Result<List<T>, RandomError> [consume va
 /// Selects `count` elements without replacement using `source`.
 pub func sample_with<T>(source: &RandomSource, values: List<T>, count: Int) -> Result<List<T>, RandomError> [mut source, consume values] {
     return failure("sample", count, "sample count must not be negative") if count < 0
-    return failure("sample", count, "sample count must not exceed the list length") if count > values.length
+    return failure("sample", count, "sample count must not exceed the list length") if count > values.length()
     sample_remaining(source, move values, count, [])
 }
 
@@ -59,8 +59,8 @@ type Selection<T> {
 
 /// Repeatedly extracts a uniformly chosen value into the shuffled result.
 func shuffle_remaining<T>(source: &RandomSource, values: List<T>, output: List<T>) -> Result<List<T>, RandomError> [mut source, consume values, consume output] {
-    return Result.Ok(move output) if values.empty?
-    let index = try random::below_with(source, values.length)
+    return Result.Ok(move output) if values.empty?()
+    let index = try random::below_with(source, values.length())
     let selected = select_at(move values, index)
     shuffle_remaining(source, move selected.remaining, (move output).append(move selected.value))
 }
@@ -68,7 +68,7 @@ func shuffle_remaining<T>(source: &RandomSource, values: List<T>, output: List<T
 /// Extracts at most the requested number of uniformly chosen values.
 func sample_remaining<T>(source: &RandomSource, values: List<T>, count: Int, output: List<T>) -> Result<List<T>, RandomError> [mut source, consume values, consume output] {
     return Result.Ok(move output) if count == 0
-    let index = try random::below_with(source, values.length)
+    let index = try random::below_with(source, values.length())
     let selected = select_at(move values, index)
     sample_remaining(source, move selected.remaining, count - 1, (move output).append(move selected.value))
 }
@@ -143,7 +143,7 @@ test "shuffle and sample preserve membership without replacement" {
             panic("shuffle failed")
         }
         Result.Ok(values) -> {
-            assert(values.length == 4)
+            assert(values.length() == 4)
             assert(values.contains?(1) && values.contains?(2) && values.contains?(3) && values.contains?(4))
             ()
         }
@@ -153,7 +153,7 @@ test "shuffle and sample preserve membership without replacement" {
             panic("sample failed")
         }
         Result.Ok(values) -> {
-            assert(values.length == 3)
+            assert(values.length() == 3)
             assert(values[0] != values[1] && values[0] != values[2] && values[1] != values[2])
             ()
         }
@@ -166,7 +166,7 @@ test "shuffle and sample preserve membership without replacement" {
             ()
         }
         Result.Ok(values) -> {
-            assert(values.empty?)
+            assert(values.empty?())
             ()
         }
     }

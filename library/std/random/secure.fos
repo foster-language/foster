@@ -91,7 +91,7 @@ func failure<T>(operation: String, value: Int, message: String) -> Result<T, Ran
 func entropy_length(source: &EntropySource, count: Int) -> Int [mut source] {
     branch source.bytes(count) {
         Result.Error(_) -> -1
-        Result.Ok(value) -> value.length
+        Result.Ok(value) -> value.length()
     }
 }
 
@@ -102,7 +102,7 @@ test "secure entropy produces exact byte and token lengths" {
             panic("secure bytes were unavailable")
         }
         Result.Ok(value) -> {
-            assert(value.length == 24)
+            assert(value.length() == 24)
             ()
         }
     }
@@ -111,7 +111,7 @@ test "secure entropy produces exact byte and token lengths" {
             panic("secure token generation failed")
         }
         Result.Ok(value) -> {
-            assert(value.length == 32)
+            assert(value.length() == 32)
             ()
         }
     }
@@ -120,7 +120,7 @@ test "secure entropy produces exact byte and token lengths" {
             panic("hex token generation failed")
         }
         Result.Ok(value) -> {
-            assert(value.length == 24)
+            assert(value.length() == 24)
             ()
         }
     }
@@ -134,7 +134,7 @@ test "secure entropy produces exact byte and token lengths" {
             ()
         }
         Result.Ok(value) -> {
-            assert(value.empty?)
+            assert(value.empty?())
             ()
         }
     }
@@ -144,7 +144,7 @@ test "secure entropy produces exact byte and token lengths" {
             ()
         }
         Result.Ok(value) -> {
-            assert(value.empty?)
+            assert(value.empty?())
             ()
         }
     }

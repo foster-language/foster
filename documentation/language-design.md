@@ -189,20 +189,19 @@ LF; explicit `\r` escapes are preserved. Inline `"""hello %name%"""` is also val
 
 ## Functions and evaluation
 
-`func` introduces a function. Type annotations may state parameter and result types; otherwise the
-compiler infers them. Local values use inference. The final statement's value is the function
-result: expressions provide their value, bindings and assignments provide the bound or assigned
-value, and nested function declarations provide the declared function. Assertions and completed
-loops provide `()`. Empty function, method, closure, and test bodies also produce `()`.
-A guarded return that does not transfer control and has no following result produces `()`;
-use `return ()` for an explicit early unit return. A function or method explicitly declared
-`-> ()`, including a nested named function, evaluates and discards its implicit body result.
-It does not need a trailing `()` after an assignment, binding, or value-producing expression.
-This is equivalent to appending `()` to the body: evaluation, effects, moves, temporary cleanup,
-and failure propagation still occur normally. Explicit `return value` statements must match
-the declared result type. Inferred results, anonymous closures, test declarations, and functions
-with other result annotations keep their ordinary result rules; there is no general conversion
-from a value to unit.
+`func` introduces a function. Type annotations may state parameter and result types;
+otherwise the compiler infers them. A body's final expression supplies its result.
+Bindings, assignments, destructuring, and nested function declarations produce `()`.
+Assertions, completed loops, and empty bodies also produce `()`. These rules apply
+to functions, methods, closures, branch arms, and named scopes.
+
+A return annotation checks the result. It does not change how the body is evaluated
+or discard a final value. A `-> ()` function ending with a non-unit expression needs
+a final `()`. An assignment or a call that already returns unit needs no extra line.
+Use `return ()` for an explicit early unit return. A guarded return that falls through
+with no following result produces `()`. A body that never completes need not produce
+a result. Discarded expressions still run normally, including their effects, moves,
+failures, and cleanup.
 
 Assignment evaluates its complete right-hand expression before evaluating the left-hand place.
 The destination is then evaluated exactly once and replaced. For example,
@@ -213,9 +212,13 @@ receiver before arguments, collection before index, and aggregate initializers i
 Failure or control transfer skips operands that have not yet begun.
 
 Locals, declared stored fields rooted in places, and indexed elements rooted in places designate
-storage. Compiler-provided computed members produce values even when their implementation shares
-storage. They cannot be assigned to. Moving from a stored place invalidates that place; applying
-`move` to an already-produced owned value only makes the transfer explicit. Foster currently uses
+storage. Computed observations use method-call syntax, including built-in operations such as
+`text.length()`, `values.empty?()`, and `text.bytes()`. Their results are values even
+when an implementation shares storage; they cannot be assigned to. Stored fields
+retain field syntax, including fields whose names match built-in methods. When a
+record declares a field and a method with the same name, `value.name` selects the
+field and `value.name()` calls the method. Moving from a stored place invalidates that place.
+Fresh owned method results transfer directly, without `move`. Foster currently uses
 methods for user-defined computation rather than getter/setter declarations.
 
 `copy` is an ordinary identifier. It denotes a capture mode only in a capture clause
@@ -226,7 +229,7 @@ arguments and return `()`:
 
 ```foster
 test "decoding preserves text" {
-    let decoded = decode("Foster".bytes)
+    let decoded = decode("Foster".bytes())
     println(decoded)
 }
 ```
@@ -324,7 +327,7 @@ import std.process.Process
 import std.process.*
 
 func main(arguments: &Arguments) -> String {
-    return arguments.executable if arguments.values.empty?
+    return arguments.executable if arguments.values.empty?()
     arguments.values[0]
 }
 ```
@@ -339,7 +342,7 @@ Explicit `return` performs an early return. Control transfers may have a postfix
 
 ```foster
 func first(values: &List<String>) -> String {
-    return "" if values.empty?
+    return "" if values.empty?()
     values[0]
 }
 ```
@@ -350,7 +353,7 @@ next statement when it is `false`. The guard must have type `Bool`.
 Conditional execution uses an `if` statement, with a same-line action or a block:
 
 ```foster
-if spelling.empty? spelling = text(tree, node, "qualType")
+if spelling.empty?() spelling = text(tree, node, "qualType")
 if verbose {
     println(spelling)
     println("resolved type")
@@ -371,7 +374,7 @@ This is statement syntax; use `branch` to select a value or express alternatives
 `assert` requires a `Bool` condition and may include a `String` message:
 
 ```foster
-assert(index < values.length)
+assert(index < values.length())
 assert(response.success?, "request should succeed")
 ```
 
@@ -533,9 +536,9 @@ enum Option<T> = Some(T)
     | None
 ```
 
-`Sequence<T>` is a compiler-supported read interface, not a storage representation. Passing a string or byte sequence to a sequence parameter retains the original runtime value and ownership. Its common members are `empty?`, `length`, `head`, and `rest`. For strings, `head` returns one extended grapheme cluster as a `String` and
-`rest` remains a `String` when accessed directly; through a `Sequence<String>` parameter,
-`rest` has sequence type. A code point has the primitive `.whitespace?` query. Importing
+`Sequence<T>` is a compiler-supported read interface, not a storage representation. Passing a string or byte sequence to a sequence parameter retains the original runtime value and ownership. Its observations are methods: `empty?()`, `length()`, `head()`, and `rest()`. For strings, `head()` returns one extended grapheme cluster as a `String` and
+`rest()` returns a `String` when called directly; through a `Sequence<String>` parameter,
+`rest()` returns a sequence. A code point has the primitive `.whitespace?()` query. Importing
 `core.code_point` adds the public `.as_string()` and `.as_int()` methods. `CodePoint` is a
 bounded integer-like primitive: it widens losslessly where `Int` is expected, integer arithmetic
 and comparisons promote its Unicode scalar value, and arithmetic produces `Int`. This permits
@@ -743,8 +746,8 @@ enum TextOrBytes = Text(String) | Binary(Bytes)
 
 func length(value: &TextOrBytes) -> Int {
     branch value {
-        TextOrBytes.Text(text) -> text.length
-        TextOrBytes.Binary(bytes) -> bytes.length
+        TextOrBytes.Text(text) -> text.length()
+        TextOrBytes.Binary(bytes) -> bytes.length()
     }
 }
 ```
@@ -874,8 +877,8 @@ loop {
 ```
 
 `continue` always targets the nearest enclosing loop; branch arms never fall through to later arms.
-An arm block that completes without a final value expression produces `()`. Unlike function bodies, branch-arm blocks do not
-use a trailing binding or assignment as their result. An unconditional control transfer
+An arm block that completes without a final value expression produces `()`, using the
+same result rules as functions and closures. An unconditional control transfer
 leaves the arm instead of producing a result.
 
 ### Type patterns
@@ -942,7 +945,7 @@ short-circuit: `left && right` evaluates `right` only when `left` is `true`, whi
 evaluates `right` only when `left` is `false`.
 
 ```foster
-let valid = index >= 0 && index < values.length
+let valid = index >= 0 && index < values.length()
 let available = cached? || load_from_disk()
 let unavailable = not available
 ```
@@ -1137,7 +1140,7 @@ type User { name_text: String, email: String }
 impl User {
     func name() -> String { self.name_text.copy() }
 }
-func display(value: &Named) -> Int { value.name().length }
+func display(value: &Named) -> Int { value.name().length() }
 ```
 
 Declaration-side `implements` names implemented interfaces, separated by commas.
@@ -1156,7 +1159,7 @@ An implementation block can assert an interface promise separately from the stor
 interface Counted { func count() -> Int [read self] }
 type Items<T> { values: List<T> }
 impl Items<T> implements Counted {
-    func count() -> Int { self.values.length }
+    func count() -> Int { self.values.length() }
 }
 ```
 

@@ -32,10 +32,10 @@ func successful_value() -> Result<Int, String> {
     Result.Ok(20)
 }
 func result_fallback(error: String) -> Int {
-    error.length
+    error.length()
 }
 func result_recovery(error: String) -> Result<Int, Int> {
-    Result.Ok(error.length)
+    Result.Ok(error.length())
 }
 func nested_result() -> Result<Result<Int, String>, String> {
     Result.Ok(Result.Ok(5))
@@ -72,7 +72,7 @@ test "result helpers cover status fallback recovery and mapping" {
     assert(failed_value("six").or_else(result_recovery).unwrap_or(0) == 3)
     assert(nested_result().flatten().unwrap_or(0) == 5)
     assert(successful_value().and_then((value: Int) -> Result.Ok(value + 1)).unwrap_or(0) == 21)
-    assert(failed_value("error").map_error((error: String) -> error.length).error?())
+    assert(failed_value("error").map_error((error: String) -> error.length()).error?())
 }
 
 test "string algorithms cover slicing casing splitting and UTF-8 bytes" {

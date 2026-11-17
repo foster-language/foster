@@ -26,7 +26,7 @@ func build() -> View {
 
 func main() -> Int {
     let result = build()
-    result.text().length
+    result.text().length()
 }
 
 impl Returned {

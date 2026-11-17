@@ -51,13 +51,13 @@ func scalar(spelling: &String, declarations: &List<String>) -> String {
             "double" -> "f64"
             _ -> ""
         }
-        return mapped if !mapped.empty?
+        return mapped if !mapped.empty?()
         let alias = ""
         for row in declarations {
             let fields = row.copy().split("\t")
-            if fields.length == 3 && fields[0] == "T" && fields[1] == name alias = fields[2].copy()
+            if fields.length() == 3 && fields[0] == "T" && fields[1] == name alias = fields[2].copy()
         }
-        return "" if alias.empty? || alias == name
+        return "" if alias.empty?() || alias == name
         name = move alias
         depth = depth + 1
     }
@@ -68,7 +68,7 @@ func scalar(spelling: &String, declarations: &List<String>) -> String {
 
 pub func binding_type(spelling: &String, declarations: &List<String>, accepted: &List<String>) -> String {
     let primitive = scalar(spelling, declarations)
-    return quoted(primitive) if !primitive.empty?
+    return quoted(primitive) if !primitive.empty?()
     let name = spelling.copy()
     let depth = 0
     while depth < 32 {
@@ -77,32 +77,32 @@ pub func binding_type(spelling: &String, declarations: &List<String>, accepted: 
             let dimension = parts[1].copy().split("]")
             let length = 0
             for character in dimension[0] {
-                let digit = character.bytes[0].int - 48
+                let digit = character.bytes()[0].int() - 48
                 return "" if digit < 0 || digit > 9 || length > 8191
                 length = length * 10 + digit
             }
-            return "" if length < 1 || length > 8191 || dimension.length != 2 || !dimension[1].empty?
+            return "" if length < 1 || length > 8191 || dimension.length() != 2 || !dimension[1].empty?()
             let element = parts[0].copy().trim()
             let index = 2
-            while index < parts.length {
+            while index < parts.length() {
                 element = element + "[" + parts[index]
                 index = index + 1
             }
             let kind = branch {
                 element == "char" -> "\"char\"" _ -> binding_type(element, declarations, accepted)
             }
-            return "" if kind.empty? || kind == "\"void\"" || kind == "\"c_string\""
+            return "" if kind.empty?() || kind == "\"void\"" || kind == "\"c_string\""
             return "{\"array\": " + kind + ", \"length\": " + length.as_string() + "}"
         }
         let alias = ""
         for row in declarations {
             let fields = row.copy().split("\t")
-            continue if fields.length < 3
+            continue if fields.length() < 3
             return "{\"record\": " + quoted(fields[1]) + "}" if fields[0] == "S" && (fields[2] == name || fields[1] == name) && accepted.contains?(fields[1])
             return "{\"enum\": " + quoted(fields[1]) + "}" if fields[0] == "N" && (fields[2] == name || fields[1] == name)
             if fields[0] == "T" && fields[1] == name alias = fields[2].copy()
         }
-        return "" if alias.empty? || alias == name
+        return "" if alias.empty?() || alias == name
         name = move alias
         depth = depth + 1
     }
@@ -121,7 +121,7 @@ pub func quoted(text: &String) -> String {
 func metadata(data: &Metadata, name: &String) -> String {
     let output = ""
     let index = 0
-    while index < data.names.length {
+    while index < data.names.length() {
         if data.names[index] == name output = output + data.parts[index]
         index = index + 1
     }
@@ -153,7 +153,7 @@ pub func generate(input: &String, header: &String) -> Generated {
     let annotation_keys = []
     for row in declarations {
         let fields = row.copy().split("\t")
-        continue if fields.length < 3
+        continue if fields.length() < 3
         branch {
             fields[0] == "T" || fields[0] == "S" || fields[0] == "N" -> types.push(row.copy())
             fields[0] == "D" || fields[0] == "P" -> {
@@ -197,16 +197,16 @@ pub func generate(input: &String, header: &String) -> Generated {
     }
     let pass = 0
     while pass < 32 {
-        let previous = accepted.length
+        let previous = accepted.length()
         for row in types {
             let fields = row.copy().split("\t")
-            continue if fields.length < 5 || fields[0] != "S" || accepted.contains?(fields[1])
+            continue if fields.length() < 5 || fields[0] != "S" || accepted.contains?(fields[1])
             let members = ""
             let valid = true
             let index = 3
-            while index + 1 < fields.length {
+            while index + 1 < fields.length() {
                 let kind = binding_type(fields[index + 1], types, accepted)
-                if kind.empty? || kind == "\"void\"" || kind == "\"c_string\"" valid = false
+                if kind.empty?() || kind == "\"void\"" || kind == "\"c_string\"" valid = false
                 members = members + branch {
                     index == 3 -> "" _ -> ", "
                 } + "{\"name\": " + quoted(fields[index]) + ", \"type\": " + kind + metadata(annotations, "S." + fields[1] + "." + fields[index]) + "}"
@@ -214,22 +214,22 @@ pub func generate(input: &String, header: &String) -> Generated {
             }
             if valid {
                 records = records + branch {
-                    records.empty? -> "" _ -> ",\n"
+                    records.empty?() -> "" _ -> ",\n"
                 } + "    {\"name\": " + quoted(fields[1]) + ", \"c_type\": " + quoted(fields[2]) + ", \"fields\": [" + members + "]" + metadata(annotations, "S." + fields[1]) + "}"
                 accepted.push(fields[1].copy())
             }
         }
-        break if previous == accepted.length
+        break if previous == accepted.length()
         pass = pass + 1
     }
     for row in declarations {
         let fields = row.copy().trim().split("\t")
-        continue if fields.length < 3 || ["T", "S", "N", "D", "P", "E", "K"].contains?(fields[0])
+        continue if fields.length() < 3 || ["T", "S", "N", "D", "P", "E", "K"].contains?(fields[0])
         branch {
             fields[0] == "Q" -> {
                 continue if reported_types.contains?(fields[1])
                 reported_types.push(fields[1].copy())
-                if binding_type(fields[2], types, accepted).empty? {
+                if binding_type(fields[2], types, accepted).empty?() {
                     report = report + fields[1] + ": unsupported type declaration: " + fields[2] + "\n"
                 }
             }
@@ -241,21 +241,21 @@ pub func generate(input: &String, header: &String) -> Generated {
                 continue if names.contains?(name)
                 let returns = binding_type(fields[2], types, accepted)
                 let reason = ""
-                if returns.empty? reason = "unsupported result type: " + fields[2]
+                if returns.empty?() reason = "unsupported result type: " + fields[2]
                 let parameters = ""
                 let index = 3
-                while index < fields.length {
+                while index < fields.length() {
                     let kind = binding_type(fields[index], types, accepted)
-                    if kind.empty? || kind == "\"void\"" reason = "unsupported parameter type: " + fields[index]
+                    if kind.empty?() || kind == "\"void\"" reason = "unsupported parameter type: " + fields[index]
                     parameters = parameters + branch {
                         index == 3 -> "" _ -> ", "
                     } + kind
                     index = index + 1
                 }
                 branch {
-                    reason.empty? -> {
+                    reason.empty?() -> {
                         operations = operations + branch {
-                            operations.empty? -> "" _ -> ",\n"
+                            operations.empty?() -> "" _ -> ",\n"
                         }
                         operations = operations + "    {\"name\": " + quoted(name) + ", \"symbol\": " + quoted(name) + ", \"parameters\": [" + parameters + "], \"result\": " + returns + metadata(annotations, "F." + name) + "}"
                         names.push(move name)
@@ -276,7 +276,7 @@ pub func generate(input: &String, header: &String) -> Generated {
 
 test "nested records and aliases resolve independent of declaration order" {
     let generated = generate("S\tBox\tstruct Box\tpoint\tPoint\nS\tPoint\tstruct Point\tx\tfloat\ty\tfloat\nT\tPoint\tstruct Point\nT\tBox\tstruct Box\nF\tshift\tBox\tBox\n", "sample.h")
-    assert(generated.report.empty?)
+    assert(generated.report.empty?())
     assert(generated.manifest.contains?("\"record\": \"Point\""))
     assert(generated.manifest.contains?("\"result\": {\"record\": \"Box\"}"))
 }
@@ -291,10 +291,10 @@ test "pointer and cyclic fields reject dependent functions but fixed arrays reso
 
 test "scalar declarations resolve typedef chains and preserve operation order" {
     let generated = generate("T\tint32_t\tint\nT\tCount\tint32_t\nF\tadd\tCount\tCount\tint\nF\treset\tvoid\nF\tadd\tCount\tCount\tint\n", "sample.h")
-    assert(generated.report.empty?)
+    assert(generated.report.empty?())
     assert(generated.manifest.contains?("\"parameters\": [\"i32\", \"i32\"], \"result\": \"i32\""))
     assert(generated.manifest.contains?("\"parameters\": [], \"result\": \"void\""))
-    assert(generated.manifest.copy().split("\"name\": \"add\"").length == 2)
+    assert(generated.manifest.copy().split("\"name\": \"add\"").length() == 2)
 }
 
 test "pointer ownership and extended scalar types are never guessed" {
@@ -309,7 +309,7 @@ test "pointer ownership and extended scalar types are never guessed" {
 
 test "C char and long types preserve their ABI identity through aliases" {
     let generated = generate("T\tCount\tlong int\nT\tFlags\tunsigned long int\nT\tByte\tchar\nF\tscalar\tCount\tFlags\tByte\nS\tScalars\tstruct Scalars\tcount\tCount\tflags\tFlags\tbyte\tByte\n", "sample.h")
-    assert(generated.report.empty?)
+    assert(generated.report.empty?())
     assert(generated.manifest.contains?("\"parameters\": [\"ulong\", \"char\"], \"result\": \"long\""))
     assert(binding_type("long", [], []) == "\"long\"")
     assert(binding_type("unsigned long", [], []) == "\"ulong\"")
@@ -323,13 +323,13 @@ test "alias cycles terminate and JSON paths are escaped" {
 
 test "fixed arrays resolve dimensions typedefs records and enums" {
     let generated = generate("N\tMode\tenum Mode\nT\tModeAlias\tenum Mode\nT\tRow\tfloat[2]\nS\tPoint\tstruct Point\tx\tfloat\nS\tArrays\tstruct Arrays\tgrid\tfloat[2][3]\trow\tRow\tpoints\tPoint[2]\tname\tchar[4]\tmode\tModeAlias\nF\troundtrip\tArrays\tArrays\nF\tmode\tModeAlias\tModeAlias\n", "sample.h")
-    assert(generated.report.empty?)
+    assert(generated.report.empty?())
     assert(generated.manifest.contains?("\"array\": {\"array\": \"f32\", \"length\": 3}, \"length\": 2"))
     assert(generated.manifest.contains?("\"enum\": \"ModeAlias\""))
     let aliases = generate("N\tFlags\tFlags\nT\tFlags\tFlags\nT\tOtherFlags\tFlags\nT\tMoreFlags\tOtherFlags\n", "sample.h")
     assert(aliases.manifest.contains?("\"name\": \"OtherFlags\", \"c_type\": \"OtherFlags\""))
     assert(aliases.manifest.contains?("\"name\": \"MoreFlags\", \"c_type\": \"MoreFlags\""))
     for spelling in ["int[]", "int[0]", "int[-1]", "int[9000]", "int *[2]", "int (*)[2]"] {
-        assert(binding_type(spelling, [], []).empty?)
+        assert(binding_type(spelling, [], []).empty?())
     }
 }

@@ -20,7 +20,7 @@ func main() -> Int {
     let result = parsed_int(42, " trailing")
     let error = JsonError {
         message: "trailing content"
-        offset: result.remaining.length
+        offset: result.remaining.length()
     }
     println(error.message, error.offset)
     result.value

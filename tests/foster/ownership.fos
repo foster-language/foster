@@ -79,5 +79,5 @@ test "mutable list captures reshape the original list" {
     let append = [& values] (value: &Int) -> values.push(value)
     append(2)
     append(3)
-    assert(values.length == 3)
+    assert(values.length() == 3)
 }

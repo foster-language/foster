@@ -17,10 +17,10 @@ fn moving_a_local_does_not_consume_a_same_named_caller_parameter() {
         r#"
 import core.string.*
 
-func count(value: String) -> Int [consume value] { value.length }
+func count(value: String) -> Int [consume value] { value.length() }
 func inspect(value: &String) -> Int [read value] {
     let owned = "test"
-    count(move owned) + value.length
+    count(move owned) + value.length()
 }
 func main() -> Int { inspect("abc") }
 "#,

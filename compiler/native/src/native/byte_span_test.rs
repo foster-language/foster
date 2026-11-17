@@ -6,7 +6,7 @@ fn byte_span_copy_preserves_binary_text_and_bounds() {
     let fixture = include_str!("../../../../tests/fixtures/programs/byte_span_copy.fos");
     let mut cases = vec![(fixture.to_owned(), false)];
     for (start, end) in [(-1_i64, 0_i64), (0, 5), (3, 2), (i64::MIN, i64::MAX)] {
-        cases.push((format!("import core.string.*\nfunc main() -> Int {{ let bytes = \"abcd\".bytes\nbytes.slice({start}, {end})\n42 }}"), true));
+        cases.push((format!("import core.string.*\nfunc main() -> Int {{ let bytes = \"abcd\".bytes()\nbytes.slice({start}, {end})\n42 }}"), true));
     }
     for (index, (source, fails)) in cases.iter().enumerate() {
         let compilation = crate::compile(source).unwrap();

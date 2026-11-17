@@ -1,6 +1,6 @@
 # Foster Ownership and Borrowing
 
-Language version 34, ownership-model version 12.
+Language version 36, ownership-model version 12.
 
 This document describes Foster's ownership model, its source-level behavior, and how the compiler
 implements it today. It is intentionally separate from
@@ -31,7 +31,7 @@ The central ideas are:
 Local values are mutable by default: `let` does not make a binding or its stored fields
 immutable. Mutation requires a valid stored place and must respect ownership, live loans,
 and the enclosing function's effect bounds. It does not require a separate `mut` binding
-or mutable-reference type. Constants and computed properties are not assignable places.
+or mutable-reference type. Constants and method results are not assignable places.
 
 A record field initialized with `??` is unavailable until assigned. The incomplete record must
 stay in its directly bound local: whole-record reads, borrows, moves, calls, captures, and aggregate
@@ -51,13 +51,13 @@ parameters require `move`, while copy values and fresh temporaries need no such 
 
 A **value** is data such as an `Int`, `String`, list, record, closure, or remote handle. A local name
 identifies a **place** that can contain a value. A declared stored field or indexed element extends
-a root place, while a computed member produces a value:
+a root place, while a method call produces a value:
 
 ```foster
 people             // root place
 person.name        // field place
 people[index]      // indexed place
-text.bytes         // computed Bytes value, not a place
+text.bytes()       // independent Bytes value, not a place
 ```
 
 Ownership operations apply to the root and, where supported, its projection. This distinction is
@@ -172,7 +172,7 @@ an existing ownership-bearing place. Owned temporaries and copy values pass dire
 import core.string.String
 
 func inspect(message: &String) -> Int {
-    message.length
+    message.length()
 }
 
 func send(message: String) -> () {

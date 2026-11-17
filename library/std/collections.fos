@@ -31,10 +31,10 @@ import std.iter.BorrowIterator
 /// No iteration, element type, or element copying capability is required.
 pub interface Sized {
     /// Returns the nonnegative number of elements without changing the value.
-    pub func length() -> Int
+    pub func length() -> Int [read self]
 
     /// Returns whether length() is zero without changing the value; the default calls length().
-    pub func empty?() -> Bool
+    pub func empty?() -> Bool [read self]
 }
 
 /// A sized collection of owned elements with borrowing and consuming traversal.
@@ -59,7 +59,7 @@ pub interface Collection<T> implements Sized {
 
 impl Sized {
     /// Returns whether length() is zero by calling this value's length operation.
-    pub func empty?() -> Bool {
+    pub func empty?() -> Bool [read self] {
         self.length() == 0
     }
 }

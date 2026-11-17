@@ -28,6 +28,8 @@ and the standard library are written in `.fos` files.
   Define defaults in the interface's declaring module. Put shared algorithms in ordinary
   functions taking interface parameters; put factories on concrete storage types.
 - Use `func`, mutable `let`, newline-separated statements, and `()` for unit.
+  Bindings and assignments produce `()`. Result annotations check the body's result;
+  a `-> ()` body ending with a non-unit expression needs a final `()`.
 - Use `branch` to select a value. Use `if condition statement` or
   `if condition { ... }` for conditional execution; a completing `if` produces
   `()`. Postfix `if` only guards `return`, `break`, or `continue`. `if` has no `else`.

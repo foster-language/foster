@@ -372,13 +372,6 @@ impl<'a> Builder<'a> {
             hir::Stmt::Bind { local, value } => {
                 self.begin_full_expression();
                 self.local_value(*local, *value);
-                if is_last {
-                    self.emit(Operation::ReturnBorrower {
-                        value: BorrowValue::Place(Self::local_place(*local)),
-                        kind: self.return_kind(*value),
-                        span: self.span(*value),
-                    });
-                }
                 self.end_full_expression(self.span(*value));
             }
             hir::Stmt::Assign { local, value } => {

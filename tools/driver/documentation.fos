@@ -30,17 +30,17 @@ type Reader {
 }
 impl Reader {
     func take() -> String {
-        assert(self.offset < self.values.length, "incomplete documentation data")
+        assert(self.offset < self.values.length(), "incomplete documentation data")
         let text = self.values[self.offset].copy()
         self.offset = self.offset + 1
         text
     }
     func number() -> Int {
         let text = self.take()
-        assert(!text.empty?, "missing documentation count")
+        assert(!text.empty?(), "missing documentation count")
         let value = 0
-        for octet in text.bytes {
-            let digit = octet.int - 48
+        for octet in text.bytes() {
+            let digit = octet.int() - 48
             assert(digit >= 0 && digit <= 9, "invalid documentation count")
             value = value * 10 + digit
         }
@@ -187,7 +187,7 @@ func declaration(reader: &Reader) -> Declaration {
     let owner = reader.take()
     let count = reader.number()
     let owner_attribute = branch {
-        owner.empty? -> "" _ -> " data-owner=\"" + escape(owner) + "\""
+        owner.empty?() -> "" _ -> " data-owner=\"" + escape(owner) + "\""
     }
     let contents = """<li%owner_attribute% data-declaration><a href="#%anchor%">%name% <small>%kind%</small></a></li>"""
     let body = ""
@@ -278,10 +278,10 @@ func index_page(entries: &List<Entry>, declarations: &Int, script: &String) -> S
     let groups = ""
     let position = 0
     let group = 0
-    while position < entries.length {
+    while position < entries.length() {
         let name = namespace(entries[position].name)
         let end = position + 1
-        while end < entries.length {
+        while end < entries.length() {
             break if namespace(entries[end].name) != name
             end = end + 1
         }
@@ -289,14 +289,14 @@ func index_page(entries: &List<Entry>, declarations: &Int, script: &String) -> S
         groups = groups + """<details class="module-group" id="namespace-%group%" data-module-group open><summary>%{escape(name)}%<small>%{end - position}% modules</small></summary><ul class="module-list">"""
         while position < end {
             let entry = entries[position].copy()
-            let depth = entry.name.copy().split(".").length - 1
+            let depth = entry.name.copy().split(".").length() - 1
             groups = groups + """<li data-module="%{escape(entry.name.lower())}%" style="--depth:%depth%"><a href="modules/%{entry.file_name}%"><strong>%{escape(entry.name)}%</strong><small>%{entry.count}% declaration%{plural(entry.count)}%</small></a></li>"""
             position = position + 1
         }
         groups = groups + "</ul></details>"
         group = group + 1
     }
-    let count = entries.length
+    let count = entries.length()
     let body = """<div class="summary"><span>%count% module%{plural(count)}%</span><span>%declarations% declaration%{plural(declarations)}%</span></div><h2>Modules</h2><label for="module-filter">Filter modules by name</label><input id="module-filter" class="filter" type="search" placeholder="e.g. collections or string" aria-label="Filter modules" data-module-filter><p class="filter-status" role="status" data-module-status>%count% modules</p><nav class="module-jumps" aria-label="Module namespaces">%jumps%</nav>%groups%<p class="no-results" role="status" data-no-results hidden>No modules match your filter.</p>"""
     page("Foster documentation", "<h1>Foster documentation</h1><p>Resolved package API reference</p>", body, "style.css", script)
 }
@@ -338,7 +338,7 @@ func main(arguments: &Arguments) -> Result<Site, String> {
         modules.push(move rendered.page)
         index = index + 1
     }
-    assert(reader.offset == reader.values.length, "unexpected documentation data")
+    assert(reader.offset == reader.values.length(), "unexpected documentation data")
     let site = Site {
         index: index_page(entries, declarations, script), modules, module_count: count, declaration_count: declarations
     }

@@ -23,7 +23,7 @@ func inspect_text(batch: &TextBatch) -> Int {
 func inspect<T & Batch>(batch: &T) -> Int {
     let index = 0
     let total = 0
-    while index < batch.items().length {
+    while index < batch.items().length() {
         total = total + batch.items()[index].value
         index = index + 1
     }

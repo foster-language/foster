@@ -71,7 +71,7 @@ func main() -> Int {
     strings.put("ba", 20)
     strings.put("λ", 12)
     assert(strings.contains_key?("λ"), "hash collection check 41")
-    assert((move strings).values().length == 3, "hash collection check 42")
+    assert((move strings).values().length() == 3, "hash collection check 42")
     let collided = HashMap.empty((key: &Int) -> -9223372036854775807 - 1)
     collided.put(1, 10)
     collided.put(2, 20)
@@ -103,7 +103,7 @@ func main() -> Int {
         }
     }
     assert(total == 6, "hash collection check 60")
-    assert((move set).values().length == 3, "hash collection check 61")
+    assert((move set).values().length() == 3, "hash collection check 61")
     let salt = 17
     let records = HashMap.empty((key: &Key) -> key.id + salt)
     records.put(Key {

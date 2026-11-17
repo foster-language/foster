@@ -1,6 +1,104 @@
 use foster::vm::Value;
 
 #[test]
+fn unit_annotations_check_the_body_result_without_discarding_values() {
+    for (setup, body) in [
+        ("", "42"),
+        ("", "let value = 42\nvalue"),
+        ("", ":value { 42 }"),
+        ("", "branch true { true -> 1 false -> 2 }"),
+        ("func value() -> Int { 42 }", "value()"),
+        ("type Item { value: Int }", "Item { value: 42 }"),
+        ("", "let value = 42\n& value"),
+        ("", "func nested() -> () { 42 }\nnested()"),
+    ] {
+        let source = format!(
+            "{setup}\nfunc rejected() -> () {{\n{body}\n}}\nfunc main() -> () {{ rejected() }}"
+        );
+        let error = foster::compile(&source).unwrap_err();
+        assert!(error.message.contains("expected `()`"), "{body}: {error:?}");
+    }
+}
+
+#[test]
+fn bindings_and_assignments_cannot_supply_non_unit_results() {
+    for source in [
+        "func main() -> Int { let value = 42 }",
+        "func main() -> Int { let value = 0\nvalue = 42 }",
+        "type Item { value: Int }\nfunc main() -> Int { let item = Item { value: 0 }\nitem.value = 42 }",
+        "func main() -> Int { let values = [0]\nvalues[0] = 42 }",
+        "func main() -> Int { let action = () -> { let value = 42 }\naction() }",
+        "func main() -> Int { func nested() -> Int { 42 } }",
+    ] {
+        let error = foster::compile(source).unwrap_err();
+        assert!(error.message.contains("found `()`"), "{source}: {error:?}");
+    }
+}
+
+#[test]
+fn unit_statement_results_preserve_divergence_and_borrow_checks() {
+    for body in [
+        "let value = panic(\"binding failed\")",
+        "let value = 0\nvalue = panic(\"assignment failed\")",
+    ] {
+        let source = format!("func stopped() -> Int {{ {body} }}\nfunc main() -> Int {{ 42 }}");
+        foster::compile(&source).unwrap();
+    }
+    let error = foster::compile(
+        "import core.string.String\nfunc take(value: &String) -> () { let owned = move value }\nfunc main() -> () {}",
+    )
+    .unwrap_err();
+    assert!(error.message.contains("borrow"), "{error:?}");
+}
+
+#[test]
+fn builtin_observations_require_method_calls() {
+    for (setup, expression) in [
+        ("let value = \"abc\"", "value.length"),
+        ("let value = \"abc\"", "value.empty?"),
+        ("let value = \"abc\"", "value.head"),
+        ("let value = \"abc\"", "value.rest"),
+        ("let value = \"abc\"", "value.bytes"),
+        ("let value = \"abc\"", "value.whitespace?"),
+        ("let value = \"abc\".bytes()", "value.length"),
+        ("let value = \"abc\".bytes()", "value.head"),
+        ("let value = \"abc\".bytes()", "value.rest"),
+        ("let value = [1, 2]", "value.length"),
+        ("let value = ByteBuffer.empty()", "value.capacity"),
+        ("let value = ' '", "value.whitespace?"),
+        ("let value = 'λ'", "value.string"),
+        ("let value = Byte.unchecked(7)", "value.int"),
+        ("let value = 42", "value.bytes"),
+    ] {
+        let source = format!(
+            "import core.int\nimport core.byte\nimport core.bytes.buffer.ByteBuffer\nfunc main() -> () {{\n{setup}\nlet observation = {expression}\n()\n}}"
+        );
+        let error = foster::compile(&source).unwrap_err();
+        assert!(
+            error.message.contains("must be called with parentheses"),
+            "{expression}: {error:?}"
+        );
+    }
+}
+
+#[test]
+fn observation_results_cannot_escape_as_borrows_of_the_receiver() {
+    for (result, expression) in [
+        ("Bytes", "text.bytes()"),
+        ("String", "text.rest()"),
+        ("String", "text.head()"),
+    ] {
+        let source = format!(
+            "import core.string.String\nimport core.bytes.Bytes\nfunc invalid(text: &String) -> &[text] {result} {{ & {expression} }}\nfunc main() -> () {{}}"
+        );
+        assert!(
+            foster::compile(&source).is_err(),
+            "{expression} must remain an independent result"
+        );
+    }
+}
+
+#[test]
 fn indexed_string_bytes_preserve_projection_origins() {
     let compilation = foster::compile(include_str!(
         "../fixtures/programs/indexed_string_bytes.fos"
@@ -357,8 +455,8 @@ import std.process.*
 
 
 func main(arguments: &Arguments) -> String {
-    return arguments.executable if arguments.values.empty?
-    return "two" if arguments.values.length == 2
+    return arguments.executable if arguments.values.empty?()
+    return "two" if arguments.values.length() == 2
     arguments.values[0]
 }
 "#;
@@ -406,7 +504,7 @@ fn test_declarations_compile_as_isolated_unit_functions() {
     let source = r#"
 test "empty list has zero length" {
     let values = [1]
-    values.length
+    values.length()
     println()
 }
 
@@ -458,7 +556,7 @@ fn guard_return_and_implicit_result() {
     let source = r#"
 import core.list
 func copy_first(characters: &List<String>) -> String {
-    return "" if characters.empty?
+    return "" if characters.empty?()
     characters.copy_head()
 }
 
@@ -512,7 +610,7 @@ fn symbols_and_bytes_use_foster_type_representations() {
     let compilation = foster::compile(
         r#"
 func symbol() -> Symbol { :ready }
-func bytes() -> Bytes { "data".bytes }
+func bytes() -> Bytes { "data".bytes() }
 func main() -> Symbol { symbol() }
 "#,
     )
@@ -537,7 +635,7 @@ func main() -> Symbol { symbol() }
         Some("ready")
     );
     assert_eq!(
-        foster::run("func main() { \"data\".bytes }")
+        foster::run("func main() { \"data\".bytes() }")
             .unwrap()
             .as_bytes(),
         Some(b"data".as_slice())
@@ -665,7 +763,7 @@ enum Foo = Bar
 func describe(value: &Foo) -> Int {
     branch value {
         Foo.Bar -> 0
-        Foo.FooBar(text) -> text.length
+        Foo.FooBar(text) -> text.length()
     }
 }
 
@@ -698,7 +796,7 @@ fn single_member_type_declarations_accept_their_member_type() {
 type foo = String
 
 func length(value: &foo) -> Int {
-    value.length
+    value.length()
 }
 
 func main() -> Int { length("Foster") }
@@ -711,7 +809,7 @@ fn generic_single_member_type_declarations_are_transparent_aliases() {
     let source = r#"
 type items<T> = List<T>
 
-func length(values: &items<String>) -> Int { values.length }
+func length(values: &items<String>) -> Int { values.length() }
 
 func main() -> Int { length(["Foster", "language"]) }
 "#;
@@ -788,7 +886,7 @@ fn enums_express_alternatives_with_explicit_construction() {
 enum Scalar = Text(String) | Number(Int)
 func size(value: &Scalar) -> Int {
     branch value {
-        Scalar.Text(text) -> text.length
+        Scalar.Text(text) -> text.length()
         Scalar.Number(number) -> number
     }
 }
@@ -850,7 +948,7 @@ func wrap(value: String) -> Value { Value.String(value) }
 
 func main() -> Int {
     branch wrap("Foster") {
-        String(value) -> value.length
+        String(value) -> value.length()
         Int(value) -> value
     }
 }
@@ -874,7 +972,7 @@ func choose(number: &Bool) -> Value {
 func first(values: &List<Value>) -> Int {
     branch values[0] {
         Int(value) -> value
-        String(value) -> value.length
+        String(value) -> value.length()
     }
 }
 
@@ -1262,10 +1360,10 @@ import core.list.*
 func main() -> Int {
     let values = [1]
     values.push(2)
-    let pushed_length = values.length
+    let pushed_length = values.length()
     let extended = List.append(move values, 3)
     branch {
-        extended.contains?(3) -> pushed_length * 10 + extended.length
+        extended.contains?(3) -> pushed_length * 10 + extended.length()
         _ -> 0
     }
 }
@@ -1768,10 +1866,10 @@ type TextSlice implements Sequence<String> {
 }
 
 impl TextSlice {
-    func empty?() -> Bool { self.text.empty? }
-    func length() -> Int { self.text.length }
-    func head() -> String { self.text.head }
-    func rest() -> String { self.text.slice(1, self.text.length) }
+    func empty?() -> Bool { self.text.empty?() }
+    func length() -> Int { self.text.length() }
+    func head() -> String { self.text.head() }
+    func rest() -> String { self.text.slice(1, self.text.length()) }
 }
 
 func first(values: &Sequence<String>) -> String {
@@ -1840,7 +1938,7 @@ type Person
 impl Person { func name() -> &[self] String { & self.name } }
 
 func main() -> Int {
-    Person { name: "Foster" }.name.length
+    Person { name: "Foster" }.name.length()
 }
 "#;
     assert_eq!(foster::run(source).unwrap(), Value::Integer(6));
@@ -2005,7 +2103,7 @@ func greater_than_four?(value: &Int) -> Bool { value > 4 }
 
 func main() -> Int {
     let result = iter::collect(taking::take(skipping::skip(filtering::filter(mapping::map([1, 2, 3, 4, 5].into_iterator(), double), greater_than_four?), 1), 2))
-    result.copy_head() + result.copy_rest().copy_head() + result.length
+    result.copy_head() + result.copy_rest().copy_head() + result.length()
 }
 "#;
 
@@ -2231,10 +2329,10 @@ type TextSlice implements Named, Sequence<String> {
 
 impl TextSlice {
     func name() -> &[self] String { & self.name }
-    func empty?() -> Bool { self.text.empty? }
-    func length() -> Int { self.text.length }
-    func head() -> String { self.text.head }
-    func rest() -> String { self.text.slice(1, self.text.length) }
+    func empty?() -> Bool { self.text.empty?() }
+    func length() -> Int { self.text.length() }
+    func head() -> String { self.text.head() }
+    func rest() -> String { self.text.slice(1, self.text.length()) }
 }
 
 func describe(value: &Named & Sequence<String>) -> String {
@@ -2442,23 +2540,20 @@ func main() -> String {
         r#"
 func main() -> Bytes {
     let text = "before"
-    text.bytes = "after".bytes
-    text.bytes
+    text.bytes() = "after".bytes()
+    text.bytes()
 }
 "#,
     )
     .unwrap_err();
-    assert!(
-        assigned.message.contains("not a stored place"),
-        "{assigned:?}"
-    );
+    assert!(assigned.message.contains("not a place"), "{assigned:?}");
 
     let moved = foster::run(
         r#"
 func main() -> Int {
     let text = "text"
-    let data = move text.bytes
-    data.length + text.length
+    let data = text.bytes()
+    data.length() + text.length()
 }
 "#,
     )
@@ -2467,10 +2562,10 @@ func main() -> Int {
 
     let borrowed_temporary = foster::run(
         r#"
-func length(value: &Bytes) -> Int { value.length }
+func length(value: &Bytes) -> Int { value.length() }
 func main() -> Int {
     let text = "λ"
-    length(& text.bytes)
+    length(& text.bytes())
 }
 "#,
     )
@@ -2479,8 +2574,8 @@ func main() -> Int {
 }
 
 #[test]
-fn computed_member_metadata_records_result_ownership() {
-    use foster::semantics::{ComputedValueKind, MemberKind};
+fn observation_method_metadata_records_result_ownership() {
+    use foster::semantics::{ExpressionCategory, MemberKind};
 
     let compilation = foster::compile(
         r#"
@@ -2492,10 +2587,10 @@ func main() -> Int {
     let storage = Storage { bytes: "stored" }
     let stored = storage.bytes
     let text = "text"
-    let bytes = text.bytes
-    let length = text.length
-    let head = text.head
-    let rest = text.rest
+    let bytes = text.bytes()
+    let length = text.length()
+    let head = text.head()
+    let rest = text.rest()
     let item = ["item"].copy_head()
     let number = 1
     let references = [(& number)]
@@ -2529,22 +2624,20 @@ func main() -> Int {
     let kind = |binding: &str| compilation.types.member_kinds[&member(binding)];
 
     assert_eq!(kind("stored"), MemberKind::StoredPlace);
-    assert_eq!(
-        kind("bytes"),
-        MemberKind::ComputedValue(ComputedValueKind::IndependentOwned)
-    );
-    assert_eq!(
-        kind("length"),
-        MemberKind::ComputedValue(ComputedValueKind::Copy)
-    );
-    assert_eq!(
-        kind("head"),
-        MemberKind::ComputedValue(ComputedValueKind::IndependentOwned)
-    );
-    assert_eq!(
-        kind("rest"),
-        MemberKind::ComputedValue(ComputedValueKind::IndependentOwned)
-    );
+    for binding in ["bytes", "length", "head", "rest"] {
+        assert_eq!(kind(binding), MemberKind::Method);
+        assert_eq!(
+            foster::semantics::expression_category(
+                &compilation.hir,
+                &compilation.types.member_kinds,
+                bindings[binding],
+            ),
+            ExpressionCategory::Value
+        );
+        let plan = compilation.types.call_plan(member(binding));
+        assert!(!plan.borrows_receiver, "{binding}: {plan:?}");
+        assert!(!plan.receiver.as_ref().unwrap().result_borrows_storage);
+    }
     assert_eq!(kind("item"), MemberKind::Method);
     assert!(matches!(
         compilation.hir.expressions[bindings["borrowed"]],
@@ -2710,11 +2803,11 @@ type User implements Named, Located {
 impl User { func name() -> &[self] String { & self.name }
 func location() -> &[self] String { & self.location } }
 func label_size(value: &Named & Located) -> Int {
-    value.name().length + value.location().length
+    value.name().length() + value.location().length()
 }
 
 func name_size(value: &Named) -> Int {
-    value.name().length
+    value.name().length()
 }
 
 func main() -> Int {
@@ -2806,7 +2899,7 @@ func as_named(user: User) -> Named [consume user] { user }
 func main() -> Int {
     let user = User { name: "Jason", email: "jason@example.com" }
     let named = as_named(move user)
-    named.name().length
+    named.name().length()
 }
 "#;
     assert_eq!(foster::run(source).unwrap(), Value::Integer(5));
@@ -2850,9 +2943,9 @@ fn code_point_literals_are_distinct_copy_values() {
     let source = r#"
 func main() -> String {
     let value = 'λ'
-    let render = [copy value] () -> value.string
+    let render = [copy value] () -> value.string()
     branch {
-        value.whitespace? -> "space"
+        value.whitespace?() -> "space"
         _ -> render()
     }
 }
@@ -3025,7 +3118,7 @@ func main() -> String {
 
     let buffer = ByteBuffer.with_capacity(4)
     buffer.push(capital_a)
-    buffer.extend("BC".bytes)
+    buffer.extend("BC".bytes())
     buffer[1] = lower_x
 
     let data = buffer.copy_snapshot()
@@ -3054,7 +3147,7 @@ import core.result.*
 
 func main() -> Int {
     branch Byte.from(256) {
-        Result.Ok(value) -> value.int
+        Result.Ok(value) -> value.int()
         Result.Error(error) -> error.value
     }
 }
@@ -3075,7 +3168,7 @@ func main() -> Int {
     let low = Byte.unchecked(15)
     let mixed = (high & ~low) | (low ^ Byte.unchecked(3))
     let shifted = mixed >> 2
-    shifted.int + (Byte.unchecked(1) << 7).int
+    shifted.int() + (Byte.unchecked(1) << 7).int()
 }
 
 "#;
@@ -3132,7 +3225,7 @@ func size(values: &Sized) -> Int {
 
 func first(value: &Option<Byte>) -> Int {
     branch value {
-        Option.Some(item) -> item.int
+        Option.Some(item) -> item.int()
         Option.None -> -1
     }
 }
@@ -3171,7 +3264,7 @@ func main() -> String {
 
     assert_string(foster::run(source).unwrap(), "2a");
 
-    let invalid = source.replace("    data.hex()", "    buffer.length\n    data.hex()");
+    let invalid = source.replace("    data.hex()", "    buffer.length()\n    data.hex()");
     let error = foster::compile(&invalid).unwrap_err();
     assert!(
         error.message.contains("used after it was moved"),
@@ -3193,8 +3286,8 @@ func main() -> Int {
     let buffer = ByteBuffer.empty()
     buffer.push(Byte.unchecked(1))
     let item = & buffer[0]
-    buffer.extend("more".bytes)
-    item.int
+    buffer.extend("more".bytes())
+    item.int()
 }
 "#;
 

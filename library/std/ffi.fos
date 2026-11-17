@@ -73,7 +73,7 @@ pub type CError {
 impl CError {
     /// Encodes a callback failure without allowing an exception through C.
     pub func callback_reply() -> Bytes {
-        envelope(Byte.unchecked(1), self.message.bytes)
+        envelope(Byte.unchecked(1), self.message.bytes())
     }
 }
 
@@ -127,15 +127,15 @@ impl CArguments {
     }
     /// Copies a length-delimited buffer, including embedded zero bytes.
     pub func bytes(value: &Bytes) -> () [reshape self] {
-        CHost.arguments_integer(& self.payload, value.length)
+        CHost.arguments_integer(& self.payload, value.length())
         CHost.arguments_bytes(& self.payload, value)
         ()
     }
     /// Copies UTF-8 and appends one NUL terminator. The bridge rejects interior
     /// NUL bytes before calling C; C must not retain this temporary pointer.
     pub func c_string(value: &String) -> () [reshape self] {
-        let bytes = value.bytes
-        CHost.arguments_integer(& self.payload, bytes.length + 1)
+        let bytes = value.bytes()
+        CHost.arguments_integer(& self.payload, bytes.length() + 1)
         CHost.arguments_bytes(& self.payload, bytes)
         self.payload.push(Byte.unchecked(0))
         ()
@@ -182,15 +182,15 @@ impl CValue {
         let current = 0
         let selected = Bytes.empty()
         let found = false
-        while offset < self.data.length {
+        while offset < self.data.length() {
             return Result.Error(CError {
                 message: "truncated C result frame", status: 0
-            }) if self.data.length - offset < 8
+            }) if self.data.length() - offset < 8
             let length = CHost.decode_int(self.data.slice(offset, offset + 8))
             offset = offset + 8
             return Result.Error(CError {
                 message: "invalid C result frame length", status: 0
-            }) if length < 0 || length > self.data.length - offset
+            }) if length < 0 || length > self.data.length() - offset
             if current == index {
                 selected = self.data.slice(offset, offset + length)
                 found = true
@@ -213,7 +213,7 @@ impl CValue {
         }) if count < 0 || count > 8191
         return Result.Error(CError {
             message: "C record payload size mismatch", status: 0
-        }) if self.data.length != count * 8
+        }) if self.data.length() != count * 8
         Result.Ok(())
     }
     /// Copies one eight-byte scalar slot from a record. The index is zero-based;
@@ -221,7 +221,7 @@ impl CValue {
     pub func slot(index: Int) -> Result<CValue, CError> {
         return Result.Error(CError {
             message: "invalid C record slot", status: 0
-        }) if index < 0 || self.data.length / 8 * 8 != self.data.length || index >= self.data.length / 8
+        }) if index < 0 || self.data.length() / 8 * 8 != self.data.length() || index >= self.data.length() / 8
         Result.Ok(CValue {
             data: self.data.slice(index * 8, index * 8 + 8)
         })
@@ -230,14 +230,14 @@ impl CValue {
     pub func integer() -> Result<Int, CError> {
         return Result.Error(CError {
             message: "C integer requires eight bytes", status: 0
-        }) if self.data.length != 8
+        }) if self.data.length() != 8
         Result.Ok(CHost.decode_int(self.data))
     }
     /// Reads a binary64 result, including widened C float results.
     pub func floating() -> Result<Float, CError> {
         return Result.Error(CError {
             message: "C float requires eight bytes", status: 0
-        }) if self.data.length != 8
+        }) if self.data.length() != 8
         Result.Ok(CHost.decode_float(self.data))
     }
     /// Returns an independent buffer copy.
@@ -495,8 +495,8 @@ func envelope(status: Byte, payload: &Bytes) -> Bytes {
 func decode_response(octets: &Bytes) -> Result<CValue, CError> {
     return Result.Error(CError {
         message: "empty C response", status: 0
-    }) if octets.length == 0
-    let payload = octets.slice(1, octets.length)
+    }) if octets.length() == 0
+    let payload = octets.slice(1, octets.length())
     branch {
         octets[0] == Byte.unchecked(0) -> Result.Ok(CValue {
             data: move payload
@@ -547,7 +547,7 @@ test "compound results validate every frame before copying a component" {
     let empty = branch value.part(1) {
         Result.Ok(part) -> part Result.Error(_) -> panic("empty frame rejected")
     }
-    assert(empty.bytes().length == 0)
+    assert(empty.bytes().length() == 0)
     for index in [-1, 2, 9223372036854775807] {
         branch value.part(index) {
             Result.Error(_) -> () Result.Ok(_) -> panic("missing frame accepted")
@@ -568,12 +568,12 @@ test "binary argument packets preserve zeros and prior snapshots" {
     arguments.integer(-1)
     let first = arguments.reply()
     arguments.bytes(Bytes.from_hex("00ff0080").unwrap_or(Bytes.empty()))
-    assert(first.length == 9)
+    assert(first.length() == 9)
     assert(first[0] == Byte.unchecked(0))
     let value = decode_response(arguments.reply()).unwrap_or(CValue {
         data: Bytes.empty()
     })
-    assert(value.data.length == 20)
+    assert(value.data.length() == 20)
     assert(CHost.decode_int(value.data.slice(0, 8)) == -1)
     assert(CHost.decode_int(value.data.slice(8, 16)) == 4)
     assert(value.data.slice(16, 20).hex() == "00ff0080")

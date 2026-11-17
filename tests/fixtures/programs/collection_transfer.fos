@@ -16,7 +16,7 @@ type Item {
     pub id: Int
 }
 func reduce_right<T>(values: List<T>, combine: &func(T, T) -> T) -> T [consume values] {
-    let index = values.length - 1
+    let index = values.length() - 1
     let total = branch values.remove(index) {
         Option.Some(value) -> value
         Option.None -> panic("missing last operand")
@@ -58,7 +58,7 @@ func main() -> Int {
         id: 3
     }]
     let total = values.fold(0, (total: &Int, item: &Item) -> total + item.id)
-    assert(total == 6 && values.length == 3)
+    assert(total == 6 && values.length() == 3)
     for item in values {
         item.id = item.id + 10
     }
@@ -73,20 +73,20 @@ func main() -> Int {
         }
         Option.None -> panic("missing")
     }
-    assert(values.length == 2)
+    assert(values.length() == 2)
     let retained = (move values).drop(1)
-    assert(retained.length == 1 && retained[0].id == 13)
+    assert(retained.length() == 1 && retained[0].id == 13)
     let combined = [Item {
         id: 1
     }].concat([Item {
         id: 2
     }])
     let selected = (move combined).filter((item: &Item) -> item.id == 2)
-    assert(selected.length == 1 && selected[0].id == 2)
+    assert(selected.length() == 1 && selected[0].id == 2)
     let flat = [1, 2].flat_map((id: &Int) -> [Item {
         id
     }])
-    assert(flat.length == 2)
+    assert(flat.length() == 2)
     let nested = [[Item {
         id: 4
     }], [Item {

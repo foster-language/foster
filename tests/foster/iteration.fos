@@ -62,7 +62,7 @@ test "iterator consumers preserve state and exhaustion" {
 
 test "lazy iterator adaptors compose" {
     let result = iter::collect(taking::take(skipping::skip(filtering::filter(mapping::map([1, 2, 3, 4, 5].into_iterator(), double), greater_than_four?), 1), 2))
-    assert(result.length == 2)
+    assert(result.length() == 2)
     assert(result[0] == 8)
     assert(result[1] == 10)
 }

@@ -25,11 +25,11 @@ type MemoryWriter implements Writer<StreamError> {
 impl MemoryReader {
     func read(maximum: Int) -> Result<Bytes, StreamError> [reshape self.remaining] {
         let amount = branch {
-            self.remaining.length < maximum -> self.remaining.length
+            self.remaining.length() < maximum -> self.remaining.length()
             _ -> maximum
         }
         let chunk = self.remaining.slice(0, amount)
-        self.remaining = self.remaining.slice(amount, self.remaining.length)
+        self.remaining = self.remaining.slice(amount, self.remaining.length())
         Result.Ok(chunk)
     }
 }
@@ -38,7 +38,7 @@ impl MemoryWriter {
     func write(contents: &Bytes) -> Result<Int, StreamError> [reshape self.contents] {
         // Deliberately accept at most two bytes to exercise partial-write retrying.
         let amount = branch {
-            contents.length < 2 -> contents.length
+            contents.length() < 2 -> contents.length()
             _ -> 2
         }
         self.contents = self.contents.concat(contents.slice(0, amount))
@@ -63,7 +63,7 @@ func render(outcome: Result<Int, StreamError>, writer: MemoryWriter) -> String {
 
 func main() -> String {
     let reader = MemoryReader {
-        remaining: "Foster!".bytes
+        remaining: "Foster!".bytes()
     }
     let writer = MemoryWriter {
         contents: Bytes.empty()

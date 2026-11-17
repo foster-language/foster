@@ -71,7 +71,7 @@ func main() -> Int {
     assert(classify(:hello) == 6, "Symbol narrowing")
     assert(classify(Status.Ready) == 7, "enum narrowing")
     assert(classify(ByteBuffer.empty()) == 9, "ByteBuffer narrowing")
-    assert(classify("".bytes) == 10, "qualified Bytes narrowing")
+    assert(classify("".bytes()) == 10, "qualified Bytes narrowing")
     42
 }
 
@@ -84,10 +84,10 @@ func classify<T>(value: &T) -> Int [read value] {
         }
         is Item -> value.value + 1
         is () -> 3
-        is String -> value.length
+        is String -> value.length()
         is Symbol -> 6
         is buffer::ByteBuffer -> value.length() + 9
-        is bytes::Bytes -> value.length + 10
+        is bytes::Bytes -> value.length() + 10
         is Status -> branch value {
             Status.Ready -> 7
             Status.Done -> 8

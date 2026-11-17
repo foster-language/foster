@@ -43,8 +43,8 @@ func count_characters(callback: &func(&CodePoint) -> Bool, length: Int) -> Int {
 }
 func byte_count(callback: &func(&CodePoint) -> Bool, data: &Bytes) -> Int {
     let end = 0
-    while end < data.length {
-        let c = from_code_point(data[end].int)
+    while end < data.length() {
+        let c = from_code_point(data[end].int())
         break if !callback(c)
         end = end + 1
     }
@@ -67,7 +67,7 @@ func changing_predicates(first: &func(&CodePoint) -> Bool) -> Int {
 }
 
 func main(arguments: Arguments) -> Int {
-    let first = arguments.values.length == 0
+    let first = arguments.values.length() == 0
     let number = branch first {
         true -> 40 _ -> 44
     }
@@ -76,8 +76,8 @@ func main(arguments: Arguments) -> Int {
     }
     assert(apply_float(floating(first), real) == 42.0)
     assert(count_characters((c: &CodePoint) -> c >= 'a' && c <= 'z', 256) == 255)
-    assert(byte_count((c: &CodePoint) -> c >= 'a' && c <= 'z', "abc!def".bytes) == 3)
-    assert(byte_count((c: &CodePoint) -> c >= 'a' && c <= 'z', "".bytes) == 0)
+    assert(byte_count((c: &CodePoint) -> c >= 'a' && c <= 'z', "abc!def".bytes()) == 3)
+    assert(byte_count((c: &CodePoint) -> c >= 'a' && c <= 'z', "".bytes()) == 0)
     let changeable = point_predicate()
     assert(changing_predicates(changeable) == 1)
     let view = borrow_select(borrow_first, number, 1)

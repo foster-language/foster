@@ -37,7 +37,7 @@ impl IanaDatabase {
 
     /// Looks up a case-sensitive IANA identifier or alias; unknown names return ZoneError.
     pub func find(identifier: &String) -> Result<TimeZone, ZoneError> [read identifier] {
-        let index = lookup(data::names().bytes, identifier)
+        let index = lookup(data::names().bytes(), identifier)
         branch {
             index < 0 -> Result.Error(ZoneError {
                 zone: identifier.copy(), message: "unknown IANA time zone"
@@ -50,10 +50,10 @@ impl IanaDatabase {
 
     /// Returns every supported identifier, including aliases, in sorted order.
     pub func identifiers() -> List<String> {
-        let encoded = data::names().bytes
+        let encoded = data::names().bytes()
         let names = []
         let index = 0
-        while index != encoded.length {
+        while index != encoded.length() {
             names.push(name_at(encoded, index))
             index = index + 44
         }
@@ -90,16 +90,16 @@ func found(value: TimeZone) -> Result<TimeZone, ZoneError> [consume value] {
 
 /// Slices one rule set from the indexed data block without a generated dispatch tree.
 func zone_table(index: &Int) -> Bytes {
-    let positions = data::positions().bytes
+    let positions = data::positions().bytes()
     let start = unsigned_number(positions, index * 14, 7)
     let length = unsigned_number(positions, index * 14 + 7, 7)
-    data::rules().bytes.slice(start, start + length)
+    data::rules().bytes().slice(start, start + length)
 }
 
 /// Decodes the name portion of one fixed-width index record.
 func name_at(encoded: &Bytes, position: &Int) -> String {
     let end = position
-    while end != position + 40 && encoded[end].int != 32 {
+    while end != position + 40 && encoded[end].int() != 32 {
         end = end + 1
     }
     String.from_utf8(encoded.slice(position, end)).unwrap_or("")
@@ -108,13 +108,13 @@ func name_at(encoded: &Bytes, position: &Int) -> String {
 /// Binary-searches the sorted identifier table without scanning the transition payloads.
 func lookup(encoded: &Bytes, identifier: &String) -> Int {
     let low = 0
-    let high = encoded.length / 44
+    let high = encoded.length() / 44
     while low < high {
         let middle = low + (high - low) / 2
         let name = name_at(encoded, middle * 44)
         return unsigned_number(encoded, middle * 44 + 40, 4) if name == identifier
         branch {
-            less(name.bytes, identifier.bytes) -> {
+            less(name.bytes(), identifier.bytes()) -> {
                 low = middle + 1
             }
             _ -> {
@@ -128,13 +128,13 @@ func lookup(encoded: &Bytes, identifier: &String) -> Int {
 /// Compares ASCII zone names using bytewise lexicographic order.
 func less(left: &Bytes, right: &Bytes) -> Bool {
     let index = 0
-    while index != left.length && index != right.length {
-        let a = left[index].int
-        let b = right[index].int
+    while index != left.length() && index != right.length() {
+        let a = left[index].int()
+        let b = right[index].int()
         return a < b if a != b
         index = index + 1
     }
-    left.length < right.length
+    left.length() < right.length()
 }
 
 /// Parses trusted generated unsigned decimal digits.
@@ -142,7 +142,7 @@ func unsigned_number(encoded: &Bytes, start: &Int, width: &Int) -> Int {
     let value = 0
     let index = start
     while index != start + width {
-        value = value * 10 + encoded[index].int - 48
+        value = value * 10 + encoded[index].int() - 48
         index = index + 1
     }
     value
@@ -153,11 +153,11 @@ func number(encoded: &Bytes, start: &Int, width: &Int) -> Int {
     let value = 0
     let index = start + 1
     while index != start + width {
-        value = value * 10 - (encoded[index].int - 48)
+        value = value * 10 - (encoded[index].int() - 48)
         index = index + 1
     }
     branch {
-        encoded[start].int == 45 -> value _ -> -value
+        encoded[start].int() == 45 -> value _ -> -value
     }
 }
 
@@ -168,7 +168,7 @@ func field(table: &Bytes, index: &Int) -> Int {
 
 /// Returns the number of historical transition records.
 func count(table: &Bytes) -> Int {
-    (table.length - 91) / 27
+    (table.length() - 91) / 27
 }
 
 /// Reads the exact POSIX second at a transition.
@@ -330,16 +330,16 @@ func resolve_local(table: &Bytes, local: &DateTime) -> LocalResolution {
     let candidates = []
     let choices = offsets(table)
     let index = 0
-    while index != choices.length {
+    while index != choices.length() {
         let value = wall - choices[index]
         if offset_seconds(table, value) == choices[index] && !candidates.contains?(value) {
             candidates.push(value)
         }
         index = index + 1
     }
-    return LocalResolution.Unique(instant(candidates[0], nanos)) if candidates.length == 1
+    return LocalResolution.Unique(instant(candidates[0], nanos)) if candidates.length() == 1
     branch {
-        candidates.length == 2 -> {
+        candidates.length() == 2 -> {
             let first = candidates[0]
             let second = candidates[1]
             let early = branch {
@@ -351,7 +351,7 @@ func resolve_local(table: &Bytes, local: &DateTime) -> LocalResolution {
             LocalResolution.Ambiguous(AmbiguousLocalTime.from(instant(early, nanos), instant(late, nanos)))
         }
         _ -> {
-            assert(candidates.empty?, "more than two IANA local-time mappings")
+            assert(candidates.empty?(), "more than two IANA local-time mappings")
             let edge = gap_transition(table, wall)
             LocalResolution.Skipped(SkippedLocalTime.from(instant(edge - 1, 999999999), instant(edge, 0)))
         }

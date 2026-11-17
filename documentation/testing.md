@@ -5,7 +5,7 @@ Foster has first-class top-level test declarations:
 ```foster
 test "list length can be observed" {
     let values = [1]
-    assert(values.length == 1)
+    assert(values.length() == 1)
 }
 ```
 
@@ -35,7 +35,7 @@ their current test immediately and may include a message:
 ```foster
 test "parsed values retain their name" {
     let name = "Foster"
-    assert(name.length == 6)
+    assert(name.length() == 6)
     assert(name == "Foster", "name changed during parsing")
 }
 ```

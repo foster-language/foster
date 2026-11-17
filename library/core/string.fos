@@ -19,7 +19,7 @@
 //! import core.string
 //! func main() -> Int {
 //!     let text = "Aé👩‍💻"
-//!     assert(text.length == 3)
+//!     assert(text.length() == 3)
 //!     assert(text.scalar_length() == 6)
 //!     assert(text.byte_length() == 15)
 //!     assert(text.slice(1, 2) == "é")
@@ -149,7 +149,7 @@ pub type String implements Copy, Sequence<String>, Sized, Iterable<String> {
 
     // Empty and byte access use builtin storage; length/head/rest are Foster algorithms.
     /// Returns the UTF-8 bytes underlying the text.
-    pub func bytes() -> Bytes
+    pub func bytes() -> Bytes [read self]
 }
 
 impl String {
@@ -161,7 +161,7 @@ impl String {
     /// Returns an independent text value; immutable byte storage may be shared.
     pub func copy() -> Self [read self] {
         String {
-            value: self.bytes
+            value: self.bytes()
         }
     }
 
@@ -216,7 +216,7 @@ impl String {
 
     /// Returns the first Unicode scalar; the string must not be empty.
     pub func scalar_head() -> CodePoint {
-        assert(!self.empty?, "cannot take scalar_head of an empty string")
+        assert(!self.empty?(), "cannot take scalar_head of an empty string")
         cursor(self).next_scalar()
     }
 
@@ -256,12 +256,12 @@ impl String {
     /// Resets `count` before scanning, then increments it after each accepted scalar. Callbacks may
     /// observe that binding through a read-only borrow; an invalid start leaves it untouched.
     pub func scalar_prefix_end(start: Int, predicate: &func(&CodePoint) -> Bool, count: &Int) -> Int {
-        let data = self.bytes
+        let data = self.bytes()
         assert(byte_boundary?(data, start))
         let end = start
         count = 0
-        while end < data.length {
-            let first = data[end].int
+        while end < data.length() {
+            let first = data[end].int()
             let c = branch {
                 first < 128 -> from_code_point(first)
                 _ -> scalar_at(data, end)
@@ -279,12 +279,12 @@ impl String {
     /// Copies a checked scalar-aligned UTF-8 byte range as independent text.
     /// Asserts for reversed, out-of-range, or split-scalar bounds; immutable backing may be shared.
     pub func byte_slice(start: Int, end: Int) -> String {
-        let data = self.bytes
+        let data = self.bytes()
         // Whole text already proves both boundaries. Build an independent
         // String owner directly, without calling checked byte slicing.
         return String {
-            value: self.bytes
-        } if start == 0 && end == data.length
+            value: self.bytes()
+        } if start == 0 && end == data.length()
         assert(end >= start && byte_boundary?(data, start) && byte_boundary?(data, end))
         String {
             value: data.slice(start, end)
@@ -316,8 +316,8 @@ impl String {
     /// Returns the first grapheme cluster, or `None` when the string is empty.
     pub func first() -> Option<String> {
         branch {
-            self.empty? -> Option.None
-            _ -> Option.Some(self.head)
+            self.empty?() -> Option.None
+            _ -> Option.Some(self.head())
         }
     }
 
@@ -334,7 +334,7 @@ impl String {
     pub func reverse() -> String {
         let clusters = self.graphemes()
         let output = StringBuilder.empty()
-        let index = clusters.length
+        let index = clusters.length()
         while index != 0 {
             index = index - 1
             output.append(clusters[index])
@@ -344,42 +344,42 @@ impl String {
 
     /// Returns whether the text begins with `prefix`; an empty prefix always matches.
     pub func starts_with?(prefix: &String) -> Bool {
-        matches_at(self.bytes, prefix.bytes, 0)
+        matches_at(self.bytes(), prefix.bytes(), 0)
     }
 
     /// Removes one exact leading `prefix`, returning unchanged text if absent or empty.
     /// Borrows both inputs. Matching is case-sensitive without normalization and may split a grapheme cluster.
     pub func strip_prefix(prefix: &String) -> String {
-        return self.copy() if prefix.empty? || !self.starts_with?(prefix)
-        let data = self.bytes
-        decode_bytes(data.slice(prefix.byte_length(), data.length))
+        return self.copy() if prefix.empty?() || !self.starts_with?(prefix)
+        let data = self.bytes()
+        decode_bytes(data.slice(prefix.byte_length(), data.length()))
     }
 
     /// Copies nonempty text, or calls `fallback` exactly once when empty.
     /// Borrows both inputs; whitespace is nonempty and the fallback result may be empty.
     pub func if_empty(fallback: &Supplier<String>) -> String {
         branch {
-            self.empty? -> fallback()
+            self.empty?() -> fallback()
             _ -> self.copy()
         }
     }
 
     /// Returns whether the text ends with `suffix`; an empty suffix always matches.
     pub func ends_with?(suffix: &String) -> Bool {
-        let data = self.bytes
-        let pattern = suffix.bytes
-        return false if pattern.length > data.length
-        matches_at(data, pattern, data.length - pattern.length)
+        let data = self.bytes()
+        let pattern = suffix.bytes()
+        return false if pattern.length() > data.length()
+        matches_at(data, pattern, data.length() - pattern.length())
     }
 
     /// Returns whether `fragment` occurs as an exact substring.
     /// An empty fragment matches. No normalization or case folding is performed.
     pub func contains?(fragment: &String) -> Bool {
-        let data = self.bytes
-        let pattern = fragment.bytes
-        return true if pattern.empty?
+        let data = self.bytes()
+        let pattern = fragment.bytes()
+        return true if pattern.empty?()
         let index = 0
-        while pattern.length <= data.length - index {
+        while pattern.length() <= data.length() - index {
             return true if matches_at(data, pattern, index)
             index = index + 1
         }
@@ -390,19 +390,19 @@ impl String {
     pub func trim_start() -> String [consume self] {
         let source = cursor(self)
         let start = 0
-        while source.offset < source.data.length {
-            break if !source.next_scalar().whitespace?
+        while source.offset < source.data.length() {
+            break if !source.next_scalar().whitespace?()
             start = source.offset
         }
-        decode_bytes(source.data.slice(start, source.data.length))
+        decode_bytes(source.data.slice(start, source.data.length()))
     }
 
     /// Removes trailing Unicode whitespace, copying the retained range once.
     pub func trim_end() -> String {
         let source = cursor(self)
         let end = 0
-        while source.offset < source.data.length {
-            if !source.next_scalar().whitespace? end = source.offset
+        while source.offset < source.data.length() {
+            if !source.next_scalar().whitespace?() end = source.offset
         }
         decode_bytes(source.data.slice(0, end))
     }
@@ -413,8 +413,8 @@ impl String {
         let start = 0
         let end = 0
         let leading = true
-        while source.offset < source.data.length {
-            let whitespace = source.next_scalar().whitespace?
+        while source.offset < source.data.length() {
+            let whitespace = source.next_scalar().whitespace?()
             branch {
                 leading && whitespace -> {
                     start = source.offset
@@ -436,7 +436,7 @@ impl String {
     pub func code_points() -> List<CodePoint> {
         let source = cursor(self)
         let output = []
-        while source.offset < source.data.length {
+        while source.offset < source.data.length() {
             output.push(source.next_scalar())
         }
         output
@@ -497,17 +497,17 @@ impl String {
     /// An empty separator produces one string per extended grapheme cluster, with no extra empty fields.
     /// Empty input yields `[]` with an empty separator and `[""]` otherwise.
     pub func split(separator: &String) -> List<String> [consume self] {
-        return self.graphemes() if separator.empty?
-        let data = self.bytes
-        let pattern = separator.bytes
+        return self.graphemes() if separator.empty?()
+        let data = self.bytes()
+        let pattern = separator.bytes()
         let output = []
         let start = 0
         let index = 0
-        while index < data.length {
+        while index < data.length() {
             branch {
                 matches_at(data, pattern, index) -> {
                     output.push(decode_bytes(data.slice(start, index)))
-                    index = index + pattern.length
+                    index = index + pattern.length()
                     start = index
                     ()
                 }
@@ -517,7 +517,7 @@ impl String {
                 }
             }
         }
-        if !pattern.empty? output.push(decode_bytes(data.slice(start, data.length)))
+        if !pattern.empty?() output.push(decode_bytes(data.slice(start, data.length())))
         output
     }
 
@@ -548,7 +548,7 @@ impl String {
 
     /// Returns the number of bytes required by the UTF-8 encoding.
     pub func byte_length() -> Int {
-        self.value.length
+        self.value.length()
     }
 }
 
@@ -575,7 +575,7 @@ impl StringBuilder {
 
     /// Appends validated text to this builder.
     pub func append(text: &String) -> () [reshape self] {
-        self.value.extend(text.bytes)
+        self.value.extend(text.bytes())
     }
 
     /// Encodes one Unicode scalar into UTF-8; encoding policy stays in Foster.
@@ -659,7 +659,7 @@ impl GraphemeCursor {
 /// Creates a byte cursor over validated text.
 func cursor(text: &String) -> StringCursor {
     StringCursor {
-        data: text.bytes, offset: 0
+        data: text.bytes(), offset: 0
     }
 }
 
@@ -676,7 +676,7 @@ impl StringCursor {
     /// Reads the next scalar without changing the position.
     pub func peek() -> Option<CodePoint> {
         branch {
-            self.offset >= self.data.length -> Option.None _ -> Option.Some(scalar_at(self.data, self.offset))
+            self.offset >= self.data.length() -> Option.None _ -> Option.Some(scalar_at(self.data, self.offset))
         }
     }
     /// Moves to a scalar-aligned UTF-8 byte offset in `[0, byte_length]`.
@@ -705,16 +705,16 @@ impl StringCursor {
     }
     /// Copies the text from the current position to the end.
     pub func copy_remaining() -> String {
-        decode_bytes(self.data.slice(self.offset, self.data.length))
+        decode_bytes(self.data.slice(self.offset, self.data.length()))
     }
     /// Reports whether the reader has reached the end.
     pub func empty?() -> Bool {
-        self.offset == self.data.length
+        self.offset == self.data.length()
     }
     /// Returns the next complete Unicode scalar, or None after exhaustion.
     pub func next() -> Option<CodePoint> {
         branch {
-            self.offset >= self.data.length -> Option.None
+            self.offset >= self.data.length() -> Option.None
             _ -> Option.Some(self.next_scalar())
         }
     }
@@ -722,7 +722,7 @@ impl StringCursor {
     /// Reads one scalar and advances the byte offset; callers ensure the cursor is nonempty.
     func next_scalar() -> CodePoint {
         let value = scalar_at(self.data, self.offset)
-        self.offset = self.offset + scalar_width(self.data[self.offset].int)
+        self.offset = self.offset + scalar_width(self.data[self.offset].int())
         value
     }
 
@@ -730,15 +730,15 @@ impl StringCursor {
 
 /// Checks an offset against validated UTF-8 without indexing past either end.
 func byte_boundary?(data: &Bytes, position: Int) -> Bool {
-    return false if position < 0 || position > data.length
-    return true if position == data.length
-    let first = data[position].int
+    return false if position < 0 || position > data.length()
+    return true if position == data.length()
+    let first = data[position].int()
     first < 128 || first >= 192
 }
 
 /// Decodes a nonempty scalar-aligned position in validated UTF-8 storage.
 func scalar_at(data: &Bytes, offset: Int) -> CodePoint {
-    let first = data[offset].int
+    let first = data[offset].int()
     let width = scalar_width(first)
     let scalar = branch {
         width == 1 -> first
@@ -748,7 +748,7 @@ func scalar_at(data: &Bytes, offset: Int) -> CodePoint {
     }
     let index = 1
     while index < width {
-        scalar = scalar * 64 + data[offset + index].int - 128
+        scalar = scalar * 64 + data[offset + index].int() - 128
         index = index + 1
     }
     from_code_point(scalar)
@@ -765,9 +765,9 @@ func scalar_width(first: Int) -> Int {
 
 /// Compares a candidate byte range with a complete validated UTF-8 pattern.
 func matches_at(data: &Bytes, pattern: &Bytes, start: Int) -> Bool {
-    return false if pattern.length > data.length - start
+    return false if pattern.length() > data.length() - start
     let index = 0
-    while index < pattern.length {
+    while index < pattern.length() {
         return false if data[start + index] != pattern[index]
         index = index + 1
     }
@@ -776,11 +776,11 @@ func matches_at(data: &Bytes, pattern: &Bytes, start: Int) -> Bool {
 
 /// Changes ASCII letters in one byte scan; multibyte UTF-8 scalars are copied unchanged.
 func ascii_case(text: &String, lower: Bool) -> String {
-    let data = text.bytes
+    let data = text.bytes()
     let output = ByteBuffer.empty()
     let index = 0
-    while index < data.length {
-        let current = data[index].int
+    while index < data.length() {
+        let current = data[index].int()
         let changed = branch {
             lower && current >= 65 && current <= 90 -> current + 32
             !lower && current >= 97 && current <= 122 -> current - 32
@@ -866,7 +866,7 @@ test "byte slices and prefix checkpoints preserve scalar boundaries" {
     assert(count == 0)
     let original = "aλ🙂"
     let copied = original.copy()
-    let bytes = original.bytes
+    let bytes = original.bytes()
     original = "changed"
     assert(copied == "aλ🙂" && bytes.hex() == "61cebbf09f9982")
     assert(original == "changed")

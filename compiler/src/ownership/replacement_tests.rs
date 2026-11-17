@@ -296,7 +296,7 @@ fn projected_replacement_preserves_disjoint_siblings_through_aliases() {
 fn reshaping_list_contents_preserves_references_to_the_container() {
     for operation in ["values.push(20)", "first.push(20)", "second.push(20)"] {
         accept(&format!(
-            "func main() -> Int {{\nlet values = [10]\nlet first = & values\nlet second = & first\n{operation}\nfirst.length + second.length\n}}"
+            "func main() -> Int {{\nlet values = [10]\nlet first = & values\nlet second = & first\n{operation}\nfirst.length() + second.length()\n}}"
         ));
     }
 }
@@ -325,7 +325,7 @@ func main() -> Int {
     }
     append(2)
     append(3)
-    values.length
+    values.length()
 }
 "#,
     );

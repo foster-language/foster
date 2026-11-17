@@ -138,7 +138,7 @@ fn partial_application_and_reborrowing_cannot_drop_loans() {
 fn partial_container_borrow_keeps_authority_to_reshape_its_elements() {
     let source = r#"
 import core.list
-func count(items: &List<Int>, offset: Int) -> Int { items.length + offset }
+func count(items: &List<Int>, offset: Int) -> Int { items.length() + offset }
 func main() -> Int {
     let items = [1]
     let action = count(& items, _)

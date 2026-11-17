@@ -31,7 +31,7 @@ func main() -> Int {
     let values = ListCursor.from([1, 2])
     assert(rewind(values) == 0)
     assert(values.copy_next() == Option.Some(1))
-    let byte_reader = BytesCursor.from("abc".bytes)
+    let byte_reader = BytesCursor.from("abc".bytes())
     assert(rewind(byte_reader) == 0)
     assert(byte_reader.checkpoint() == 0)
     assert(drain(byte_reader) == 3)

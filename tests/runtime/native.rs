@@ -91,7 +91,7 @@ func main() -> Int {
         right: Inner { label: "", value: 0 }
     }
     pair.right = Inner { label: "", value: 22 }
-    inner_value(pair.left) + inner_value(pair.right) + pair.left.label.length
+    inner_value(pair.left) + inner_value(pair.right) + pair.left.label.length()
 }
 "#,
     )
@@ -324,7 +324,7 @@ func total(tree: &Tree) -> Int {
         Tree.Array(values) -> {
             let result = 0
             let index = 0
-            while index < values.length {
+            while index < values.length() {
                 branch values.borrow(index) {
                     Option.Some(value) -> { result = result + value }
                     Option.None -> panic("missing element")
@@ -404,8 +404,8 @@ func main() -> Int {
     values[1] = 20
     values.push(12)
     let copied = values.copy_list().append(100)
-    assert(values.length == 3)
-    assert(copied.length == 4)
+    assert(values.length() == 3)
+    assert(copied.length() == 4)
     assert(from_code_point(65) == 'A')
     assert(parse_float("42.5") == 42.5)
     assert(42.5.as_string() == "42.5")
@@ -453,11 +453,11 @@ import core.result.*
 
 
 func main() -> String {
-    let encoded = "Foster λ".bytes
-    assert(encoded.length == 9)
-    assert(encoded.head == Byte.unchecked(70))
-    assert(encoded.equal?("Foster λ".bytes))
-    assert(!encoded.equal?("Foster".bytes))
+    let encoded = "Foster λ".bytes()
+    assert(encoded.length() == 9)
+    assert(encoded.head() == Byte.unchecked(70))
+    assert(encoded.equal?("Foster λ".bytes()))
+    assert(!encoded.equal?("Foster".bytes()))
     let decoded = branch String.from_utf8(move encoded) {
         Result.Ok(value) -> value
         Result.Error(_) -> "invalid"
@@ -498,7 +498,7 @@ import core.bytes.buffer.*
 func main() -> String {
     let output = ByteBuffer.empty()
     output.push(Byte.unchecked(111))
-    output.extend("k".bytes)
+    output.extend("k".bytes())
     output.copy_snapshot().hex()
 }
 "#,
@@ -816,7 +816,7 @@ func require_text(outcome: Result<String, IoError>) -> String [consume outcome] 
 func main() -> String {
     let cwd = require_text(environment::current_directory())
     let path = paths::join(cwd, "payload.bin")
-    require_unit(filesystem::write_bytes(path, "Foster".bytes))
+    require_unit(filesystem::write_bytes(path, "Foster".bytes()))
     assert(filesystem::exists?(path))
     assert(filesystem::file?(path))
     assert(!filesystem::directory?(path))
@@ -824,7 +824,7 @@ func main() -> String {
     let contents = require_bytes(filesystem::read_range(path, 1, 4))
     assert(contents.hex() == "6f737465")
     assert(time::now().nanosecond() >= 0)
-    assert(require_entropy(random::SystemRandom.new().bytes(8)).length == 8)
+    assert(require_entropy(random::SystemRandom.new().bytes(8)).length() == 8)
     require_unit(filesystem::remove_file(path))
     contents.hex()
 }

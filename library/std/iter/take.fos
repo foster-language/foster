@@ -40,7 +40,7 @@ pub func take<T>(cursor: Iterator<T>, amount: Int) -> Iterator<T> [consume curso
 
 test "taking limits iterator output" {
     let values = iter::collect(take([1, 2, 3].into_iterator(), 2))
-    assert(values.length == 2)
+    assert(values.length() == 2)
     assert(values[1] == 2)
     ()
 }

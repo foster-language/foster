@@ -60,9 +60,9 @@ func check_values() -> () {
     }
     let escaped = must_parse("\"\\\"\\\\\\/\\b\\f\\n\\r\\t\\u0000\\u0041\\uD834\\uDD1E\"")
     let decoded = escaped.as_string().unwrap_or("")
-    assert(decoded.bytes.hex() == "225c2f080c0a0d090041f09d849e")
+    assert(decoded.bytes().hex() == "225c2f080c0a0d090041f09d849e")
     assert(must_write(must_parse(must_write(escaped))) == must_write(escaped))
-    assert(must_parse("\"\\uDBFF\\uDFFF\"").as_string().unwrap_or("").bytes.hex() == "f48fbfbf")
+    assert(must_parse("\"\\uDBFF\\uDFFF\"").as_string().unwrap_or("").bytes().hex() == "f48fbfbf")
     let controls = []
     let index = 0
     while index < 32 {

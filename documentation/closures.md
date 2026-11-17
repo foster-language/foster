@@ -54,13 +54,13 @@ func multiplier(factor: &Int) {
     func apply(value: &Int) -> Int {
         factor * value
     }
+    apply
 }
 ```
 
-Like every other statement in a Foster block, a nested function declaration has a value. Its value
-is the function it declares, so a declaration in final position is the block's implicit result.
-An enclosing function explicitly declared `-> ()` discards that implicit result. A
-nested function with no captures lowers to an ordinary function item.
+A nested function declaration produces unit. The separate `apply` expression returns
+the closure from `multiplier`. A nested function with no captures lowers to an ordinary
+function item.
 
 ### Explicit capture clauses
 

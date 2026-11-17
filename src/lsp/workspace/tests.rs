@@ -13,6 +13,49 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 #[test]
+fn binding_results_are_unit_without_changing_local_hover_types() {
+    let (mut workspace, uri, _) = fixture_workspace();
+    let source = "func binding() { let value = 42 }\nfunc main() -> () { binding() }";
+    workspace.open(uri.clone(), source.into(), 1);
+    for (name, expected) in [("binding", "binding() -> ()"), ("value", "value: Int")] {
+        let position = Position::new(0, source.find(name).unwrap() as u32 + 1);
+        let HoverContents::Markup(hover) = workspace
+            .hover(&TextDocumentPositionParams::new(
+                lsp_types::TextDocumentIdentifier::new(uri.clone()),
+                position,
+            ))
+            .unwrap()
+            .contents
+        else {
+            panic!("expected hover for {name}")
+        };
+        assert!(hover.value.contains(expected), "{}", hover.value);
+    }
+}
+
+#[test]
+fn observation_hover_reports_method_signatures() {
+    let (mut workspace, uri, _) = fixture_workspace();
+    let source = "interface Counted { func length() -> Int [read self] }\nfunc count(value: &Counted) -> Int { value.length() }\nfunc main() -> Int { \"Foster\".length() }";
+    workspace.open(uri.clone(), source.into(), 1);
+    for line in [1, 2] {
+        let text = source.lines().nth(line).unwrap();
+        let position = Position::new(line as u32, text.find("length").unwrap() as u32 + 1);
+        let HoverContents::Markup(hover) = workspace
+            .hover(&TextDocumentPositionParams::new(
+                lsp_types::TextDocumentIdentifier::new(uri.clone()),
+                position,
+            ))
+            .unwrap()
+            .contents
+        else {
+            panic!("expected observation method hover")
+        };
+        assert!(hover.value.contains("length() -> Int"), "{}", hover.value);
+    }
+}
+
+#[test]
 fn hover_keeps_symbolic_regions_distinct_from_fields_and_groups() {
     let (mut workspace, uri, _) = fixture_workspace();
     workspace.open(uri.clone(), "func grow(values: &List<Int>) -> () [reshape values$items] { values.push(42) }\nfunc apply(action: &func() -> Int [mut $captures]) -> Int { action() }\nfunc main() -> Int { let values = []\ngrow(values)\nvalues[0] }".into(), 1);

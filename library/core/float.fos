@@ -118,7 +118,7 @@ impl Float implements Copy {
         FloatHost.atan2(self, x)
     }
 
-    /// Reads `.bytes`: eight little-endian IEEE binary64 bytes, preserving signed zero and NaN bits.
+    /// Returns eight little-endian IEEE binary64 bytes, preserving signed zero and NaN bits.
     pub func bytes() -> Bytes [read self] {
         self.to_le_bytes()
     }

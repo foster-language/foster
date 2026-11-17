@@ -283,7 +283,7 @@ func main() -> Int {
     let value = "kept"
     let values = []
     inspect(value, values)
-    assert(value == "kept" && values.length == 1)
+    assert(value == "kept" && values.length() == 1)
     42
 }
 "#;
@@ -412,7 +412,7 @@ func main() -> Int {{
 #[test]
 fn lists_do_not_expose_implicit_copy_accessors_or_sequence_adaptation() {
     for source in [
-        "func main() { [1].head }",
+        "func main() { [1].head() }",
         "func main() { [1].rest() }",
         "func inspect(values: &Sequence<Int>) -> Int { values.length() }\nfunc main() { inspect([1]) }",
     ] {
@@ -457,7 +457,7 @@ func main() -> Int {
     let values = [Item { value: 1 }, Item { value: 20 }, Item { value: 22 }]
     let cursor = filter::borrow_filter(values.iterator(), (item: &Item) -> item.value > 1)
     let numbers = iter::borrow_collect(take::borrow_take(skip::borrow_skip(map::borrow_map((move cursor), (item: &Item) -> item.value), 0), 2))
-    assert(values.length == 3 && values[0].value == 1)
+    assert(values.length() == 3 && values[0].value == 1)
     numbers[0] + numbers[1]
 }
 "#;

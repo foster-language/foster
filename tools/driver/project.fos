@@ -101,7 +101,7 @@ func components(path: &String, windows: &Bool) -> List<String> {
 
 func validate_name(name: &String, manifest: &String) -> Result<(), String> {
     let characters = name.code_points()
-    let valid = !characters.empty? && name != "core" && name != "std"
+    let valid = !characters.empty?() && name != "core" && name != "std"
     let index = 0
     for character in characters {
         valid = valid && (character.as_int() == 95 || branch {
@@ -119,16 +119,16 @@ func ordered(left: &String, right: &String) -> Bool {
     let a = left.code_points()
     let b = right.code_points()
     let index = 0
-    while index < a.length && index < b.length {
+    while index < a.length() && index < b.length() {
         return a[index].as_int() < b[index].as_int() if a[index] != b[index]
         index = index + 1
     }
-    a.length <= b.length
+    a.length() <= b.length()
 }
 
 func sort_dependencies(values: &List<Dependency>) -> () {
     let index = 1
-    while index < values.length {
+    while index < values.length() {
         let position = index
         while position > 0 {
             break if ordered(values[position - 1].name, values[position].name)
@@ -162,7 +162,7 @@ func discover_libraries(value: TomlValue, root: &String, manifest: &String, depe
     let discovered = empty_dependencies()
     for folder_value in folders {
         let folder = try string_value(folder_value.copy(), message)
-        return Result.Error("`discovery.libraries` in `" + manifest + "` requires non-empty relative folder paths") if folder.copy().trim().empty? || !relative(folder, windows)
+        return Result.Error("`discovery.libraries` in `" + manifest + "` requires non-empty relative folder paths") if folder.copy().trim().empty?() || !relative(folder, windows)
         let directory = paths::join(root, folder)
         let canonical = branch paths::canonicalize(directory) {
             Result.Ok(path) -> path
@@ -231,7 +231,7 @@ func git_source(uri: &String, rev: &String, tag: &Bool) -> Result<String, String
     return Result.Error("dependency `uri` must use https://, ssh://, or file://") if !(uri.starts_with?("https://") || uri.starts_with?("ssh://") || uri.starts_with?("file://"))
     let selection = branch {
         tag -> {
-            return Result.Error("dependency `tag` must be non-empty") if rev.empty?
+            return Result.Error("dependency `tag` must be non-empty") if rev.empty?()
             try git_command(["check-ref-format", "refs/tags/" + rev])
             "tag:" + rev
         }
@@ -245,7 +245,7 @@ func git_source(uri: &String, rev: &String, tag: &Bool) -> Result<String, String
         }
     }
     let cache = paths::join(".", ".foster/sources")
-    let key = sha256::digest((uri + "\n" + selection).bytes)
+    let key = sha256::digest((uri + "\n" + selection).bytes())
     let destination = paths::join(cache, key)
     return Result.Ok(destination) if fs::file?(paths::join(destination, ".foster-ready"))
     branch fs::create_directory_all(cache) {
@@ -305,12 +305,12 @@ func load(manifest: &String, windows: &Bool) -> Result<ProjectData, String> {
         }
     }
     let name = try string_value(move name_value, "`package.name` in `" + manifest + "` must be a string")
-    return Result.Error("`package.name` in `" + manifest + "` cannot be empty") if name.copy().trim().empty?
+    return Result.Error("`package.name` in `" + manifest + "` cannot be empty") if name.copy().trim().empty?()
     let source_directory = branch lookup(package, "source") {
         Option.Some(value) -> try string_value(move value, "`package.source` in `" + manifest + "` must be a string")
         Option.None -> "src"
     }
-    return Result.Error("`package.source` in `" + manifest + "` cannot be empty") if source_directory.copy().trim().empty?
+    return Result.Error("`package.source` in `" + manifest + "` cannot be empty") if source_directory.copy().trim().empty?()
     return Result.Error("`package.source` in `" + manifest + "` must be a relative path contained by the project") if !relative(source_directory, windows) || components(source_directory, windows).contains?("..")
     let root = branch paths::parent(manifest) {
         Option.Some(value) -> value Option.None -> ""
@@ -320,7 +320,7 @@ func load(manifest: &String, windows: &Bool) -> Result<ProjectData, String> {
     let entry = branch lookup(package, "entry") {
         Option.Some(value) -> {
             let entry = try string_value(move value, "`package.entry` in `" + manifest + "` must be a string")
-            return Result.Error("`package.entry` in `" + manifest + "` must be a .fos filename in the source root") if !relative(entry, windows) || components(entry, windows).length != 1 || !entry.ends_with?(".fos") || entry == ".fos"
+            return Result.Error("`package.entry` in `" + manifest + "` must be a .fos filename in the source root") if !relative(entry, windows) || components(entry, windows).length() != 1 || !entry.ends_with?(".fos") || entry == ".fos"
             return Result.Error("package entry `" + paths::join(source_root, entry) + "` is not a file") if !fs::file?(paths::join(source_root, entry))
             entry
         }
@@ -391,7 +391,7 @@ func load(manifest: &String, windows: &Bool) -> Result<ProjectData, String> {
                         return Result.Error(location + " requires a string `path`")
                     }
                 }
-                return Result.Error("dependency `" + entry.key + "` path in `" + manifest + "` must be a non-empty relative path") if path.copy().trim().empty? || !relative(path, windows)
+                return Result.Error("dependency `" + entry.key + "` path in `" + manifest + "` must be a non-empty relative path") if path.copy().trim().empty?() || !relative(path, windows)
                 dependencies.push(Dependency {
                     name: entry.key.copy(), root: paths::join(root, path)
                 })
@@ -484,7 +484,7 @@ func visit(project: &ProjectData, state: &Resolution, windows: &Bool) -> Result<
             name: dependency.name.copy(), root: manifest.copy()
         })
         try visit(child, state, windows)
-        state.visiting.remove(state.visiting.length - 1)
+        state.visiting.remove(state.visiting.length() - 1)
     }
     Result.Ok(())
 }
@@ -502,7 +502,7 @@ func main(arguments: &Arguments) -> Result<List<Resolved>, String> {
         "load" -> Result.Ok(one(try load(values[2], windows)))
         "discover" -> {
             let index = 2
-            while index < values.length {
+            while index < values.length() {
                 let manifest = paths::join(values[index], "foster.toml")
                 return Result.Ok(one(try load(manifest, windows))) if fs::file?(manifest)
                 index = index + 1
@@ -512,7 +512,7 @@ func main(arguments: &Arguments) -> Result<List<Resolved>, String> {
         "resolve" -> {
             let dependencies = []
             let index = 7
-            while index < values.length {
+            while index < values.length() {
                 dependencies.push(Dependency {
                     name: values[index].copy(), root: values[index + 1].copy()
                 })

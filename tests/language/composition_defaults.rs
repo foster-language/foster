@@ -192,7 +192,7 @@ pub interface Second {
 impl First { pub func value(n: Int) -> Int { n } }
 impl Second {
  pub func value(n: Int) -> Int { 0 }
- pub func value(text: &String) -> Int { text.length }
+ pub func value(text: &String) -> Int { text.length() }
 }
 pub interface Chosen implements First, Second {}
 impl Chosen { use First.value }

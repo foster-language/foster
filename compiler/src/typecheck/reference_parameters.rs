@@ -305,7 +305,7 @@ func main() -> Int {
             error.message.contains("requires its own identity"),
             "{error:#?}"
         );
-        let private_access = source.replace("item.length()", "item.storage.length");
+        let private_access = source.replace("item.length()", "item.storage.length()");
         let error = crate::compile(&private_access).unwrap_err();
         assert!(
             error.message.contains("storage") && error.message.contains("private"),
@@ -421,7 +421,7 @@ func main() -> Int {
             ),
         ] {
             let source = format!(
-                "type Value {{ value: Int }}\ntype Alias = Value\ntype Composed = Value\ntype Item {{ extra: String, value: Int }}\nfunc replace(item: &{annotation}) -> () {{ {replacement} }}\nfunc main() -> Int {{ let item = Item {{ extra: \"preserve\", value: 1 }}\nreplace(item)\nitem.extra.length }}"
+                "type Value {{ value: Int }}\ntype Alias = Value\ntype Composed = Value\ntype Item {{ extra: String, value: Int }}\nfunc replace(item: &{annotation}) -> () {{ {replacement} }}\nfunc main() -> Int {{ let item = Item {{ extra: \"preserve\", value: 1 }}\nreplace(item)\nitem.extra.length() }}"
             );
             let error = crate::compile(&source).unwrap_err();
             assert!(
@@ -449,7 +449,7 @@ func main() -> Int {
             ] {
                 for receiver in ["item", "alias"] {
                     let source = format!(
-                        "type Value {{ pub value: Int }}\nimpl Value {{ func reset() -> () {effects} {{ self = Value {{ value: 42 }} }}\n{methods} }}\ntype Item {{ pub extra: String, pub value: Int }}\nfunc reset_item(item: &Value) -> () {{ let alias = & item\n{} }}\nfunc main() -> Int {{ let item = Item {{ extra: \"preserve\", value: 1 }}\nreset_item(item)\nitem.extra.length }}",
+                        "type Value {{ pub value: Int }}\nimpl Value {{ func reset() -> () {effects} {{ self = Value {{ value: 42 }} }}\n{methods} }}\ntype Item {{ pub extra: String, pub value: Int }}\nfunc reset_item(item: &Value) -> () {{ let alias = & item\n{} }}\nfunc main() -> Int {{ let item = Item {{ extra: \"preserve\", value: 1 }}\nreset_item(item)\nitem.extra.length() }}",
                         call.replace("item", receiver),
                     );
                     let error = crate::compile(&source).unwrap_err();
@@ -491,7 +491,7 @@ pub type Item { pub extra: String, pub value: Int }
             "func borrowed(item: &Value) -> &[item] Value { let alias = & item\n& alias }",
         ] {
             let source = format!(
-                "{definitions}\n{declaration}\nfunc main() -> Int {{ let item = Item {{ extra: \"preserve\", value: 1 }}\nborrowed(item).reset()\nitem.extra.length }}"
+                "{definitions}\n{declaration}\nfunc main() -> Int {{ let item = Item {{ extra: \"preserve\", value: 1 }}\nborrowed(item).reset()\nitem.extra.length() }}"
             );
             let error = crate::compile(&source).unwrap_err();
             assert!(

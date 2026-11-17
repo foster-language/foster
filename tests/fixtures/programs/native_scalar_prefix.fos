@@ -22,10 +22,10 @@ func main() -> Int {
     builder.append("aλ🙂")
     let original = (move builder).finish()
     let copied = original.copy()
-    let bytes = original.bytes
+    let bytes = original.bytes()
     original = "replaced"
     assert(copied == "aλ🙂" && copied.byte_length() == 7)
-    assert(bytes.length == 7 && bytes.hex() == "61cebbf09f9982")
+    assert(bytes.length() == 7 && bytes.hex() == "61cebbf09f9982")
     assert(original == "replaced")
     let count = 99
     let predicate = [& count, & resource] (c: &CodePoint) -> {

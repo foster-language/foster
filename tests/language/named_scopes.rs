@@ -15,7 +15,7 @@ func main() -> Int {
     assert(:binding { let hidden = 1 } == ())
     assert(:request == :request)
     assert(:repeat { :repeat { 42 } } == 42)
-    assert(:text { "hello".length } == 5)
+    assert(:text { "hello".length() } == 5)
     branch :request {
         :request -> answer
         _ -> intermediate
@@ -99,7 +99,7 @@ func main() -> Int {
         let local = "hello"
         move local
     }
-    assert(text.length == 5)
+    assert(text.length() == 5)
     borrowed.value
 }
 "#

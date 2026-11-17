@@ -191,7 +191,7 @@ impl Checker<'_> {
                     .unwrap_or_else(|| FRAME_GROUP.to_owned());
                 self.local_groups.insert(*local, group);
                 self.locals.insert(*local, value.clone());
-                Ok(Some(value))
+                Ok(Some(self.statement_unit(value)))
             }
             hir::Stmt::Assign {
                 local,
@@ -229,7 +229,7 @@ impl Checker<'_> {
                             "assigned value has an incompatible type",
                         )
                     })?;
-                Ok(Some(value))
+                Ok(Some(self.statement_unit(value)))
             }
             hir::Stmt::Set {
                 place,
@@ -262,9 +262,18 @@ impl Checker<'_> {
                             "stored value has an incompatible type",
                         )
                     })?;
-                Ok(Some(value))
+                Ok(Some(self.statement_unit(value)))
             }
             hir::Stmt::Expr(expression) => Ok(Some(self.infer_expression(function, *expression)?)),
+        }
+    }
+
+    /// Storage changes produce unit only when their right-hand side completes.
+    fn statement_unit(&self, value: Ty) -> Ty {
+        if self.resolved(value) == Ty::Never {
+            Ty::Never
+        } else {
+            Ty::Unit
         }
     }
 

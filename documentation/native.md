@@ -851,7 +851,7 @@ Call-region constructor checks resolve that type to its managed layout, retainin
 cleanup and nonpublication requirements. `String.copy()` constructs an independent wrapper in
 Foster, exposing its allocation to existing result-storage and region analysis while sharing
 immutable byte storage. These wrappers retain their normal headers and cleanup actions.
-Argument field access and indexing use ordinary record/list instructions. `.bytes` retains the
+Argument field access and indexing use ordinary record/list instructions. `.bytes()` retains the
 underlying immutable Bytes, and `String.from_utf8(move bytes)` validates and constructs a String
 in Foster without a decoding intrinsic or native storage copy. Native text property helpers remain
 registry-owned; Unicode classification and numeric text conversion still use runtime primitives.

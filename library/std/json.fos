@@ -86,7 +86,7 @@ impl JsonNumber {
     /// Validates a number alone, without leading/trailing whitespace or other values.
     pub static func parse(text: &String) -> Result<JsonNumber, JsonError> {
         let parser = Parser {
-            data: text.bytes, offset: 0, line: 1, column: 1, max_depth: 0
+            data: text.bytes(), offset: 0, line: 1, column: 1, max_depth: 0
         }
         let number = try parser.number()
         return Result.Error(parser.error("unexpected text after number")) if parser.peek() != -1
@@ -116,8 +116,8 @@ impl JsonNumber {
     /// Converts integer syntax only, checking the complete signed 64-bit range.
     /// Fractions and exponent notation are rejected even when mathematically integral.
     pub func as_int() -> Result<Int, JsonError> {
-        let data = self.spelling.bytes
-        let negative = data[0].int == 45
+        let data = self.spelling.bytes()
+        let negative = data[0].int() == 45
         let index = branch {
             negative -> 1 _ -> 0
         }
@@ -126,8 +126,8 @@ impl JsonNumber {
         let last = branch {
             negative -> 8 _ -> 7
         }
-        while index < data.length {
-            let digit = data[index].int - 48
+        while index < data.length() {
+            let digit = data[index].int() - 48
             return Result.Error(failure(JsonErrorKind.NumberRange, "number is not integer syntax")) if digit < 0 || digit > 9
             return Result.Error(failure(JsonErrorKind.NumberRange, "number is outside Int range")) if number < -922337203685477580 || (number == -922337203685477580 && digit > last)
             number = number * 10 - digit
@@ -201,7 +201,7 @@ impl JsonValue {
         branch self {
             JsonValue.Object(members) -> {
                 let index = 0
-                while index < members.length {
+                while index < members.length() {
                     return Option.Some(members[index].value.copy()) if members[index].key == key
                     index = index + 1
                 }
@@ -214,7 +214,7 @@ impl JsonValue {
     pub func at(index: Int) -> Option<JsonValue> {
         branch self {
             JsonValue.Array(values) -> branch {
-                index < 0 || index >= values.length -> Option.None
+                index < 0 || index >= values.length() -> Option.None
                 _ -> Option.Some(values[index].copy())
             }
             _ -> Option.None
@@ -266,7 +266,7 @@ pub func parse_bytes(source: &Bytes) -> Result<JsonValue, JsonError> {
 pub func parse_with(source: &String, options: &JsonParseOptions) -> Result<JsonValue, JsonError> {
     return Result.Error(failure(JsonErrorKind.InvalidOptions, "max_depth must be in 0..256")) if options.max_depth < 0 || options.max_depth > 256
     let parser = Parser {
-        data: source.bytes, offset: 0, line: 1, column: 1, max_depth: options.max_depth
+        data: source.bytes(), offset: 0, line: 1, column: 1, max_depth: options.max_depth
     }
     let value = try parser.value(0)
     parser.space()
@@ -316,7 +316,7 @@ impl Parser {
     /// Returns the current byte, or -1 at EOF.
     func peek() -> Int {
         branch {
-            self.offset < self.data.length -> self.data[self.offset].int _ -> -1
+            self.offset < self.data.length() -> self.data[self.offset].int() _ -> -1
         }
     }
     /// Consumes one byte, tracking LF-delimited lines and byte columns.
@@ -373,8 +373,8 @@ impl Parser {
     }
     /// Matches one fixed ASCII literal, stopping at its first mismatch.
     func literal(expected: &String) -> Result<(), JsonError> {
-        for byte in expected.bytes {
-            return Result.Error(self.error("invalid JSON literal")) if self.peek() != byte.int
+        for byte in expected.bytes() {
+            return Result.Error(self.error("invalid JSON literal")) if self.peek() != byte.int()
             self.take()
         }
         Result.Ok(())
@@ -446,7 +446,7 @@ impl Parser {
                         116 -> output.push(Byte.unchecked(9))
                         117 -> {
                             let scalar = try self.unicode_escape()
-                            output.extend(from_code_point(scalar).as_string().bytes)
+                            output.extend(from_code_point(scalar).as_string().bytes())
                         }
                         _ -> {
                             return Result.Error(self.error("invalid JSON string escape"))
@@ -581,7 +581,7 @@ type Writer {
 impl Writer {
     /// Appends UTF-8 bytes without changing their scalar content.
     func text(text: &String) -> () {
-        self.output.extend(text.bytes)
+        self.output.extend(text.bytes())
     }
     /// Emits a line break and indentation only in pretty mode.
     func line(depth: Int) -> () {
@@ -597,8 +597,8 @@ impl Writer {
     /// Emits a quoted string with mandatory JSON escapes and literal Unicode text.
     func string(value: &String) -> () {
         self.output.push(Byte.unchecked(34))
-        for byte in value.bytes {
-            let code = byte.int
+        for byte in value.bytes() {
+            let code = byte.int()
             branch {
                 code == 34 -> self.text("\\\"")
                 code == 92 -> self.text("\\\\")
@@ -633,7 +633,7 @@ impl Writer {
                 try self.depth(depth)
                 self.text("[")
                 let index = 0
-                while index < values.length {
+                while index < values.length() {
                     if index > 0 self.text(",")
                     self.line(depth + 1)
                     branch values.borrow(index) {
@@ -652,7 +652,7 @@ impl Writer {
                 self.text("{")
                 let keys = []
                 let index = 0
-                while index < members.length {
+                while index < members.length() {
                     branch members.borrow(index) {
                         Option.Some(member) -> {
                             let key = member.key.copy()

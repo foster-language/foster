@@ -182,7 +182,7 @@ func main() -> Int {
     let values = [20, 22]
     let cursor = values.iterator()
     let total = iter::borrow_fold(cursor, 0, (sum: Int, value: &Int) -> sum + value)
-    assert(values.length == 2)
+    assert(values.length() == 2)
     total
 }
 ```
@@ -237,7 +237,7 @@ func main() -> Int {
 
 Binding patterns accept field bindings, `_`, and nested records. Literal and enum
 case tests belong in `branch` patterns. Field privacy still applies; destructuring
-selects stored fields, not methods or computed properties. Function parameters
+selects stored fields, not methods or their results. Function parameters
 continue to use ordinary named parameters.
 
 ## Find library declarations
@@ -346,10 +346,33 @@ func main() -> Int {
 
 `let` introduces a mutable binding. Assign with `=` afterward; do not redeclare
 the same binding to update it. Local types are inferred from expressions.
-Newlines separate statements. A block's final statement normally determines its result.
-A function or method explicitly declared `-> ()` evaluates and discards its implicit
-result, so an assignment or call needs no trailing `()`. Explicit early returns still use
-`return ()`. Without a result annotation, keep a final `()` when unit is intended.
+Newlines separate statements. A body's final expression supplies its result. Bindings,
+assignments, and nested function declarations produce `()`. Result annotations check
+that result: `-> ()` does not discard a final non-unit value. Follow such an expression
+with `()` when you want to discard its result. Empty bodies, assertions, completed
+loops, and completing `if` statements already produce unit. Use `return ()` for an
+early unit return.
+
+```foster
+func increment(value: &Int) -> Int {
+    value = value + 1
+    value
+}
+
+func update(value: &Int) -> () {
+    increment(value)
+    ()
+}
+
+func main() -> Int {
+    let answer = 41
+    update(answer)
+    answer
+}
+```
+
+The assignment in `increment` produces unit; the separate `value` expression returns
+the new number. `update` evaluates that call, then produces unit explicitly.
 
 Records use `type Name { ... }`, construction uses `Name { field: value }`,
 and implementations use `impl Name { ... }`. Use `pub` on declarations and fields
@@ -611,8 +634,8 @@ import core.string.String
 type BorrowLength = func(&String) -> Int
 type OwnedLength = func(String) -> Int
 
-func length(text: &String) -> Int { text.length }
-func take_length(text: String) -> Int { text.length }
+func length(text: &String) -> Int { text.length() }
+func take_length(text: String) -> Int { text.length() }
 func read_with(action: &BorrowLength, text: &String) -> Int { action(text) }
 func take_with(action: &OwnedLength, text: String) -> Int { action(move text) }
 
@@ -644,14 +667,14 @@ func bump(counter: &Counter) -> () [mut counter] {
 }
 
 func consume_length(text: String) -> Int [consume text] {
-    text.length
+    text.length()
 }
 
 func main() -> Int {
     let text = "hello"
     let saved = text.copy()
     let size = consume_length(move text)
-    assert(saved.length == 5)
+    assert(saved.length() == 5)
     let counter = Counter { value: 0 }
     bump(& counter)
     let factor = 7
@@ -688,7 +711,7 @@ import core.string.String
 
 func main() -> Int {
     let name = Option.Some("Foster")
-    let length = name.as_ref().map((text: &String) -> text.length).unwrap_or(0)
+    let length = name.as_ref().map((text: &String) -> text.length()).unwrap_or(0)
     assert(name.present?())
     let saved = name.copy_option()
     let text = (move name).unwrap_or("")
@@ -739,9 +762,9 @@ See [type patterns](language-design.md#type-patterns) for the bounds.
 | `let` means immutable | Ordinary locals and stored fields are mutable, subject to ownership and effects |
 | `if/else` or a ternary chooses a value | Use `branch` |
 | `module.function()` calls a module function | Use `module::function()`; `.` is for types and values |
-| A zero-argument method is a property | Call `.method()`; stored/computed members use `.member` |
+| A zero-argument method is a property | Call `.method()` for every computation; stored fields use `.field` |
 | A public record exposes every field | Field visibility is independent |
-| Strings count bytes or scalars with `.length` | `String.length` counts grapheme clusters; see [Unicode](unicode.md) |
+| Strings count bytes or scalars with `.length()` | `String.length()` counts grapheme clusters; see [Unicode](unicode.md) |
 | Any element can be copied out of a list | Copying methods include `copy` in the name and require `Copy` at compile time |
 | All collection methods preserve the collection | Some consume it; inspect source effects before reusing it |
 | Familiar numeric edge cases are handled automatically | Read bounds, overflow, and division preconditions in the method comments |
@@ -772,7 +795,7 @@ func main() -> Int {
 
 ## Byte encoding
 
-Core values expose their default encoding through the read-only `.bytes` property.
+Core values expose their default encoding through the read-only `.bytes()` method.
 Numeric defaults use little-endian; text uses UTF-8. Choose numeric byte order with
 `to_le_bytes()` or `to_be_bytes()`. A Float's default is binary64; use the explicit
 binary32 methods for GPU data. These operations preserve their receiver.
@@ -791,7 +814,7 @@ import core.bytes
 
 func main() -> Int {
     let value = 42
-    assert(value.bytes.hex() == "2a00000000000000")
+    assert(value.bytes().hex() == "2a00000000000000")
     assert(value.to_be_bytes().hex() == "000000000000002a")
     assert(1.0.to_f32_le_bytes().hex() == "0000803f")
     value

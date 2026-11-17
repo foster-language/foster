@@ -38,7 +38,7 @@ pub type Buffer<T> {
 impl Buffer<T> {
     /// Returns the number of initialized elements.
     pub func length() -> Int {
-        self.storage.length
+        self.storage.length()
     }
 
     /// Copies the scalar at index. Fails unless 0 <= index < length().
@@ -57,7 +57,7 @@ impl Buffer<T> {
     /// Borrows the half-open range [start, end), without copying its elements.
     /// Asserts unless 0 <= start <= end <= length().
     pub func view(start: Int, end: Int) -> BufferView<&[self] Buffer<T>> {
-        assert(start >= 0 && end >= start && end <= self.storage.length, "Buffer view out of bounds")
+        assert(start >= 0 && end >= start && end <= self.storage.length(), "Buffer view out of bounds")
         BufferView {
             source: & self, start, count: end - start
         }

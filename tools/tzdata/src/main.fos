@@ -27,14 +27,14 @@ func canonical(value: &String) -> String {
 }
 
 func before(left: &String, right: &String) -> Bool {
-    let a = left.bytes
-    let b = right.bytes
+    let a = left.bytes()
+    let b = right.bytes()
     let index = 0
-    while index < a.length && index < b.length {
-        if a[index].int != b[index].int return a[index].int < b[index].int
+    while index < a.length() && index < b.length() {
+        if a[index].int() != b[index].int() return a[index].int() < b[index].int()
         index = index + 1
     }
-    a.length < b.length
+    a.length() < b.length()
 }
 
 func files(directory: &String, prefix: &String) -> List<String> {
@@ -57,7 +57,7 @@ func files(directory: &String, prefix: &String) -> List<String> {
     }
     // Directory-first traversal is not globally lexicographic (e.g. GMT vs GMT+0).
     let index = 1
-    while index < output.length {
+    while index < output.length() {
         let position = index
         while position > 0 && before(output[position], output[position - 1]) {
             let previous = output[position - 1].copy()
@@ -71,9 +71,9 @@ func files(directory: &String, prefix: &String) -> List<String> {
 }
 
 func label(name: &String) -> String {
-    assert(name.length <= 40, "zone identifier too long")
+    assert(name.length() <= 40, "zone identifier too long")
     let value = name.copy()
-    while value.length < 40 {
+    while value.length() < 40 {
         value = value + " "
     }
     value
@@ -92,10 +92,10 @@ func tables(zones: &String, names: &List<String>) -> String {
     for name in names {
         let payload = tzif::payload(tzif::parse(support::read_bytes(zones + "/" + name)))
         let index = 0
-        while index < payloads.length && payloads[index] != payload {
+        while index < payloads.length() && payloads[index] != payload {
             index = index + 1
         }
-        if index == payloads.length payloads.push(payload.copy())
+        if index == payloads.length() payloads.push(payload.copy())
         records.append(label(name) + support::padded(index, 4, false))
     }
     let positions = StringBuilder.empty()
@@ -106,7 +106,7 @@ func tables(zones: &String, names: &List<String>) -> String {
         rules.append(payload)
         position = position + payload.byte_length()
     }
-    println(VERSION + ": " + names.length.as_string() + " identifiers, " + payloads.length.as_string() + " distinct rule sets")
+    println(VERSION + ": " + names.length().as_string() + " identifiers, " + payloads.length().as_string() + " distinct rule sets")
     let output = "//! Generated from IANA " + VERSION + "; do not edit. See tools/tzdata/src/main.fos.\n"
     output = output + "\n/// Returns the pinned IANA release.\npub func version() -> String { " + quoted(VERSION) + " }\n"
     output = output + "\n/// Returns sorted, fixed-width identifier/index records.\npub func names() -> String { " + quoted((move records).finish()) + " }\n"
@@ -156,7 +156,7 @@ func references(oracle: &String, zones: &String, names: &List<String>) -> String
             arguments.push(instant.copy())
         }
         let offsets = support::command(oracle, arguments).trim().split("\n")
-        assert(offsets.length == 8, "incomplete reference offsets")
+        assert(offsets.length() == 8, "incomplete reference offsets")
         result.append(label(name))
         for offset in offsets {
             result.append(support::padded(support::decimal(offset.copy().trim()), 7, true))
@@ -174,7 +174,7 @@ func main(args: &Arguments) -> Int {
     let check = false
     let reference = false
     let index = 0
-    while index < args.values.length {
+    while index < args.values.length() {
         let option = args.values[index].copy()
         branch {
             option == "--check" -> {
@@ -190,7 +190,7 @@ func main(args: &Arguments) -> Int {
             _ -> {
                 assert(option == "--root" || option == "--archives" || option == "--work" || option == "--cc", "unknown option: " + option)
                 index = index + 1
-                assert(index < args.values.length, "missing option value")
+                assert(index < args.values.length(), "missing option value")
                 let value = args.values[index].copy()
                 branch {
                     option == "--root" -> {
@@ -245,7 +245,7 @@ func main(args: &Arguments) -> Int {
     }
     support::command(zic, inputs)
     let names = files(zones, "")
-    assert(names.length > 0, "no generated zones")
+    assert(names.length() > 0, "no generated zones")
     branch {
         reference -> {
             let oracle = work + "/reference" + extension
@@ -265,6 +265,6 @@ func main(args: &Arguments) -> Int {
 }
 
 test "identifier padding and ASCII string emission" {
-    assert(label("UTC").length == 40)
+    assert(label("UTC").length() == 40)
     assert(quoted("a\nb") == "\"a\\u000ab\"")
 }

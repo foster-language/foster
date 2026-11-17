@@ -23,18 +23,18 @@ func literal_state() -> ScanState {
 }
 
 func close_literal(state: &ScanState) -> () {
-    state.mode = state.parents[state.parents.length - 1]
-    state.parents.remove(state.parents.length - 1)
+    state.mode = state.parents[state.parents.length() - 1]
+    state.parents.remove(state.parents.length() - 1)
     ()
 }
 
 // Both formatting passes use the same literal boundaries, including nested expressions.
 func literal_step(points: &Bytes, index: &Int, state: &ScanState) -> Int {
-    let c = points[index].int
+    let c = points[index].int()
     let next = branch {
-        index + 1 < points.length -> points[index + 1].int _ -> 0
+        index + 1 < points.length() -> points[index + 1].int() _ -> 0
     }
-    let triple = c == 34 && next == 34 && index + 2 < points.length && points[index + 2].int == 34
+    let triple = c == 34 && next == 34 && index + 2 < points.length() && points[index + 2].int() == 34
     if state.comment == -1 {
         if c == 10 state.comment = 0
         return 1
@@ -68,7 +68,7 @@ func literal_step(points: &Bytes, index: &Int, state: &ScanState) -> Int {
             }
             if c == 37 {
                 let end = index + 1
-                while end < points.length && points[end].int != 37 {
+                while end < points.length() && points[end].int() != 37 {
                     end = end + 1
                 }
                 return end - index + 1
@@ -123,9 +123,9 @@ func begins_declaration(line: &String) -> Bool {
 
 func continues_type(lines: &List<String>, start: &Int) -> Bool {
     let index = start
-    while index < lines.length {
+    while index < lines.length() {
         let text = lines[index].copy().trim()
-        return text.starts_with?("|") || text.starts_with?("&") || text.starts_with?("implements") || text.starts_with?("{") if !text.empty?
+        return text.starts_with?("|") || text.starts_with?("&") || text.starts_with?("implements") || text.starts_with?("{") if !text.empty?()
         index = index + 1
     }
     false
@@ -134,8 +134,8 @@ func continues_type(lines: &List<String>, start: &Int) -> Bool {
 func closers(line: &String, state: &ScanState) -> Int {
     return 0 if state.depth != 0 || state.mode != 0
     let count = 0
-    for point in line.bytes {
-        let value = point.int
+    for point in line.bytes() {
+        let value = point.int()
         break if value != 125 && value != 41 && value != 93
         count = count + 1
     }
@@ -143,12 +143,12 @@ func closers(line: &String, state: &ScanState) -> Int {
 }
 
 func scan(line: &String, indent: &Int, state: &ScanState) -> () {
-    let characters = line.bytes
+    let characters = line.bytes()
     let index = 0
-    while index < characters.length {
-        let character = characters[index].int
+    while index < characters.length() {
+        let character = characters[index].int()
         let next = branch {
-            index + 1 < characters.length -> characters[index + 1].int _ -> 0
+            index + 1 < characters.length() -> characters[index + 1].int() _ -> 0
         }
         if state.depth == 0 {
             let width = literal_step(characters, index, state)
@@ -188,7 +188,7 @@ func scan(line: &String, indent: &Int, state: &ScanState) -> () {
                 state.indents.push(indent + 1)
             }
             character == 125 || character == 41 || character == 93 -> {
-                state.indents.remove(state.indents.length - 1)
+                state.indents.remove(state.indents.length() - 1)
                 ()
             }
             _ -> ()
@@ -201,7 +201,7 @@ func scan(line: &String, indent: &Int, state: &ScanState) -> () {
 
 // Insert structural line breaks without interpreting braces inside literals or comments.
 func expand_braces(source: &String) -> String {
-    let points = source.bytes
+    let points = source.bytes()
     let output = []
     let literal = literal_state()
     let depth = 0
@@ -209,10 +209,10 @@ func expand_braces(source: &String) -> String {
     let pending = false
     let line_start = true
     let index = 0
-    while index < points.length {
-        let value = points[index].int
+    while index < points.length() {
+        let value = points[index].int()
         let next = branch {
-            index + 1 < points.length -> points[index + 1].int _ -> 0
+            index + 1 < points.length() -> points[index + 1].int() _ -> 0
         }
         if depth == 0 && !line_comment {
             let width = literal_step(points, index, literal)
@@ -222,7 +222,7 @@ func expand_braces(source: &String) -> String {
                 let end = index + width
                 while index < end {
                     output.push(points[index])
-                    line_start = points[index].int == 10
+                    line_start = points[index].int() == 10
                     index = index + 1
                 }
                 continue
@@ -263,13 +263,13 @@ func expand_braces(source: &String) -> String {
                 branch {
                     value == 123 -> {
                         let following = index + 1
-                        while following < points.length {
-                            let code = points[following].int
+                        while following < points.length() {
+                            let code = points[following].int()
                             break if code != 32 && code != 9 && code != 10
                             following = following + 1
                         }
                         branch {
-                            following < points.length && points[following].int == 125 -> {
+                            following < points.length() && points[following].int() == 125 -> {
                                 output.push(points[following])
                                 index = following
                             }
@@ -280,14 +280,14 @@ func expand_braces(source: &String) -> String {
                     }
                     value == 125 -> {
                         let following = index + 1
-                        while following < points.length {
-                            let code = points[following].int
+                        while following < points.length() {
+                            let code = points[following].int()
                             break if code != 32 && code != 9
                             following = following + 1
                         }
-                        if following < points.length {
-                            let code = points[following].int
-                            let guarded = following + 1 < points.length && points[following].int == 105 && points[following + 1].int == 102
+                        if following < points.length() {
+                            let code = points[following].int()
+                            let guarded = following + 1 < points.length() && points[following].int() == 105 && points[following + 1].int() == 102
                             pending = !guarded && code >= 65 && code <= 90 || !guarded && code >= 97 && code <= 122 || code == 95
                         }
                     }
@@ -335,12 +335,12 @@ func format(source: &String) -> String {
     let previous_blank = false
     let type_continuation = false
     let line_index = 0
-    while line_index < lines.length {
+    while line_index < lines.length() {
         if state.mode != 0 || state.depth > 0 {
             let literal_line = lines[line_index].copy()
             output.push(literal_line.copy())
             scan(literal_line, branch {
-                state.indents.empty? -> 0 _ -> state.indents[state.indents.length - 1]
+                state.indents.empty?() -> 0 _ -> state.indents[state.indents.length() - 1]
             }, state)
             line_index = line_index + 1
             previous_blank = false
@@ -355,8 +355,8 @@ func format(source: &String) -> String {
             _ -> lines[line_index].copy().trim()
         }
         line_index = line_index + 1
-        if content.empty? {
-            if !output.empty? && !previous_blank output.push("")
+        if content.empty?() {
+            if !output.empty?() && !previous_blank output.push("")
             previous_blank = true
             continue
         }
@@ -368,15 +368,15 @@ func format(source: &String) -> String {
         }
         let leading = closers(content, state)
         let retained = branch {
-            state.indents.length >= leading -> state.indents.length - leading _ -> 0
+            state.indents.length() >= leading -> state.indents.length() - leading _ -> 0
         }
         let indent = 0
         branch {
             leading > 0 -> {
-                if retained < state.indents.length indent = state.indents[retained] - 1
+                if retained < state.indents.length() indent = state.indents[retained] - 1
             }
-            !state.indents.empty? -> {
-                indent = state.indents[state.indents.length - 1]
+            !state.indents.empty?() -> {
+                indent = state.indents[state.indents.length() - 1]
             }
             _ -> ()
         }
@@ -384,13 +384,13 @@ func format(source: &String) -> String {
         let header = text.starts_with?("type ") || text.starts_with?("interface ") || text.starts_with?("enum ") || text.starts_with?("impl ") || text.starts_with?("impl<")
         if type_continuation && !header && indent < 1 indent = 1
         let joins = false
-        if type_continuation && !output.empty? {
-            let last = declaration(output[output.length - 1].copy().trim())
+        if type_continuation && !output.empty?() {
+            let last = declaration(output[output.length() - 1].copy().trim())
             joins = last.starts_with?("enum ") && last.ends_with?("=")
         }
         branch {
             joins -> {
-                output[output.length - 1] = output[output.length - 1] + " " + content
+                output[output.length() - 1] = output[output.length() - 1] + " " + content
             }
             _ -> {
                 let prefix = ""
@@ -403,11 +403,11 @@ func format(source: &String) -> String {
             }
         }
         scan(content, indent, state)
-        if type_continuation && state.indents.empty? && !header && !next_continues && !content.ends_with?(",") && !content.ends_with?("implements") type_continuation = false
+        if type_continuation && state.indents.empty?() && !header && !next_continues && !content.ends_with?(",") && !content.ends_with?("implements") type_continuation = false
     }
-    while !output.empty? {
-        break if !output[output.length - 1].empty?
-        output.remove(output.length - 1)
+    while !output.empty?() {
+        break if !output[output.length() - 1].empty?()
+        output.remove(output.length() - 1)
     }
     output.join("\n") + "\n"
 }

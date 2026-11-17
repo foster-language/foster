@@ -21,8 +21,8 @@ type SourceWorker {
 
 func contains(source: &String, word: &String) -> Bool {
     branch {
-        word.empty? -> true
-        source.empty? -> false
+        word.empty?() -> true
+        source.empty?() -> false
         source.scalar_head() == word.scalar_head() -> contains_prefix_or_rest(source, word)
         _ -> contains(source.scalar_rest(), word)
     }
@@ -30,8 +30,8 @@ func contains(source: &String, word: &String) -> Bool {
 
 func prefix(source: &String, word: &String) -> Bool {
     branch {
-        word.empty? -> true
-        source.empty? -> false
+        word.empty?() -> true
+        source.empty?() -> false
         source.scalar_head() != word.scalar_head() -> false
         _ -> prefix(source.scalar_rest(), word.scalar_rest())
     }

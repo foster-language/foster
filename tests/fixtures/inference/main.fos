@@ -7,7 +7,7 @@ func add_one(value: &Int) {
 }
 
 func first(values) {
-    return "" if values.empty?
+    return "" if values.empty?()
     values[0]
 }
 

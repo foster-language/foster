@@ -12,9 +12,9 @@ impl Resource {
 func pure_callable(first: Bool) -> func() -> Int {
     let text = "kept"
     branch first {
-        true -> [move text] () -> text.bytes.length
+        true -> [move text] () -> text.bytes().length()
         false -> [move text] () -> {
-            assert(text.bytes.length == 4)
+            assert(text.bytes().length() == 4)
             panic("effects stopped")
         }
     }
@@ -35,7 +35,7 @@ func owned_callable(first: Bool) -> func() -> Bool {
         }
         false -> {
             let text = "quiet"
-            [move text] () -> text.bytes.length == 5
+            [move text] () -> text.bytes().length() == 5
         }
     }
 }

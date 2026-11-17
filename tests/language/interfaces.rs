@@ -6,7 +6,7 @@ fn interface_implementations_cannot_add_algorithms_or_factories() {
         "pub func extra() -> Int { 42 }",
         "func value() -> Int { 42 }",
         "pub static func make() -> Int { 42 }",
-        "pub func value(text: &String) -> Int { text.length }",
+        "pub func value(text: &String) -> Int { text.length() }",
         "pub func value<T>() -> Int { 42 }",
     ] {
         let source = format!(

@@ -359,7 +359,7 @@ func main() -> Int {
     let item = Item { value: 1, text: "kept" }
     item.set(42)
     let text = item.view_text()
-    assert(text.length == 4)
+    assert(text.length() == 4)
     item.choose(true)
 }
 "#,

@@ -161,7 +161,7 @@ impl WeightedIndex {
 
     /// Returns the number of weighted outcomes.
     pub func length() -> Int {
-        self.weights_value.length
+        self.weights_value.length()
     }
 
     /// Returns the sum of all configured weights.
@@ -208,7 +208,7 @@ func below_endpoint(start: Float, end: Float) -> Float {
 
 /// Accumulates validated weights without exceeding the portable source capacity.
 func weight_total(weights: &List<Int>, index: Int, total: Int) -> Result<Int, RandomError> {
-    return Result.Ok(total) if index >= weights.length
+    return Result.Ok(total) if index >= weights.length()
     let weight = weights[index]
     return failure("weighted", weight, "weights must not be negative") if weight < 0
     return failure("weighted", weight, "total weight must not exceed 2147483646") if weight > 2147483646 - total

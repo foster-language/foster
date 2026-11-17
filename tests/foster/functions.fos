@@ -23,7 +23,7 @@ func make_multiplier(factor: &Int) {
 }
 
 func consume_text(value: String) -> Int [consume value] {
-    value.length
+    value.length()
 }
 
 func invoke(action: &func(String) -> Int, value: String) -> Int [consume value] {

@@ -27,12 +27,12 @@ impl ListStack<T> {
     }
     /// Returns the stored element count.
     pub func length() -> Int {
-        self.values.length
+        self.values.length()
     }
     /// Borrows elements in removal order; results retain this collection's lifetime.
     pub func iterator() -> BorrowIterator<&[self] T> {
         StackIterator {
-            source: & self.values, index: self.values.length
+            source: & self.values, index: self.values.length()
         }
     }
     /// Consumes storage and transfers elements in removal order.
@@ -45,7 +45,7 @@ impl ListStack<T> {
     }
     /// Removes and transfers an endpoint value; preserves remaining elements.
     pub func pop() -> Option<T> {
-        self.values.remove(self.values.length - 1)
+        self.values.remove(self.values.length() - 1)
     }
 }
 impl ListStack<T & Copy> {

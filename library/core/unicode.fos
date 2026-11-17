@@ -16,7 +16,7 @@
 //! for comparisons that ignore case. Segmentation finds boundaries between clusters.
 //! None of these operations draws text or chooses fonts.
 //!
-//! Use String.length and String.slice for grapheme-based text operations. Use
+//! Use String.length() and String.slice() for grapheme-based text operations. Use
 //! String.code_points() or StringCursor when you need individual scalars, and
 //! String.byte_length() for UTF-8 storage size. Numeric IDs in this module serve
 //! the library algorithms; CodePoint offers named categories and classification methods.
@@ -55,11 +55,11 @@ pub func grapheme_end(source: &StringCursor) -> Int {
                     scalar == 10 -> 2
                     scalar < 32 || scalar >= 127 && scalar <= 159 || scalar == 173 -> 3
                     scalar < 768 -> 0
-                    _ -> range_value(data::grapheme_break().bytes, scalar)
+                    _ -> range_value(data::grapheme_break().bytes(), scalar)
                 }
-                let emoji = scalar == 169 || scalar == 174 || scalar >= 768 && range_value(data::extended_pictographic().bytes, scalar) == 1
+                let emoji = scalar == 169 || scalar == 174 || scalar >= 768 && range_value(data::extended_pictographic().bytes(), scalar) == 1
                 let indic = branch {
-                    scalar < 768 -> 0 _ -> range_value(data::indic_conjunct_break().bytes, scalar)
+                    scalar < 768 -> 0 _ -> range_value(data::indic_conjunct_break().bytes(), scalar)
                 }
                 let hangul_l = previous == 9 && (current == 9 || current == 10 || current == 12 || current == 13)
                 let hangul_v = (previous == 12 || previous == 10) && (current == 10 || current == 11)
@@ -104,7 +104,7 @@ func hex(table: &Bytes, offset: Int, width: Int) -> Int {
     let value = 0
     let index = 0
     while index != width {
-        let digit = table[offset + index].int
+        let digit = table[offset + index].int()
         value = value * 16 + branch {
             digit <= 57 -> digit - 48 _ -> digit - 55
         }
@@ -116,7 +116,7 @@ func hex(table: &Bytes, offset: Int, width: Int) -> Int {
 /// Returns the first record whose key is at least point, or the record count.
 func lower_bound(table: &Bytes, point: Int, width: Int, key_offset: Int) -> Int {
     let low = 0
-    let high = table.length / width
+    let high = table.length() / width
     while low < high {
         let middle = low + (high - low) / 2
         branch {
@@ -134,7 +134,7 @@ func lower_bound(table: &Bytes, point: Int, width: Int, key_offset: Int) -> Int 
 /// Searches sorted inclusive ranges; omitted code points have value zero.
 func range_value(table: &Bytes, point: Int) -> Int {
     let offset = lower_bound(table, point, 14, 6) * 14
-    return 0 if offset == table.length
+    return 0 if offset == table.length()
     return 0 if hex(table, offset, 6) > point
     hex(table, offset + 12, 2)
 }
@@ -146,13 +146,13 @@ func bit?(bits: Int, mask: Int) -> Bool {
 
 /// Returns the pinned General_Category index used by core.code_point.
 pub func category(point: Int) -> Int {
-    range_value(data::categories().bytes, point)
+    range_value(data::categories().bytes(), point)
 }
 
 /// Evaluates a Unicode classification property; property IDs are internal library details.
 pub func property(point: Int, property: Int) -> Bool {
     let category = category(point)
-    let bits = range_value(data::properties().bytes, point)
+    let bits = range_value(data::properties().bytes(), point)
     branch {
         property == 0 -> category >= 1 && category <= 5
         property == 1 -> bit?(bits, 1)
@@ -177,12 +177,12 @@ pub func property(point: Int, property: Int) -> Bool {
 /// Applies simple lowercase (0), uppercase (1), or titlecase (2) to a valid scalar.
 pub func simple_case(point: Int, mode: Int) -> CodePoint {
     let table = branch {
-        mode == 0 -> data::simple_lower().bytes
-        mode == 1 -> data::simple_upper().bytes
-        _ -> data::simple_title().bytes
+        mode == 0 -> data::simple_lower().bytes()
+        mode == 1 -> data::simple_upper().bytes()
+        _ -> data::simple_title().bytes()
     }
     let offset = lower_bound(table, point, 12, 0) * 12
-    return from_code_point(point) if offset == table.length
+    return from_code_point(point) if offset == table.length()
     return from_code_point(point) if hex(table, offset, 6) != point
     from_code_point(hex(table, offset + 6, 6))
 }
@@ -191,16 +191,16 @@ pub func simple_case(point: Int, mode: Int) -> CodePoint {
 /// Lowercase handles Final_Sigma in linear time; no locale tailoring or normalization.
 pub func change_case(text: &String, mode: Int) -> String {
     let table = branch {
-        mode == 0 -> data::lower().bytes
-        mode == 1 -> data::upper().bytes
-        _ -> data::fold().bytes
+        mode == 0 -> data::lower().bytes()
+        mode == 1 -> data::upper().bytes()
+        _ -> data::fold().bytes()
     }
-    let properties = data::properties().bytes
+    let properties = data::properties().bytes()
     let points = text.code_points()
     let following = []
     if mode == 0 {
         let next_cased = false
-        let index = points.length
+        let index = points.length()
         while index != 0 {
             index = index - 1
             following.push(next_cased)
@@ -212,10 +212,10 @@ pub func change_case(text: &String, mode: Int) -> String {
     let output = StringBuilder.empty()
     let preceding_cased = false
     let index = 0
-    while index != points.length {
+    while index != points.length() {
         let point = points[index]
         let final_sigma = false
-        if mode == 0 final_sigma = point == 931 && preceding_cased && !following[points.length - index - 1]
+        if mode == 0 final_sigma = point == 931 && preceding_cased && !following[points.length() - index - 1]
         branch {
             final_sigma -> output.push(from_code_point(962))
             _ -> append_mapping(output, table, point)
@@ -233,7 +233,7 @@ pub func change_case(text: &String, mode: Int) -> String {
 func append_mapping(output: &StringBuilder, table: &Bytes, point: Int) -> () {
     let offset = lower_bound(table, point, 25, 0) * 25
     branch {
-        offset == table.length -> output.push(from_code_point(point))
+        offset == table.length() -> output.push(from_code_point(point))
         hex(table, offset, 6) != point -> output.push(from_code_point(point))
         _ -> {
             let count = hex(table, offset + 6, 1)

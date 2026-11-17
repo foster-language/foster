@@ -21,10 +21,10 @@ test "logical operators short circuit" {
 
 test "strings lists and code points retain their values" {
     let text = "Foster"
-    let values = [text.length, 'A' + 1, 40]
+    let values = [text.length(), 'A' + 1, 40]
     values.push(2)
     assert(text == "Foster")
-    assert(values.length == 4)
+    assert(values.length() == 4)
     assert(values[1] == 66)
     assert(values[2] + values[3] == 42)
 }

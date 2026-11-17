@@ -17,7 +17,7 @@ func repeat(value: &String, count: &Int, result: String) -> String [consume resu
 }
 
 func main() -> Int {
-    repeat("Foster λ ", 32, "").reverse().upper().length
+    repeat("Foster λ ", 32, "").reverse().upper().length()
 }
 "#;
 
@@ -52,7 +52,7 @@ func grow(value: &Bytes, count: &Int) -> Bytes {
 }
 
 func main() -> Int {
-    grow("Foster bytes".bytes, 7).hex().length
+    grow("Foster bytes".bytes(), 7).hex().length()
 }
 "#;
 
@@ -68,7 +68,7 @@ func fill(buffer: ByteBuffer, count: &Int) -> ByteBuffer [consume buffer] {
 
 func main() -> Int {
     let buffer = fill(ByteBuffer.with_capacity(512), 512)
-    (move buffer).freeze().length
+    (move buffer).freeze().length()
 }
 "#;
 
@@ -79,7 +79,7 @@ func grow(values: List<Int>, count: &Int) -> List<Int> [consume values] {
     grow(move next, count - 1)
 }
 
-func main() -> Int { grow([], 512).length }
+func main() -> Int { grow([], 512).length() }
 "#;
 
 fn runtime_benchmarks(criterion: &mut Criterion) {
@@ -154,7 +154,7 @@ import core.list
 
 func sum_tail(values: &List<Int>, total: &Int) -> Int {{
     branch {{
-        values.empty? -> total
+        values.empty?() -> total
         _ -> sum_tail(values.copy_rest(), total + values[0])
     }}
 }}

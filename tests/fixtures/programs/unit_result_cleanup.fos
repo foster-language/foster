@@ -13,6 +13,7 @@ func temporary() -> () {
     Resource {
         id: 1
     }
+    ()
 }
 func local() -> () {
     let item = Resource {
@@ -24,9 +25,11 @@ func moved() -> () {
         id: 3
     }
     move item
+    ()
 }
 func borrowed(item: &Resource) -> () {
     item
+    ()
 }
 func make() -> Resource {
     Resource {
@@ -35,6 +38,12 @@ func make() -> Resource {
 }
 func called() -> () {
     make()
+    ()
+}
+func inferred() {
+    let item = Resource {
+        id: 6
+    }
 }
 func main() -> Int {
     temporary()
@@ -45,6 +54,15 @@ func main() -> Int {
     println(30)
     called()
     println(50)
+    inferred()
+    println(60)
+    let action = () -> {
+        let item = Resource {
+            id: 7
+        }
+    }
+    assert(action() == ())
+    println(70)
     :borrow {
         let item = Resource {
             id: 4

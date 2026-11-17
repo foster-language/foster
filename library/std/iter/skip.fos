@@ -42,7 +42,7 @@ pub func skip<T>(cursor: Iterator<T>, amount: Int) -> Iterator<T> [consume curso
 
 test "skipping removes an iterator prefix" {
     let values = iter::collect(skip([1, 2, 3].into_iterator(), 2))
-    assert(values.length == 1)
+    assert(values.length() == 1)
     assert(values[0] == 3)
     ()
 }

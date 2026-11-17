@@ -89,19 +89,7 @@ impl FunctionLowerer<'_> {
             body.push(lowered, statement_span.clone());
         }
         if source.intrinsic.is_none() && !source.body_is_recovery_stub {
-            if source.return_type == Some(ast::TypeExpr::Unit)
-                && self.hir.functions[self.function].test_description.is_none()
-            {
-                // An explicit unit result discards only the implicit body result.
-                // Lower this exactly like a written trailing `()` so effects,
-                // temporary cleanup, and explicit returns retain their usual rules.
-                if !matches!(body.last(), Some(Stmt::Expr(id)) if matches!(self.hir.expressions[*id], Expr::Unit))
-                {
-                    self.append_unit_result(&mut body);
-                }
-            } else {
-                self.complete_unit_result(&mut body, false);
-            }
+            self.complete_unit_result(&mut body);
         }
         self.hir.functions[self.function].parameters = parameters;
         self.hir.functions[self.function].receiver = source
@@ -112,15 +100,8 @@ impl FunctionLowerer<'_> {
     }
 
     /// Materialize implicit unit results before type, ownership, and backend analysis.
-    fn complete_unit_result(
-        &mut self,
-        body: &mut crate::block::Block<Stmt>,
-        expression_result_only: bool,
-    ) {
-        if body.is_empty()
-            || (crate::control_flow::summarize_arm(body).falls_through
-                && (expression_result_only || matches!(body.last(), Some(Stmt::Return { .. }))))
-        {
+    fn complete_unit_result(&mut self, body: &mut crate::block::Block<Stmt>) {
+        if body.is_empty() || crate::control_flow::summarize_arm(body).falls_through {
             self.append_unit_result(body);
         }
     }
@@ -656,7 +637,7 @@ impl FunctionLowerer<'_> {
                         }
                         body.push(lowered_statement, statement_span.clone());
                     }
-                    self.complete_unit_result(&mut body, true);
+                    self.complete_unit_result(&mut body);
                     lowered.push(BranchArm { test, body });
                     self.locals = locals;
                 }

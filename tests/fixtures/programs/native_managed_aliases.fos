@@ -38,8 +38,8 @@ func after(value: &Resource, callback: &func() -> () [reshape $captures]) -> Int
 
 func main() -> Int {
     let buffer = ByteBuffer.empty()
-    buffer.extend("ab".bytes)
-    buffer.extend("cd".bytes)
+    buffer.extend("ab".bytes())
+    buffer.extend("cd".bytes())
     assert((move buffer).freeze().hex() == "61626364", "borrowed byte iterator snapshot")
     let symbol = :old
     assert(symbol_after(symbol, [& symbol] () -> {

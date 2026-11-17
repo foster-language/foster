@@ -72,7 +72,7 @@ test "generic record arguments are inferred" {
         value: 42, remaining: ""
     }
     assert(parsed.value == 42)
-    assert(parsed.remaining.empty?)
+    assert(parsed.remaining.empty?())
 }
 
 test "enum payloads are constructed and matched" {

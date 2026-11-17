@@ -27,7 +27,7 @@ impl ListQueue<T> {
     }
     /// Returns the stored element count.
     pub func length() -> Int {
-        self.values.length
+        self.values.length()
     }
     /// Borrows elements in removal order; results retain this collection's lifetime.
     pub func iterator() -> BorrowIterator<&[self] T> {

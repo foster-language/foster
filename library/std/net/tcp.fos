@@ -51,7 +51,7 @@ impl TcpHost {
     }
     /// Writes UTF-8 text to a host TCP connection.
     static func write(connection: Int, contents: &String) -> Result<(), NetworkError> {
-        TcpHost.write_bytes(connection, contents.bytes)
+        TcpHost.write_bytes(connection, contents.bytes())
     }
     /// Reads bytes from a host TCP connection.
     static func read_bytes(connection: Int, maximum: Int) -> Result<Bytes, NetworkError> = intrinsic("tcp.read_bytes")
@@ -120,7 +120,7 @@ impl TcpEndpoint {
         branch {
             value.scheme().lower() != "tcp" -> invalid_endpoint(value.as_string(), "URI scheme must be tcp")
             !value.path().starts_with?("//") -> invalid_endpoint(value.as_string(), "TCP URI must use //host:port")
-            _ -> parse_authority(value.as_string(), value.path().slice(2, value.path().length))
+            _ -> parse_authority(value.as_string(), value.path().slice(2, value.path().length()))
         }
     }
 
@@ -139,7 +139,7 @@ impl TcpEndpoint {
 
     /// Returns the host address without URI brackets.
     pub func address() -> String {
-        self.address_value.slice(0, self.address_value.length)
+        self.address_value.slice(0, self.address_value.length())
     }
 
     /// Returns the TCP port.
@@ -269,7 +269,7 @@ impl Connection {
 
     /// Writes the complete byte sequence and reports its length.
     pub func write(contents: &Bytes) -> Result<Int, NetworkError> [read self] {
-        written_bytes(TcpHost.write_bytes(self.handle, contents), contents.length)
+        written_bytes(TcpHost.write_bytes(self.handle, contents), contents.length())
     }
 
     /// Flushes the TCP stream's host writer.
@@ -339,7 +339,7 @@ func written_bytes(outcome: Result<(), NetworkError>, length: Int) -> Result<Int
 /// Parses a bracketed or unbracketed TCP authority.
 func parse_authority(value: String, authority: &String) -> Result<TcpEndpoint, NetworkError> {
     branch {
-        authority.empty? -> invalid_endpoint(move value, "TCP URI host must not be empty")
+        authority.empty?() -> invalid_endpoint(move value, "TCP URI host must not be empty")
         authority.starts_with?("[") -> parse_bracketed_authority(move value, authority)
         _ -> parse_unbracketed_authority(move value, authority)
     }
@@ -350,9 +350,9 @@ func parse_unbracketed_authority(value: String, authority: &String) -> Result<Tc
     let separator = final_colon(authority.code_points(), 0, -1)
     branch {
         separator <= 0 -> invalid_endpoint(move value, "TCP URI must include a host and port")
-        separator + 1 >= authority.length -> invalid_endpoint(move value, "TCP URI port must not be empty")
+        separator + 1 >= authority.length() -> invalid_endpoint(move value, "TCP URI port must not be empty")
         authority.slice(0, separator).contains?(":") -> invalid_endpoint(move value, "IPv6 TCP URI hosts must be enclosed in brackets")
-        _ -> endpoint_with_port(move value, authority.slice(0, separator), authority.slice(separator + 1, authority.length))
+        _ -> endpoint_with_port(move value, authority.slice(0, separator), authority.slice(separator + 1, authority.length()))
     }
 }
 
@@ -361,9 +361,9 @@ func parse_bracketed_authority(value: String, authority: &String) -> Result<TcpE
     let closing = first_closing_bracket(authority.code_points(), 0)
     branch {
         closing <= 1 -> invalid_endpoint(move value, "TCP URI contains an invalid bracketed host")
-        closing + 2 >= authority.length -> invalid_endpoint(move value, "TCP URI must include a port after its host")
+        closing + 2 >= authority.length() -> invalid_endpoint(move value, "TCP URI must include a port after its host")
         authority.slice(closing + 1, closing + 2) != ":" -> invalid_endpoint(move value, "TCP URI must separate its host and port with a colon")
-        _ -> endpoint_with_port(move value, authority.slice(1, closing), authority.slice(closing + 2, authority.length))
+        _ -> endpoint_with_port(move value, authority.slice(1, closing), authority.slice(closing + 2, authority.length()))
     }
 }
 
@@ -378,7 +378,7 @@ func endpoint_with_port(value: String, address: String, port_text: &String) -> R
 /// Returns the final colon index or `found` when none remains.
 func final_colon(characters: &List<CodePoint>, index: Int, found: Int) -> Int {
     branch {
-        characters.empty? -> found
+        characters.empty?() -> found
         characters.copy_head() == ':' -> final_colon(characters.copy_rest(), index + 1, index)
         _ -> final_colon(characters.copy_rest(), index + 1, found)
     }
@@ -387,7 +387,7 @@ func final_colon(characters: &List<CodePoint>, index: Int, found: Int) -> Int {
 /// Returns the first closing-bracket index or `-1` when absent.
 func first_closing_bracket(characters: &List<CodePoint>, index: Int) -> Int {
     branch {
-        characters.empty? -> -1
+        characters.empty?() -> -1
         characters.copy_head() == ']' -> index
         _ -> first_closing_bracket(characters.copy_rest(), index + 1)
     }
@@ -396,7 +396,7 @@ func first_closing_bracket(characters: &List<CodePoint>, index: Int) -> Int {
 /// Parses a bounded decimal TCP port without overflowing Foster's integer representation.
 func parse_port(characters: &List<CodePoint>, value: Int) -> Option<Int> {
     branch {
-        characters.empty? -> Option.Some(value)
+        characters.empty?() -> Option.Some(value)
         characters.copy_head() < '0' || characters.copy_head() > '9' -> Option.None
         _ -> append_port_digit(characters, value, characters.copy_head().as_int() - 48)
     }

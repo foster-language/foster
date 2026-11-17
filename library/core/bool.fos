@@ -11,7 +11,7 @@ import core.byte
 import core.bytes.Bytes
 
 impl Bool implements Copy {
-    /// Reads `.bytes`: one byte, `0` for false or `1` for true, leaving `self` unchanged.
+    /// Returns one byte, `0` for false or `1` for true, leaving `self` unchanged.
     pub func bytes() -> Bytes [read self] {
         Bytes.from([Byte.unchecked(branch {
             self -> 1 _ -> 0

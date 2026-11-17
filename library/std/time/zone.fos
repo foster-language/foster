@@ -184,7 +184,7 @@ impl FixedOffsetZone {
 
     /// Returns the fixed zone identifier.
     pub func id() -> String {
-        self.identifier_value.slice(0, self.identifier_value.length)
+        self.identifier_value.slice(0, self.identifier_value.length())
     }
 
     /// Returns the zone's constant offset.

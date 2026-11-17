@@ -115,7 +115,7 @@ func integer(outcome: Result<Int, RandomError>) -> Int [consume outcome] {
 func byte_length(outcome: Result<Bytes, RandomError>) -> Int [consume outcome] {
     branch move outcome {
         Result.Error(_) -> -1
-        Result.Ok(value) -> value.length
+        Result.Ok(value) -> value.length()
     }
 }
 
@@ -173,10 +173,10 @@ import std.toml.*
 func second_product_has_details(document: TomlDocument) -> Bool [consume document] {{
     branch (move document).get("products") {{
         Option.Some(TomlValue.Array(products)) -> branch {{
-            products.length != 2 -> false
+            products.length() != 2 -> false
             _ -> branch products[1] {{
                 TomlValue.Table(entries) -> branch find_details(move entries) {{
-                    Option.Some(TomlValue.Table(details)) -> details.length == 1
+                    Option.Some(TomlValue.Table(details)) -> details.length() == 1
                     _ -> false
                 }}
                 _ -> false
@@ -187,7 +187,7 @@ func second_product_has_details(document: TomlDocument) -> Bool [consume documen
 }}
 
 func find_details(entries: List<TomlEntry>) -> Option<TomlValue> {{
-    return Option.None if entries.empty?
+    return Option.None if entries.empty?()
     return Option.Some(entries.copy_head().value) if entries.copy_head().key == "details"
     find_details(entries.copy_rest())
 }}

@@ -58,7 +58,7 @@ func identifier_part(c: &CodePoint) -> Bool {
 impl Scanner {
     func peek(ahead: &Int) -> CodePoint {
         branch {
-            self.index + ahead < self.chars.length -> self.chars[self.index + ahead]
+            self.index + ahead < self.chars.length() -> self.chars[self.index + ahead]
             _ -> ' '
         }
     }
@@ -98,7 +98,7 @@ impl Scanner {
         self.advance()
         self.advance()
         let start = self.index
-        while self.index < self.chars.length {
+        while self.index < self.chars.length() {
             if self.peek(0) == '%' && self.peek(1) == '%' {
                 self.advance()
                 self.advance()
@@ -108,12 +108,12 @@ impl Scanner {
                 self.advance()
                 self.advance()
                 self.interpolation_expression()
-                if !self.error.empty? return ""
+                if !self.error.empty?() return ""
                 continue
             }
             if self.peek(0) == '%' && identifier_start(self.peek(1)) {
                 self.advance()
-                while self.index < self.chars.length && identifier_part(self.peek(0)) {
+                while self.index < self.chars.length() && identifier_part(self.peek(0)) {
                     self.advance()
                 }
                 if self.peek(0) == '%' self.advance()
@@ -127,7 +127,7 @@ impl Scanner {
                 return move value
             }
             let point = self.advance()
-            if point == '\\' && self.index < self.chars.length self.advance()
+            if point == '\\' && self.index < self.chars.length() self.advance()
         }
         self.fail("unterminated triple-quoted string", line, column)
         ""
@@ -137,7 +137,7 @@ impl Scanner {
     func interpolation_expression() -> () {
         let braces = 0
         let comment = 0
-        while self.index < self.chars.length {
+        while self.index < self.chars.length() {
             let c = self.peek(0)
             let next = self.peek(1)
             if comment > 0 {
@@ -169,7 +169,7 @@ impl Scanner {
                     ()
                 }
                 c == '/' && next == '/' -> {
-                    while self.index < self.chars.length && self.peek(0) != '\n' {
+                    while self.index < self.chars.length() && self.peek(0) != '\n' {
                         self.advance()
                     }
                 }
@@ -188,7 +188,7 @@ impl Scanner {
                     ()
                 }
             }
-            if !self.error.empty? return ()
+            if !self.error.empty?() return ()
         }
         self.fail("expected `}%` after interpolation expression", self.line, self.column)
     }
@@ -200,7 +200,7 @@ impl Scanner {
         let value = StringBuilder.empty()
         loop {
             branch {
-                self.index == self.chars.length -> {
+                self.index == self.chars.length() -> {
                     self.fail(branch quote {
                         '"' -> "unterminated string"
                         _ -> "unterminated code-point literal"
@@ -225,7 +225,7 @@ impl Scanner {
                         value.append(prefix)
                         self.quoted_raw = false
                     }
-                    if self.index == self.chars.length {
+                    if self.index == self.chars.length() {
                         self.fail(branch quote {
                             '"' -> "unterminated escape"
                             _ -> "unterminated code-point escape"
@@ -261,7 +261,7 @@ impl Scanner {
             }
             if quote == '\'' {
                 branch {
-                    self.index < self.chars.length && self.peek(0) == '\'' -> self.advance()
+                    self.index < self.chars.length() && self.peek(0) == '\'' -> self.advance()
                     _ -> {
                         self.fail("code-point literal must contain exactly one Unicode scalar value", line, column)
                         c
@@ -309,7 +309,7 @@ pub func scan(source: &String) -> Scan {
         error: "", error_line: 1, error_column: 1, quoted_raw: false
     }
     let tokens = []
-    while scanner.index < scanner.chars.length {
+    while scanner.index < scanner.chars.length() {
         let line = scanner.line
         let column = scanner.column
         let start = scanner.offset
@@ -340,7 +340,7 @@ pub func scan(source: &String) -> Scan {
                             _ -> ()
                         }
                         let content = scanner.index
-                        while scanner.index < scanner.chars.length && scanner.peek(0) != '\n' {
+                        while scanner.index < scanner.chars.length() && scanner.peek(0) != '\n' {
                             scanner.advance()
                         }
                         text = scanner.text(content).trim_end()
@@ -350,7 +350,7 @@ pub func scan(source: &String) -> Scan {
                         }
                     }
                     _ -> {
-                        while scanner.index < scanner.chars.length && scanner.peek(0) != '\n' {
+                        while scanner.index < scanner.chars.length() && scanner.peek(0) != '\n' {
                             scanner.advance()
                         }
                         continue
@@ -363,7 +363,7 @@ pub func scan(source: &String) -> Scan {
                 let documentation = scanner.peek(0) == '*'
                 let depth = 1
                 let content = StringBuilder.empty()
-                while scanner.index < scanner.chars.length && depth > 0 {
+                while scanner.index < scanner.chars.length() && depth > 0 {
                     branch {
                         scanner.peek(0) == '/' && scanner.peek(1) == '*' -> {
                             depth = depth + 1
@@ -580,7 +580,7 @@ func punctuation(c: &CodePoint) -> String {
 test "positions count bytes and Unicode scalars independently" {
     let result = scan("copy(:λ)\n\"🙂\"")
     assert(result.error == "")
-    assert(result.tokens.length == 7)
+    assert(result.tokens.length() == 7)
     assert(result.tokens[0].kind == "Ident")
     assert(result.tokens[2].kind == "Symbol")
     assert(result.tokens[2].text == "λ")
@@ -610,18 +610,18 @@ test "comments nest and documentation normalizes decoration" {
 
 test "triple quoted strings retain interpolation and interior quote text" {
     let result = scan("\"\"\"\nhello %name% \"quoted\"\n\"\"\"\nnext")
-    assert(result.error.empty?)
+    assert(result.error.empty?())
     assert(result.tokens[0].kind == "InterpolatedString")
     assert(result.tokens[0].text == "\nhello %name% \"quoted\"\n")
     assert(result.tokens[2].line == 4)
     let invalid = scan("\"\"\"unfinished")
     assert(invalid.error == "unterminated triple-quoted string")
     let nested = scan("\"\"\"%{branch { true -> \"\"\"nested\"\"\" _ -> \"}%\" }}%\"\"\"\nnext")
-    assert(nested.error.empty?)
-    assert(nested.tokens.length == 4)
+    assert(nested.error.empty?())
+    assert(nested.tokens.length() == 4)
     assert(nested.tokens[2].line == 2)
     let commented = scan("\"\"\"%{1 /* \"\"\" }% */ + 2}%\"\"\"")
-    assert(commented.error.empty?)
+    assert(commented.error.empty?())
     ()
 }
 
@@ -639,7 +639,7 @@ test "interfaces and ampersand references match the current lexer" {
     let promise = scan("implements")
     assert(promise.tokens[0].kind == "Implements")
     let result = scan("interface Named { func name(value: &String) } ref group")
-    assert(result.error.empty?)
+    assert(result.error.empty?())
     assert(result.tokens[0].kind == "Interface")
     assert(result.tokens[8].kind == "Ampersand")
     assert(result.tokens[12].kind == "Ident")

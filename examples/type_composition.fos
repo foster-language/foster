@@ -14,16 +14,16 @@ impl TextSlice {
         & self.name
     }
     func empty?() -> Bool {
-        self.text.empty?
+        self.text.empty?()
     }
     func length() -> Int {
-        self.text.length
+        self.text.length()
     }
     func head() -> String {
-        self.text.head
+        self.text.head()
     }
     func rest() -> String {
-        self.text.slice(1, self.text.length)
+        self.text.slice(1, self.text.length())
     }
 }
 

@@ -59,7 +59,7 @@ import std.iter.Iterator
 pub type Bag<T> implements Collection<T> { values: List<T> }
 impl Bag<T> {
     pub static func from(values: List<T>) -> Self [consume values] { Bag { values: move values } }
-    pub func length() -> Int { self.values.length }
+    pub func length() -> Int { self.values.length() }
     pub func iterator() -> BorrowIterator<&[self] T> { self.values.iterator() }
     pub func into_iterator() -> Iterator<T> [consume self] { (move self.values).into_iterator() }
 }
@@ -237,7 +237,7 @@ fn unified_imports_preserve_compiled_overload_sets_and_constants() {
 pub const ANSWER = 42
 pub type Item { pub value: Int }
 pub func size(value: Int) -> Int { value }
-pub func size(value: &String) -> Int { value.length }
+pub func size(value: &String) -> Int { value.length() }
 func size(value: Bool) -> Int { 0 }
 "#,
     );
@@ -1031,7 +1031,7 @@ fn enum_parameters_are_relocated() {
 fn list_constants_preserve_layouts_across_library_imports() {
     let w = Workspace::new();
     w.library("pub const ROWS = [\"abc\", \"def\"]\npub const GRID = [[20, 22], [1, 2]]");
-    let app = w.consumer("import api.*\n\nfunc main() -> Int { let length = 0\nfor row in ROWS { length = length + row.length }\nassert(length == 6)\nlet values = GRID[0]\nvalues[0] + values[1] }").unwrap();
+    let app = w.consumer("import api.*\n\nfunc main() -> Int { let length = 0\nfor row in ROWS { length = length + row.length() }\nassert(length == 6)\nlet values = GRID[0]\nvalues[0] + values[1] }").unwrap();
     assert_eq!(run(&app), Value::Integer(42));
     foster::native::prepare(&app).unwrap();
 }
@@ -1060,7 +1060,7 @@ fn imported_code_builds_as_native() {
 fn core_byte_encodings_survive_library_imports() {
     let w = Workspace::new();
     w.library(
-        "import core.int.*\nimport core.float.*\nimport core.bytes.*\npub func integer(value: &Int) -> Bytes { value.bytes }\npub func vertex(value: &Float) -> Bytes { value.to_f32_le_bytes() }",
+        "import core.int.*\nimport core.float.*\nimport core.bytes.*\npub func integer(value: &Int) -> Bytes { value.bytes() }\npub func vertex(value: &Float) -> Bytes { value.to_f32_le_bytes() }",
     );
     let app = w.consumer(
         "import api.*\n\nimport core.bytes.*\nfunc main() -> Int { assert(integer(42).hex() == \"2a00000000000000\")\nassert(vertex(1.0).hex() == \"0000803f\")\n42 }",

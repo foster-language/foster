@@ -38,10 +38,10 @@ impl Meter {
         if sample_rate <= 0 || channels <= 0 {
             return Result.Error("invalid PCM format")
         }
-        if samples.length.modulo(channels) != 0 {
+        if samples.length().modulo(channels) != 0 {
             return Result.Error("incomplete PCM frame")
         }
-        self.frames = self.frames + samples.length / channels
+        self.frames = self.frames + samples.length() / channels
         Result.Ok(())
     }
     pub func finish() -> Result<(), String> {
@@ -69,7 +69,7 @@ func main() -> Int {
     branch write_blocks(sink, blocks) {
         Result.Error(_) -> 0
         Result.Ok(_) -> {
-            assert(blocks.length == 2)
+            assert(blocks.length() == 2)
             sink.frame_count()
         }
     }

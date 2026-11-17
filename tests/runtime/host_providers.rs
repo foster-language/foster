@@ -70,7 +70,7 @@ func main() -> Int {
         Result.Error(_) -> 0 }
     let clock = SystemClock.new().now()
     assert(ContinuousClock.new().now().ticks() == 789, "provider monotonic clock")
-    clock.epoch_seconds() + clock.nanosecond() + text.length + ready
+    clock.epoch_seconds() + clock.nanosecond() + text.length() + ready
 }
 
 "#,
@@ -110,7 +110,7 @@ import std.path.*
 type Memory implements FileProvider<Bytes>, NetworkProvider<Int, Int> {}
 impl Memory {
     func file(location: paths::Path) -> Result<Bytes, IoError> [read self, consume location] {
-        Result.Ok(location.as_string().bytes)
+        Result.Ok(location.as_string().bytes())
     }
     func connect(address: String, port: Int) -> Result<Int, NetworkError> [read self, consume address] {
         Result.Ok(port)
@@ -121,7 +121,7 @@ impl Memory {
 }
 func length(provider: &FileProvider<Bytes>) -> Int {
     branch provider.file(paths::Path.from("memory")) {
-        Result.Ok(contents) -> contents.length
+        Result.Ok(contents) -> contents.length()
         Result.Error(_) -> -1
     }
 }

@@ -69,7 +69,7 @@ func literal_string(tree: &Contract, node: &Int) -> Bool {
     return text(tree, tree.member(node, "type"), "qualType").starts_with?("char[") if kind == "StringLiteral"
     return false if !["VarDecl", "ImplicitCastExpr", "ParenExpr"].contains?(kind)
     let children = tree.array(node, "inner", false)
-    children.length == 1 && literal_string(tree, children[0])
+    children.length() == 1 && literal_string(tree, children[0])
 }
 func type_json(tree: &Contract, node: &Int) -> String {
     return bindings::quoted(tree.nodes[node].text) if tree.nodes[node].kind == "string"
@@ -94,7 +94,7 @@ func print_value(context: &Context, ty: &String, place: &String) -> String {
                     let element = type_json(record_type, record_type.member(0, "array"))
                     let length = 0
                     for character in record_type.nodes[record_type.member(0, "length")].text {
-                        length = length * 10 + character.bytes[0].int - 48
+                        length = length * 10 + character.bytes()[0].int() - 48
                     }
                     let output = "putchar('[');\n"
                     for index in 0.range(length) {
@@ -129,7 +129,7 @@ func print_value(context: &Context, ty: &String, place: &String) -> String {
 }
 // A failed batch is bisected so one declaration-shaped macro cannot hide valid constants.
 func probe(context: &Context, names: &List<String>, values: &List<String>, reports: &List<String>) {
-    return () if names.empty?
+    return () if names.empty?()
     let file = bridge::artifact(context.output, ".constants.c")
     let prefix = "#include " + bindings::quoted(context.shim) + "\n"
     let source = prefix + "void foster_cbind_constants(void) {\n"
@@ -145,11 +145,11 @@ func probe(context: &Context, names: &List<String>, values: &List<String>, repor
     let completed = attempt(context, args)
     if !completed.status.success {
         branch {
-            names.length == 1 -> reports.push(names[0] + ": macro is not a supported C static constant expression\n")
+            names.length() == 1 -> reports.push(names[0] + ": macro is not a supported C static constant expression\n")
             _ -> {
-                let middle = names.length / 2
+                let middle = names.length() / 2
                 probe(context, names.copy_slice(0, middle), values, reports)
-                probe(context, names.copy_slice(middle, names.length), values, reports)
+                probe(context, names.copy_slice(middle, names.length()), values, reports)
             }
         }
         return ()
@@ -169,7 +169,7 @@ func probe(context: &Context, names: &List<String>, values: &List<String>, repor
                 kind = branch {
                     literal_string(tree, variable) -> "\"string\""
                     spelling.starts_with?("enum ") -> "\"i64\""
-                    kind.empty? || kind == "\"void\"" -> {
+                    kind.empty?() || kind == "\"void\"" -> {
                         reports.push("""%name%: unsupported constant type %spelling%\n""")
                         continue
                     }
@@ -181,7 +181,7 @@ func probe(context: &Context, names: &List<String>, values: &List<String>, repor
             }
         }
     }
-    return () if constants.empty?
+    return () if constants.empty?()
     source = prefix + PRINTER + "\nint main(void) {\n"
     for constant in constants {
         source = source + print_value(context, constant.kind, "(" + constant.name + ")") + "putchar('\\n');\n"
@@ -233,11 +233,11 @@ pub func discover(rows: &String, manifest: &String, shim: &String, output: &Stri
     let documentation = []
     for row in rows.copy().split("\n") {
         let fields = row.copy().split("\t")
-        continue if fields.length < 2
+        continue if fields.length() < 2
         branch {
             fields[0] == "T" || fields[0] == "S" || fields[0] == "N" -> types.push(row.copy())
             fields[0] == "E" -> enumerators.push(fields[1].copy())
-            fields[0] == "D" && fields.length == 3 && fields[1].starts_with?("K.") -> {
+            fields[0] == "D" && fields.length() == 3 && fields[1].starts_with?("K.") -> {
                 documentation.push(Documentation {
                     name: fields[1].strip_prefix("K."), text: fields[2].copy()
                 })
@@ -245,7 +245,7 @@ pub func discover(rows: &String, manifest: &String, shim: &String, output: &Stri
         }
     }
     let context = Context {
-        shim: shim.copy(), output: output.copy(), compiler: compiler.copy(), includes: includes.copy_slice(0, includes.length), rows: move types, records: move records, accepted: move accepted, documentation: move documentation
+        shim: shim.copy(), output: output.copy(), compiler: compiler.copy(), includes: includes.copy_slice(0, includes.length()), rows: move types, records: move records, accepted: move accepted, documentation: move documentation
     }
     let args = arguments(context)
     for arg in ["-E", "-dD", shim.copy()] {
@@ -259,7 +259,7 @@ pub func discover(rows: &String, manifest: &String, shim: &String, output: &Stri
     let selected = false
     for line in preprocessed.copy().split("\n") {
         let parts = line.copy().split("\"")
-        if line.starts_with?("# ") && parts.length >= 3 {
+        if line.starts_with?("# ") && parts.length() >= 3 {
             selected = false
             let file = parts[1].copy().split("\\\\").join("\\")
             if !file.starts_with?("<") selected = headers.contains?(bridge::canonical(file))
@@ -269,11 +269,11 @@ pub func discover(rows: &String, manifest: &String, shim: &String, output: &Stri
         let define = line.starts_with?("#define ")
         let rest = line.slice(branch {
             define -> 8 _ -> 7
-        }, line.length).trim()
+        }, line.length()).trim()
         let pieces = rest.copy().split(" ")
         let token = pieces[0].copy()
         let name = token.copy().split("(")[0].copy()
-        for index in 0.range(macros.length) {
+        for index in 0.range(macros.length()) {
             if macros[index].name == name {
                 macros[index] = Macro {
                     name: name.copy(), definition: ""
@@ -288,7 +288,7 @@ pub func discover(rows: &String, manifest: &String, shim: &String, output: &Stri
         })
     }
     for macro in macros {
-        continue if macro.definition.empty?
+        continue if macro.definition.empty?()
         branch {
             macro.definition.starts_with?(macro.name + "(") -> reports.push(macro.name + ": function-like macro requires a C adapter\n")
             _ -> names.push(macro.name.copy())

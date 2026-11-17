@@ -33,7 +33,7 @@ impl Map {
 
 func lookup_entries(entries: &List<Entry>, key: &Symbol) -> Lookup {
     branch {
-        entries.empty? -> Missing
+        entries.empty?() -> Missing
         entries.copy_head().key == key -> Found(entries.copy_head().value)
         _ -> lookup_entries(entries.copy_rest(), key)
     }
@@ -47,7 +47,7 @@ impl Map {
 
 func put_entries(entries: &List<Entry>, key: &Symbol, value: &Int) -> List<Entry> {
     branch {
-        entries.empty? -> [Entry {
+        entries.empty?() -> [Entry {
             key, value
         }]
         entries.copy_head().key == key -> entries.copy_rest().append(Entry {

@@ -355,7 +355,7 @@ func main() -> Result<Int, CError> {
     assert(mINIMUM() == -9223372036854775807 - 1)
     assert(VERSION == "6.0\nquoted \"value\"")
     assert(UNICODE_TEXT == "\"́\\́")
-    assert(CONTROL_TEXT.bytes.hex() == "01080c")
+    assert(CONTROL_TEXT.bytes().hex() == "01080c")
     let red = rED()
     assert(red.r == 230 && red.g == 41 && red.b == 55 && red.a == 255)
     let before = try header_calls()
@@ -510,7 +510,7 @@ enum { FIRST = -4, SECOND };
         String::from_utf8_lossy(&built.stderr)
     );
     let mut source = fs::read_to_string(constants_output.with_extension("fos")).unwrap();
-    source.push_str("\nfunc main() -> Int {\nassert(SECOND == -3)\nassert(BINARY.bytes.length == 3 && BINARY.bytes[1].int == 0)\nassert(UNICODE == \"café\")\nANSWER\n}\n");
+    source.push_str("\nfunc main() -> Int {\nassert(SECOND == -3)\nassert(BINARY.bytes().length() == 3 && BINARY.bytes()[1].int() == 0)\nassert(UNICODE == \"café\")\nANSWER\n}\n");
     let compilation = foster::compile(&source).unwrap();
     assert_eq!(foster::vm::run(&compilation).unwrap().to_string(), "42");
 }

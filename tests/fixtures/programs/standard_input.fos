@@ -42,7 +42,7 @@ func main() -> Int {
     }
     branch io::read_all(input) {
         Result.Ok(contents) -> {
-            assert(contents.empty?)
+            assert(contents.empty?())
         }
         _ -> panic("EOF binary read failed")
     }

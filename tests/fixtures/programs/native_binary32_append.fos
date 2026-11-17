@@ -35,11 +35,11 @@ func main() -> Int {
     growing.integer(255)
     let snapshot = sized.reply()
     assert(snapshot == growing.reply())
-    assert(snapshot.length == 25)
+    assert(snapshot.length() == 25)
     sized.integer(100)
     growing.integer(100)
     assert(sized.reply() == growing.reply())
-    assert(snapshot.length == 25)
+    assert(snapshot.length() == 25)
     println(100)
     42
 }

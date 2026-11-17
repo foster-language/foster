@@ -68,7 +68,7 @@ func consume_hex(characters: String, value: Int, remaining: Int) -> ParseResult<
     return ParseOk(Parsed {
         value, rest: characters
     }) if remaining == 0
-    return fail("incomplete Unicode escape") if characters.empty?
+    return fail("incomplete Unicode escape") if characters.empty?()
 
     let digit = hex_value(characters.scalar_head())
     return fail("invalid hexadecimal digit in Unicode escape") if digit < 0
@@ -88,7 +88,7 @@ func scan_digits(characters: String, token: String, count: Int) -> ScannedNumber
 func scan_fraction(characters: String, token: String) -> ParseResult<ScannedNumber> {
     return ParseOk(ScannedNumber {
         token, rest: characters, digits: 0
-    }) if characters.empty?
+    }) if characters.empty?()
     return ParseOk(ScannedNumber {
         token, rest: characters, digits: 0
     }) if characters.scalar_head() != '.'
@@ -100,16 +100,16 @@ func scan_fraction(characters: String, token: String) -> ParseResult<ScannedNumb
 func scan_exponent(characters: String, token: String) -> ParseResult<ScannedNumber> {
     return ParseOk(ScannedNumber {
         token, rest: characters, digits: 0
-    }) if characters.empty?
+    }) if characters.empty?()
     return ParseOk(ScannedNumber {
         token, rest: characters, digits: 0
     }) if !['e', 'E'].contains?(characters.scalar_head())
     let rest = characters.scalar_rest()
-    let exponent = token + characters.scalar_head().string
-    return fail("expected exponent digits") if rest.empty?
+    let exponent = token + characters.scalar_head().string()
+    return fail("expected exponent digits") if rest.empty?()
 
     let scanned = branch {
-        ['+', '-'].contains?(rest.scalar_head()) -> scan_digits(rest.scalar_rest(), exponent + rest.scalar_head().string, 0)
+        ['+', '-'].contains?(rest.scalar_head()) -> scan_digits(rest.scalar_rest(), exponent + rest.scalar_head().string(), 0)
         _ -> scan_digits(move rest, move exponent, 0)
     }
     return fail("expected exponent digits") if scanned.digits == 0
@@ -124,7 +124,7 @@ func parse_number(characters: String) -> ParseResult<Parsed<Json>> {
 }
 
 func parse_unsigned_number(characters: String, prefix: String) -> ParseResult<Parsed<Json>> {
-    return fail("expected a JSON number") if characters.empty?
+    return fail("expected a JSON number") if characters.empty?()
     let leading_zero = characters.scalar_head() == '0'
     let whole = scan_digits(move characters, move prefix, 0)
     branch {
@@ -156,8 +156,8 @@ func escaped_character(character: CodePoint) -> ParseResult<String> {
         '\"' -> ParseOk("\"")
         '\\' -> ParseOk("\\")
         '/' -> ParseOk("/")
-        'b' -> ParseOk(from_code_point(8).string)
-        'f' -> ParseOk(from_code_point(12).string)
+        'b' -> ParseOk(from_code_point(8).string())
+        'f' -> ParseOk(from_code_point(12).string())
         'n' -> ParseOk("\n")
         'r' -> ParseOk("\r")
         't' -> ParseOk("\t")
@@ -166,7 +166,7 @@ func escaped_character(character: CodePoint) -> ParseResult<String> {
 }
 
 func parse_escape(characters: String) -> ParseResult<Parsed<String>> {
-    return fail("unterminated JSON string escape") if characters.empty?
+    return fail("unterminated JSON string escape") if characters.empty?()
     return parse_unicode_escape(characters.scalar_rest()) if characters.scalar_head() == 'u'
     let value = try<ParseOk> escaped_character(characters.scalar_head())
     ParseOk(Parsed {
@@ -185,11 +185,11 @@ func unicode_scalar(parsed: Parsed<Int>) -> ParseResult<Parsed<String>> {
             parsed.value <= 56319 -> parse_low_surrogate(move parsed)
             parsed.value <= 57343 -> fail("isolated low surrogate")
             _ -> ParseOk(Parsed {
-                value: from_code_point(parsed.value).string, rest: parsed.rest
+                value: from_code_point(parsed.value).string(), rest: parsed.rest
             })
         }
         _ -> ParseOk(Parsed {
-            value: from_code_point(parsed.value).string, rest: parsed.rest
+            value: from_code_point(parsed.value).string(), rest: parsed.rest
         })
     }
 }
@@ -199,9 +199,9 @@ const HIGH_SURROGATE_UNICODE_MESSAGE = "high surrogate must be followed by a Uni
 
 func parse_low_surrogate(high: Parsed<Int>) -> ParseResult<Parsed<String>> {
     branch {
-        high.rest.empty? -> fail(HIGH_SURROGATE_LOW_MESSAGE)
+        high.rest.empty?() -> fail(HIGH_SURROGATE_LOW_MESSAGE)
         high.rest.scalar_head() != '\\' -> fail(HIGH_SURROGATE_LOW_MESSAGE)
-        high.rest.scalar_rest().empty? -> fail(HIGH_SURROGATE_LOW_MESSAGE)
+        high.rest.scalar_rest().empty?() -> fail(HIGH_SURROGATE_LOW_MESSAGE)
         high.rest.scalar_rest().scalar_head() != 'u' -> fail(HIGH_SURROGATE_LOW_MESSAGE)
         _ -> combine_surrogates(high.value, consume_hex(high.rest.scalar_rest().scalar_rest(), 0, 4))
     }
@@ -216,7 +216,7 @@ func combine_surrogates(high: Int, low_result: ParseResult<Parsed<Int>>) -> Pars
             low < 56320 -> fail("invalid low surrogate")
             low > 57343 -> fail("invalid low surrogate")
             _ -> ParseOk(Parsed {
-                value: from_code_point(65536 + (high - 55296) * 1024 + low - 56320).string, rest
+                value: from_code_point(65536 + (high - 55296) * 1024 + low - 56320).string(), rest
             })
         }
     }
@@ -224,13 +224,13 @@ func combine_surrogates(high: Int, low_result: ParseResult<Parsed<Int>>) -> Pars
 
 func parse_string_characters(characters: String, result: String) -> ParseResult<Parsed<String>> {
     branch {
-        characters.empty? -> fail("unterminated JSON string")
+        characters.empty?() -> fail("unterminated JSON string")
         characters.scalar_head() == '\"' -> ParseOk(Parsed {
             value: result, rest: characters.scalar_rest()
         })
         characters.scalar_head() == '\\' -> append_escape(characters.scalar_rest(), move result)
         characters.scalar_head() < 32 -> fail("unescaped control character in JSON string")
-        _ -> parse_string_characters(characters.scalar_rest(), result + characters.scalar_head().string)
+        _ -> parse_string_characters(characters.scalar_rest(), result + characters.scalar_head().string())
     }
 }
 
@@ -242,15 +242,15 @@ func append_escape(characters: String, result: String) -> ParseResult<Parsed<Str
 }
 
 func parse_string(characters: String) -> ParseResult<Parsed<String>> {
-    return fail("expected a JSON string") if characters.empty?
+    return fail("expected a JSON string") if characters.empty?()
     return fail("expected a JSON string") if characters.scalar_head() != '\"'
     parse_string_characters(characters.scalar_rest(), "")
 }
 
 func consume_literal(characters: String, expected: String) -> ParseResult<String> {
     branch {
-        expected.empty? -> ParseOk(characters)
-        characters.empty? -> fail("incomplete JSON literal")
+        expected.empty?() -> ParseOk(characters)
+        characters.empty?() -> fail("incomplete JSON literal")
         characters.scalar_head() == expected.scalar_head() -> consume_literal(characters.scalar_rest(), expected.scalar_rest())
         _ -> fail("invalid JSON literal")
     }
@@ -265,7 +265,7 @@ func literal_value(characters: String, expected: String, value: Json) -> ParseRe
 
 func parse_array_items(characters: String, items: List<Json>) -> ParseResult<Parsed<Json>> {
     let rest = skip_whitespace(move characters)
-    return fail("unterminated JSON array") if rest.empty?
+    return fail("unterminated JSON array") if rest.empty?()
     return ParseOk(Parsed {
         value: Json.Array(items), rest: rest.scalar_rest()
     }) if rest.scalar_head() == ']'
@@ -283,7 +283,7 @@ func append_array_value(parsed: ParseResult<Parsed<Json>>, items: List<Json>) ->
 
 func array_separator(characters: String, items: List<Json>) -> ParseResult<Parsed<Json>> {
     let rest = skip_whitespace(move characters)
-    return fail("unterminated JSON array") if rest.empty?
+    return fail("unterminated JSON array") if rest.empty?()
     return parse_required_array_item(rest.scalar_rest(), move items) if rest.scalar_head() == ','
     return ParseOk(Parsed {
         value: Json.Array(items), rest: rest.scalar_rest()
@@ -293,14 +293,14 @@ func array_separator(characters: String, items: List<Json>) -> ParseResult<Parse
 
 func parse_required_array_item(characters: String, items: List<Json>) -> ParseResult<Parsed<Json>> {
     let rest = skip_whitespace(move characters)
-    return fail("unterminated JSON array") if rest.empty?
+    return fail("unterminated JSON array") if rest.empty?()
     return fail("trailing comma in JSON array") if rest.scalar_head() == ']'
     append_array_value(parse_value(move rest), move items)
 }
 
 func parse_object_members(characters: String, members: List<JsonMember>) -> ParseResult<Parsed<Json>> {
     let rest = skip_whitespace(move characters)
-    return fail("unterminated JSON object") if rest.empty?
+    return fail("unterminated JSON object") if rest.empty?()
     return ParseOk(Parsed {
         value: Json.Object(members), rest: rest.scalar_rest()
     }) if rest.scalar_head() == '}'
@@ -317,7 +317,7 @@ func parse_object_key(parsed: ParseResult<Parsed<String>>, members: List<JsonMem
 
 func require_object_colon(key: Parsed<String>, members: List<JsonMember>) -> ParseResult<Parsed<Json>> {
     let rest = skip_whitespace(move key.rest)
-    return fail("expected `:` after JSON object key") if rest.empty?
+    return fail("expected `:` after JSON object key") if rest.empty?()
     return fail("expected `:` after JSON object key") if rest.scalar_head() != ':'
     parse_object_value(parse_value(rest.scalar_rest()), move key.value, move members)
 }
@@ -335,7 +335,7 @@ func parse_object_value(parsed: ParseResult<Parsed<Json>>, key: String, members:
 
 func object_separator(characters: String, members: List<JsonMember>) -> ParseResult<Parsed<Json>> {
     let rest = skip_whitespace(move characters)
-    return fail("unterminated JSON object") if rest.empty?
+    return fail("unterminated JSON object") if rest.empty?()
     return parse_required_object_member(rest.scalar_rest(), move members) if rest.scalar_head() == ','
     return ParseOk(Parsed {
         value: Json.Object(members), rest: rest.scalar_rest()
@@ -345,14 +345,14 @@ func object_separator(characters: String, members: List<JsonMember>) -> ParseRes
 
 func parse_required_object_member(characters: String, members: List<JsonMember>) -> ParseResult<Parsed<Json>> {
     let rest = skip_whitespace(move characters)
-    return fail("unterminated JSON object") if rest.empty?
+    return fail("unterminated JSON object") if rest.empty?()
     return fail("trailing comma in JSON object") if rest.scalar_head() == '}'
     parse_object_members(move rest, move members)
 }
 
 func parse_value(characters: String) -> ParseResult<Parsed<Json>> {
     let rest = skip_whitespace(move characters)
-    return fail("expected a JSON value") if rest.empty?
+    return fail("expected a JSON value") if rest.empty?()
     branch rest.scalar_head() {
         '\"' -> string_json(parse_string(move rest))
         '[' -> parse_array_items(rest.scalar_rest(), [])
@@ -381,7 +381,7 @@ pub func parse_json(source: String) -> ParseResult<Json> {
 }
 
 func finish_json(parsed: Parsed<Json>) -> ParseResult<Json> {
-    return fail("unexpected content after JSON value") if !skip_whitespace(move parsed.rest).empty?
+    return fail("unexpected content after JSON value") if !skip_whitespace(move parsed.rest).empty?()
     ParseOk(parsed.value)
 }
 

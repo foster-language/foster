@@ -76,7 +76,7 @@ func gap(database: &TimeZoneDatabase, name: &String, wall: &Int, edge: &Int) -> 
 func main() -> Int {
     let database = IanaDatabase.new()
     assert(database.version() == "2026d", "pinned release")
-    assert(database.identifiers().length == 597, "zone and alias count")
+    assert(database.identifiers().length() == 597, "zone and alias count")
     assert(database.find("america/new_york").error?(), "case-sensitive identifiers")
     assert(database.find("Unknown/Nowhere").error?(), "unknown identifier")
     assert(database.find("../America/New_York").error?(), "no filesystem lookup")

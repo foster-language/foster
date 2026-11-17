@@ -64,7 +64,7 @@ func main() -> Int {
         item
     }
     assert(count == 3)
-    assert(source.length == 6)
+    assert(source.length() == 6)
 
     let bag = Bag {
         values: [4, 5]

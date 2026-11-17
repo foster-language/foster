@@ -16,7 +16,7 @@ fn borrowed_slices_iterate_map_stored_noncopyable_elements() {
 #[test]
 fn copy_slice_requires_copy_even_for_empty_ranges() {
     let error = foster::compile(
-        "import core.list.List\ntype Item { value: Int }\nfunc main() -> Int {\nlet values = [Item { value: 42 }]\nvalues.copy_slice(0, 0).length\n}",
+        "import core.list.List\ntype Item { value: Int }\nfunc main() -> Int {\nlet values = [Item { value: 42 }]\nvalues.copy_slice(0, 0).length()\n}",
     )
     .unwrap_err();
     assert!(error.message.contains("constraint"), "{error}");
@@ -26,8 +26,8 @@ fn copy_slice_requires_copy_even_for_empty_ranges() {
 #[test]
 fn slices_and_their_cursors_cannot_escape_or_survive_source_reshaping() {
     for body in [
-        "let values = [Item { value: 42 }]\nlet view = values.slice(0, 1)\nvalues.push(Item { value: 1 })\nview.length",
-        "let view = :local { let values = [Item { value: 42 }]\nvalues.slice(0, 1) }\nview.length",
+        "let values = [Item { value: 42 }]\nlet view = values.slice(0, 1)\nvalues.push(Item { value: 1 })\nview.length()",
+        "let view = :local { let values = [Item { value: 42 }]\nvalues.slice(0, 1) }\nview.length()",
         "let values = [Item { value: 42 }]\nlet view = values.slice(0, 1)\nlet cursor = (move view).iterator()\nvalues.push(Item { value: 1 })\nbranch cursor.next() { Option.Some(item) -> item.value\nOption.None -> 0 }",
     ] {
         let source = format!(
@@ -56,7 +56,7 @@ fn slice_bounds_are_checked_before_borrowing() {
     ] {
         for (start, end) in [(-1, 1), (1, 0), (0, 2)] {
             let source = format!(
-                "import core.list.List\nfunc main() -> Int {{ let values = [42]\nvalues.{method}({start}, {end}).length }}"
+                "import core.list.List\nfunc main() -> Int {{ let values = [42]\nvalues.{method}({start}, {end}).length() }}"
             );
             let error = foster::run(&source).unwrap_err();
             assert!(error.message.contains(expected), "{error}");

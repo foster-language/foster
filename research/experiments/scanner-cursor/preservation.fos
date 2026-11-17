@@ -43,7 +43,7 @@ func main() -> Int {
                 assert(found.value == "aλ🙂")
                 assert(found.input.byte_position == 8 && found.input.position == 4)
                 assert(remaining(found.input) == "!?")
-                assert(found.input.active.length == 1 && found.input.active[0].rule == 7)
+                assert(found.input.active.length() == 1 && found.input.active[0].rule == 7)
             }
             ParseResult.Failed(_) -> {
                 assert(false)

@@ -36,7 +36,7 @@ func main(arguments: &Arguments) -> Result<String, String> {
     let manifest = paths::join(root, "foster.toml")
     return Result.Error("project manifest `" + manifest + "` already exists") if fs::exists?(manifest)
     let name = branch {
-        arguments.values.length > 1 -> arguments.values[1].copy()
+        arguments.values.length() > 1 -> arguments.values[1].copy()
         _ -> branch paths::file_name(root) {
             Option.Some(value) -> value
             Option.None -> {
@@ -44,7 +44,7 @@ func main(arguments: &Arguments) -> Result<String, String> {
             }
         }
     }
-    let valid = !name.empty?
+    let valid = !name.empty?()
     for character in name.code_points() {
         let value = character.as_int()
         valid = valid && ((value >= 65 && value <= 90) || (value >= 97 && value <= 122) || (value >= 48 && value <= 57) || value == 45 || value == 95)

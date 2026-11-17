@@ -2,6 +2,7 @@ func multiplier(factor: &Int) {
     func apply(value: &Int) -> Int {
         factor * value
     }
+    apply
 }
 
 func prefixer(prefix: String) {

@@ -20,7 +20,7 @@ func apply(parser: &Taker<Int>, cursor: &Input) -> ParseResult<Int> {
 }
 func frame_count(result: &ParseResult<Int>) -> Int {
     branch result {
-        ParseResult.Match(found) -> found.input.active.length
+        ParseResult.Match(found) -> found.input.active.length()
         ParseResult.Failed(_) -> 0
     }
 }
@@ -44,7 +44,7 @@ func main() -> Int {
     start.active.clear()
     branch parsed {
         ParseResult.Match(found) -> {
-            assert(found.input.active.length == 1)
+            assert(found.input.active.length() == 1)
             assert(found.input.active[0].rule == 7)
             assert(found.input.position == 3 && found.input.byte_position == 3)
         }

@@ -52,10 +52,10 @@ func main() -> Int {
     let snapshot = holder.values.copy_slice(1, 3)
     holder.values[1] = 88
     assert(snapshot == [8, 9] && holder.values[1] == 88)
-    assert(original.copy_slice(0, 0).length == 0)
-    assert(original.copy_slice(5, 5).length == 0)
+    assert(original.copy_slice(0, 0).length() == 0)
+    assert(original.copy_slice(5, 5).length() == 0)
     let empty = empty_integers()
-    assert(empty.copy_list().length == 0)
+    assert(empty.copy_list().length() == 0)
     assert([true, false, true].copy_slice(1, 3) == [false, true])
     assert(['a', 'λ', '🙂'].copy_list() == ['a', 'λ', '🙂'])
     assert([Byte.unchecked(0), Byte.unchecked(128), Byte.unchecked(255)].copy_slice(1, 3) == [Byte.unchecked(128), Byte.unchecked(255)])

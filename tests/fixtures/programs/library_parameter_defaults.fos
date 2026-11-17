@@ -17,9 +17,9 @@ type Input implements Reader<String> {
 }
 impl Input {
     func read(maximum: Int) -> Result<Bytes, String> [reshape self.remaining] {
-        let count = maximum.minimum(self.remaining.length)
+        let count = maximum.minimum(self.remaining.length())
         let chunk = self.remaining.slice(0, count)
-        self.remaining = self.remaining.slice(count, self.remaining.length)
+        self.remaining = self.remaining.slice(count, self.remaining.length())
         Result.Ok(move chunk)
     }
 }
@@ -43,12 +43,12 @@ func main() -> Int {
     let values = [1, 20, 22]
     // The index is a scalar value, so removing an element does not retain its borrow.
     assert(values.remove(values[0]) == Option.Some(20))
-    assert(values.length == 2 && values[1] == 22)
+    assert(values.length() == 2 && values[1] == 22)
     let mapped = values.map((value: &Int) -> value + 1)
     assert(mapped[1] == 23)
 
-    let bytes = "ab".bytes
-    let output = ByteBuffer.with_capacity(bytes.length)
+    let bytes = "ab".bytes()
+    let output = ByteBuffer.with_capacity(bytes.length())
     output.push(bytes[0])
     output.push(bytes[1])
     assert((move output).freeze() == bytes)
@@ -71,11 +71,11 @@ func main() -> Int {
     }
 
     let input = Input {
-        remaining: "abc".bytes
+        remaining: "abc".bytes()
     }
     branch io::read_all(input) {
         Result.Ok(contents) -> {
-            assert(contents == "abc".bytes)
+            assert(contents == "abc".bytes())
         }
         Result.Error(_) -> {
             assert(false)

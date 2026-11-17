@@ -72,6 +72,7 @@ func preserve(value: &Int) -> &[value] Int {
 
 func set(value: &Int, replacement: &Int) -> Int [mut value] {
     value = replacement
+    value
 }
 
 func main() -> Int {
@@ -665,7 +666,7 @@ func main() -> Int {
     #[test]
     fn executes_closure_captures_and_dynamic_calls() {
         let compilation = crate::compile(
-            "func multiplier(factor: &Int) {\nfunc apply(value: &Int) -> Int { factor * value }\n}\nfunc main() -> Int {\nlet twice = multiplier(2)\ntwice(21)\n}",
+            "func multiplier(factor: &Int) {\nfunc apply(value: &Int) -> Int { factor * value }\napply\n}\nfunc main() -> Int {\nlet twice = multiplier(2)\ntwice(21)\n}",
         )
         .unwrap();
         assert_eq!(run(&compilation).unwrap(), Value::Integer(42));
@@ -688,7 +689,7 @@ func main() -> Int {
         let moved = crate::compile(
             "func main() -> Int {\n\
                  let text = \"forty-two\"\n\
-                 let length = [move text] () -> text.length\n\
+             let length = [move text] () -> text.length()\n\
                  length()\n\
              }",
         )

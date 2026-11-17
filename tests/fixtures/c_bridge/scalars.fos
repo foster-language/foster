@@ -14,7 +14,7 @@ func main() -> Result<Int, CError> {
     assert((try scalar_signed(minimum)) == minimum)
     assert((try scalar_signed(9223372036854775807)) == 9223372036854775807)
     assert((try scalar_unsigned(-1)) == -1)
-    assert((try scalar_float(-0.0)).bytes.hex() == "0000000000000080")
+    assert((try scalar_float(-0.0)).bytes().hex() == "0000000000000080")
     assert((try scalar_byte(255)) == 255)
     assert(scalar_byte(256).error?())
     assert(scalar_byte(-1).error?())

@@ -13,6 +13,8 @@ mod effects;
 mod expressions;
 pub mod incremental;
 mod interfaces;
+#[cfg(test)]
+mod observation_tests;
 mod output;
 mod overloads;
 mod predicates;

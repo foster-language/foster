@@ -50,7 +50,7 @@ pub func count<T>(values: &Collection<T>, predicate: &Predicate<T>) -> Int {
 pub func take<T>(values: Collection<T>, count: Int) -> List<T> [consume values] {
     let result = []
     let cursor = (move values).into_iterator()
-    while result.length < count {
+    while result.length() < count {
         branch cursor.next() {
             Option.None -> {
                 break
@@ -63,6 +63,6 @@ pub func take<T>(values: Collection<T>, count: Int) -> List<T> [consume values] 
 
 test "collection algorithms borrow and transfer elements" {
     let values = [1, 2, 3].map((value: &Int) -> value + 10)
-    assert(values.length == 3)
+    assert(values.length() == 3)
     assert(count(values, (value: &Int) -> value > 11) == 2)
 }

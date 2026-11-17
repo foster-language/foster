@@ -178,7 +178,7 @@ fn independent_results_survive_callable_storage_adaptation_and_capture() {
         ),
     ] {
         let source = format!(
-            "{PRELUDE}\nfunc check(flag: &Bool) -> Int {{ let values = [10]\nlet selected = & values[0]\n{setup}\nlet text = {call}\nvalues.push(20)\ntext.length }}\nfunc main() -> Int {{ check(true) }}"
+            "{PRELUDE}\nfunc check(flag: &Bool) -> Int {{ let values = [10]\nlet selected = & values[0]\n{setup}\nlet text = {call}\nvalues.push(20)\ntext.length() }}\nfunc main() -> Int {{ check(true) }}"
         );
         assert_eq!(
             foster::run(&source).unwrap_or_else(|error| panic!("{setup}: {error:?}")),
@@ -403,7 +403,7 @@ func main() -> Int {
     let callback = wrap
     let held = callback(selected)
     values.push(20)
-    held.value.length
+    held.value.length()
 }
 "#;
     assert_eq!(foster::run(source).unwrap(), Value::Integer(6));

@@ -674,6 +674,15 @@ impl Checker<'_> {
     }
 
     pub(super) fn builtin_collection_method(&self, actual: &Ty, name: &str) -> Option<Ty> {
+        if (self.is_byte_buffer_type(actual) || matches!(actual, Ty::RawByteBuffer))
+            && matches!(name, "empty?" | "length" | "capacity")
+        {
+            return Some(self.observation_method(if name == "empty?" {
+                Ty::Bool
+            } else {
+                Ty::Int
+            }));
+        }
         if self.list_element(actual).is_some() && matches!(name, "head" | "rest") {
             return None;
         }
@@ -692,6 +701,7 @@ impl Checker<'_> {
         };
         let result = match name {
             "empty?" => Ty::Bool,
+            "whitespace?" if self.is_string_type(actual) => Ty::Bool,
             "length" => Ty::Int,
             "head" => element.clone(),
             "rest" => actual.clone(),
@@ -701,13 +711,7 @@ impl Checker<'_> {
             }
             _ => return None,
         };
-        Some(Ty::Callable {
-            parameters: Vec::new(),
-            result: Box::new(result),
-            erased: false,
-            effects: Vec::new(),
-            suspends: false,
-        })
+        Some(self.observation_method(result))
     }
 
     fn core_record_type(&self, module: &str, name: &str, argument: Ty) -> Option<Ty> {

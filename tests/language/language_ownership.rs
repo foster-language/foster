@@ -28,7 +28,7 @@ func discard_text(value: String) -> () [consume value] {}
 func inspect(flag: &Bool) -> Int {
     let value = "hello"
     branch { flag -> discard_text(move value) }
-    value.length
+    value.length()
 }
 func main() -> Int { inspect(false) }
 "#,
@@ -153,10 +153,10 @@ fn strings_do_not_expose_utf8_property_alias() {
 fn computed_bytes_borrows_text_but_stored_bytes_fields_keep_move_effects() {
     let compilation = foster::compile(
         r#"
-func bytes(value: &String) -> Bytes [read value] { value.bytes }
+func bytes(value: &String) -> Bytes [read value] { value.bytes() }
 func main() -> Bool {
     let text = "λ"
-    bytes(text).length == 2 && text == "λ"
+    bytes(text).length() == 2 && text == "λ"
 }
 "#,
     )
@@ -806,7 +806,7 @@ type Cursor {
 
 impl Cursor {
     func advance() -> () [reshape self] {
-        self.remaining = self.remaining.rest
+        self.remaining = self.remaining.rest()
         self.column = self.column + 1
         ()
     }
@@ -1244,11 +1244,11 @@ func main() -> Int {
 fn partial_application_begins_transfer_and_borrowing_at_creation() {
     let moved = foster::compile(
         r#"
-func combine(prefix: &String, value: &Int) -> Int { prefix.length + value }
+func combine(prefix: &String, value: &Int) -> Int { prefix.length() + value }
 func main() -> Int {
     let prefix = "captured"
     let add_length = combine(prefix, _)
-    prefix.length
+    prefix.length()
 }
 "#,
     )
@@ -1322,7 +1322,7 @@ func main() -> Int {
     let append = [& values] (value: &Int) -> values.push(value)
     append(2)
     append(3)
-    values.length
+    values.length()
 }
 "#;
     foster::compile(source).unwrap();
@@ -1435,6 +1435,7 @@ fn binding_a_projected_reference_preserves_its_live_place() {
     let source = r#"
 func set(value: &Int, next: &Int) -> Int [mut value] {
     value = next
+    value
 }
 
 func main() -> Int {
@@ -1492,7 +1493,7 @@ func main() -> Int {
     let selected = & values[0]
     selected
     values.push(30)
-    values.length
+    values.length()
 }
 "#;
     assert_eq!(foster::run(source).unwrap(), Value::Integer(3));
@@ -1986,7 +1987,7 @@ func main() -> Int {
     let selected = & values[0]
     let description = describe(selected)
     values.push(30)
-    description.length
+    description.length()
 }
 "#;
     assert_eq!(foster::run(source).unwrap(), Value::Integer(6));
@@ -2174,7 +2175,7 @@ func main() -> Int {
     let selected = & values[0]
     selected
     values.push(30)
-    values.length
+    values.length()
 }
 "#;
     let compilation = foster::compile(source).unwrap();
@@ -2212,7 +2213,7 @@ func grow(pair: &Pair) -> () [reshape pair.left$items] {
 func main() -> Int {
     let pair = Pair { left: [10], right: [20] }
     grow(& pair)
-    pair.left.length
+    pair.left.length()
 }
 "#;
     let compilation = foster::compile(source).unwrap();
@@ -2938,8 +2939,8 @@ func main() -> Int {
 #[test]
 fn function_cleanup_destroys_owned_but_not_borrowed_parameters() {
     let source = r#"
-func consume_value(value: String) -> Int [consume value] { value.length }
-func inspect(value: &String) -> Int { value.length }
+func consume_value(value: String) -> Int [consume value] { value.length() }
+func inspect(value: &String) -> Int { value.length() }
 func main() -> Int { consume_value("owned") + inspect("borrowed") }
 "#;
     let compilation = foster::compile(source).unwrap();
@@ -3350,7 +3351,7 @@ fn callable_contract_errors_distinguish_consumption_and_suspension() {
         (
             r#"
 import core.string.String
-func take_text(value: String) -> Int { value.length }
+func take_text(value: String) -> Int { value.length() }
 func apply(callback: &func(&String) -> Int) -> Int { callback("42") }
 func main() -> Int { apply(take_text) }
 "#,
@@ -3390,7 +3391,7 @@ fn explicit_effect_errors_preserve_group_names_and_explain_the_bound() {
 
 #[test]
 fn moved_value_diagnostic_identifies_transfer_without_initialization_ambiguity() {
-    let source = "func main() -> Int { let values = [42]\nlet taken = move values\nvalues.length }";
+    let source = "func main() -> Int { let values = [42]\nlet taken = move values\nvalues.length() }";
     let error = foster::compile(source).unwrap_err();
     assert_eq!(error.code.as_deref(), Some("E0382"));
     assert!(!error.message.contains("or before"), "{error:#?}");
@@ -3408,7 +3409,7 @@ fn moved_value_diagnostic_identifies_transfer_without_initialization_ambiguity()
                 && source[label.range.clone()].contains("values"))
     );
     assert!(
-        foster::compile(&source.replace("values.length", "values = [42]\nvalues.length")).is_ok()
+        foster::compile(&source.replace("values.length()", "values = [42]\nvalues.length()")).is_ok()
     );
 }
 

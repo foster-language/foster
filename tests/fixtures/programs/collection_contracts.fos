@@ -30,7 +30,7 @@ type Bag implements Collection<Int> {
 }
 impl Bag {
     func length() -> Int {
-        self.values.length
+        self.values.length()
     }
     func iterator() -> BorrowIterator<&[self] Int> {
         self.values.iterator()

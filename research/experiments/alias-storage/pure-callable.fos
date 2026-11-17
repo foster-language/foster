@@ -12,7 +12,7 @@ func apply(callback: &func(&Int) -> Int, value: &Int) -> Int {
 }
 
 func main(arguments: Arguments) -> Int {
-    let callback = make(arguments.values.length > 0)
+    let callback = make(arguments.values.length() > 0)
     let index = 0
     let total = 0
     while index < 20000000 {

@@ -201,7 +201,7 @@ func main() -> Int {
     let selected = & values[0]
     let callback = [& selected] () -> selected
     let taken = move values
-    callback() + taken.length
+    callback() + taken.length()
 }
 "#;
     let error = rejected(source);

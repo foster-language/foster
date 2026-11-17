@@ -192,7 +192,7 @@ use crate::test_support::{CompileOptions, compile, compile_with_options, run};
 fn round_trips_and_executes_generic_contract_result_types() {
     let compilation = foster_compiler::compile(
         r#"func first<T>(values: &Sequence<T>) -> T { values.head() }
-func main() -> Int { first("*".bytes).int }"#,
+func main() -> Int { first("*".bytes()).int() }"#,
     )
     .unwrap();
     for optimize in [false, true] {
@@ -207,7 +207,7 @@ func main() -> Int { first("*".bytes).int }"#,
 fn rejects_contract_result_metadata_that_disagrees_with_its_use() {
     let compilation = foster_compiler::compile(
         r#"func first(values: &Sequence<Byte>) -> Byte { values.head() }
-func main() -> Int { first("*".bytes).int }"#,
+func main() -> Int { first("*".bytes()).int() }"#,
     )
     .unwrap();
     let mut program =

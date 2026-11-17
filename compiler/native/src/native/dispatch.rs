@@ -12,6 +12,8 @@ fn opaque(ty: NativeType, layouts: &LayoutRegistry) -> bool {
     matches!(ty, NativeType::Object(layout) if matches!(layouts.get(layout).kind, LayoutKind::Opaque))
 }
 
+/// Read-only builtin observations dispatch on scalar tags as well as object
+/// descriptors. Object methods keep their original receiver storage address.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn lower(
     builder: &mut FunctionBuilder<'_>,
@@ -25,6 +27,145 @@ pub(super) fn lower(
     argument_types: &[NativeType],
     rejected: &[(super::cleanup::CleanupSource, FuncId)],
     backend: &NativeBackend<'_>,
+) -> Result<ClifValue, FosterError> {
+    let scalar = if arguments.is_empty() {
+        match name {
+            "int" => Some((NativeType::Byte, ValueSemantic::Byte, NativeType::Int)),
+            "whitespace?" => Some((
+                NativeType::CodePoint,
+                ValueSemantic::CodePoint,
+                NativeType::Bool,
+            )),
+            "string" => Some((
+                NativeType::CodePoint,
+                ValueSemantic::CodePoint,
+                NativeType::String,
+            )),
+            _ => None,
+        }
+    } else {
+        None
+    };
+    if let Some((primitive, semantic, actual)) = scalar {
+        let (value, ty) =
+            native_reference_receiver(builder, module, receiver, receiver_type, backend)?;
+        if ty == primitive {
+            let result = scalar_observation(builder, module, value, primitive, actual)?;
+            return adapt_result(builder, module, result, actual, result_type, backend);
+        }
+        if let NativeType::Object(layout) = ty
+            && opaque(ty, backend.ir.layouts)
+        {
+            let PhysicalKind::Opaque {
+                semantic_offset,
+                value_offset,
+                ..
+            } = backend.ir.physical_layouts.get(layout).kind
+            else {
+                unreachable!()
+            };
+            let tag = builder.ins().load(
+                types::I8,
+                MemFlagsData::trusted(),
+                value,
+                semantic_offset as i32,
+            );
+            let matches = builder.ins().icmp_imm_s(IntCC::Equal, tag, semantic as i64);
+            let scalar = builder.create_block();
+            let object = builder.create_block();
+            let join = builder.create_block();
+            let word = module.target_config().pointer_type();
+            builder.append_block_param(join, cranelift_type(result_type, word));
+            builder.ins().brif(matches, scalar, &[], object, &[]);
+            builder.switch_to_block(scalar);
+            let value = builder.ins().load(
+                cranelift_type(primitive, word),
+                MemFlagsData::trusted(),
+                value,
+                value_offset as i32,
+            );
+            let result = scalar_observation(builder, module, value, primitive, actual)?;
+            let result = adapt_result(builder, module, result, actual, result_type, backend)?;
+            builder.ins().jump(join, &[result.into()]);
+            builder.switch_to_block(object);
+            let result = lower_object(
+                builder,
+                module,
+                receiver,
+                receiver_type,
+                result_type,
+                slot,
+                name,
+                arguments,
+                argument_types,
+                rejected,
+                backend,
+                true,
+            )?;
+            builder.ins().jump(join, &[result.into()]);
+            builder.switch_to_block(join);
+            return Ok(builder.block_params(join)[0]);
+        }
+    }
+    lower_object(
+        builder,
+        module,
+        receiver,
+        receiver_type,
+        result_type,
+        slot,
+        name,
+        arguments,
+        argument_types,
+        rejected,
+        backend,
+        false,
+    )
+}
+
+fn scalar_observation(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    value: ClifValue,
+    primitive: NativeType,
+    result: NativeType,
+) -> Result<ClifValue, FosterError> {
+    if primitive == NativeType::Byte {
+        return Ok(builder.ins().uextend(types::I64, value));
+    }
+    let helper = if result == NativeType::Bool {
+        abi::CODE_POINT_WHITESPACE
+    } else {
+        abi::CODE_POINT_STRING
+    };
+    let value = runtime_call(
+        builder,
+        module,
+        helper,
+        &ir::Signature {
+            parameters: vec![primitive],
+            result,
+        },
+        &[value],
+    )?;
+    propagate_native_failure(builder, module)?;
+    Ok(value)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn lower_object(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    receiver: ClifValue,
+    receiver_type: NativeType,
+    result_type: NativeType,
+    slot: crate::types::DispatchSlot,
+    name: &str,
+    arguments: &[ClifValue],
+    argument_types: &[NativeType],
+    rejected: &[(super::cleanup::CleanupSource, FuncId)],
+    backend: &NativeBackend<'_>,
+    allow_empty: bool,
 ) -> Result<ClifValue, FosterError> {
     let environment = backend.ir;
     let receiver_reference =
@@ -122,7 +263,7 @@ pub(super) fn lower(
             || super::contract_results::matches(candidate.result, result_type, environment)
     });
     candidates.sort_by_key(|candidate| candidate.layout);
-    if candidates.is_empty() {
+    if candidates.is_empty() && !allow_empty {
         return Err(native_error(format!(
             "value {receiver_type:?} has no native implementation of required method `{name}` returning {result_type:?}"
         )));

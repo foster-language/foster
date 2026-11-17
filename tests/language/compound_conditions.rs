@@ -60,7 +60,7 @@ fn saved_boolean_truth_tables_match_feasible_conflicts() {
 
 #[test]
 fn saved_boolean_relations_forget_mutated_inputs_and_destinations() {
-    let prelude = "func clear(value: &Bool) -> Bool [mut value] { value = false }\n";
+    let prelude = "func clear(value: &Bool) -> Bool [mut value] { value = false\n    value\n}\n";
     for between in [
         "a = false",
         "let alias = & a\nalias = false",
@@ -241,7 +241,7 @@ fn computed_comparisons_forget_every_changed_input() {
         "other = 100",
     ] {
         let source = format!(
-            "func clear(value: &Int) -> Int [mut value] {{ value = 0 }}\n{}",
+            "func clear(value: &Int) -> Int [mut value] {{ value = 0\nvalue }}\n{}",
             integer_program("saved", "a + 1 >= other * 2", between)
                 .replace("let values =", "let other = 1\nlet alias = & a\nlet change = [& a] () -> { a = 0 }\nlet saved = a + 1 < other * 2\nlet values =")
         );
@@ -323,7 +323,7 @@ func main() -> Int { choose(0) }
 
 #[test]
 fn calls_and_short_circuit_operand_effects_forget_changed_facts() {
-    let prelude = "func clear(value: &Bool) -> Bool [mut value] { value = false }\n";
+    let prelude = "func clear(value: &Bool) -> Bool [mut value] { value = false\n    value\n}\n";
     let source = format!(
         "{prelude}{}",
         program("a && b", "not a || not b", "clear(& a)")
@@ -406,7 +406,7 @@ fn computed_index_predicates_do_not_retain_stale_facts() {
 
 #[test]
 fn mutations_to_any_parameter_in_a_shared_group_forget_facts() {
-    let prelude = "func clear_second(first: &Bool, second: &[first] Bool) -> Bool [mut first] { second = false }\n";
+    let prelude = "func clear_second(first: &Bool, second: &[first] Bool) -> Bool [mut first] { second = false\n    second\n}\n";
     let source = format!(
         "{prelude}{}",
         program(
@@ -432,7 +432,8 @@ fn existing_aliases_and_reborrows_cannot_preserve_mutated_predicates() {
         "clear(& alias)",
         "change()",
     ] {
-        let prelude = "func clear(value: &Bool) -> Bool [mut value] { value = false }\n";
+        let prelude =
+            "func clear(value: &Bool) -> Bool [mut value] { value = false\n    value\n}\n";
         let source = format!("{prelude}{}", program("a && b", "not a || not b", between)
             .replace("let values =", "let alias = & a\nlet nested = & alias\nlet change = [& a] () -> { a = false }\nlet values ="));
         let error = foster::compile(&source).unwrap_err();

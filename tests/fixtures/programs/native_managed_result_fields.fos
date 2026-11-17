@@ -24,7 +24,7 @@ func marker_value(value: Marker) -> Int {
 
 func read_packet() -> Int {
     let packet = make()
-    assert(packet.numbers.length == 2)
+    assert(packet.numbers.length() == 2)
     packet.tag
 }
 
@@ -35,6 +35,6 @@ func main() -> Int {
     let text = move packet.text
     let marker = marker_value(move packet.marker)
     numbers.push(7)
-    assert(numbers.length == 3)
+    assert(numbers.length() == 3)
     numbers[0] + numbers[1] + text.byte_length() + marker - 5
 }

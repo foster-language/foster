@@ -40,8 +40,8 @@ func main() -> Int {
         visited.push(item.value)
         item.value
     })
-    assert(visited.empty?)
+    assert(visited.empty?())
     let result = iter::collect(cursor)
-    assert(visited.length == 2)
+    assert(visited.length() == 2)
     result[0] + result[1]
 }

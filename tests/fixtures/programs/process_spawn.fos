@@ -56,8 +56,8 @@ func main(arguments: &Arguments) -> Result<Int, ProcessError> {
     let pipes = try process::spawn(executable, ["pipes"])
     let captured = try await pipes
     assert(captured.status.success)
-    assert(captured.stdout.length == 131072)
-    assert(captured.stderr.length == 131072)
+    assert(captured.stdout.length() == 131072)
+    assert(captured.stderr.length() == 131072)
 
     let limited = try process::spawn_with(executable, ["pipes"], SpawnOptions {
         directory: "", output_limit: 32
@@ -88,7 +88,7 @@ func main(arguments: &Arguments) -> Result<Int, ProcessError> {
         }
     }
     let completed = try await fast
-    assert(completed.stdout.empty?)
+    assert(completed.stdout.empty?())
 
     let ready = directory + "/ready"
     let survived = directory + "/survived"

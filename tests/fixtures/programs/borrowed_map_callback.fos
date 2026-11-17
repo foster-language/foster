@@ -9,13 +9,13 @@ func main() -> Int {
         visited.push(value)
         value
     })
-    assert(visited.empty?)
+    assert(visited.empty?())
     let values = iter::collect(pending)
-    assert(visited.length == 2)
+    assert(visited.length() == 2)
     let empty = iter::collect(map::map([].into_iterator(), [& visited] (value: Int) -> {
         visited.push(value)
         value
     }))
-    assert(empty.empty? && visited.length == 2)
+    assert(empty.empty?() && visited.length() == 2)
     values[0] + values[1]
 }

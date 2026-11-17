@@ -13,8 +13,8 @@ func lower_predicate() -> CharPredicate {
 
 func referenced_index(data: &Bytes, predicate: &CharPredicate, end: &Int) -> Int {
     end = 0
-    while end < data.length {
-        let c = from_code_point(data[end].int)
+    while end < data.length() {
+        let c = from_code_point(data[end].int())
         break if !predicate(c)
         end = end + 1
     }
@@ -23,8 +23,8 @@ func referenced_index(data: &Bytes, predicate: &CharPredicate, end: &Int) -> Int
 
 func local_index(data: &Bytes, predicate: &CharPredicate) -> Int {
     let end = 0
-    while end < data.length {
-        let c = from_code_point(data[end].int)
+    while end < data.length() {
+        let c = from_code_point(data[end].int())
         break if !predicate(c)
         end = end + 1
     }
@@ -33,8 +33,8 @@ func local_index(data: &Bytes, predicate: &CharPredicate) -> Int {
 
 func value_callback(data: &Bytes, predicate: &func(CodePoint) -> Bool) -> Int {
     let end = 0
-    while end < data.length {
-        let c = from_code_point(data[end].int)
+    while end < data.length() {
+        let c = from_code_point(data[end].int())
         break if !predicate(c)
         end = end + 1
     }
@@ -43,8 +43,8 @@ func value_callback(data: &Bytes, predicate: &func(CodePoint) -> Bool) -> Int {
 
 func inline_range(data: &Bytes) -> Int {
     let end = 0
-    while end < data.length {
-        let byte = data[end].int
+    while end < data.length() {
+        let byte = data[end].int()
         break if byte < 97 || byte > 122
         end = end + 1
     }

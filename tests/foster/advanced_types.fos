@@ -29,11 +29,11 @@ func scalar_size(value: &Scalar) -> Int {
 }
 
 func label_size(value: &Named & Located) -> Int {
-    value.name().length + value.location().length
+    value.name().length() + value.location().length()
 }
 
 func name_size(value: &Named) -> Int {
-    value.name().length
+    value.name().length()
 }
 
 impl ScoredChoice {

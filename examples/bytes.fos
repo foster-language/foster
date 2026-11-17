@@ -15,9 +15,9 @@ func render(value: &Result<Bytes, HexError>) -> String {
 }
 
 func buffer_and_decode(data: &Bytes) -> String {
-    let buffer = ByteBuffer.with_capacity(data.length + 1)
+    let buffer = ByteBuffer.with_capacity(data.length() + 1)
     buffer.extend(data)
-    buffer.extend("!".bytes)
+    buffer.extend("!".bytes())
     let encoded = (move buffer).freeze()
 
     branch String.from_utf8(move encoded) {

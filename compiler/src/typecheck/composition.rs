@@ -732,7 +732,11 @@ impl Checker<'_> {
                             result,
                             returns_self: false,
                             receiver_result: None,
-                            effects: Vec::new(),
+                            effects: vec![crate::ast::Effect {
+                                capture: false,
+                                kind: crate::ast::EffectKind::Read,
+                                target: crate::ast::GroupPath::root("self"),
+                            }],
                             suspends: false,
                             requirement: None,
                         },

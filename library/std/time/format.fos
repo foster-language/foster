@@ -206,7 +206,7 @@ func parse_digits(source: &String, start: Int, end: Int) -> Int {
 func parse_digits_into(source: &String, index: Int, end: Int, value: Int) -> Int {
     return value if index >= end
     let character = source.scalar_slice(index, index + 1)
-    return -1 if character.empty?
+    return -1 if character.empty?()
     let digit = character.scalar_head().as_int() - 48
     return -1 if digit < 0 || digit > 9
     parse_digits_into(source, index + 1, end, value * 10 + digit)
@@ -229,7 +229,7 @@ func pad(value: Int, width: Int) -> String {
 /// Prepends zeroes until text reaches a minimum width.
 func pad_text(value: String, width: Int) -> String {
     branch {
-        value.length >= width -> value _ -> pad_text("0" + value, width)
+        value.length() >= width -> value _ -> pad_text("0" + value, width)
     }
 }
 
@@ -243,8 +243,8 @@ func format_year(year: Int) -> String {
 /// Removes insignificant zeroes from a nine-digit fractional second.
 func trim_fraction(value: String) -> String {
     branch {
-        value.empty? -> value
-        value.ends_with?("0") -> trim_fraction(value.slice(0, value.length - 1))
+        value.empty?() -> value
+        value.ends_with?("0") -> trim_fraction(value.slice(0, value.length() - 1))
         _ -> value
     }
 }

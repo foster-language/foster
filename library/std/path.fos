@@ -63,7 +63,7 @@ impl Path {
 
     /// Returns the host path text.
     pub func as_string() -> String {
-        self.value.slice(0, self.value.length)
+        self.value.slice(0, self.value.length())
     }
 
     /// Returns the stable identifier supplied to the filesystem provider.
@@ -112,7 +112,7 @@ pub func join(left: &String, right: &String) -> String {
 /// Joins a list of platform path components, returning an empty string for an empty list.
 pub func join_all(parts: &List<String>) -> String {
     branch {
-        parts.empty? -> ""
+        parts.empty?() -> ""
         _ -> join_remaining(parts.copy_rest(), parts.copy_head())
     }
 }
@@ -120,7 +120,7 @@ pub func join_all(parts: &List<String>) -> String {
 /// Joins remaining path components onto the accumulated path.
 func join_remaining(parts: &List<String>, path: String) -> String {
     branch {
-        parts.empty? -> path
+        parts.empty?() -> path
         _ -> join_remaining(parts.copy_rest(), join(path, parts.copy_head()))
     }
 }
@@ -141,7 +141,7 @@ pub func extension(path: &String) -> Option<String> {
 /// Converts the host boundary's empty sentinel into an option.
 func optional_component(value: String) -> Option<String> {
     branch {
-        value.empty? -> Option.None
+        value.empty?() -> Option.None
         _ -> Option.Some(value)
     }
 }
@@ -149,7 +149,7 @@ func optional_component(value: String) -> Option<String> {
 /// Converts the host boundary's empty sentinel into an optional typed path.
 func path_option(value: String) -> Option<Path> {
     branch {
-        value.empty? -> Option.None
+        value.empty?() -> Option.None
         _ -> Option.Some(Path.from(move value))
     }
 }

@@ -29,13 +29,13 @@ func success() -> Result<Item, Item> {
 func main() -> Int {
     :option {
         let source = Option.Some(item("option"))
-        assert(source.as_ref().map((value: &Item) -> value.text.length).unwrap_or(0) == 6)
+        assert(source.as_ref().map((value: &Item) -> value.text.length()).unwrap_or(0) == 6)
         let mapped = (move source).map(identity)
         let value = (move mapped).unwrap_or(item("unused fallback"))
         assert(value.text == "option")
     }
     :borrowed_callback {
-        let size = Option.Some(item("borrowed callback")).map((value: &Item) -> value.nested.length)
+        let size = Option.Some(item("borrowed callback")).map((value: &Item) -> value.nested.length())
         assert((move size).unwrap_or(0) == 1)
     }
     :error {

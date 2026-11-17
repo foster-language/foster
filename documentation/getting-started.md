@@ -131,15 +131,15 @@ func main() -> () {
     }
 
     assert(total == 35)
-    assert(prices.length == 4)
+    assert(prices.length() == 4)
 }
 ```
 
 The import makes the list API available. `push` adds an element, and `for` visits
 each element in order. The loop leaves `prices` available afterward.
 
-Built-in lists expose their size as `.length`. Methods such as `.push(10)` use
-parentheses; zero-argument methods also need them, as in `.iterator()`.
+Call `.length()` to read the size and `.push(10)` to add an element. Methods use
+parentheses even when they take no arguments, as in `.iterator()`.
 
 Use `while condition { ... }` when the number of repetitions depends on a
 condition. `break` exits a loop and `continue` starts its next iteration.
@@ -187,11 +187,11 @@ takes ownership of it:
 import core.string.String
 
 func name_length(name: &String) -> Int {
-    name.length
+    name.length()
 }
 
 func consume_name(name: String) -> Int {
-    name.length
+    name.length()
 }
 
 func main() -> () {

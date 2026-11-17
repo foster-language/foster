@@ -52,18 +52,18 @@ pub func command(executable: &String, arguments: &List<String>) -> String {
 }
 
 pub func decimal(value: &String) -> Int {
-    let data = value.bytes
-    assert(data.length > 0, "empty decimal")
+    let data = value.bytes()
+    assert(data.length() > 0, "empty decimal")
     let position = 0
     let negative = false
-    if data[0].int == 45 || data[0].int == 43 {
-        negative = data[0].int == 45
+    if data[0].int() == 45 || data[0].int() == 43 {
+        negative = data[0].int() == 45
         position = 1
     }
-    assert(position < data.length, "missing decimal digits")
+    assert(position < data.length(), "missing decimal digits")
     let result = 0
-    while position < data.length {
-        let digit = data[position].int - 48
+    while position < data.length() {
+        let digit = data[position].int() - 48
         assert(digit >= 0 && digit <= 9, "invalid decimal")
         // Accumulate negatively so INT64_MIN is representable.
         result = result * 10 - digit
@@ -80,13 +80,13 @@ pub func padded(value: &Int, width: &Int, signed: &Bool) -> String {
         value < 0 -> "-" signed -> "+" _ -> ""
     }
     let digits = branch {
-        value < 0 -> spelling.slice(1, spelling.length) _ -> spelling.copy()
+        value < 0 -> spelling.slice(1, spelling.length()) _ -> spelling.copy()
     }
     let zeros = ""
-    while prefix.length + zeros.length + digits.length < width {
+    while prefix.length() + zeros.length() + digits.length() < width {
         zeros = zeros + "0"
     }
-    assert(prefix.length + zeros.length + digits.length == width, "decimal field overflow")
+    assert(prefix.length() + zeros.length() + digits.length() == width, "decimal field overflow")
     prefix + zeros + digits
 }
 

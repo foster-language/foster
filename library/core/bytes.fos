@@ -44,7 +44,7 @@ impl BytesHost {
 pub type Bytes implements Copy, Sequence<Byte>, Sized, Iterable<Byte>, Equality<Bytes>, Hashing {
     value: RawBytes
 
-    /// Reads `.bytes`: an independent immutable copy of these bytes, leaving `self` unchanged.
+    /// Returns an independent immutable copy of these bytes, leaving `self` unchanged.
     pub func bytes() -> Bytes [read self]
 
     /// Returns an independent immutable byte value; backing storage may be shared.
@@ -83,14 +83,14 @@ pub type HexError {
 }
 
 impl Bytes {
-    /// Reads `.bytes`: an independent immutable copy of these bytes, leaving `self` unchanged.
+    /// Returns an independent immutable copy of these bytes, leaving `self` unchanged.
     pub func bytes() -> Bytes [read self] {
         self.copy()
     }
 
     /// Returns an independent immutable byte value; backing storage may be shared.
     pub func copy() -> Self [read self] {
-        BytesHost.slice(self, 0, self.length)
+        BytesHost.slice(self, 0, self.length())
     }
 
     /// Creates an empty immutable byte sequence.
@@ -110,11 +110,11 @@ impl Bytes {
         let characters = value.code_points()
         let output = []
         let offset = 0
-        while offset < characters.length {
+        while offset < characters.length() {
             return Result.Error(HexError {
                 offset: offset + 1
                 message: "hexadecimal byte text must have even length"
-            }) if offset + 1 == characters.length
+            }) if offset + 1 == characters.length()
             let high = hex_nibble(characters[offset])
             return invalid_hex(offset, characters[offset]) if high < 0
             let low = hex_nibble(characters[offset + 1])
@@ -138,7 +138,7 @@ impl Bytes {
     /// Full-span results may share immutable backing storage, keeping it alive independently.
     /// Asserts unless `0 <= start <= end <= length`; bounds are not clamped.
     pub func slice(start: Int, end: Int) -> Bytes {
-        assert(start >= 0 && end >= start && end <= self.length, "byte slice is out of bounds")
+        assert(start >= 0 && end >= start && end <= self.length(), "byte slice is out of bounds")
         BytesHost.slice(self, start, end)
     }
 
@@ -151,7 +151,7 @@ impl Bytes {
     pub func hex() -> String {
         let output = []
         for octet in self {
-            let value = octet.int
+            let value = octet.int()
             output.push(hex_digit(value / 16))
             output.push(hex_digit(value - value / 16 * 16))
         }
@@ -165,9 +165,9 @@ impl Bytes {
 
     /// Returns whether two byte sequences contain identical values.
     pub func equal?(other: &Bytes) -> Bool {
-        return false if self.length != other.length
+        return false if self.length() != other.length()
         let index = 0
-        while index < self.length {
+        while index < self.length() {
             return false if self[index] != other[index]
             index = index + 1
         }
@@ -186,8 +186,8 @@ impl Bytes {
     /// Checks UTF-8 scalar boundaries without allocating decoded text or copied suffixes.
     pub func utf8_valid?() -> Bool {
         let index = 0
-        while index < self.length {
-            let first = self[index].int
+        while index < self.length() {
+            let first = self[index].int()
             let width = branch {
                 first <= 127 -> 1
                 first >= 194 && first <= 223 -> 2
@@ -195,9 +195,9 @@ impl Bytes {
                 first >= 240 && first <= 244 -> 4
                 _ -> 0
             }
-            return false if width == 0 || width > self.length - index
+            return false if width == 0 || width > self.length() - index
             if width > 1 {
-                let second = self[index + 1].int
+                let second = self[index + 1].int()
                 return false if second < 128 || second > 191
                 return false if first == 224 && second < 160
                 return false if first == 237 && second > 159
@@ -205,7 +205,7 @@ impl Bytes {
                 return false if first == 244 && second > 143
                 let tail = 2
                 while tail < width {
-                    let continuation = self[index + tail].int
+                    let continuation = self[index + tail].int()
                     return false if continuation < 128 || continuation > 191
                     tail = tail + 1
                 }
@@ -218,7 +218,7 @@ impl Bytes {
 }
 
 test "bytes round-trip UTF-8 and hexadecimal text" {
-    let encoded = "Foster λ".bytes
+    let encoded = "Foster λ".bytes()
     assert(encoded.hex() == "466f7374657220cebb")
     let valid = branch String.from_utf8(move encoded) {
         Result.Ok(value) -> value == "Foster λ"
@@ -242,7 +242,7 @@ func hex_nibble(character: CodePoint) -> Int {
 func invalid_hex(offset: Int, character: CodePoint) -> Result<Bytes, HexError> {
     Result.Error(HexError {
         offset
-        message: "invalid hexadecimal digit `" + character.string + "`"
+        message: "invalid hexadecimal digit `" + character.string() + "`"
     })
 }
 
@@ -256,13 +256,13 @@ func hex_digit(value: Int) -> Byte {
 
 test "UTF-8 validation rejects invalid boundaries and truncated sequences" {
     assert(Bytes.from([Byte.unchecked(0)]).utf8_valid?())
-    assert("λ€🙂".bytes.utf8_valid?())
+    assert("λ€🙂".bytes().utf8_valid?())
     assert(!Bytes.from([Byte.unchecked(128)]).utf8_valid?())
     assert(!Bytes.from([Byte.unchecked(192), Byte.unchecked(128)]).utf8_valid?())
     assert(!Bytes.from([Byte.unchecked(224), Byte.unchecked(159), Byte.unchecked(191)]).utf8_valid?())
     assert(!Bytes.from([Byte.unchecked(237), Byte.unchecked(160), Byte.unchecked(128)]).utf8_valid?())
     assert(!Bytes.from([Byte.unchecked(244), Byte.unchecked(144), Byte.unchecked(128), Byte.unchecked(128)]).utf8_valid?())
     assert(!Bytes.from([Byte.unchecked(240), Byte.unchecked(159)]).utf8_valid?())
-    assert("abcdef".bytes.slice(2, 4).hex() == "6364")
+    assert("abcdef".bytes().slice(2, 4).hex() == "6364")
     ()
 }

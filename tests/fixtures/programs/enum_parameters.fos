@@ -15,6 +15,7 @@ type Counter {
 
 func next(counter: &Counter) -> Int [mut counter] {
     counter.value = counter.value + 1
+    counter.value
 }
 
 func size(event: &Event) -> Int {

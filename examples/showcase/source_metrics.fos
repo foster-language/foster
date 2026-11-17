@@ -20,20 +20,20 @@ type Analyzer {
 }
 
 func starts_with(source: &String, prefix: &String) -> Bool {
-    return true if prefix.empty?
-    return false if source.empty?
+    return true if prefix.empty?()
+    return false if source.empty?()
     return false if source.scalar_head() != prefix.scalar_head()
     starts_with(source.scalar_rest(), prefix.scalar_rest())
 }
 
 func count_occurrences(source: &String, word: &String) -> Int {
-    return 0 if source.empty?
+    return 0 if source.empty?()
     return 1 + count_occurrences(source.scalar_rest(), word) if starts_with(source, word)
     count_occurrences(source.scalar_rest(), word)
 }
 
 func count_lines(source: &String) -> Int {
-    return 0 if source.empty?
+    return 0 if source.empty?()
     1 + count_newlines(source)
 }
 

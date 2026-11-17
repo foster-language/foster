@@ -942,7 +942,7 @@ impl FunctionCompiler<'_> {
                         },
                         span.clone(),
                     );
-                    *result = destination;
+                    *result = self.load_constant(Constant::Unit, span)?;
                 }
                 hir::Stmt::Assign { local, value } => {
                     let value = self.owned_expression(*value)?;
@@ -966,9 +966,9 @@ impl FunctionCompiler<'_> {
                             destination,
                             source: value,
                         },
-                        span,
+                        span.clone(),
                     );
-                    *result = destination;
+                    *result = self.load_constant(Constant::Unit, span)?;
                 }
                 hir::Stmt::Expr(value) => *result = self.value_expression(*value)?,
                 hir::Stmt::Set { place, value } => {
@@ -976,7 +976,7 @@ impl FunctionCompiler<'_> {
                     // before selecting the left-hand destination.
                     let value = self.owned_expression(*value)?;
                     self.store_place(*place, value, span.clone())?;
-                    *result = value;
+                    *result = self.load_constant(Constant::Unit, span)?;
                 }
             }
             self.end_temporaries(false, Some(*result), statement_span.clone());

@@ -136,7 +136,7 @@ pub func spawn(executable: &String, arguments: &List<String>) -> Result<Process,
 pub func spawn_with(executable: &String, arguments: &List<String>, options: &SpawnOptions) -> Result<Process, ProcessError> {
     let encoded = ""
     for argument in arguments {
-        encoded = encoded + argument.bytes.hex() + "\n"
+        encoded = encoded + argument.bytes().hex() + "\n"
     }
     // Install ownership before any child exists, so cancellation while launching
     // or decoding the response cannot strand a native process.
@@ -163,7 +163,7 @@ impl ProcessHost {
 /// Decodes a trusted runtime envelope, preserving operating-system error text.
 func response(value: String) -> Result<List<String>, ProcessError> {
     return Result.Error(ProcessError {
-        message: value.slice(2, value.length)
+        message: value.slice(2, value.length())
     }) if value.slice(0, 1) == "E"
     Result.Ok((move value).split("\n"))
 }
@@ -182,13 +182,13 @@ func decode_status(fields: &List<String>) -> ExitStatus {
 func decimal(value: &String) -> Int {
     let number = 0
     let negative = false
-    for octet in value.bytes {
+    for octet in value.bytes() {
         branch {
-            octet.int == 45 -> {
+            octet.int() == 45 -> {
                 negative = true
             }
             _ -> {
-                number = number * 10 - (octet.int - 48)
+                number = number * 10 - (octet.int() - 48)
             }
         }
     }
