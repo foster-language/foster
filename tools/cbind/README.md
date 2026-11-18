@@ -158,6 +158,10 @@ to C; mismatches return `CError` before invoking the C function. Returned arrays
 are owned copies, and record `copy()` methods copy every element. Plain `char`
 array elements use byte values 0–255, preserving embedded NULs without assuming
 text encoding. C compile-time checks verify element types and every dimension.
+Fixed-array serialization generates loops rather than one statement per element
+in both C and Foster. This keeps large and nested array codecs compact, including
+callback packets, while preserving field order, dimension checks, scalar range
+checks, wire format, schema identity, and the existing record limits.
 
 Reviewed pointer-returning functions can also return copied typed lists. Specify
 `"result":{"buffer":"f32","length":"i32"}` and `"release":"unload_samples"`

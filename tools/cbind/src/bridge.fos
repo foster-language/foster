@@ -825,6 +825,14 @@ func foster_function_name(name: &String) -> String {
     foster_name(name.slice(0, 1).ascii_lower() + name.slice(1, name.length()))
 }
 
+// Keep user parameter names out of the generated loop/decoder local namespace.
+func foster_parameter_name(name: &String) -> String {
+    let escaped = foster_name(name)
+    branch {
+        escaped.starts_with?("foster_") -> "argument_" + escaped
+        _ -> move escaped
+    }
+}
 func foster_name(name: &String) -> String {
     let reserved = "func function impl implements use test const let pub type interface enum import as return assert loop while for in break continue if branch else remote await try panic not true false move group read mut reshape consume suspend intrinsic self Self copy".split(" ")
     branch {
@@ -1172,18 +1180,18 @@ impl Contract {
         code.copy().split("goto cleanup;").join("goto cleanup_" + operation.as_string() + ";").split("cleanup:\n").join("cleanup_" + operation.as_string() + ":\n")
     }
     func c_read(ty: &String, place: &String) -> String {
+        self.c_read_array(ty, place, 0)
+    }
+    func c_read_array(ty: &String, place: &String, depth: &Int) -> String {
         branch {
             ty.starts_with?("[") -> {
-                let output = ""
-                for index in 0.range(array_length(ty)) {
-                    output = output + self.c_read(array_element(ty), place + "[" + index.as_string() + "]")
-                }
-                move output
+                let index = "foster_array_" + depth.as_string()
+                "{ for(uint64_t " + index + "=0; " + index + "<" + array_length(ty).as_string() + "; ++" + index + ") {\n" + self.c_read_array(array_element(ty), place + "[" + index + "]", depth + 1) + "} }\n"
             }
             ty.starts_with?("@") -> {
                 let output = ""
                 for field in self.array(self.record(ty), "fields", true) {
-                    output = output + self.c_read(self.ty(self.member(field, "type")), place + "." + self.string(field, "name", true))
+                    output = output + self.c_read_array(self.ty(self.member(field, "type")), place + "." + self.string(field, "name", true), depth + 1)
                 }
                 move output
             }
@@ -1234,28 +1242,26 @@ impl Contract {
         output + "}\n"
     }
     func c_write(ty: &String, place: &String, index: &Int) -> String {
+        self.c_write_array(ty, place, (index * 8).as_string(), 0)
+    }
+    func c_write_array(ty: &String, place: &String, offset: &String, depth: &Int) -> String {
         branch {
             ty.starts_with?("[") -> {
-                let output = ""
                 let element = array_element(ty)
-                let width = self.slots(element, [])
-                for item in 0.range(array_length(ty)) {
-                    output = output + self.c_write(element, place + "[" + item.as_string() + "]", index + item * width)
-                }
-                move output
+                let index = "foster_array_" + depth.as_string()
+                "{ for(uint64_t " + index + "=0; " + index + "<" + array_length(ty).as_string() + "; ++" + index + ") {\n" + self.c_write_array(element, place + "[" + index + "]", "(" + offset + "+" + index + "*" + (self.slots(element, []) * 8).as_string() + ")", depth + 1) + "} }\n"
             }
             ty.starts_with?("@") -> {
                 let output = ""
-                let offset = index
+                let field_offset = 0
                 for field in self.array(self.record(ty), "fields", true) {
                     let field_type = self.ty(self.member(field, "type"))
-                    output = output + self.c_write(field_type, place + "." + self.string(field, "name", true), offset)
-                    offset = offset + self.slots(field_type, [])
+                    output = output + self.c_write_array(field_type, place + "." + self.string(field, "name", true), "(" + offset + "+" + (field_offset * 8).as_string() + ")", depth + 1)
+                    field_offset = field_offset + self.slots(field_type, [])
                 }
                 move output
             }
             _ -> {
-                let offset = (index * 8).as_string()
                 branch {
                     ty == "char" -> "write64(out+" + offset + ",(unsigned char)" + place + ");\n"
                     ty == "f32" || ty == "f64" -> "{ double d=" + place + "; uint64_t w; memcpy(&w,&d,8); write64(out+" + offset + ",w); }\n"
@@ -1625,7 +1631,7 @@ impl Contract {
         for parameter in self.array(node, "parameters", false) {
             let preferred = "p" + parameter_index.as_string()
             if !parameter_names.empty?() && !self.nodes[parameter_names[parameter_index]].text.empty?() {
-                preferred = foster_name(self.nodes[parameter_names[parameter_index]].text)
+                preferred = foster_parameter_name(self.nodes[parameter_names[parameter_index]].text)
             }
             while used_places.contains?(preferred) {
                 preferred = preferred + "_"
@@ -1755,12 +1761,8 @@ impl Contract {
                     let width = self.slots(element, [])
                     output = output + "    let count = try (try value.slot(0)).integer()\n    return Result.Error(CError { message: \"invalid typed buffer length\", status: 0 }) if count < 0 || count > " + (16777208 / (width * 8)).as_string() + "\n    return Result.Error(CError { message: \"typed buffer size mismatch\", status: 0 }) if value.bytes().length() != 8 + count * " + (width * 8).as_string() + "\n    let items = []\n    let item = 0\n    while item < count {\n"
                     let statements = []
-                    let expression = self.foster_result(element, 1, statements)
-                    let decoded = statements.join("")
-                    for slot in 0.range(width) {
-                        decoded = (move decoded).split(".slot(" + (slot + 1).as_string() + ")").join(".slot(1 + item * " + width.as_string() + " + " + slot.as_string() + ")")
-                    }
-                    output = output + decoded + "    items.push(" + expression + ")\n    item = item + 1\n    }\n    move items\n"
+                    let expression = self.foster_result_array(element, "(1 + item * " + width.as_string() + ")", 0, statements)
+                    output = output + statements.join("") + "    items.push(" + expression + ")\n    item = item + 1\n    }\n    move items\n"
                 }
                 ty == "bytes" -> {
                     output = output + "    value.bytes()\n"
@@ -1788,18 +1790,21 @@ impl Contract {
         } + ")\n}\n\n"
     }
     func foster_argument(ty: &String, place: &String) -> String {
+        self.foster_argument_array(ty, place, 0)
+    }
+    func foster_argument_array(ty: &String, place: &String, depth: &Int) -> String {
         branch {
             ty.starts_with?("[") -> {
                 let output = "    return Result.Error(CError { message: " + quoted("C array length mismatch: " + place) + ", status: 0 }) if " + place + ".length() != " + array_length(ty).as_string() + "\n"
-                for index in 0.range(array_length(ty)) {
-                    output = output + self.foster_argument(array_element(ty), place + "[" + index.as_string() + "]")
-                }
-                move output
+                // Index the original place so nested projections keep the caller's
+                // storage rather than borrowing a temporary iterator collection.
+                let index = "foster_encode_index_" + depth.as_string()
+                output + "    :array_encode {\n    let " + index + " = 0\n    while " + index + " < " + array_length(ty).as_string() + " {\n" + self.foster_argument_array(array_element(ty), place + "[" + index + "]", depth + 1) + "    " + index + " = " + index + " + 1\n    }\n    }\n"
             }
             ty.starts_with?("@") -> {
                 let output = ""
                 for field in self.array(self.record(ty), "fields", true) {
-                    output = output + self.foster_argument(self.ty(self.member(field, "type")), place + "." + foster_name(self.string(field, "name", true)))
+                    output = output + self.foster_argument_array(self.ty(self.member(field, "type")), place + "." + foster_name(self.string(field, "name", true)), depth + 1)
                 }
                 move output
             }
@@ -1817,23 +1822,29 @@ impl Contract {
         }
     }
     func foster_result(ty: &String, index: &Int, statements: &List<String>) -> String {
+        self.foster_result_array(ty, index.as_string(), 0, statements)
+    }
+    func foster_result_array(ty: &String, offset: &String, depth: &Int, statements: &List<String>) -> String {
         branch {
             ty.starts_with?("[") -> {
-                let values = []
                 let element = array_element(ty)
                 let width = self.slots(element, [])
-                for item in 0.range(array_length(ty)) {
-                    values.push(self.foster_result(element, index + item * width, statements))
-                }
-                "[" + values.join(", ") + "]"
+                let index = "foster_index_" + depth.as_string()
+                let items = "foster_items_" + depth.as_string()
+                let nested = []
+                let value = self.foster_result_array(element, "(" + offset + " + " + index + " * " + width.as_string() + ")", depth + 1, nested)
+                // Materialize owned lists before moving them into record fields.
+                let name = "foster_values_" + depth.as_string() + "_" + statements.length().as_string()
+                statements.push("    let " + name + " = :array_decode {\n    let " + items + " = []\n    let " + index + " = 0\n    while " + index + " < " + array_length(ty).as_string() + " {\n" + nested.join("") + "    " + items + ".push(" + value + ")\n    " + index + " = " + index + " + 1\n    }\n    move " + items + "\n}\n")
+                "move " + name
             }
             ty.starts_with?("@") -> {
                 let fields = []
-                let offset = index
+                let field_offset = 0
                 for field in self.array(self.record(ty), "fields", true) {
                     let field_type = self.ty(self.member(field, "type"))
-                    fields.push(foster_name(self.string(field, "name", true)) + ": " + self.foster_result(field_type, offset, statements))
-                    offset = offset + self.slots(field_type, [])
+                    fields.push(foster_name(self.string(field, "name", true)) + ": " + self.foster_result_array(field_type, "(" + offset + " + " + field_offset.as_string() + ")", depth + 1, statements))
+                    field_offset = field_offset + self.slots(field_type, [])
                 }
                 foster_type(ty) + " { " + fields.join(", ") + " }"
             }
@@ -1842,8 +1853,8 @@ impl Contract {
                     ty == "f32" || ty == "f64" -> "floating"
                     _ -> "integer"
                 }
-                let expression = "(try (try value.slot(" + index.as_string() + "))." + method + "())"
-                let name = "slot" + index.as_string()
+                let expression = "(try (try value.slot(" + offset + "))." + method + "())"
+                let name = "foster_slot_" + depth.as_string() + "_" + statements.length().as_string()
                 statements.push("    let " + name + " = " + expression + "\n")
                 branch {
                     ty == "bool" -> "(" + name + " != 0)"
@@ -1951,16 +1962,11 @@ impl Contract {
             let scalar_values = []
             let parameter_names = self.array(node, "parameter_names", false)
             let used_names = ["arguments", "value", "bridge", "resource", "ffi", "bytes", "string", "result", "list"]
-            if result_type.starts_with?("@") {
-                for slot in 0.range(self.slots(result_type, [])) {
-                    used_names.push("slot" + slot.as_string())
-                }
-            }
             for parameter in self.array(node, "parameters", false) {
                 let ty = self.ty(parameter)
                 let place = "p" + index.as_string()
                 if !parameter_names.empty?() && !self.nodes[parameter_names[index]].text.empty?() {
-                    place = foster_name(self.nodes[parameter_names[index]].text)
+                    place = foster_parameter_name(self.nodes[parameter_names[index]].text)
                 }
                 while used_names.contains?(place) {
                     place = place + "_"

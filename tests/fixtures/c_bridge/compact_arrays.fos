@@ -1,0 +1,81 @@
+pub type Transform implements CompactTransformHandler {
+    calls: Int
+}
+impl Transform {
+    pub func transform(data: &CompactLarge) -> CompactLarge [mut self.calls] {
+        self.calls = self.calls + 1
+        assert(data.head == 11 && data.tail == 99 && data.items[4095] == 4095)
+        let copy = data.copy()
+        copy.items[4095] = 42
+        move copy
+    }
+}
+pub type BrokenTransform implements CompactTransformHandler {}
+impl BrokenTransform {
+    pub func transform(data: &CompactLarge) -> CompactLarge {
+        CompactLarge {
+            head: data.head, items: [], tail: data.tail
+        }
+    }
+}
+pub type OutOfRangeTransform implements CompactTransformHandler {}
+impl OutOfRangeTransform {
+    pub func transform(data: &CompactLarge) -> CompactLarge {
+        let copy = data.copy()
+        copy.items[4095] = 2147483648
+        move copy
+    }
+}
+func main() -> Result<Int, CError> {
+    let items = []
+    let index = 0
+    while index < 4096 {
+        items.push(index)
+        index = index + 1
+    }
+    let original = CompactLarge {
+        head: 11, items: move items, tail: 99
+    }
+    let changed = try compact_large(original)
+    assert(changed.head == 11 && changed.tail == 99)
+    assert(changed.items[4095] == 4137 && original.items[4095] == 4095)
+    let updated = try compact_inout(original)
+    assert(updated.items[4095] == 42 && updated.head == 11 && updated.tail == 99)
+    let nested = CompactNested {
+        head: 7,
+        cells: [
+            CompactCell {
+                tag: 1, values: [[1.0,2.0,3.0],[4.0,5.0,6.0]]
+            },
+            CompactCell {
+                tag: 2, values: [[7.0,8.0,9.0],[10.0,11.0,12.0]]
+            },
+            CompactCell {
+                tag: 3, values: [[13.0,14.0,15.0],[16.0,17.0,18.0]]
+            }
+        ], tail: 77
+    }
+    let roundtrip = try compact_nested(nested)
+    assert(roundtrip.head == 7 && roundtrip.tail == 77)
+    assert(roundtrip.cells[0].values[0][1] == 2.0)
+    assert(roundtrip.cells[1].tag == 255 && roundtrip.cells[2].values[1][2] == 18.5)
+    let before = try compact_calls()
+    let bad = original.copy()
+    bad.items.push(0)
+    assert(compact_large(bad).error?())
+    let out_of_range = original.copy()
+    out_of_range.items[4095] = 2147483648
+    assert(compact_large(out_of_range).error?())
+    let bad_nested = nested.copy()
+    bad_nested.cells[2].values[1].push(0.0)
+    assert(compact_nested(bad_nested).error?())
+    assert((try compact_calls()) == before)
+    let transform = Transform {
+        calls: 0
+    }
+    assert(try compact_callback(transform))
+    assert(transform.calls == 1)
+    assert(compact_callback(BrokenTransform {}).error?())
+    assert(compact_callback(OutOfRangeTransform {}).error?())
+    Result.Ok(42)
+}

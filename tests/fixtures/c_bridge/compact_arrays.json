@@ -1,0 +1,18 @@
+{
+  "abi":1,
+  "headers":["compact_arrays.h"],
+  "sources":["compact_arrays.c"],
+  "records":[
+    {"name":"CompactLarge","c_type":"CompactLarge","fields":[{"name":"head","type":"i32"},{"name":"items","type":{"array":"i32","length":4096}},{"name":"tail","type":"i32"}]},
+    {"name":"CompactCell","c_type":"CompactCell","fields":[{"name":"tag","type":"u8"},{"name":"values","type":{"array":{"array":"f32","length":3},"length":2}}]},
+    {"name":"CompactNested","c_type":"CompactNested","fields":[{"name":"head","type":"i32"},{"name":"cells","type":{"array":{"record":"CompactCell"},"length":3}},{"name":"tail","type":"i32"}]}
+  ],
+  "callbacks":[{"name":"CompactTransform","c_type":"CompactTransform","method":"transform","parameters":[{"record":"CompactLarge"}],"result":{"record":"CompactLarge"},"delivery":"direct","failure":"zero"}],
+  "operations":[
+    {"name":"compact_large","symbol":"compact_large","parameters":[{"record":"CompactLarge"}],"parameter_names":["foster_element_1"],"result":{"record":"CompactLarge"}},
+    {"name":"compact_inout","symbol":"compact_inout","parameters":[{"inout":{"record":"CompactLarge"}}],"result":"void"},
+    {"name":"compact_nested","symbol":"compact_nested","parameters":[{"record":"CompactNested"}],"result":{"record":"CompactNested"}},
+    {"name":"compact_callback","symbol":"compact_callback","parameters":[{"callback":"CompactTransform"}],"result":"bool"},
+    {"name":"compact_calls","symbol":"compact_calls","result":"i32"}
+  ]
+}

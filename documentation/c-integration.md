@@ -192,6 +192,12 @@ allowing flag combinations and unnamed values within the C representation's rang
 Array dimensions must be positive integers. Every dimension contributes to the
 nesting and slot limits. Array fields use owned lists and are deeply copied by
 record `copy()` methods; character arrays preserve bytes, including embedded NULs.
+Fixed-array encoders and decoders use generated loops in both C and Foster,
+including nested arrays, arrays of records, output parameters, and callback
+packets. Generated codec size follows the array's type shape rather than its
+element count. Every dimension is still checked, and scalar range checks run
+for every element. The field-order wire format and schema identity are unchanged;
+the existing 32-level nesting and 8191-slot record limits still apply.
 Fixed-size array types are not valid top-level operation parameters or results: C array parameters
 decay to pointers and require explicit buffer contracts. Constant record values may
 contain JSON arrays matching the declared dimensions.

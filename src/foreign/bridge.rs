@@ -143,13 +143,22 @@ mod tests {
         }
     }
     #[test]
-    fn large_array_results_decode_in_separate_statements() {
-        let manifest = Manifest::parse(r#"{"abi":1,"headers":[],"records":[{"name":"Large","c_type":"Large","fields":[{"name":"items","type":{"array":"f32","length":80}}]}],"operations":[{"name":"large","symbol":"large","parameters":["i32"],"parameter_names":["slot0"],"result":{"record":"Large"}}]}"#).unwrap();
-        let source = manifest.foster_source(Path::new("large.dll")).unwrap();
-        assert!(source.contains("large(slot0_: &Int)"));
-        assert!(source.contains("let slot79 = (try (try value.slot(79)).floating())"));
-        assert!(source.contains("Result.Ok(Large { items: [slot0, slot1"));
-        crate::compile(&(source + "\nfunc main() -> Int { 42 }")).unwrap();
+    fn fixed_array_serialization_source_does_not_scale_with_element_count() {
+        let generated = |length| {
+            let manifest = Manifest::parse(&format!(r#"{{"abi":1,"headers":[],"records":[{{"name":"Large","c_type":"Large","fields":[{{"name":"items","type":{{"array":"f32","length":{length}}}}}]}}],"operations":[{{"name":"large","symbol":"large","parameters":[{{"record":"Large"}}],"parameter_names":["foster_element_1"],"result":{{"record":"Large"}}}}]}}"#)).unwrap();
+            (
+                manifest.generate().unwrap(),
+                manifest.foster_source(Path::new("large.dll")).unwrap(),
+            )
+        };
+        let (small_c, small_foster) = generated(8);
+        for length in [4096, 8191] {
+            let (c, source) = generated(length);
+            assert!(c.len() < small_c.len() + 256);
+            assert!(source.len() < small_foster.len() + 256);
+            assert!(source.contains("large(argument_foster_element_1: &Large)"));
+            crate::compile(&(source + "\nfunc main() -> Int { 42 }")).unwrap();
+        }
     }
     #[test]
     fn fixed_arrays_and_enum_aliases_generate_checked_value_bindings() {
