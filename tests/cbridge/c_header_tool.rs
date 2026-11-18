@@ -79,6 +79,59 @@ fn cached_cbind(root: &std::path::Path) -> std::path::PathBuf {
 
 #[cfg(all(windows, target_arch = "x86_64"))]
 #[test]
+fn header_contracts_import_typed_array_results() {
+    use std::{fs, process::Command};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let fixture = root.join("tests/fixtures/c_bridge");
+    let directory =
+        std::env::temp_dir().join(format!("foster-array-header-{}", std::process::id()));
+    fs::create_dir_all(&directory).unwrap();
+    let contracts = directory.join("contracts.json");
+    fs::write(
+        &contracts,
+        r#"{
+        "operations":[{"name":"array_floats","symbol":"array_floats",
+            "result":{"buffer":"f32","length":"u32"},"release":"array_release"}],
+        "exclude":["array_release"]
+    }"#,
+    )
+    .unwrap();
+    let output = directory.join("array_header.dll");
+    let built = Command::new(cached_cbind(root))
+        .arg("--header")
+        .arg(fixture.join("typed_arrays.h"))
+        .arg("--source")
+        .arg(fixture.join("typed_arrays.c"))
+        .args(["--function", "array_floats", "--function", "array_release"])
+        .arg("--contracts")
+        .arg(contracts)
+        .arg("--output")
+        .arg(&output)
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&built.stdout),
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let source = fs::read_to_string(output.with_extension("fos")).unwrap()
+        + "\nfunc main() -> Result<Int, CError> {\nlet values = try array_floats()\nassert(values.length() == 3 && values[0] == 0.25 && values[1] == -0.5)\nResult.Ok(42)\n}\n";
+    let compiled = foster::compile(&source).unwrap();
+    assert_eq!(
+        foster::vm::run(&compiled).unwrap().to_string(),
+        "Result.Ok(42)"
+    );
+    assert!(
+        fs::read_to_string(output.with_extension("unsupported.txt"))
+            .unwrap()
+            .trim()
+            .is_empty()
+    );
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[test]
 fn foster_header_tool_builds_scalars_and_reports_unsupported_declarations() {
     use std::{fs, process::Command};
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));

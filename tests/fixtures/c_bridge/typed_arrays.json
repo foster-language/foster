@@ -1,0 +1,30 @@
+{
+  "abi": 1,
+  "headers": ["typed_arrays.h"],
+  "sources": ["typed_arrays.c"],
+  "enums": [{"name":"ArrayMode","c_type":"ArrayMode"}],
+  "records": [
+    {"name":"ArrayRecord","c_type":"ArrayRecord","fields":[{"name":"id","type":"i32"},{"name":"values","type":{"array":"f64","length":2}}]},
+    {"name":"ArrayTiny","c_type":"ArrayTiny","fields":[{"name":"a","type":"u8"},{"name":"b","type":"u8"}]},
+    {"name":"ArrayAligned","c_type":"ArrayAligned","fields":[{"name":"value","type":"u8"}]}
+  ],
+  "operations": [
+    {"name":"array_ints","symbol":"array_ints","result":{"buffer":"i32","length":"i32"},"release":"array_release"},
+    {"name":"array_const_owned","symbol":"array_const_owned","result":{"buffer":"i32","length":"i32","const":true},"release":"array_release_const"},
+    {"name":"array_floats","symbol":"array_floats","result":{"buffer":"f32","length":"u32"},"release":"array_release"},
+    {"name":"array_octets","symbol":"array_octets","result":{"buffer":"u8","length":"size"},"release":"array_release"},
+    {"name":"array_chars","symbol":"array_chars","result":{"buffer":"char","length":"i32"},"release":"array_release"},
+    {"name":"array_modes","symbol":"array_modes","result":{"buffer":{"enum":"ArrayMode"},"length":"i32"},"release":"array_release"},
+    {"name":"array_records","symbol":"array_records","result":{"buffer":{"record":"ArrayRecord"},"length":"size"},"release":"array_release"},
+    {"name":"array_borrowed","symbol":"array_borrowed","result":{"buffer":"f64","length":"i32","const":true},"borrowed_result":true},
+    {"name":"array_change_borrowed","symbol":"array_change_borrowed","result":"void"},
+    {"name":"array_with_output","symbol":"array_with_output","parameters":[{"out":"i32"}],"result":{"buffer":"i32","length":"i32"},"release":"array_release"},
+    {"name":"array_empty","symbol":"array_empty","result":{"buffer":"i32","length":"i32"},"release":"array_release"},
+    {"name":"array_allocated_empty","symbol":"array_allocated_empty","result":{"buffer":"i32","length":"i32"},"release":"array_release"},
+    {"name":"array_bad","symbol":"array_bad","parameters":["i32",{"buffer":{"record":"ArrayRecord"},"length":"i32"}],"result":{"buffer":"i32","length":"i32"},"release":"array_release"},
+    {"name":"array_wire_overflow","symbol":"array_wire_overflow","result":{"buffer":{"record":"ArrayTiny"},"length":"size"},"release":"array_release"},
+    {"name":"array_native_overflow","symbol":"array_native_overflow","result":{"buffer":{"record":"ArrayAligned"},"length":"size"},"release":"array_release_aligned"},
+    {"name":"array_huge_count","symbol":"array_huge_count","result":{"buffer":"i32","length":"size"},"release":"array_release"},
+    {"name":"array_releases","symbol":"array_releases","result":"i32"}
+  ]
+}

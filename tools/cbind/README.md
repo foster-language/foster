@@ -159,6 +159,18 @@ are owned copies, and record `copy()` methods copy every element. Plain `char`
 array elements use byte values 0–255, preserving embedded NULs without assuming
 text encoding. C compile-time checks verify element types and every dimension.
 
+Reviewed pointer-returning functions can also return copied typed lists. Specify
+`"result":{"buffer":"f32","length":"i32"}` and `"release":"unload_samples"`
+for a C function returning `float *` with a final `int32_t *` element-count output.
+Scalars, enums, and copyable value records are supported; integer byte/char arrays
+return `List<Int>`. Use `bytes` for packed `Bytes`. Owned allocations are released
+after copying, including validation failures; `borrowed_result:true` copies without
+freeing. Use `"const":true` in the result for const-qualified C pointers, independently
+of ownership. Counts
+and native/wire sizes are checked before copying. See
+[typed array result contracts](../../documentation/c-integration.md#reviewed-pointer-and-resource-contracts)
+and the executable `tests/fixtures/c_bridge/typed_arrays` fixture files.
+
 Named enums and enum typedefs generate transparent aliases such as
 `pub type KeyboardKey = Int`. Enum values remain `KEY_*` constants. Enum
 parameters and fields preserve the actual C enum type in the bridge and reject

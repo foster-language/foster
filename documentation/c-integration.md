@@ -192,7 +192,7 @@ allowing flag combinations and unnamed values within the C representation's rang
 Array dimensions must be positive integers. Every dimension contributes to the
 nesting and slot limits. Array fields use owned lists and are deeply copied by
 record `copy()` methods; character arrays preserve bytes, including embedded NULs.
-Arrays are not valid top-level operation parameters or results: C array parameters
+Fixed-size array types are not valid top-level operation parameters or results: C array parameters
 decay to pointers and require explicit buffer contracts. Constant record values may
 contain JSON arrays matching the declared dimensions.
 
@@ -276,6 +276,39 @@ The bound limits scanning; the reviewed C contract must guarantee readable memor
 through a terminator or that bound. A `bytes` result can select `length_type` for
 its final output-length pointer and can declare `borrowed_result:true` instead of
 a deallocator. Output allocation sizes remain bounded by the bridge packet limit.
+
+A typed array result uses `{"buffer":"f32","length":"i32"}` in `result`.
+Its C function returns an element pointer and takes a final output-count pointer:
+for example, `float *load_samples(int32_t *count)`. `length` is the **element-count**
+type (`i32`, `u32`, or `size`), not a byte count. Scalar, enum, and nonempty copyable value-record
+elements become owned `List<T>` values; byte and plain-char arrays become `List<Int>`.
+Use the existing `bytes` result for packed `Bytes`. Fixed-array elements must be
+wrapped in a value record. Strings, native owners, callbacks, and untyped `void`
+elements are not supported.
+
+```json
+{"name":"load_samples", "symbol":"load_samples",
+ "result":{"buffer":"f32","length":"i32"}, "release":"unload_samples"}
+```
+
+The reviewed contract must guarantee that the returned pointer is readable for
+the reported number of elements. Exactly one of `release` or `borrowed_result:true`
+is required. A release function receives the original non-null element pointer
+once after copying, including on count or output-capacity failure. Null pointers
+are allowed only with a zero count; a non-null empty allocation is still released.
+Counts must be nonnegative, and both native storage size and serialized output
+must fit the 16 MiB limit. Records are copied field by field, including nested
+fixed-array fields; native padding and alignment never enter Foster storage.
+
+Borrowed array results are copied too and are never freed by the bridge. For a C
+return type such as `const double *`, add `"const":true` inside the result object.
+Const qualification does not determine ownership: either cleanup choice is valid
+with a compatible C deallocator when owned. Returned storage must remain readable throughout
+the call's copy. Input-only buffer flags (`mutable`, `output`, `borrowed`) do not
+apply to results. The count type belongs inside the result object; `length_type`
+remains exclusive to `bytes` results. Other output parameters may coexist and use
+the usual `Result_<name>` record, with `result` containing the copied list. APIs
+without a final output-count parameter need an explicit C adapter.
 
 Resource declarations can set `by_value:true` for owning C structs such as raylib
 `Image`. The bridge boxes the returned struct and calls its by-value `destroy`

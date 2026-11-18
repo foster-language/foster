@@ -200,12 +200,13 @@ impl Contract {
                     }
                 }
                 if self.member(node, "buffer") >= 0 {
-                    self.fields(node, "buffer length mutable output borrowed")
+                    self.fields(node, "buffer length mutable output borrowed const")
                     let element = self.ty(self.member(node, "buffer"))
                     assert(!element.starts_with?("["), "buffer elements must be scalars or value records")
                     if !["u8", "char", "void"].contains?(element) self.slots(element, [])
                     assert(["i32", "u32", "size"].contains?(self.string(node, "length", true)), "buffer length must be i32, u32, or size")
                     self.boolean(node, "mutable")
+                    self.boolean(node, "const")
                     assert(!self.boolean(node, "output") || !self.boolean(node, "mutable"), "choose mutable input or output-only buffer")
                     if self.boolean(node, "borrowed") {
                         assert(["i64", "u64", "f64", "u8"].contains?(element), "borrowed buffers require i64, u64, f64, or u8")
@@ -307,7 +308,8 @@ impl Contract {
         true
     }
     func extended(node: &Int) -> Bool {
-        return true if self.ty(self.member(node, "result")) == "c_string" || self.boolean(node, "borrowed_result") || !self.string(node, "length_type", false).empty?()
+        let result = self.ty(self.member(node, "result"))
+        return true if result == "c_string" || result.starts_with?("~") || self.boolean(node, "borrowed_result") || !self.string(node, "length_type", false).empty?()
         for parameter in self.array(node, "parameters", false) {
             let ty = self.ty(parameter)
             return true if ty.starts_with?("&") || ty.starts_with?("!") || ty.starts_with?("~") || ty.starts_with?("^") || ty.starts_with?("%")
@@ -563,7 +565,12 @@ impl Contract {
             operation_names.push(move name)
             assert(identifier(self.string(node, "symbol", true)), "invalid C operation identifier")
             let result_type = self.ty(self.member(node, "result"))
-            assert(!result_type.starts_with?("&") && !result_type.starts_with?("!") && !result_type.starts_with?("~") && !result_type.starts_with?("^") && !result_type.starts_with?("%"), "pointer direction contracts are parameters only")
+            assert(!result_type.starts_with?("&") && !result_type.starts_with?("!") && !result_type.starts_with?("^") && !result_type.starts_with?("%"), "pointer direction contracts are parameters only")
+            if result_type.starts_with?("~") {
+                let result = self.member(node, "result")
+                self.fields(result, "buffer length const")
+                assert(self.slots(self.ty(self.member(result, "buffer")), []) > 0, "typed array result elements must contain scalar values")
+            }
             let parameter_names = self.array(node, "parameter_names", false)
             assert(parameter_names.empty?() || parameter_names.length() == self.array(node, "parameters", false).length(), "parameter_names must match parameters")
             for parameter in parameter_names {
@@ -573,6 +580,7 @@ impl Contract {
             let callback_count = 0
             for parameter in self.array(node, "parameters", false) {
                 let ty = self.ty(parameter)
+                if ty.starts_with?("~") assert(self.member(parameter, "const") < 0, "const applies only to array results; input buffers are already const")
                 if ty.starts_with?("%") {
                     let resource_name = ty.slice(1, ty.length())
                     self.kind(resource_name)
@@ -635,7 +643,7 @@ impl Contract {
             let length_type = self.string(node, "length_type", false)
             assert(length_type.empty?() || result_type == "bytes" && ["i32", "u32", "size"].contains?(length_type), "length_type applies to copied byte results")
             let borrowed = self.boolean(node, "borrowed_result")
-            assert(!borrowed || result_type == "bytes" || result_type == "c_string", "borrowed_result applies to copied pointer results")
+            assert(!borrowed || result_type == "bytes" || result_type == "c_string" || result_type.starts_with?("~"), "borrowed_result applies to copied pointer results")
             assert(!result_type.starts_with?("["), "C functions cannot return arrays by value")
             branch {
                 result_type.starts_with?("$") -> {
@@ -660,7 +668,7 @@ impl Contract {
             assert(creates.empty?() || self.outputs(node).empty?(), "constructors cannot also return output parameters")
             assert(self.outputs(node).length() <= 1 || !names.contains?("Result_" + self.string(node, "name", true)), "output record name conflicts with a C type")
             assert(branch {
-                result_type == "bytes" || result_type == "c_string" -> borrowed != !release.empty?() _ -> release.empty?()
+                result_type == "bytes" || result_type == "c_string" || result_type.starts_with?("~") -> borrowed != !release.empty?() _ -> release.empty?()
             }, "a copied pointer result requires exactly one release function or borrowed_result")
             assert(release.empty?() || identifier(release), "invalid release identifier")
         }
@@ -1065,8 +1073,11 @@ impl Contract {
             }
             index = index + 1
         }
-        if returns == "bytes" {
-            let length_type = self.string(node, "length_type", false)
+        if returns == "bytes" || returns.starts_with?("~") {
+            let length_type = branch {
+                returns.starts_with?("~") -> self.string(self.member(node, "result"), "length", true)
+                _ -> self.string(node, "length_type", false)
+            }
             let native = branch {
                 length_type.empty?() || length_type == "size" -> "size_t" _ -> self.c_type(length_type)
             }
@@ -1082,6 +1093,9 @@ impl Contract {
                 self.boolean(self.resource(creates), "by_value") -> "" _ -> "*"
             }
             returns == "c_string" && !self.string(node, "release", false).empty?() -> "char*"
+            returns.starts_with?("~") -> branch {
+                self.boolean(self.member(node, "result"), "const") -> "const " _ -> ""
+            } + self.c_type(self.ty(self.member(self.member(node, "result"), "buffer"))) + "*"
             _ -> self.c_type(returns)
         }
         let declaration = return_type + " (*target)(" + types.join(",") + ")=&" + self.string(node, "symbol", true) + ";\n"
@@ -1119,6 +1133,12 @@ impl Contract {
                 }
                 returns == "bytes" -> {
                     code = code + "if(result_size<0 || (uint64_t)result_size>16777216 || (!result && result_size)) { status=4; goto cleanup; }\n"
+                    length = "(uint64_t)result_size"
+                }
+                returns.starts_with?("~") -> {
+                    let element = self.ty(self.member(self.member(node, "result"), "buffer"))
+                    let stride = (self.slots(element, []) * 8).as_string()
+                    code = code + "if(result_size<0 || (uint64_t)result_size>16777208/" + stride + " || (uint64_t)result_size>16777216/sizeof(" + self.c_type(element) + ") || (!result && result_size)) { status=4; goto cleanup; }\n"
                     length = "(uint64_t)result_size"
                 }
             }
