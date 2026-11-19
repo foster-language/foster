@@ -1,0 +1,77 @@
+func main() -> Result<Int, CError> {
+    let inline_data = try inline_new()
+    assert((try inline_values(inline_data))[2] == 42)
+    assert((try inline_text(inline_data)) == "ok")
+    inline_data.count = 100
+    assert(inline_values(inline_data).error?())
+    inline_data.text = [97,98,99,100]
+    assert(inline_text(inline_data).error?())
+    let a = try array_middle(20, 20)
+    assert(a.length() == 3 && a[2] == 42)
+    assert((try array_sized(3))[2] == 42)
+    assert((try array_sized(0)).empty?())
+    assert((try array_shape(Shape {
+        width: 1, height: 3
+    }))[2] == 42)
+    assert((try sum_shaped(Shape {
+        width: 1, height: 3
+    }, [10,12,20])) == 42)
+    assert(sum_shaped(Shape {
+        width: 1, height: 3
+    }, [10,12]).error?())
+    let calls = try array_calls()
+    assert(array_sized(-1).error?())
+    assert(array_shape(Shape {
+        width: 16777216, height: 16777216
+    }).error?())
+    assert((try array_calls()) == calls)
+    let strings = try strings_load(0)
+    assert(strings.length() == 3 && strings[0] == "café" && strings[1] == "" && strings[2] == "*")
+    assert((try strings_counted(3,strings)) == 6)
+    assert(strings_counted(2,strings).error?())
+    assert((try strings_join(strings)) == "café||*")
+    assert((try strings_join_const(["a", "b"])) == "a|b")
+    assert((try strings_join([])) == "")
+    assert(strings_join([String.from_utf8(Bytes.from_hex("610062").unwrap_or(Bytes.empty())).unwrap_or("")]).error?())
+    assert(strings_load(1).error?())
+    assert(strings_load(2).error?())
+    assert(strings_load(3).error?())
+    assert((try strings_releases()) == 7)
+    :blob {
+        let blob = try blob_new(1,3)
+        assert((try blob_width(blob)) == 1)
+        let pixels = try blob_pixels(blob)
+        try blob.close()
+        assert(pixels[2] == 42 && pixels.length() == 3)
+        assert(blob_width(blob).error?())
+    }
+    let part = :collection {
+        let children = try children_load(20)
+        assert((try children_count(children)) == 2)
+        assert((try child_value(children,1)) == 21)
+        assert((try child_sum(children,1)) == 42)
+        let metadata = try child_metadata(children,0)
+        let label = try child_label(children,1)
+        assert(metadata.id == 20 && metadata.weight == 0.5)
+        let element_calls = try array_calls()
+        assert(child_sum(children,-1).error?())
+        assert(child_sum(children,2).error?())
+        assert(child_value(children,2).error?())
+        assert((try array_calls()) == element_calls)
+        let part = try child_part(children,1)
+        assert((try owned_parts()) == 3)
+        try children.close()
+        assert(label == "second" && (try owned_parts()) == 1)
+        move part
+    }
+    assert((try part_read(part)) == 21)
+    try part.close()
+    :empty {
+        let children = try children_load(0)
+        assert((try children_count(children)) == 0)
+        assert(child_value(children,0).error?())
+    }
+    assert((try owned_parts()) == 0)
+    assert((try array_releases()) == 7)
+    Result.Ok(42)
+}

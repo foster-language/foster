@@ -260,3 +260,137 @@ Validation:
 cargo test --release --lib foreign::bridge::tests
 cargo test --release --test c_header_tool --test c_integration --test c_pointer_contracts --test c_callbacks
 ```
+
+## Built-in function coverage
+
+Every header import writes `<output>.coverage.json` and `<output>.coverage.md`
+beside its other artifacts, before enforcing unsupported-declaration errors.
+This also applies to `--manifest-only` and `--skip-unsupported`. Reports are
+regenerated from the selected headers and current reviewed contracts on each run.
+`--function` restricts the inventory to that selection; included dependency headers
+do not contribute functions. Repeated declarations count once by C symbol.
+
+The JSON format has `version: 1`, `scope: "selected_header_functions"`, `counts`,
+and a `functions` array. Each function has `symbol`, `status`, and `detail`:
+
+- `generated`: an automatically mapped callable operation.
+- `reviewed`: a callable operation supplied by reviewed contracts or explicit `--c-string` annotations, including adapters.
+- `managed`: a resource destructor, close function, validity predicate, or copied-result deallocator used by the bridge.
+- `excluded`: explicitly excluded without a callable or managed role.
+- `unsupported`: no binding or managed role, with its diagnostic where available.
+
+These categories are exclusive and sum to `total`. Callable operations take
+precedence over lifecycle hooks, which take precedence over exclusions. Detail
+names the Foster operation or resource hook; multiple bindings for one C symbol
+are listed together. The JSON also retains the full unsupported-declaration
+`diagnostics`, including types, globals, and constants. Those declarations are
+not part of the function totals. Markdown provides the same counts and a function
+table. Entries follow first declaration order for stable regeneration.
+
+A `--manifest` build alone does not rediscover headers and does not emit a header
+coverage inventory: a reviewed manifest cannot reveal omitted declarations.
+
+
+## Flexible counts, string arrays, and resource projections
+
+Array results keep `buffer` and `length` and can add either `count_position` or
+`count`. `count_position` is the zero-based position of the hidden native count
+pointer among the actual C arguments, including a receiver and expanded buffer
+arguments. Without either option, the count pointer is appended.
+`length` specifies its integer type (`i32`, `u32`, or `size`).
+
+```json
+{"name":"load", "symbol":"load", "parameters":["i32","i32"],
+ "result":{"buffer":"i32","length":"i32","count_position":1},
+ "release":"unload", "release_count":true}
+```
+
+This describes `int32_t *load(int32_t, int32_t *count, int32_t)` and cleanup with
+`unload(pointer, count)`. `release_count:true` passes the original native count
+as the second deallocator argument, including on output-copy failures. An owned
+allocation must be releasable with its reported count. An independent count is
+required to recover safely from a library that reports a corrupt count.
+
+A derived `count` omits the hidden native count argument. It supports
+`{"parameter":0}` for an integer argument, `{"parameter":0,"field":"width"}`
+for a record/resource field, `{"receiver":"width"}`, `{"constant":4}`, and
+`{"product":[...factors...]}`. Field paths contain dotted identifiers only.
+Products contain 1..16 factors; native fields must be integral. Every factor and
+multiplication is checked against the 16 MiB bound before the native call.
+Derived result counts use this pre-call metadata and must describe the returned
+allocation; use an output count pointer for a count produced by the call.
+
+Input buffers may also specify `count`. Their normal native count argument is
+omitted, and the provided list/byte length must equal the derived count. To pass
+an existing native count elsewhere, declare it as an ordinary integer parameter
+and reference it from `count`. This supports pointer/count arguments separated
+by other C parameters. Length mismatches fail before calling C. Counts represent
+elements for typed buffers and bytes for raw byte/char/void buffers.
+
+`{"buffer":"c_string","length":"i32"}` takes a borrowed `List<String>` and
+stages a native `char **` with independent NUL-terminated copies. Set
+`string_const:true` on an input for `const char **`. Embedded NUL bytes are
+rejected before the call. Native code must not free, retain, or replace the
+staged pointers. These arrays cannot be mutable, output-only, borrowed native
+storage, or retained inputs. A derived input `count` works here too.
+
+The same buffer type in a result returns an owned `List<String>` and requires a
+per-string `max_length` bound. Each string is copied and validated as UTF-8.
+Empty strings and empty arrays are valid; null entries and unterminated strings
+are errors. Choose either `borrowed_result:true` or `release`; an owned array's
+release function must free the complete array and its strings, optionally taking
+the native count through `release_count:true`. The array is released even if UTF-8
+decoding or copying fails. Native storage, pointer counts, and aggregate copied
+output are bounded. All returned pointers must be readable through their reported
+counts and each string's terminator or declared scan bound.
+
+A resource can own an entire native array without a handwritten container:
+
+```json
+{"name":"Animations", "c_type":"FosterAnimations", "by_value":true,
+ "destroy":"UnloadAnimations",
+ "collection":{"element":"Animation","length":"i32","count_position":0}}
+```
+
+Here `FosterAnimations` is a generated C container type; choose a name absent from
+the headers. A `creates:"Animations"` operation calls a native function returning
+`Animation *` with the configured count pointer (or derived collection `count`).
+The owner contains both allocation and count. Closing it calls
+`UnloadAnimations(Animation *, int32_t)` once and frees the generated container.
+The native destructor owns cleanup of nested native allocations. Collections
+require `by_value:true` and cannot add custom `valid` or fallible `close` hooks.
+Collection constructors currently cannot retain input buffers or consume resource
+arguments. The owner remains opaque and cannot expose a native pointer to Foster.
+
+A parameter `{"resource":"Animations","element":true}` adds an adjacent Foster
+`Int` index after the owner parameter. The bridge checks the live owner and index,
+then passes just the selected native element by value to C. `pointer:true` passes
+its address. Negative and out-of-range indexes fail before C runs. Elements are
+borrowed for that call and cannot be retained or consumed independently. Whole
+collection values are used only by projections; ordinary native operations use
+checked element parameters.
+
+An operation can specify `project` to generate an accessor instead of requiring
+its `symbol` to exist in a header:
+
+```json
+{"name":"animation_frames", "symbol":"foster_animation_frames",
+ "parameters":[{"resource":"Animations","element":true}], "result":"i32",
+ "project":{"parameter":0,"field":"keyframeCount"}}
+```
+
+`project` selects either `parameter:N` (a resource or copied record) or
+`receiver:true`, followed by a checked dotted `field` path. Native field types
+are checked by the C compiler. Results may be copied scalars/records, copied
+bounded strings, or copied arrays with derived counts. A whole collection's
+`count` field can be projected using a receiver. Fixed array fields reject counts
+that exceed their actual C capacity, and string scans are clamped to that capacity.
+No writable native view escapes.
+
+To return an independently owned resource from a field, use `creates` together
+with `project.copy:"NativeDeepCopy"`. The generated accessor invokes that native
+copy function before adopting the result; the reviewed copy function must return
+an independent allocation. This supports images and other owners nested inside
+collection elements. Closing the collection then leaves the copied owner valid.
+Header contracts accept generated projections, suppress owned collection element
+records, and account for explicit copy hooks as managed coverage functions.

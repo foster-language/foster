@@ -41,7 +41,7 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
     let reviewed = iter::collect(map::map(contracts.array(0, "operations", false).into_iterator(), [& contracts, & declared, & replaced] (operation: Int) -> {
         let name = contracts.string(operation, "name", true)
         let symbol = contracts.string(operation, "symbol", true)
-        assert(declared.contains?(symbol), """contract symbol was not discovered in the selected header: %symbol%""")
+        assert(contracts.member(operation, "project") >= 0 || declared.contains?(symbol), """contract symbol was not discovered in the selected header: %symbol%""")
         assert(!replaced.contains?(name), """duplicate reviewed operation %name%""")
         replaced.push(name.copy())
         replaced.push(symbol.copy())
@@ -53,12 +53,27 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
         assert(contracts.nodes[name].kind == "string" && declared.contains?(contracts.nodes[name].text), "excluded function was not discovered")
         excluded.push(contracts.nodes[name].text.copy())
     }
+    // Projected accessors are generated locally. Their explicit deep-copy hooks
+    // are managed bridge calls, just like resource destructors.
+    for operation in contracts.array(0, "operations", false) {
+        let project = contracts.member(operation, "project")
+        let copy = contracts.string(project, "copy", false)
+        if !copy.empty?() {
+            assert(declared.contains?(copy), "projection copy function was not discovered: " + copy)
+            excluded.push(copy.copy())
+        }
+    }
     let blocked = []
     let resources = []
     for resource in contracts.array(0, "resources", false) {
         resources.push(contracts.json(resource))
         let native = contracts.string(resource, "c_type", true)
         blocked.push(native.copy())
+        let collection = contracts.member(resource, "collection")
+        if collection >= 0 {
+            native = contracts.string(collection, "element", true)
+            blocked.push(native.copy())
+        }
 
         // A resource may use a typedef such as Texture2D while discovery names
         // its value record Texture. Suppress that underlying record as well.

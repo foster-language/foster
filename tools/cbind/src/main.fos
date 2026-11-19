@@ -25,6 +25,7 @@ import bindings.*
 import constants.*
 
 import contracts.*
+import coverage
 
 type Options {
     headers: List<String>, sources: List<String>, libraries: List<String>, includes: List<String>, functions: List<String>, strings: List<String>, output: String, module_path: String, compiler: String, manifest: String, contracts: String, skip: Bool, manifest_only: Bool
@@ -364,6 +365,13 @@ func import_header(config: &Options) {
     println("""Imported %{document.array(0, "operations", true).length()}% functions, %{document.array(0, "records", false).length()}% value records, and %{document.array(0, "constants", false).length()}% constants.""")
     let report = generated.report + extracted.report
     bridge::write_file(bridge::artifact(output, ".unsupported.txt"), report)
+    let reviewed = branch {
+        config.contracts.empty?() -> "{}"
+        _ -> bridge::read_file(config.contracts)
+    }
+    let inventory = coverage::generate(rows, manifest, reviewed, report)
+    bridge::write_file(bridge::artifact(output, ".coverage.json"), inventory.json)
+    bridge::write_file(bridge::artifact(output, ".coverage.md"), inventory.markdown)
     if !report.empty?() {
         println(report)
         assert(config.skip, "unsupported declarations: review the report or explicitly select --function / --skip-unsupported")
@@ -380,7 +388,7 @@ func import_header(config: &Options) {
 }
 func main(args: &Arguments) {
     if args.values.empty?() || args.values.contains?("--help") {
-        println("cbind --header FILE --output FILE.dll [options]\ncbind --manifest FILE.json --output FILE.dll [--clang EXE]\nRepeat: --header --source --library --include --function --c-string NAME:INDEX\nOwnership: --contracts FILE.json\nFlags: --module-path NAME --skip-unsupported --manifest-only\nThe module path names the bridge for the runtime; relative names resolve against FOSTER_BRIDGE_DIR, the current directory, and the executable directory.\nClang and a Windows x64 C toolchain are required; Foster is not needed at runtime.")
+        println("cbind --header FILE --output FILE.dll [options]\ncbind --manifest FILE.json --output FILE.dll [--clang EXE]\nRepeat: --header --source --library --include --function --c-string NAME:INDEX\nOwnership: --contracts FILE.json\nFlags: --module-path NAME --skip-unsupported --manifest-only\nHeader imports emit .coverage.json and .coverage.md function inventories, including on unsupported-declaration failure.\nThe module path names the bridge for the runtime; relative names resolve against FOSTER_BRIDGE_DIR, the current directory, and the executable directory.\nClang and a Windows x64 C toolchain are required; Foster is not needed at runtime.")
         return ()
     }
     let config = options(args.values)

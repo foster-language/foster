@@ -1,0 +1,132 @@
+//! Function coverage for the selected headers after reviewed contracts are applied.
+import core.string.String
+import core.list.List
+import bridge.*
+import bindings.quoted
+
+pub type Coverage {
+    pub json: String, pub markdown: String
+}
+
+func escape_cell(value: &String) -> String {
+    value.copy().split("|").join("&#124;").split("\r").join(" ").split("\n").join(" ")
+}
+
+/// Counts each selected C function once by symbol. Generated adapters count as
+/// reviewed bindings; resource lifecycle hooks count as managed operations.
+pub func generate(rows: &String, manifest: &String, reviewed: &String, diagnostics: &String) -> Coverage {
+    let tree = bridge::decode_json(manifest)
+    let contracts = bridge::decode_json(reviewed)
+    let names = []
+    let entries = []
+    let table = "| Function | Status | Binding / reason |\n| --- | --- | --- |\n"
+    let automatic = 0
+    let reviewed_count = 0
+    let managed = 0
+    let excluded = 0
+    let unsupported = 0
+    for row in rows.copy().split("\n") {
+        let fields = row.copy().split("\t")
+        continue if fields.length() < 3 || !["F", "R"].contains?(fields[0])
+        continue if fields[0] == "R" && fields[2] == "global variables require a C adapter"
+        let name = fields[1].copy()
+        continue if names.contains?(name)
+        names.push(name.copy())
+        let status = "unsupported"
+        let detail = "no generated operation or reviewed ownership contract"
+        let bindings = []
+        for operation in tree.array(0, "operations", false) {
+            if tree.string(operation, "symbol", true) == name {
+                bindings.push(tree.string(operation, "name", true))
+            }
+        }
+        if !bindings.empty?() {
+            status = branch {
+                fields.contains?("@cstring") -> "reviewed" _ -> "generated"
+            }
+            detail = bindings.join(", ")
+            for operation in contracts.array(0, "operations", false) {
+                if contracts.string(operation, "symbol", true) == name status = "reviewed"
+            }
+        }
+        if bindings.empty?() {
+            for operation in tree.array(0, "operations", false) {
+                if tree.string(operation, "release", false) == name {
+                    status = "managed"
+                    detail = tree.string(operation, "name", true) + ".release"
+                }
+            }
+            for operation in tree.array(0, "operations", false) {
+                let project = tree.member(operation, "project")
+                if tree.string(project, "copy", false) == name {
+                    status = "managed"
+                    detail = tree.string(operation, "name", true) + ".copy"
+                }
+            }
+            for resource in tree.array(0, "resources", false) {
+                for key in ["destroy", "close", "valid"] {
+                    if tree.string(resource, key, false) == name {
+                        status = "managed"
+                        detail = tree.string(resource, "name", true) + "." + key
+                    }
+                }
+            }
+            if status == "unsupported" {
+                for item in contracts.array(0, "exclude", false) {
+                    if contracts.nodes[item].text == name {
+                        status = "excluded"
+                        detail = "explicitly excluded by reviewed contracts"
+                    }
+                }
+            }
+        }
+        if status == "unsupported" {
+            for line in diagnostics.copy().split("\n") {
+                if line.starts_with?(name + ":") detail = line.slice(name.length() + 1, line.length()).trim()
+            }
+        }
+        branch status {
+            "generated" -> {
+                automatic = automatic + 1
+            }
+            "reviewed" -> {
+                reviewed_count = reviewed_count + 1
+            }
+            "managed" -> {
+                managed = managed + 1
+            }
+            "excluded" -> {
+                excluded = excluded + 1
+            }
+            _ -> {
+                unsupported = unsupported + 1
+            }
+        }
+        entries.push("{\"symbol\":" + quoted(name) + ",\"status\":" + quoted(status) + ",\"detail\":" + quoted(detail) + "}")
+        table = table + "| " + escape_cell(name) + " | " + status + " | " + escape_cell(detail) + " |\n"
+    }
+    let counts = "\"total\":" + names.length().as_string() + ",\"generated\":" + automatic.as_string() + ",\"reviewed\":" + reviewed_count.as_string() + ",\"managed\":" + managed.as_string() + ",\"excluded\":" + excluded.as_string() + ",\"unsupported\":" + unsupported.as_string()
+    Coverage {
+        json: "{\"version\":1,\"scope\":\"selected_header_functions\",\"counts\":{" + counts + "},\"functions\":[" + entries.join(",") + "],\"diagnostics\":" + quoted(diagnostics) + "}\n",
+        markdown: "# C binding coverage\n\nSelected header functions only; duplicate declarations count once. Types, constants, and globals are excluded from these totals.\n\nTotal: " + names.length().as_string() + "; generated: " + automatic.as_string() + "; reviewed: " + reviewed_count.as_string() + "; managed: " + managed.as_string() + "; excluded: " + excluded.as_string() + "; unsupported: " + unsupported.as_string() + ".\n\n" + table
+    }
+}
+
+test "function coverage accounts for every selected symbol once" {
+    let result = generate("F\tauto\ti32\nF\tauto\ti32\nF\traw\tvoid*\nF\tfree_raw\tvoid\nR\tmissing\tvariadic functions require a C adapter\nF\tskip\tvoid\nR\tglobal\tglobal variables require a C adapter\n", "{\"operations\":[{\"name\":\"auto\",\"symbol\":\"auto\"},{\"name\":\"safe\",\"symbol\":\"raw\"}],\"resources\":[{\"name\":\"Owner\",\"destroy\":\"free_raw\"}]}", "{\"operations\":[{\"name\":\"safe\",\"symbol\":\"raw\"}],\"exclude\":[\"skip\"]}", "missing: variadic | unsupported\n")
+    let tree = bridge::decode_json(result.json)
+    assert(tree.array(0, "functions", true).length() == 5)
+    for key in ["generated", "reviewed", "managed", "excluded", "unsupported"] {
+        assert(tree.nodes[tree.member(tree.member(0, "counts"), key)].text == "1")
+    }
+    assert(result.markdown.contains?("&#124;"))
+}
+
+test "empty selections and explicit string contracts have honest counts" {
+    let empty = generate("", "{}", "{}", "Type: unsupported declaration\n")
+    let tree = bridge::decode_json(empty.json)
+    assert(tree.nodes[tree.member(tree.member(0, "counts"), "total")].text == "0")
+    let annotated = generate("F\ttext\ti32\t@cstring\nF\trelease\tvoid\n", "{\"operations\":[{\"name\":\"text\",\"symbol\":\"text\",\"release\":\"release\"}]}", "{\"exclude\":[\"release\"]}", "")
+    assert(annotated.markdown.contains?("| text | reviewed |"))
+    assert(annotated.markdown.contains?("| release | managed | text.release |"))
+}

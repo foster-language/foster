@@ -263,6 +263,27 @@ ModeAlias header_mode(ModeAlias value) { return value; }
                 String::from_utf8_lossy(&rejected.stderr)
             )
         });
+    let coverage: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(output.with_extension("coverage.json")).unwrap())
+            .unwrap();
+    let entries = coverage["functions"].as_array().unwrap();
+    assert_eq!(
+        coverage["counts"]["total"].as_u64().unwrap() as usize,
+        entries.len()
+    );
+    assert!(entries.iter().any(
+        |entry| entry["symbol"] == "unsupported_precision" && entry["status"] == "unsupported"
+    ));
+    assert!(
+        !entries
+            .iter()
+            .any(|entry| entry["symbol"] == "dependency_only")
+    );
+    assert!(
+        fs::read_to_string(output.with_extension("coverage.md"))
+            .unwrap()
+            .contains("| unsupported_precision | unsupported |")
+    );
     for symbol in [
         "header_open",
         "header_text",
@@ -604,6 +625,21 @@ fn header_contracts_import_constructor_outputs_and_retained_copies() {
         String::from_utf8_lossy(&built.stdout),
         String::from_utf8_lossy(&built.stderr)
     );
+    let coverage: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(output.with_extension("coverage.json")).unwrap())
+            .unwrap();
+    let entries = coverage["functions"].as_array().unwrap();
+    assert!(
+        entries
+            .iter()
+            .any(|entry| entry["symbol"] == "store_new" && entry["status"] == "reviewed")
+    );
+    assert!(
+        entries
+            .iter()
+            .any(|entry| entry["symbol"] == "store_destroy" && entry["status"] == "managed")
+    );
+    assert_eq!(coverage["counts"]["unsupported"], 0);
     let source = fs::read_to_string(output.with_extension("fos")).unwrap()
         + "\n"
         + &fs::read_to_string(fixture.join("retained_inputs.fos")).unwrap();
@@ -617,5 +653,66 @@ fn header_contracts_import_constructor_outputs_and_retained_copies() {
             .unwrap()
             .trim()
             .is_empty()
+    );
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[test]
+fn header_contracts_generate_owned_collections_and_checked_accessors() {
+    use std::{fs, process::Command};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let fixture = root.join("tests/fixtures/c_bridge");
+    let directory = root.join("target/flexible-header-test");
+    fs::create_dir_all(&directory).unwrap();
+    let mut contracts: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(fixture.join("flexible_arrays.json")).unwrap())
+            .unwrap();
+    for field in ["abi", "headers", "sources", "records"] {
+        contracts.as_object_mut().unwrap().remove(field);
+    }
+    contracts["exclude"] = serde_json::json!(["free_ints", "strings_free", "text_free"]);
+    let contracts_path = directory.join("contracts.json");
+    fs::write(&contracts_path, contracts.to_string()).unwrap();
+    let output = directory.join("flexible_header.dll");
+    let built = Command::new(cached_cbind(root))
+        .arg("--header")
+        .arg(fixture.join("flexible_arrays.h"))
+        .arg("--source")
+        .arg(fixture.join("flexible_arrays.c"))
+        .arg("--contracts")
+        .arg(&contracts_path)
+        .arg("--output")
+        .arg(&output)
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&built.stdout),
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let source = fs::read_to_string(output.with_extension("fos")).unwrap()
+        + "\n"
+        + &fs::read_to_string(fixture.join("flexible_arrays.fos")).unwrap();
+    let compiled = foster::compile(&source).unwrap();
+    assert_eq!(
+        foster::vm::run(&compiled).unwrap().to_string(),
+        "Result.Ok(42)"
+    );
+    assert!(
+        fs::read_to_string(output.with_extension("unsupported.txt"))
+            .unwrap()
+            .trim()
+            .is_empty()
+    );
+    let coverage: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(output.with_extension("coverage.json")).unwrap())
+            .unwrap();
+    assert!(
+        coverage["functions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| entry["symbol"] == "part_clone" && entry["status"] == "managed")
     );
 }

@@ -179,8 +179,9 @@ impl Contract {
             }
             "object" -> {
                 if self.member(node, "resource") >= 0 {
-                    self.fields(node, "resource pointer retained consume")
+                    self.fields(node, "resource pointer retained consume element")
                     self.boolean(node, "pointer")
+                    self.boolean(node, "element")
                     self.boolean(node, "retained")
                     self.boolean(node, "consume")
                     assert(!(self.boolean(node, "retained") && self.boolean(node, "consume")), "resource cannot be retained and consumed")
@@ -200,14 +201,18 @@ impl Contract {
                     }
                 }
                 if self.member(node, "buffer") >= 0 {
-                    self.fields(node, "buffer length mutable output borrowed const retained")
+                    self.fields(node, "buffer length mutable output borrowed const retained count count_position max_length string_const")
                     let element = self.ty(self.member(node, "buffer"))
                     assert(!element.starts_with?("["), "buffer elements must be scalars or value records")
-                    if !["u8", "char", "void"].contains?(element) self.slots(element, [])
+                    if !["u8", "char", "void", "c_string"].contains?(element) self.slots(element, [])
                     assert(["i32", "u32", "size"].contains?(self.string(node, "length", true)), "buffer length must be i32, u32, or size")
                     self.boolean(node, "mutable")
                     self.boolean(node, "const")
                     self.boolean(node, "retained")
+                    self.boolean(node, "string_const")
+                    if element == "c_string" {
+                        assert(!self.boolean(node, "borrowed") && !self.boolean(node, "retained") && !self.writable_buffer(node), "string arrays use copied input or copied results")
+                    }
                     if self.boolean(node, "retained") {
                         assert(!self.boolean(node, "borrowed") && !self.boolean(node, "mutable") && !self.boolean(node, "output"), "retained buffers are copied input-only storage")
                     }
@@ -290,7 +295,9 @@ impl Contract {
             }
             if ty.starts_with?("&") continue
             count = count + branch {
-                ty.starts_with?("%") -> 1
+                ty.starts_with?("%") -> branch {
+                    self.boolean(parameter, "element") -> 2 _ -> 1
+                }
                 ty.starts_with?("!") -> self.slots(ty.slice(1, ty.length()), [])
                 _ -> self.slots(ty, [])
             }
@@ -313,6 +320,8 @@ impl Contract {
     }
     func extended(node: &Int) -> Bool {
         let result = self.ty(self.member(node, "result"))
+        let creates = self.string(node, "creates", false)
+        if !creates.empty?() && self.member(self.resource(creates), "collection") >= 0 return true
         return true if result == "c_string" || result.starts_with?("~") || self.boolean(node, "borrowed_result") || !self.string(node, "length_type", false).empty?()
         for parameter in self.array(node, "parameters", false) {
             let ty = self.ty(parameter)
@@ -537,8 +546,16 @@ impl Contract {
         }
         let resource_names = []
         for node in self.resources() {
-            self.fields(node, "name c_type destroy close close_consumes_on_error by_value valid")
+            self.fields(node, "name c_type destroy close close_consumes_on_error by_value valid collection")
             self.boolean(node, "by_value")
+            let collection = self.member(node, "collection")
+            if collection >= 0 {
+                self.fields(collection, "element length count count_position")
+                assert(identifier(self.string(collection, "element", true)) && self.string(collection, "element", true) != "void", "invalid native collection element type")
+                assert(["i32", "u32", "size"].contains?(self.string(collection, "length", true)), "invalid native collection count type")
+                assert(self.boolean(node, "by_value") && self.string(node, "close", false).empty?() && self.string(node, "valid", false).empty?(), "collections require by_value and their array destructor")
+                assert(self.member(collection, "count") < 0 || self.member(collection, "count_position") < 0, "choose derived or output collection count")
+            }
             let valid = self.string(node, "valid", false)
             assert(valid.empty?() || identifier(valid), "invalid resource validation function")
             assert(!self.boolean(node, "by_value") || self.string(node, "close", false).empty?(), "value resources use their unconditional destructor for close")
@@ -562,7 +579,7 @@ impl Contract {
             }
         }
         for node in self.operations() {
-            self.fields(node, "name symbol parameters result receiver creates release documentation parameter_names length_type borrowed_result max_length receiver_pointer")
+            self.fields(node, "name symbol parameters result receiver creates release documentation parameter_names length_type borrowed_result max_length receiver_pointer release_count project")
             self.docs(node, "")
             let name = self.string(node, "name", true)
             check_name(name, operation_names)
@@ -572,8 +589,21 @@ impl Contract {
             assert(!result_type.starts_with?("&") && !result_type.starts_with?("!") && !result_type.starts_with?("^") && !result_type.starts_with?("%"), "pointer direction contracts are parameters only")
             if result_type.starts_with?("~") {
                 let result = self.member(node, "result")
-                self.fields(result, "buffer length const")
-                assert(self.slots(self.ty(self.member(result, "buffer")), []) > 0, "typed array result elements must contain scalar values")
+                self.fields(result, "buffer length const count count_position max_length")
+                let element = self.ty(self.member(result, "buffer"))
+                assert(element == "c_string" || self.member(result, "max_length") < 0, "max_length applies only to string array results")
+                branch {
+                    element == "c_string" -> {
+                        self.bound(result, "max_length", 16777216)
+                        ()
+                    }
+                    _ -> {
+                        assert(self.slots(element, []) > 0, "typed array result elements must contain scalar values")
+                    }
+                }
+                assert(self.member(result, "count") < 0 || self.member(result, "count_position") < 0, "choose derived count or output count pointer")
+                if self.member(result, "count") >= 0 self.count_code(node, self.member(result, "count"))
+                if self.member(result, "count_position") >= 0 self.number(result, "count_position", 512)
             }
             let parameter_names = self.array(node, "parameter_names", false)
             assert(parameter_names.empty?() || parameter_names.length() == self.array(node, "parameters", false).length(), "parameter_names must match parameters")
@@ -584,13 +614,23 @@ impl Contract {
             let callback_count = 0
             for parameter in self.array(node, "parameters", false) {
                 let ty = self.ty(parameter)
-                if ty.starts_with?("~") assert(self.member(parameter, "const") < 0, "const applies only to array results; input buffers are already const")
+                if ty.starts_with?("~") {
+                    assert(self.member(parameter, "const") < 0, "const applies only to array results; input buffers are already const")
+                    assert(self.member(parameter, "count_position") < 0 && self.member(parameter, "max_length") < 0, "output pointer position and scan bounds apply only to results")
+                    if self.member(parameter, "count") >= 0 self.count_code(node, self.member(parameter, "count"))
+                    assert(self.member(parameter, "string_const") < 0 || self.ty(self.member(parameter, "buffer")) == "c_string", "string_const applies only to string arrays")
+                }
                 if ty.starts_with?("~") && self.boolean(parameter, "retained") {
                     assert(!self.string(node, "creates", false).empty?(), "retained buffers require an owning resource constructor")
                 }
                 if ty.starts_with?("%") {
                     let resource_name = ty.slice(1, ty.length())
                     self.kind(resource_name)
+                    let collection = self.member(self.resource(resource_name), "collection")
+                    if self.boolean(parameter, "element") {
+                        assert(collection >= 0 && !self.boolean(parameter, "retained") && !self.boolean(parameter, "consume"), "collection elements are borrowed and cannot be retained or consumed")
+                    }
+                    if collection >= 0 assert(self.boolean(parameter, "element") || self.member(node, "project") >= 0, "whole native collections are passed only to projections")
                     assert(!self.boolean(parameter, "pointer") || self.boolean(self.resource(resource_name), "by_value"), "pointer applies to boxed value resources")
                     assert(!(self.boolean(parameter, "retained") || self.boolean(parameter, "consume")) || !self.string(node, "creates", false).empty?(), "resource retention and consumption require a constructor")
                     assert(!(self.boolean(parameter, "retained") || self.boolean(parameter, "consume")) || !callback_resources.contains?(resource_name), "callback owners cannot be retained or transferred")
@@ -647,6 +687,9 @@ impl Contract {
                 }
                 _ -> 0
             }
+            if self.boolean(node, "release_count") {
+                assert(result_type.starts_with?("~") && !self.string(node, "release", false).empty?(), "release_count requires an owned array result")
+            }
             let length_type = self.string(node, "length_type", false)
             assert(length_type.empty?() || result_type == "bytes" && ["i32", "u32", "size"].contains?(length_type), "length_type applies to copied byte results")
             let borrowed = self.boolean(node, "borrowed_result")
@@ -663,6 +706,9 @@ impl Contract {
             let creates = self.string(node, "creates", false)
             let release = self.string(node, "release", false)
             assert(receiver.empty?() || creates.empty?(), "resource-returning receiver calls are not supported yet")
+            if !receiver.empty?() && self.member(self.resource(receiver), "collection") >= 0 assert(self.member(node, "project") >= 0, "collection receiver requires a projection")
+            if self.member(node, "project") >= 0 self.c_projection(node)
+
             for resource_name in [receiver.copy(), creates.copy()] {
                 branch {
                     !resource_name.empty?() -> {
@@ -672,6 +718,11 @@ impl Contract {
                 }
             }
             assert(creates.empty?() || result_type == "void", "constructors use result void plus creates")
+            if !creates.empty?() {
+                let collection = self.member(self.resource(creates), "collection")
+                if collection >= 0 && self.member(collection, "count") >= 0 self.count_code(node, self.member(collection, "count"))
+            }
+
             assert((self.outputs(node).length() + branch {
                 creates.empty?() -> 0 _ -> 1
             }) <= 1 || !names.contains?("Result_" + self.string(node, "name", true)), "output record name conflicts with a C type")
@@ -911,8 +962,232 @@ func identity(input: &String) -> String {
 }
 
 impl Contract {
+    func number(node: &Int, key: &String, maximum: &Int) -> Int {
+        let item = self.member(node, key)
+        assert(item >= 0 && self.nodes[item].kind == "number", "expected nonnegative index " + key)
+        let digits = self.nodes[item].text.copy()
+        assert(digits.length() <= 8, "index is too large")
+        for digit in digits.bytes() {
+            assert(digit.int() >= 48 && digit.int() <= 57, "index must be a nonnegative integer")
+        }
+        let value = decimal(digits)
+        assert(value <= maximum, "index is out of bounds")
+        value
+    }
+    func field_path(path: &String) -> String {
+        assert(!path.empty?(), "empty native field path")
+        for part in path.copy().split(".") {
+            assert(identifier(part), "invalid native field path")
+        }
+        path.copy()
+    }
+    // Count expressions contain checked integer factors, never arbitrary C code.
+    func count_code(operation: &Int, node: &Int) -> String {
+        if self.member(node, "product") >= 0 {
+            self.fields(node, "product")
+            let factors = self.array(node, "product", true)
+            assert(!factors.empty?() && factors.length() <= 16, "count product requires 1..16 factors")
+            let code = ""
+            for factor in factors {
+                code = code + self.count_code(operation, factor)
+            }
+            return code
+        }
+        self.fields(node, "parameter receiver field constant")
+        let expression = ""
+        branch {
+            self.member(node, "parameter") >= 0 -> {
+                assert(self.member(node, "receiver") < 0 && self.member(node, "constant") < 0, "ambiguous count source")
+                let parameters = self.array(operation, "parameters", false)
+                assert(!parameters.empty?(), "count parameter does not exist")
+                let index = self.number(node, "parameter", parameters.length() - 1)
+                let ty = self.ty(parameters[index])
+                let field = self.string(node, "field", false)
+                branch {
+                    ty.starts_with?("%") -> {
+                        let resource = self.resource(ty.slice(1, ty.length()))
+                        expression = "((" + self.string(resource, "c_type", true) + "*)a" + index.as_string() + "_resource)->" + branch {
+                            self.boolean(parameters[index], "element") -> "items[a" + index.as_string() + "_index]." _ -> ""
+                        } + self.field_path(field)
+                    }
+                    field.empty?() -> {
+                        assert(["i8", "u8", "i16", "u16", "i32", "u32", "i64", "u64", "long", "ulong"].contains?(ty), "count parameter must be an integer")
+                        expression = "a" + index.as_string()
+                    }
+                    _ -> {
+                        assert(ty.starts_with?("@"), "count field requires a resource or record")
+                        expression = "a" + index.as_string() + "." + self.field_path(field)
+                    }
+                }
+            }
+            self.member(node, "receiver") >= 0 -> {
+                assert(self.member(node, "constant") < 0 && self.member(node, "field") < 0, "ambiguous receiver count")
+                let owner = self.string(operation, "receiver", true)
+                expression = "((" + self.string(self.resource(owner), "c_type", true) + "*)resource)->" + self.field_path(self.string(node, "receiver", true))
+            }
+            _ -> {
+                assert(self.member(node, "field") < 0, "constant count cannot have a field")
+                expression = self.number(node, "constant", 16777216).as_string()
+            }
+        }
+        "{ _Static_assert(_Generic((" + expression + "), char:1,signed char:1,unsigned char:1,short:1,unsigned short:1,int:1,unsigned int:1,long:1,unsigned long:1,long long:1,unsigned long long:1,default:0), \"count field must be integral\"); if((" + expression + ")<0 || (uint64_t)(" + expression + ")>16777216 || (uint64_t)(" + expression + ") && foster_count>16777216/(uint64_t)(" + expression + ")) return 3; foster_count*=(uint64_t)(" + expression + "); }\n"
+    }
+    func length_native(node: &Int) -> String {
+        let name = self.string(node, "length", true)
+        branch {
+            name == "size" -> "size_t" _ -> self.c_type(name)
+        }
+    }
+    func collection_type(resource: &Int) -> String {
+        let collection = self.member(resource, "collection")
+        self.string(collection, "element", true)
+    }
+    func result_native(node: &Int) -> String {
+        let creates = self.string(node, "creates", false)
+        if !creates.empty?() {
+            let resource = self.resource(creates)
+            if self.member(resource, "collection") >= 0 return self.collection_type(resource) + "*"
+            return self.string(resource, "c_type", true) + branch {
+                self.boolean(resource, "by_value") -> "" _ -> "*"
+            }
+        }
+        let result = self.member(node, "result")
+        let ty = self.ty(result)
+        if ty == "c_string" && !self.string(node, "release", false).empty?() return "char*"
+        if ty.starts_with?("~") {
+            let element = self.ty(self.member(result, "buffer"))
+            return branch {
+                self.boolean(result, "const") -> "const " _ -> ""
+            } + branch {
+                element == "c_string" -> "char*" _ -> self.c_type(element)
+            } + "*"
+        }
+        self.c_type(ty)
+    }
+    // A projection compiles a checked field path, not user-supplied C source.
+    func pointer_projection(node: &Int) -> Bool {
+        let ty = self.ty(self.member(node, "result"))
+        self.member(node, "project") >= 0 && self.string(node, "creates", false).empty?() && (ty == "c_string" || ty.starts_with?("~"))
+    }
+    // Pointer projections of inline arrays must respect their real C capacity,
+    // even when a copied record contains a caller-controlled count field.
+    func projection_bounds(node: &Int) -> String {
+        if !self.pointer_projection(node) return ""
+        let project = self.member(node, "project")
+        if !self.string(project, "copy", false).empty?() return ""
+        let field = self.field_path(self.string(project, "field", true))
+        let place = ""
+        branch {
+            self.boolean(project, "receiver") -> {
+                let resource = self.resource(self.string(node, "receiver", true))
+                place = "((" + self.string(resource, "c_type", true) + "*)resource)->" + field
+            }
+            _ -> {
+                let parameters = self.array(node, "parameters", false)
+                let index = self.number(project, "parameter", parameters.length() - 1)
+                let ty = self.ty(parameters[index])
+                let argument = "a" + index.as_string()
+                place = branch {
+                    ty.starts_with?("%") -> "((" + self.string(self.resource(ty.slice(1,ty.length())), "c_type", true) + "*)" + argument + "_resource)->" + branch {
+                        self.boolean(parameters[index], "element") -> "items[" + argument + "_index]." _ -> ""
+                    } + field
+                    _ -> argument + "." + field
+                }
+            }
+        }
+        let array = "!__builtin_types_compatible_p(__typeof__((" + place + ")),__typeof__(&(" + place + ")[0]))"
+        let ty = self.ty(self.member(node, "result"))
+        if ty == "c_string" {
+            return "uint64_t foster_text_limit=" + self.bound(node, "max_length", 16777216).as_string() + "; if(" + array + " && foster_text_limit>sizeof(" + place + ")) foster_text_limit=sizeof(" + place + ");\n"
+        }
+        "if(" + array + " && (uint64_t)result_size>sizeof(" + place + ")/sizeof((" + place + ")[0])) return 3;\n"
+    }
+    func c_projection(node: &Int) -> String {
+        let project = self.member(node, "project")
+        self.fields(project, "parameter receiver field copy")
+        let field = self.field_path(self.string(project, "field", true))
+        let parameters = []
+        let source = ""
+        let receiver = self.string(node, "receiver", false)
+        if self.boolean(project, "receiver") {
+            assert(!receiver.empty?() && self.member(project, "parameter") < 0, "projection receiver is ambiguous or missing")
+            let resource = self.resource(receiver)
+            let pointer = !self.boolean(resource, "by_value") || self.boolean(node, "receiver_pointer") || self.pointer_projection(node)
+            parameters.push(self.string(resource, "c_type", true) + branch {
+                pointer -> "*" _ -> ""
+            } + " owner")
+            source = "owner" + branch {
+                pointer -> "->" _ -> "."
+            } + field
+        }
+        let values = self.array(node, "parameters", false)
+        let selected = branch {
+            self.member(project, "parameter") >= 0 -> self.number(project, "parameter", values.length() - 1) _ -> -1
+        }
+        if !receiver.empty?() assert(self.boolean(project, "receiver"), "projection must select its receiver")
+        let index = 0
+        for parameter in values {
+            let ty = self.ty(parameter)
+            let native = self.c_type(ty)
+            let pointer = false
+            if ty.starts_with?("%") {
+                let resource = self.resource(ty.slice(1, ty.length()))
+                native = branch {
+                    self.boolean(parameter, "element") -> self.collection_type(resource) _ -> self.string(resource, "c_type", true)
+                }
+                pointer = !self.boolean(resource, "by_value") || self.boolean(parameter, "pointer") || self.pointer_projection(node)
+                if pointer native = native + "*"
+            }
+            if ty.starts_with?("@") && self.pointer_projection(node) {
+                pointer = true
+                native = native + "*"
+            }
+            assert(ty.starts_with?("%") || ty.starts_with?("@") || ["i32", "u32", "i64", "u64"].contains?(ty), "projection parameters are resources, records, or integer indexes")
+            let place = "value" + index.as_string()
+            parameters.push(native + " " + place)
+            if index == selected {
+                assert(ty.starts_with?("%") || ty.starts_with?("@"), "projection requires a native resource or record")
+                source = place + branch {
+                    pointer -> "->" _ -> "."
+                } + field
+            }
+            index = index + 1
+        }
+        assert(!source.empty?(), "projection requires a source")
+        let result = self.member(node, "result")
+        assert(self.ty(result) != "void" || !self.string(node, "creates", false).empty?(), "projection requires a result")
+        if self.ty(result).starts_with?("~") assert(self.member(result, "count") >= 0, "projected array requires a derived count")
+        let copy = self.string(project, "copy", false)
+        assert(copy.empty?() || identifier(copy), "invalid native copy function")
+        assert(self.string(node, "creates", false).empty?() || !copy.empty?(), "owning projected resources require an explicit native copy function")
+        assert(self.string(node, "release", false).empty?() || !copy.empty?(), "owned projected pointers require an explicit native copy function")
+        let creates = self.string(node, "creates", false)
+        if !creates.empty?() {
+            let collection = self.member(self.resource(creates), "collection")
+            if collection >= 0 assert(self.member(collection, "count") >= 0, "projected owning arrays require a derived count")
+        }
+        let check = ""
+        if copy.empty?() {
+            let ty = self.ty(result)
+            check = branch {
+                ty == "c_string" -> "_Static_assert(_Generic((" + source + "),char*:1,const char*:1,default:0), \"projected string field type mismatch\"); "
+                ty.starts_with?("~") -> "_Static_assert(_Generic((" + source + ")," + self.result_native(node) + ":1," + branch {
+                    self.boolean(result, "const") && self.ty(self.member(result, "buffer")) != "c_string" -> self.c_type(self.ty(self.member(result, "buffer"))) + "*:1," _ -> ""
+                } + "default:0), \"projected array field type mismatch\"); "
+                _ -> "_Static_assert(_Generic(&(" + source + ")," + self.result_native(node) + "*:1,default:0), \"projected field type mismatch\"); "
+            }
+        }
+        if !copy.empty?() source = copy + "(" + source + ")"
+        if parameters.empty?() parameters.push("void")
+        "static " + self.result_native(node) + " " + self.string(node, "symbol", true) + "(" + parameters.join(",") + ") { " + check + "return " + source + "; }\n"
+    }
     func c_destroy(resource: &Int, place: &String) -> String {
         let ty = self.string(resource, "c_type", true)
+        let collection = self.member(resource, "collection")
+        if collection >= 0 {
+            let element = self.collection_type(resource)
+            return "{ " + ty + " *owner=(" + ty + "*)" + place + "; foster_backing *backing=foster_backing_take(owner); void (*destroy)(" + element + "*," + self.length_native(collection) + ")=&" + self.string(resource, "destroy", true) + "; if(owner->items) destroy(owner->items,owner->count); foster_backing_free(backing); free(owner); }"
+        }
         let by_value = self.boolean(resource, "by_value")
         let argument = branch {
             by_value -> "*(" + ty + "*)" + place _ -> "(" + ty + "*)" + place
@@ -952,13 +1227,20 @@ impl Contract {
         let lengths = []
         let transfers = ""
         let transfer_before = ""
+        let count_checks = ""
         let receiver = self.string(node, "receiver", false)
         let creates = self.string(node, "creates", false)
+        let created_resource = branch {
+            creates.empty?() -> -1 _ -> self.resource(creates)
+        }
+        let collection = branch {
+            created_resource < 0 -> -1 _ -> self.member(created_resource, "collection")
+        }
         let returns = self.ty(self.member(node, "result"))
         if !receiver.empty?() {
             let resource = self.resource(receiver)
             let ty = self.string(resource, "c_type", true)
-            let by_value = self.boolean(resource, "by_value") && !self.boolean(node, "receiver_pointer")
+            let by_value = self.boolean(resource, "by_value") && !self.boolean(node, "receiver_pointer") && !self.pointer_projection(node)
             types.push(ty + branch {
                 by_value -> "" _ -> "*"
             })
@@ -971,12 +1253,17 @@ impl Contract {
             let ty = self.ty(parameter)
             let place = "a" + index.as_string()
             let size = "n" + index.as_string()
+            if ty.starts_with?("~") && self.member(parameter, "count") >= 0 {
+                count_checks = count_checks + "{ uint64_t foster_count=1;\n" + self.count_code(node, self.member(parameter, "count")) + "if(foster_count!=" + size + ") return 3; }\n"
+            }
             branch {
                 ty.starts_with?("%") -> {
                     let name = ty.slice(1, ty.length())
                     let resource = self.resource(name)
-                    let native = self.string(resource, "c_type", true)
-                    let by_value = self.boolean(resource, "by_value") && !self.boolean(parameter, "pointer")
+                    let native = branch {
+                        self.boolean(parameter, "element") -> self.collection_type(resource) _ -> self.string(resource, "c_type", true)
+                    }
+                    let by_value = self.boolean(resource, "by_value") && !self.boolean(parameter, "pointer") && !self.pointer_projection(node)
                     types.push(native + branch {
                         by_value -> "" _ -> "*"
                     })
@@ -984,9 +1271,20 @@ impl Contract {
                         self.boolean(parameter, "consume") -> 3 self.boolean(parameter, "retained") -> 1 _ -> 0
                     }
                     parse = parse + "uint64_t " + place + "_token; void *" + place + "_resource=NULL; if(!read64(&input,&remaining,&" + place + "_token) || !foster_resolve || foster_resolve(foster_c_schema(),(int64_t)" + place + "_token," + self.kind(name).as_string() + "," + action.as_string() + ",&" + place + "_resource)) return 2;\n"
-                    arguments.push(branch {
-                        by_value -> "*(" + native + "*)" + place + "_resource" _ -> "(" + native + "*)" + place + "_resource"
-                    })
+                    branch {
+                        self.boolean(parameter, "element") -> {
+                            let wrapper = self.string(resource, "c_type", true)
+                            parse = parse + "uint64_t " + place + "_index; if(!read64(&input,&remaining,&" + place + "_index) || (int64_t)" + place + "_index<0 || " + place + "_index>=(uint64_t)((" + wrapper + "*)" + place + "_resource)->count) return 3;\n"
+                            arguments.push(branch {
+                                by_value -> "" _ -> "&"
+                            } + "((" + wrapper + "*)" + place + "_resource)->items[" + place + "_index]")
+                        }
+                        _ -> {
+                            arguments.push(branch {
+                                by_value -> "*(" + native + "*)" + place + "_resource" _ -> "(" + native + "*)" + place + "_resource"
+                            })
+                        }
+                    }
                     if self.boolean(parameter, "consume") {
                         transfer_before = transfer_before + "foster_backing_move(" + place + "_resource,&foster_transfer_anchor);\n"
                         transfers = transfers + "foster_backing_move(&foster_transfer_anchor,owned); { void *transferred=NULL; if(foster_resolve(foster_c_schema(),(int64_t)" + place + "_token," + self.kind(name).as_string() + ",2,&transferred)) abort(); }\n"
@@ -1016,10 +1314,27 @@ impl Contract {
                         "size" -> "size_t" "i32" -> "int32_t" _ -> "uint32_t"
                     }
                     types.push("const " + native + "*")
-                    types.push(c_length.copy())
+                    if self.member(parameter, "count") < 0 types.push(c_length.copy())
                     parse = parse + "const uint8_t *" + place + "_data=NULL; uint64_t " + size + "; if(!foster_borrow || foster_borrow(foster_c_schema()," + self.buffer_kind(parameter).as_string() + ",&" + place + "_data,&" + size + ") || " + size + ">16777216/sizeof(" + native + ")) return 2;\n"
                     arguments.push("(const " + native + "*)" + place + "_data")
-                    arguments.push("(" + c_length + ")" + size)
+                    if self.member(parameter, "count") < 0 arguments.push("(" + c_length + ")" + size)
+                }
+                ty.starts_with?("~") && self.ty(self.member(parameter, "buffer")) == "c_string" -> {
+                    let native = branch {
+                        self.boolean(parameter, "string_const") -> "const char**" _ -> "char**"
+                    }
+                    let length_type = self.string(parameter, "length", true)
+                    let length_native = branch {
+                        length_type == "size" -> "size_t" _ -> self.c_type(length_type)
+                    }
+                    types.push(native.copy())
+                    if self.member(parameter, "count") < 0 types.push(length_native.copy())
+                    prefix = prefix + "char **" + place + "=NULL; uint64_t " + size + "=0;\n"
+                    parse = parse + "if(!read64(&input,&remaining,&" + size + ") || " + size + ">16777216/8) return 2; const uint8_t *" + place + "_input=input; uint64_t " + place + "_remaining=remaining; { const uint8_t *cursor=input; uint64_t left=remaining; for(uint64_t i=0;i<" + size + ";i++) { uint64_t n; if(!read64(&cursor,&left,&n) || n>left || !c_string_valid(cursor,n)) return 2; cursor+=n; left-=n; } input=cursor; remaining=left; }\n"
+                    allocate = allocate + place + "=calloc((size_t)(" + size + " ? " + size + " : 1),sizeof(char*)); if(!" + place + ") { status=5; goto cleanup; } { const uint8_t *cursor=" + place + "_input; uint64_t left=" + place + "_remaining; for(uint64_t i=0;i<" + size + ";i++) { uint64_t n; if(!read64(&cursor,&left,&n)) abort(); " + place + "[i]=malloc((size_t)n); if(!" + place + "[i]) { status=5; goto cleanup; } memcpy(" + place + "[i],cursor,(size_t)n); cursor+=n; left-=n; } }\n"
+                    cleanup = cleanup + "if(" + place + ") { for(uint64_t i=0;i<" + size + ";i++) free(" + place + "[i]); free(" + place + "); }\n"
+                    arguments.push("(" + native + ")" + place)
+                    if self.member(parameter, "count") < 0 arguments.push("(" + length_native + ")" + size)
                 }
                 ty.starts_with?("~") || ty == "bytes" || ty == "c_string" -> {
                     let element = branch {
@@ -1079,7 +1394,7 @@ impl Contract {
                         }
                         _ -> arguments.push("(const " + native + "*)" + place + "_input")
                     }
-                    if ty != "c_string" {
+                    if ty != "c_string" && self.member(parameter, "count") < 0 {
                         let length_type = branch {
                             ty.starts_with?("~") -> self.string(parameter, "length", true) _ -> "size"
                         }
@@ -1091,51 +1406,101 @@ impl Contract {
                     }
                 }
                 _ -> {
-                    types.push(self.c_type(ty))
+                    let address = ty.starts_with?("@") && self.pointer_projection(node)
+                    types.push(self.c_type(ty) + branch {
+                        address -> "*" _ -> ""
+                    })
                     parse = parse + self.c_type(ty) + " " + place + "={0};\n" + self.c_read(ty, place)
-                    arguments.push(place.copy())
+                    arguments.push(branch {
+                        address -> "&" _ -> ""
+                    } + place)
                 }
             }
             index = index + 1
         }
-        if returns == "bytes" || returns.starts_with?("~") {
+        if returns == "bytes" || returns.starts_with?("~") || collection >= 0 {
             let length_type = branch {
+                collection >= 0 -> self.string(collection, "length", true)
                 returns.starts_with?("~") -> self.string(self.member(node, "result"), "length", true)
                 _ -> self.string(node, "length_type", false)
             }
             let native = branch {
                 length_type.empty?() || length_type == "size" -> "size_t" _ -> self.c_type(length_type)
             }
-            types.push(native + "*")
-            parse = parse + native + " result_size=0;\n"
-            arguments.push("&result_size")
+            let result = branch {
+                collection >= 0 -> collection _ -> self.member(node, "result")
+            }
+            let count = self.member(result, "count")
+            branch {
+                count >= 0 -> {
+                    parse = parse + "uint64_t foster_count=1;\n" + self.count_code(node, count) + native + " result_size=(" + native + ")foster_count;\n"
+                }
+                _ -> {
+                    let position = branch {
+                        self.member(result, "count_position") >= 0 -> self.number(result, "count_position", types.length())
+                        _ -> types.length()
+                    }
+                    let ordered_types = []
+                    let ordered_arguments = []
+                    let slot = 0
+                    while slot <= types.length() {
+                        if slot == position {
+                            ordered_types.push(native + "*")
+                            ordered_arguments.push("&result_size")
+                        }
+                        if slot < types.length() {
+                            ordered_types.push(types[slot].copy())
+                            ordered_arguments.push(arguments[slot].copy())
+                        }
+                        slot = slot + 1
+                    }
+                    types = move ordered_types
+                    arguments = move ordered_arguments
+                    parse = parse + native + " result_size=0;\n"
+                }
+            }
         }
+        parse = parse + self.projection_bounds(node)
         if types.empty?() {
             types.push("void")
         }
         let return_type = branch {
+            collection >= 0 -> self.collection_type(created_resource) + "*"
             !creates.empty?() -> self.string(self.resource(creates), "c_type", true) + branch {
                 self.boolean(self.resource(creates), "by_value") -> "" _ -> "*"
             }
             returns == "c_string" && !self.string(node, "release", false).empty?() -> "char*"
             returns.starts_with?("~") -> branch {
                 self.boolean(self.member(node, "result"), "const") -> "const " _ -> ""
-            } + self.c_type(self.ty(self.member(self.member(node, "result"), "buffer"))) + "*"
+            } + branch {
+                self.ty(self.member(self.member(node, "result"), "buffer")) == "c_string" -> "char*" _ -> self.c_type(self.ty(self.member(self.member(node, "result"), "buffer")))
+            } + "*"
             _ -> self.c_type(returns)
         }
         let declaration = return_type + " (*target)(" + types.join(",") + ")=&" + self.string(node, "symbol", true) + ";\n"
         let call = "target(" + arguments.join(",") + ")"
         // Result storage is declared before jumps caused by allocation failures.
         let result_declaration = branch {
+            collection >= 0 -> return_type + " result=NULL; " + self.string(created_resource, "c_type", true) + " *owned=NULL;\n"
             returns == "void" -> "" _ -> return_type + " result={0};\n"
         }
         if !transfer_before.empty?() prefix = prefix + "uint8_t foster_transfer_anchor;\n"
-        let code = prefix + result_declaration + "int32_t status=0; uint64_t used=0;\n" + declaration + parse + "if(remaining) return 2;\n" + allocate
+        let code = prefix + result_declaration + "int32_t status=0; uint64_t used=0;\n" + declaration + parse + count_checks + "if(remaining) return 2;\n" + allocate
         // C labels have function scope; each operation uses its own label.
         let result_cleanup = ""
         let release = self.string(node, "release", false)
-        if !release.empty?() result_cleanup = "if(result) " + release + "(result);\n"
+        if !release.empty?() result_cleanup = "if(result) " + release + "(result" + branch {
+            self.boolean(node, "release_count") -> ",result_size" _ -> ""
+        } + ");\n"
+        if collection >= 0 {
+            assert(transfers.empty?() && transfer_before.empty?(), "collection constructors cannot retain buffers or transfer resource arguments")
+            result_cleanup = "if(!*created) { if(result) " + self.string(created_resource, "destroy", true) + "(result,result_size); free(owned); }\n"
+        }
         branch {
+            collection >= 0 -> {
+                let wrapper = self.string(created_resource, "c_type", true)
+                code = code + "owned=calloc(1,sizeof(" + wrapper + ")); if(!owned) { status=5; goto cleanup; } result=" + call + "; if(result_size<0 || (uint64_t)result_size>16777216/sizeof(" + self.collection_type(created_resource) + ") || (!result && result_size)) { status=4; goto cleanup; } owned->items=result; owned->count=result_size; *created=owned;\n"
+            }
             !creates.empty?() -> {
                 let creation = self.c_create(creates, call, transfer_before).split(call + ";").join(call + ";\n" + transfers).split("return 0;").join("")
                 for status in [4, 5] {
@@ -1157,7 +1522,10 @@ impl Contract {
             let length = ""
             branch {
                 returns == "c_string" -> {
-                    let maximum = self.bound(node, "max_length", 16777216).as_string()
+                    let maximum = branch {
+                        self.pointer_projection(node) && self.string(self.member(node, "project"), "copy", false).empty?() -> "foster_text_limit"
+                        _ -> self.bound(node, "max_length", 16777216).as_string()
+                    }
                     code = code + "if(!result) { status=4; goto cleanup; } uint64_t result_size=0; while(result_size<" + maximum + " && result[result_size]) result_size++; if(result_size==" + maximum + ") { status=5; goto cleanup; }\n"
                     length = "result_size"
                 }
@@ -1167,7 +1535,9 @@ impl Contract {
                 }
                 returns.starts_with?("~") -> {
                     let element = self.ty(self.member(self.member(node, "result"), "buffer"))
-                    let stride = (self.slots(element, []) * 8).as_string()
+                    let stride = branch {
+                        element == "c_string" -> "8" _ -> (self.slots(element, []) * 8).as_string()
+                    }
                     code = code + "if(result_size<0 || (uint64_t)result_size>16777208/" + stride + " || (uint64_t)result_size>16777216/sizeof(" + self.c_type(element) + ") || (!result && result_size)) { status=4; goto cleanup; }\n"
                     length = "(uint64_t)result_size"
                 }
@@ -1183,6 +1553,12 @@ impl Contract {
         let outputs = self.outputs(node)
         index = 0
         for ty in outputs {
+            if ty.starts_with?("~") && self.ty(self.member(decimal(ty.slice(1, ty.length())), "buffer")) == "c_string" {
+                let maximum = self.bound(decimal(ty.slice(1, ty.length())), "max_length", 16777216).as_string()
+                code = code + "if(capacity-used<16) { status=5; goto cleanup; } uint64_t foster_start=used; used+=8; write64(out+used," + all_lengths[index] + "); used+=8; uint64_t foster_native_bytes=(uint64_t)" + all_lengths[index] + "*sizeof(char*); for(uint64_t i=0;i<" + all_lengths[index] + ";i++) { if(!" + all_values[index] + "[i]) { status=4; goto cleanup; } uint64_t n=0; while(n<" + maximum + " && " + all_values[index] + "[i][n]) n++; if(n==" + maximum + " || n+1>16777216-foster_native_bytes || capacity-used<8 || n>capacity-used-8) { status=5; goto cleanup; } foster_native_bytes+=n+1; write64(out+used,n); used+=8; if(n) memcpy(out+used," + all_values[index] + "[i],(size_t)n); used+=n; } write64(out+foster_start,used-foster_start-8);\n"
+                index = index + 1
+                continue
+            }
             let length = branch {
                 ty.starts_with?("~") -> "(8+" + all_lengths[index] + "*" + (self.slots(self.ty(self.member(decimal(ty.slice(1, ty.length())), "buffer")), []) * 8).as_string() + ")" all_lengths[index].empty?() -> (self.slots(ty, []) * 8).as_string() _ -> all_lengths[index].copy()
             }
@@ -1439,6 +1815,13 @@ impl Contract {
         for node in self.array(0, "headers", true) {
             output = output + "#include \"" + self.nodes[node].text + "\"\n"
         }
+        for resource in self.resources() {
+            let collection = self.member(resource, "collection")
+            if collection >= 0 output = output + "typedef struct { " + self.collection_type(resource) + " *items; " + self.length_native(collection) + " count; } " + self.string(resource, "c_type", true) + ";\n"
+        }
+        for operation in self.operations() {
+            if self.member(operation, "project") >= 0 output = output + self.c_projection(operation)
+        }
         output = output + "EXPORT uint64_t foster_c_schema(void) { return UINT64_C(0x" + schema + "); }\n"
         output = output + "#include <stdatomic.h>\ntypedef int32_t (*foster_resource_fn)(uint64_t,int64_t,uint32_t,uint32_t,void**);\nstatic _Atomic(foster_resource_fn) foster_resolve;\nEXPORT int32_t foster_c_resources_init(uint64_t version,foster_resource_fn fn) { if(version!=1) return 1; atomic_store(&foster_resolve,fn); return 0; }\nEXPORT void foster_c_forget(uint32_t kind,void *p) { switch(kind) {\n"
         let forget_kind = 1
@@ -1675,6 +2058,11 @@ impl Contract {
                         self.boolean(parameter, "consume") -> "" _ -> "&"
                     } + "Native" + ty.slice(1, ty.length()))
                     arguments = arguments + "    try " + place + ".value.argument(arguments)\n"
+                    if self.boolean(parameter, "element") {
+                        let local = "foster_element_index_" + index.as_string()
+                        parameters.push(local + ": &Int")
+                        arguments = arguments + "    arguments.integer(" + local + ")\n"
+                    }
                     resource_checks = resource_checks + "    try " + place + ".value.check_callbacks()\n"
                     resource_effects.push(branch {
                         self.boolean(parameter, "consume") -> "consume " + place
@@ -1787,6 +2175,9 @@ impl Contract {
             let local = "component" + index.as_string()
             output = output + "    let " + local + " = :decode {\n    let value = try packet.part(" + index.as_string() + ")\n"
             branch {
+                ty.starts_with?("~") && self.ty(self.member(decimal(ty.slice(1, ty.length())), "buffer")) == "c_string" -> {
+                    output = output + "    let bytes = value.bytes()\n    return Result.Error(CError { message: \"truncated string array\", status: 0 }) if bytes.length() < 8\n    let count = try (try CValue.callback_packet(bytes.slice(0,8))).integer()\n    return Result.Error(CError { message: \"invalid string array count\", status: 0 }) if count < 0 || count > 2097152\n    let frames = try CValue.callback_packet(bytes.slice(8,bytes.length()))\n    return Result.Error(CError { message: \"extra string array data\", status: 0 }) if count == 0 && bytes.length() != 8\n    let items = []\n    let item = 0\n    while item < count { items.push(try (try frames.part(item)).text())\n    item = item + 1 }\n    return Result.Error(CError { message: \"extra string array entries\", status: 0 }) if frames.part(count).success?()\n    move items\n"
+                }
                 ty.starts_with?("~") -> {
                     let element = self.ty(self.member(decimal(ty.slice(1, ty.length())), "buffer"))
                     let width = self.slots(element, [])
@@ -1826,6 +2217,7 @@ impl Contract {
     }
     func foster_argument_array(ty: &String, place: &String, depth: &Int) -> String {
         branch {
+            ty == "c_string" -> "    arguments.c_string(" + place + ")\n"
             ty.starts_with?("[") -> {
                 let output = "    return Result.Error(CError { message: " + quoted("C array length mismatch: " + place) + ", status: 0 }) if " + place + ".length() != " + array_length(ty).as_string() + "\n"
                 // Index the original place so nested projections keep the caller's

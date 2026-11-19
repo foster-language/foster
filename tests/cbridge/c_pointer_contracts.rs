@@ -587,3 +587,265 @@ func main() -> Result<Int, CError> {
         assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "Result.Ok(42)");
     }
 }
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[test]
+fn flexible_counts_strings_and_owned_projections_work_in_both_backends() {
+    use std::{fs, process::Command};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let fixture = root.join("tests/fixtures/c_bridge");
+    let directory = root.join("target/flexible-array-tests");
+    fs::create_dir_all(&directory).unwrap();
+    let dll = directory.join("flexible_arrays.dll");
+    let output = foster::foreign::build(
+        &fixture.join("flexible_arrays.json"),
+        &dll,
+        std::path::Path::new("clang"),
+        &dll.to_string_lossy().replace('\\', "/"),
+    )
+    .unwrap();
+    let source = fs::read_to_string(output.with_extension("fos")).unwrap()
+        + "\n"
+        + &fs::read_to_string(fixture.join("flexible_arrays.fos")).unwrap();
+    let compiled = foster::compile(&source).unwrap();
+    assert_eq!(
+        foster::vm::run(&compiled).unwrap().to_string(),
+        "Result.Ok(42)"
+    );
+    let manifest: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(fixture.join("flexible_arrays.json")).unwrap())
+            .unwrap();
+    let operation = |name: &str| {
+        manifest["operations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|item| item["name"] == name)
+            .unwrap()
+    };
+    let join_op = operation("strings_join");
+    let strings_op = operation("strings_load");
+    let sized_op = operation("array_sized");
+    let shape_op = operation("sum_shaped");
+    let children_op = operation("children_load");
+    let bridge_path = output
+        .with_extension("bridge.c")
+        .to_string_lossy()
+        .replace('\\', "/");
+    let harness = directory.join("flexible_cleanup.c");
+    fs::write(
+        &harness,
+        format!(
+            r#"
+#include <stdlib.h>
+#include <stdint.h>
+#include <string.h>
+#include <assert.h>
+static void *allocated[64]; static int outstanding, fail_after=-1;
+static void *track_calloc(size_t n,size_t size) {{
+    if(fail_after==0) return NULL;
+    if(fail_after>0) fail_after--;
+    void *p=calloc(n,size); assert(p); allocated[outstanding++]=p; return p;
+}}
+static void *track_malloc(size_t n) {{ return track_calloc(1,n); }}
+static void track_free(void *p) {{
+    if(!p) return;
+    int i=0; while(i<outstanding && allocated[i]!=p) i++;
+    assert(i<outstanding); allocated[i]=allocated[--outstanding]; free(p);
+}}
+#define calloc track_calloc
+#define malloc track_malloc
+#define free track_free
+#include "{bridge_path}"
+#undef calloc
+#undef malloc
+#undef free
+static void put(uint8_t *p,int64_t n) {{ memcpy(p,&n,8); }}
+int main(void) {{
+    uint8_t input[40]={{0}},out[128]; uint64_t length; void *created;
+    put(input,2); put(input+8,2); input[16]='a'; put(input+18,2); input[26]='b';
+    int calls=array_calls();
+    for(int failure=0;failure<3;failure++) {{
+        fail_after=failure;
+        assert(foster_c_call({join_op},NULL,input,28,out,128,&length,&created)==5);
+        assert(!outstanding && !created && !length && array_calls()==calls);
+    }}
+    fail_after=-1;
+    assert(foster_c_call({join_op},NULL,input,28,out,8,&length,&created)==5);
+    assert(!outstanding && !created && !length && strings_releases()==1);
+    assert(foster_c_call({join_op},NULL,input,28,out,128,&length,&created)==0);
+    assert(!outstanding && length==11 && strings_releases()==2);
+    input[27]='x'; calls=array_calls();
+    assert(foster_c_call({join_op},NULL,input,28,out,128,&length,&created)==2);
+    assert(!outstanding && array_calls()==calls);
+    memset(input,0,sizeof input);
+    assert(foster_c_call({strings_op},NULL,input,8,out,8,&length,&created)==5);
+    assert(!outstanding && !created && strings_releases()==3);
+    put(input,3);
+    assert(foster_c_call({sized_op},NULL,input,8,out,8,&length,&created)==5);
+    assert(!created && !outstanding && array_releases()==1);
+    put(input,-1); calls=array_calls();
+    assert(foster_c_call({sized_op},NULL,input,8,out,128,&length,&created)==3);
+    assert(!outstanding && array_calls()==calls);
+    put(input,1); put(input+8,3); put(input+16,2); put(input+24,10); put(input+32,12);
+    assert(foster_c_call({shape_op},NULL,input,40,out,128,&length,&created)==3);
+    assert(!outstanding && array_calls()==calls);
+    put(input,20); fail_after=0;
+    assert(foster_c_call({children_op},NULL,input,8,out,128,&length,&created)==5);
+    assert(!created && !outstanding && array_calls()==calls && owned_parts()==0);
+    fail_after=-1;
+    assert(foster_c_call({children_op},NULL,input,8,out,128,&length,&created)==0);
+    assert(created && !length && outstanding==1 && owned_parts()==2);
+    foster_c_destroy(2,created);
+    assert(!outstanding && owned_parts()==0 && array_releases()==2);
+    return 0;
+}}
+"#
+        ),
+    )
+    .unwrap();
+    let harness_exe = directory.join("flexible_cleanup.exe");
+    let built = Command::new("clang")
+        .arg("-std=c11")
+        .arg(&harness)
+        .arg(fixture.join("flexible_arrays.c"))
+        .arg("-I")
+        .arg(&fixture)
+        .arg("-o")
+        .arg(&harness_exe)
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let checked = Command::new(&harness_exe).output().unwrap();
+    assert!(
+        checked.status.success(),
+        "{}",
+        String::from_utf8_lossy(&checked.stderr)
+    );
+    for optimize in [false, true] {
+        let executable = directory.join(format!("flexible-{optimize}.exe"));
+        foster::native::build_executable(
+            &compiled,
+            &executable,
+            foster::native::CompileOptions { optimize },
+        )
+        .unwrap();
+        let run = Command::new(executable).output().unwrap();
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "Result.Ok(42)");
+    }
+    // A numeric conversion would compile in ordinary C. Projections must still
+    // reject a manifest that claims a different native field type.
+    let mut wrong = manifest.clone();
+    wrong["headers"] = serde_json::json!([fixture.join("flexible_arrays.h")]);
+    wrong["sources"] = serde_json::json!([fixture.join("flexible_arrays.c")]);
+    let item = wrong["operations"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|item| item["name"] == "child_value")
+        .unwrap();
+    item["result"] = serde_json::json!("f32");
+    let wrong_path = directory.join("wrong-projection.json");
+    fs::write(&wrong_path, wrong.to_string()).unwrap();
+    let error = foster::foreign::build(
+        &wrong_path,
+        &directory.join("wrong-projection.dll"),
+        std::path::Path::new("clang"),
+        "wrong-projection.dll",
+    )
+    .unwrap_err();
+    assert!(error.contains("projected field type mismatch"), "{error}");
+}
+
+#[test]
+fn flexible_contracts_reject_ambiguous_counts_and_unsafe_projection_ownership() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let source =
+        std::fs::read_to_string(root.join("tests/fixtures/c_bridge/flexible_arrays.json")).unwrap();
+    let original: serde_json::Value = serde_json::from_str(&source).unwrap();
+    for (operation, field, value) in [
+        ("array_middle", "count_position", serde_json::json!(-1)),
+        ("array_middle", "count_position", serde_json::json!(500)),
+        ("array_sized", "count", serde_json::json!({"parameter":999})),
+        ("array_sized", "count", serde_json::json!({"product":[]})),
+        (
+            "array_sized",
+            "count",
+            serde_json::json!({"parameter":0,"field":"x);abort();("}),
+        ),
+        (
+            "array_sized",
+            "count",
+            serde_json::json!({"constant":1,"parameter":0}),
+        ),
+        ("array_sized", "count_position", serde_json::json!(0)),
+        ("strings_load", "max_length", serde_json::json!(0)),
+    ] {
+        let mut manifest = original.clone();
+        let item = manifest["operations"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|item| item["name"] == operation)
+            .unwrap();
+        item["result"][field] = value;
+        assert!(
+            Manifest::parse(&manifest.to_string()).is_err(),
+            "{operation}.{field}"
+        );
+    }
+    for mutation in [
+        "retained_strings",
+        "mutable_strings",
+        "consumed_element",
+        "collection_by_value",
+        "copy_missing",
+        "projection_code",
+    ] {
+        let mut manifest = original.clone();
+        match mutation {
+            "collection_by_value" => {
+                manifest["resources"][1]["by_value"] = serde_json::json!(false)
+            }
+            _ => {
+                let name = match mutation {
+                    "retained_strings" | "mutable_strings" => "strings_join",
+                    "consumed_element" => "child_sum",
+                    _ => "child_part",
+                };
+                let item = manifest["operations"]
+                    .as_array_mut()
+                    .unwrap()
+                    .iter_mut()
+                    .find(|item| item["name"] == name)
+                    .unwrap();
+                match mutation {
+                    "retained_strings" => {
+                        item["parameters"][0]["retained"] = serde_json::json!(true)
+                    }
+                    "mutable_strings" => item["parameters"][0]["mutable"] = serde_json::json!(true),
+                    "consumed_element" => {
+                        item["parameters"][0]["consume"] = serde_json::json!(true)
+                    }
+                    "copy_missing" => {
+                        item["project"].as_object_mut().unwrap().remove("copy");
+                    }
+                    _ => item["project"]["field"] = serde_json::json!("part;abort()"),
+                }
+            }
+        }
+        assert!(
+            Manifest::parse(&manifest.to_string()).is_err(),
+            "{mutation}"
+        );
+    }
+}
