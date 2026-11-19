@@ -232,8 +232,9 @@ Header imports accept `--contracts FILE.json`. The file contains `operations`,
 `resources`, optional `callbacks`, and an optional `exclude` array of function names. Operations use the
 same schema as a manifest and replace discovered operations by name/symbol.
 Ownership and retention must be reviewed; the importer cannot infer them from a
-pointer type. All pointer parameters below are valid only during the C call and
-must not be retained by C.
+pointer type. The call-scoped contracts in the following table must not be
+retained by C. Constructor buffers can explicitly opt into retained copies as
+described below.
 
 | Contract | Foster interface | C interface |
 | --- | --- | --- |
@@ -310,7 +311,7 @@ Borrowed array results are copied too and are never freed by the bridge. For a C
 return type such as `const double *`, add `"const":true` inside the result object.
 Const qualification does not determine ownership: either cleanup choice is valid
 with a compatible C deallocator when owned. Returned storage must remain readable throughout
-the call's copy. Input-only buffer flags (`mutable`, `output`, `borrowed`) do not
+the call's copy. Input-only buffer flags (`mutable`, `output`, `borrowed`, `retained`) do not
 apply to results. The count type belongs inside the result object; `length_type`
 remains exclusive to `bytes` results. Other output parameters may coexist and use
 the usual `Result_<name>` record, with `result` containing the copied list. APIs
@@ -325,6 +326,34 @@ fallible `close` contract. Operations normally pass the boxed value by value;
 `receiver_pointer:true` passes its address for native mutation. Pointer owners
 continue to pass their native pointer. Owners support explicit idempotent close
 and scope cleanup through `CResource`; copying a value record never creates an owner.
+
+### Constructor outputs and retained input copies
+
+A `creates` operation may also declare `out`, `inout`, and mutable/output buffer
+parameters. It returns `Result_<name>` with an owned `resource` field and the
+usual `outN` fields, using logical manifest parameter indexes. Constructors
+without outputs return the native owner directly. The low-level equivalents are
+`CBridge.create_outputs` and `subscribe_outputs`, returning `CConstruction` with
+`resource` and a framed `outputs` packet. The host adopts the resource before
+reporting native or output-packet failures; generated wrappers own it before
+decoding individual outputs, so errors destroy the partial result.
+
+A constructor buffer parameter can use
+`{"buffer":"u8","length":"i32","retained":true}`. It still borrows `Bytes`
+at the Foster call site; typed buffers borrow `List<T>`. The bridge allocates an
+independent native copy before calling C, including properly laid-out value
+records and their fixed-array fields. C may retain that pointer until the
+returned resource is destroyed, but must not write or free it. Foster inputs
+can be changed or dropped as soon as the constructor returns.
+
+Retained buffers require `creates` and cannot also be `borrowed`, `mutable`, or
+`output`. Multiple retained inputs and empty buffers are supported. The native
+destructor runs before the copies are freed. A failed, nonconsuming close keeps
+them alive for retry; a consumed close releases them. Consuming a native owner
+moves its retained copies to the newly created owner. Validation, allocation,
+constructor, and output-capacity failures clean up the copies. The usual 16 MiB
+native-storage and wire bounds apply. Retention is an explicit reviewed contract;
+header discovery does not infer it from a pointer type.
 
 See `contracts.json` and `resources.fos` in the [foster-raylib](../../foster-raylib) repository for an
 Image creation, resize, PNG export/import, and cleanup example.
@@ -429,10 +458,8 @@ Calls are synchronous and are rejected inside remote tasks. Concrete resource
 transfers are rejected by the type checker; VM transfer checks and native
 specialization checks also cover resources hidden behind generic wrappers.
 
-This implementation does not support borrowed foreign memory, parent/child
-resource dependencies, arbitrary callback signatures, variadic functions, unions, bitfields or buffers of pointers,
-multiple resource arguments, transferring resource ownership to arbitrary C
-operations, unrestricted header importing, cross compilation, relocatable package
+This implementation does not support borrowed foreign memory views, arbitrary callback signatures, variadic functions, unions, bitfields or buffers of pointers,
+transferring resource ownership outside reviewed constructors, unrestricted header importing, cross compilation, relocatable package
 bundling, or Linux/macOS. These require additional contracts, rather than exposing
 unchecked pointers through the initial API.
 

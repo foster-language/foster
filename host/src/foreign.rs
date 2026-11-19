@@ -576,7 +576,9 @@ fn exchange_inner(
                     .resources
                     .insert(token, Rc::new(RefCell::new(resource)))
             });
-            Ok(token.to_le_bytes().to_vec())
+            let mut result = token.to_le_bytes().to_vec();
+            result.extend_from_slice(&output[..length as usize]);
+            Ok(result)
         } else {
             output.truncate(length as usize);
             Ok(output)

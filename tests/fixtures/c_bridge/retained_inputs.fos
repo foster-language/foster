@@ -1,0 +1,64 @@
+pub type Observer implements NoticeHandler {
+    fail: Bool
+}
+impl Observer {
+    pub func notice(value: &Int) -> () [read self] {
+        assert(!self.fail && value == 1)
+    }
+}
+func main() -> Result<Int, CError> {
+    :retained {
+        let made = :inputs {
+            let data = "*".bytes()
+            let cells = [Cell {
+                tag: 1, values: [2.0, 3.0]
+            }]
+            let result = try store_new(data, cells, 0, 10, 3)
+            cells[0].values[0] = 99.0
+            move result
+        }
+        assert(made.out3 == 48 && made.out4 == 58)
+        assert(made.out5.hex() == "28292a")
+        assert((try store_read(made.resource)) == 48)
+        assert(made.resource.close().error?())
+        assert((try store_read(made.resource)) == 48)
+        try made.resource.close()
+        try made.resource.close()
+    }
+    assert((try stores_live()) == 0 && (try stores_destroyed()) == 1)
+    :transferred {
+        let box = :inputs {
+            let source = try store_new("*".bytes(), [], 0, 0, 0)
+            let taken = try store_take(move source.resource)
+            assert(taken.out1 == 42)
+            move taken.resource
+        }
+        assert((try box_read(box)) == 42)
+        try box.close()
+    }
+    :empty {
+        let result = try store_new(Bytes.empty(), [], 0, 0, 0)
+        assert(result.out3 == 0 && (try store_read(result.resource)) == 0)
+    }
+    assert(store_new("*".bytes(), [], 1, 0, 0).error?())
+    assert(store_new("*".bytes(), [], 2, 0, 0).error?())
+    assert(store_new(Bytes.empty(), [Cell {
+        tag: 256, values: [1.0, 2.0]
+    }], 0, 0, 0).error?())
+    assert(store_new(Bytes.empty(), [Cell {
+        tag: 1, values: [1.0]
+    }], 0, 0, 0).error?())
+    assert(store_new("*".bytes(), [], 0, 0, 16777216).error?())
+    assert((try stores_live()) == 0 && (try stores_destroyed()) == 5)
+    :callback {
+        let result = try notice_new("*".bytes(), Observer {
+            fail: false
+        })
+        assert(result.out2 == 1 && (try notice_read(result.resource)) == 42)
+    }
+    assert(notice_new("*".bytes(), Observer {
+        fail: true
+    }).error?())
+    assert((try stores_live()) == 0 && (try stores_destroyed()) == 7)
+    Result.Ok(42)
+}

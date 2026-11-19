@@ -120,6 +120,34 @@ Consuming calls require `move` at the Foster call site.
 Owners of Foster callback registrations currently support ordinary borrowing,
 but cannot be retained or transferred into another owner.
 
+### Constructor outputs and retained input copies
+
+A `creates` operation may also declare `out`, `inout`, and mutable/output buffer
+parameters. It returns `Result_<name>` with an owned `resource` field and the
+usual `outN` fields, using logical manifest parameter indexes. Constructors
+without outputs return the native owner directly. The low-level equivalents are
+`CBridge.create_outputs` and `subscribe_outputs`, returning `CConstruction` with
+`resource` and a framed `outputs` packet. The host adopts the resource before
+reporting native or output-packet failures; generated wrappers own it before
+decoding individual outputs, so errors destroy the partial result.
+
+A constructor buffer parameter can use
+`{"buffer":"u8","length":"i32","retained":true}`. It still borrows `Bytes`
+at the Foster call site; typed buffers borrow `List<T>`. The bridge allocates an
+independent native copy before calling C, including properly laid-out value
+records and their fixed-array fields. C may retain that pointer until the
+returned resource is destroyed, but must not write or free it. Foster inputs
+can be changed or dropped as soon as the constructor returns.
+
+Retained buffers require `creates` and cannot also be `borrowed`, `mutable`, or
+`output`. Multiple retained inputs and empty buffers are supported. The native
+destructor runs before the copies are freed. A failed, nonconsuming close keeps
+them alive for retry; a consumed close releases them. Consuming a native owner
+moves its retained copies to the newly created owner. Validation, allocation,
+constructor, and output-capacity failures clean up the copies. The usual 16 MiB
+native-storage and wire bounds apply. Retention is an explicit reviewed contract;
+header discovery does not infer it from a pointer type.
+
 A copied record can specify `"foster_module":"lib"` to reuse that module's public
 type instead of declaring another nominal record. Its C fields are still checked
 and serialized against the manifest. This lets optional modules share the root

@@ -567,3 +567,55 @@ enum { FIRST = -4, SECOND };
     let compilation = foster::compile(&source).unwrap();
     assert_eq!(foster::vm::run(&compilation).unwrap().to_string(), "42");
 }
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[test]
+fn header_contracts_import_constructor_outputs_and_retained_copies() {
+    use std::{fs, process::Command};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let fixture = root.join("tests/fixtures/c_bridge");
+    let directory =
+        std::env::temp_dir().join(format!("foster-retained-header-{}", std::process::id()));
+    fs::create_dir_all(&directory).unwrap();
+    let mut contracts: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(fixture.join("retained_inputs.json")).unwrap())
+            .unwrap();
+    contracts.as_object_mut().unwrap().remove("abi");
+    contracts.as_object_mut().unwrap().remove("headers");
+    contracts.as_object_mut().unwrap().remove("sources");
+    contracts.as_object_mut().unwrap().remove("records");
+    let contracts_path = directory.join("contracts.json");
+    fs::write(&contracts_path, serde_json::to_string(&contracts).unwrap()).unwrap();
+    let output = directory.join("retained_header.dll");
+    let built = Command::new(cached_cbind(root))
+        .arg("--header")
+        .arg(fixture.join("retained_inputs.h"))
+        .arg("--source")
+        .arg(fixture.join("retained_inputs.c"))
+        .arg("--contracts")
+        .arg(&contracts_path)
+        .arg("--output")
+        .arg(&output)
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&built.stdout),
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let source = fs::read_to_string(output.with_extension("fos")).unwrap()
+        + "\n"
+        + &fs::read_to_string(fixture.join("retained_inputs.fos")).unwrap();
+    let compiled = foster::compile(&source).unwrap();
+    assert_eq!(
+        foster::vm::run(&compiled).unwrap().to_string(),
+        "Result.Ok(42)"
+    );
+    assert!(
+        fs::read_to_string(output.with_extension("unsupported.txt"))
+            .unwrap()
+            .trim()
+            .is_empty()
+    );
+}

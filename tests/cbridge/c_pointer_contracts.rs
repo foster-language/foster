@@ -39,6 +39,7 @@ fn pointer_contracts_require_bounds_directions_and_cleanup() {
         r#"{"name":"f","symbol":"f","result":{"buffer":"i32","length":"i32","mutable":true},"release":"free"}"#,
         r#"{"name":"f","symbol":"f","result":{"buffer":"i32","length":"i32","output":true},"release":"free"}"#,
         r#"{"name":"f","symbol":"f","result":{"buffer":"i32","length":"i32","borrowed":true},"release":"free"}"#,
+        r#"{"name":"f","symbol":"f","result":{"buffer":"i32","length":"i32","retained":true},"release":"free"}"#,
         r#"{"name":"f","symbol":"f","result":{"buffer":"i32","length":"i32"},"release":"free","length_type":"i32"}"#,
         r#"{"name":"f","symbol":"f","parameters":[{"buffer":"i32","length":"i32","const":true}],"result":"void"}"#,
     ] {
@@ -338,6 +339,239 @@ fn copied_pointers_outputs_and_value_resources_work_on_vm_and_native() {
     );
     for optimize in [false, true] {
         let executable = directory.join(format!("pointers-{optimize}.exe"));
+        foster::native::build_executable(
+            &compiled,
+            &executable,
+            foster::native::CompileOptions { optimize },
+        )
+        .unwrap();
+        let run = Command::new(executable).output().unwrap();
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "Result.Ok(42)");
+    }
+}
+
+#[test]
+fn retained_buffers_require_copied_constructor_inputs() {
+    assert!(Manifest::parse(r#"{"abi":1,"headers":[],"resources":[{"name":"Owner","c_type":"Owner","destroy":"destroy"}],"records":[{"name":"Result_f","c_type":"Result_f","fields":[]}],"operations":[{"name":"f","symbol":"f","parameters":[{"out":"i32"}],"result":"void","creates":"Owner"}]}"#).is_err());
+
+    for flags in [
+        r#""retained":true"#,
+        r#""retained":true,"borrowed":true"#,
+        r#""retained":true,"mutable":true"#,
+        r#""retained":true,"output":true"#,
+    ] {
+        let source = format!(
+            r#"{{"abi":1,"headers":[],"operations":[{{"name":"f","symbol":"f","parameters":[{{"buffer":"u8","length":"i32",{flags}}}],"result":"void"}}]}}"#
+        );
+        assert!(Manifest::parse(&source).is_err(), "{flags}");
+    }
+    for flag in ["borrowed", "mutable", "output"] {
+        let source = format!(
+            r#"{{"abi":1,"headers":[],"resources":[{{"name":"Owner","c_type":"Owner","destroy":"destroy"}}],"operations":[{{"name":"f","symbol":"f","parameters":[{{"buffer":"u8","length":"i32","retained":true,"{flag}":true}}],"result":"void","creates":"Owner"}}]}}"#
+        );
+        assert!(Manifest::parse(&source).is_err(), "{flag}");
+    }
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[test]
+fn constructor_outputs_and_retained_inputs_work_on_vm_and_native() {
+    use std::{fs, process::Command};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let fixture = root.join("tests/fixtures/c_bridge");
+    let directory =
+        std::env::temp_dir().join(format!("foster-retained-inputs-{}", std::process::id()));
+    fs::create_dir_all(&directory).unwrap();
+    let dll = directory.join("retained_inputs.dll");
+    let output = foster::foreign::build(
+        &fixture.join("retained_inputs.json"),
+        &dll,
+        std::path::Path::new("clang"),
+        &dll.to_string_lossy().replace('\\', "/"),
+    )
+    .unwrap();
+    let source = fs::read_to_string(output.with_extension("fos")).unwrap()
+        + "\n"
+        + &fs::read_to_string(fixture.join("retained_inputs.fos")).unwrap();
+    assert!(source.contains("pub resource: NativeStore"));
+    // Intercept only bridge allocations. Native fixture allocations keep using
+    // libc; their destructors read the retained buffers before bridge cleanup.
+    let harness = directory.join("backing_cleanup.c");
+    let bridge_path = output
+        .with_extension("bridge.c")
+        .to_string_lossy()
+        .replace('\\', "/");
+    fs::write(
+        &harness,
+        format!(
+            r#"
+#include <stdlib.h>
+#include <stdint.h>
+#include <string.h>
+#include <assert.h>
+static void *allocations[128]; static int outstanding, fail_after=-1;
+static void *track_calloc(size_t n,size_t size) {{
+    if(fail_after==0) return NULL;
+    if(fail_after>0) fail_after--;
+    void *p=calloc(n,size); assert(p); allocations[outstanding++]=p; return p;
+
+}}
+static void *track_malloc(size_t size) {{ return track_calloc(1,size); }}
+static void track_free(void *p) {{
+    if(!p) return;
+    int i=0; while(i<outstanding && allocations[i]!=p) i++;
+    assert(i<outstanding); allocations[i]=allocations[--outstanding]; free(p);
+}}
+#define calloc track_calloc
+#define malloc track_malloc
+#define free track_free
+#include "{bridge_path}"
+#undef calloc
+#undef malloc
+#undef free
+static void *source_owner;
+static int32_t resolve(uint64_t schema,int64_t token,uint32_t kind,uint32_t action,void **out) {{
+    assert(schema==foster_c_schema() && token==1 && kind==1 && action<=3);
+    *out=source_owner; return 0;
+}}
+static void put(uint8_t *p,uint64_t x) {{ memcpy(p,&x,8); }}
+int main(void) {{
+    uint8_t input[65]={{0}},out[80]; uint64_t length; void *created;
+    put(input,1); input[8]=42; put(input+9,1); put(input+17,1);
+    double a=2,b=3; memcpy(input+25,&a,8); memcpy(input+33,&b,8);
+    put(input+41,0); put(input+49,10); put(input+57,3);
+    for(int allocation=0;allocation<5;allocation++) {{
+        fail_after=allocation;
+        assert(foster_c_call(0,NULL,input,65,out,80,&length,&created)==5);
+        assert(!created && !length && !outstanding && stores_live()==0);
+    }}
+    fail_after=-1;
+    assert(foster_c_call(0,NULL,input,65,out,8,&length,&created)==5);
+    assert(created && !length && outstanding==4 && stores_live()==1);
+    foster_c_destroy(1,created); assert(!outstanding && stores_live()==0);
+    put(input+41,2);
+    assert(foster_c_call(0,NULL,input,65,out,80,&length,&created)==4);
+    assert(!created && !outstanding && stores_live()==0);
+    put(input+41,1);
+    assert(foster_c_call(0,NULL,input,65,out,80,&length,&created)==4);
+    assert(!created && !outstanding);
+    put(input+41,0); put(input+17,256);
+    assert(foster_c_call(0,NULL,input,65,out,80,&length,&created)==3);
+    assert(!created && !outstanding && stores_live()==0);
+    put(input+17,1);
+    assert(foster_c_call(0,NULL,input,65,out,80,&length,&created)==0);
+    assert(created && length==43 && outstanding==4);
+    uint8_t consumed=99;
+    assert(foster_c_close(1,created,&consumed)==7 && !consumed && outstanding==4);
+    assert(foster_c_close(1,created,&consumed)==0 && consumed && !outstanding);
+    assert(stores_live()==0);
+    assert(foster_c_call(0,NULL,input,65,out,80,&length,&created)==0);
+    source_owner=created;
+    assert(!foster_c_resources_init(1,resolve));
+    uint8_t token[8]; put(token,1);
+    assert(foster_c_call(2,NULL,token,8,out,80,&length,&created)==0);
+    assert(created && length==16 && outstanding==5 && stores_live()==1);
+    foster_c_destroy(2,created); assert(!outstanding && stores_live()==0);
+    return 0;
+}}
+"#
+        ),
+    )
+    .unwrap();
+    let harness_exe = directory.join("backing_cleanup.exe");
+    let built = Command::new("clang")
+        .arg("-std=c11")
+        .arg(&harness)
+        .arg(fixture.join("retained_inputs.c"))
+        .arg("-I")
+        .arg(&fixture)
+        .arg("-o")
+        .arg(&harness_exe)
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let checked = Command::new(&harness_exe).output().unwrap();
+    assert!(
+        checked.status.success(),
+        "{}",
+        String::from_utf8_lossy(&checked.stderr)
+    );
+
+    let compiled = foster::compile(&source).unwrap();
+    assert_eq!(
+        foster::vm::run(&compiled).unwrap().to_string(),
+        "Result.Ok(42)"
+    );
+    for optimize in [false, true] {
+        let executable = directory.join(format!("retained-{optimize}.exe"));
+        foster::native::build_executable(
+            &compiled,
+            &executable,
+            foster::native::CompileOptions { optimize },
+        )
+        .unwrap();
+        let run = Command::new(executable).output().unwrap();
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "Result.Ok(42)");
+    }
+    // A damaged bridge packet must not strand an already-adopted native owner.
+    let damaged_c = directory.join("damaged.c");
+    let bridge_c = fs::read_to_string(output.with_extension("bridge.c")).unwrap();
+    fs::write(
+        &damaged_c,
+        bridge_c.replacen("*length=used;", "*length=8;", 1),
+    )
+    .unwrap();
+    let damaged_dll = directory.join("damaged.dll");
+    let built = Command::new("clang")
+        .args(["-std=c11", "-shared"])
+        .arg(&damaged_c)
+        .arg(fixture.join("retained_inputs.c"))
+        .arg("-I")
+        .arg(&fixture)
+        .arg("-o")
+        .arg(&damaged_dll)
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let damaged_module = fs::read_to_string(output.with_extension("fos"))
+        .unwrap()
+        .replace(
+            &dll.to_string_lossy().replace('\\', "/"),
+            &damaged_dll.to_string_lossy().replace('\\', "/"),
+        );
+    let damaged_source = damaged_module
+        + r#"
+func main() -> Result<Int, CError> {
+    assert(store_new("*".bytes(), [], 0, 0, 0).error?())
+    assert((try stores_live()) == 0 && (try stores_destroyed()) == 1)
+    Result.Ok(42)
+}
+"#;
+    let compiled = foster::compile(&damaged_source).unwrap();
+    assert_eq!(
+        foster::vm::run(&compiled).unwrap().to_string(),
+        "Result.Ok(42)"
+    );
+    for optimize in [false, true] {
+        let executable = directory.join(format!("damaged-{optimize}.exe"));
         foster::native::build_executable(
             &compiled,
             &executable,

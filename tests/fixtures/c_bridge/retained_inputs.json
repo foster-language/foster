@@ -1,0 +1,164 @@
+{
+  "abi": 1,
+  "headers": [
+    "retained_inputs.h"
+  ],
+  "sources": [
+    "retained_inputs.c"
+  ],
+  "records": [
+    {
+      "name": "Cell",
+      "c_type": "Cell",
+      "fields": [
+        {
+          "name": "tag",
+          "type": "u8"
+        },
+        {
+          "name": "values",
+          "type": {
+            "array": "f32",
+            "length": 2
+          }
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "name": "Store",
+      "c_type": "Store",
+      "destroy": "store_destroy",
+      "valid": "store_valid",
+      "close": "store_close"
+    },
+    {
+      "name": "Box",
+      "c_type": "Box",
+      "destroy": "box_destroy",
+      "by_value": true
+    },
+    {
+      "name": "Subscription",
+      "c_type": "Subscription",
+      "destroy": "notice_destroy"
+    }
+  ],
+  "operations": [
+    {
+      "name": "store_new",
+      "symbol": "store_new",
+      "parameters": [
+        {
+          "buffer": "u8",
+          "length": "i32",
+          "retained": true
+        },
+        {
+          "buffer": {
+            "record": "Cell"
+          },
+          "length": "i32",
+          "retained": true
+        },
+        "i32",
+        {
+          "out": "i32"
+        },
+        {
+          "inout": "i32"
+        },
+        {
+          "buffer": "u8",
+          "length": "i32",
+          "output": true
+        }
+      ],
+      "result": "void",
+      "creates": "Store",
+      "parameter_names": [
+        "construction",
+        "cells",
+        "mode",
+        "metadata",
+        "updated",
+        "size"
+      ]
+    },
+    {
+      "name": "store_read",
+      "symbol": "store_read",
+      "receiver": "Store",
+      "result": "i32"
+    },
+    {
+      "name": "store_take",
+      "symbol": "store_take",
+      "parameters": [
+        {
+          "resource": "Store",
+          "consume": true
+        },
+        {
+          "out": "i32"
+        }
+      ],
+      "result": "void",
+      "creates": "Box"
+    },
+    {
+      "name": "box_read",
+      "symbol": "box_read",
+      "receiver": "Box",
+      "result": "i32"
+    },
+    {
+      "name": "stores_live",
+      "symbol": "stores_live",
+      "result": "i32"
+    },
+    {
+      "name": "stores_destroyed",
+      "symbol": "stores_destroyed",
+      "result": "i32"
+    },
+    {
+      "name": "notice_new",
+      "symbol": "notice_new",
+      "parameters": [
+        {
+          "buffer": "u8",
+          "length": "i32",
+          "retained": true
+        },
+        {
+          "callback": "Notice",
+          "retained": true
+        },
+        {
+          "out": "i32"
+        }
+      ],
+      "result": "void",
+      "creates": "Subscription"
+    },
+    {
+      "name": "notice_read",
+      "symbol": "notice_read",
+      "receiver": "Subscription",
+      "result": "i32"
+    }
+  ],
+  "callbacks": [
+    {
+      "name": "Notice",
+      "method": "notice",
+      "parameters": [
+        "i32"
+      ],
+      "result": "void",
+      "delivery": "direct"
+    }
+  ]
+}
