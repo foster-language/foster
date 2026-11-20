@@ -1,0 +1,236 @@
+{
+  "abi": 1,
+  "headers": [
+    "status_constructors.h"
+  ],
+  "sources": [
+    "status_constructors.c"
+  ],
+  "resources": [
+    {
+      "name": "StatusOwner",
+      "c_type": "StatusOwner",
+      "destroy": "status_destroy",
+      "valid": "status_valid"
+    },
+    {
+      "name": "StatusValue",
+      "c_type": "StatusValue",
+      "by_value": true,
+      "destroy": "status_value_destroy",
+      "valid": "status_value_valid"
+    },
+    {
+      "name": "StatusView",
+      "c_type": "StatusOwner",
+      "const": true,
+      "borrowed": {
+        "lifetime": "parent",
+        "close": "invalidate"
+      }
+    },
+    {
+      "name": "StatusSubscription",
+      "c_type": "StatusOwner",
+      "destroy": "status_destroy"
+    }
+  ],
+  "callbacks": [
+    {
+      "name": "StatusNotice",
+      "method": "notice",
+      "parameters": [],
+      "result": "void",
+      "delivery": "direct"
+    }
+  ],
+  "operations": [
+    {
+      "name": "status_open",
+      "symbol": "status_open",
+      "parameters": [
+        "i32",
+        {
+          "out_resource": "StatusOwner"
+        },
+        {
+          "out": "i32"
+        }
+      ],
+      "result": "void",
+      "creates": "StatusOwner",
+      "constructor": {
+        "status": "i32",
+        "success": 0,
+        "failure": "destroy"
+      }
+    },
+    {
+      "name": "status_box",
+      "symbol": "status_box",
+      "parameters": [
+        {
+          "out_resource": "StatusValue"
+        },
+        "i32"
+      ],
+      "result": "void",
+      "creates": "StatusValue",
+      "constructor": {
+        "status": "bool",
+        "success": true,
+        "failure": "destroy"
+      }
+    },
+    {
+      "name": "status_discard",
+      "symbol": "status_discard",
+      "parameters": [
+        "i32",
+        {
+          "out_resource": "StatusOwner"
+        }
+      ],
+      "result": "void",
+      "creates": "StatusOwner",
+      "constructor": {
+        "status": "i32",
+        "success": 0,
+        "failure": "discard"
+      }
+    },
+    {
+      "name": "status_retained",
+      "symbol": "status_retained",
+      "parameters": [
+        {
+          "buffer": "u8",
+          "length": "i32",
+          "retained": true
+        },
+        {
+          "out_resource": "StatusOwner"
+        },
+        "i32",
+        {
+          "out": "i32"
+        }
+      ],
+      "result": "void",
+      "creates": "StatusOwner",
+      "constructor": {
+        "status": "i32",
+        "success": 0,
+        "failure": "destroy"
+      }
+    },
+    {
+      "name": "status_bytes",
+      "symbol": "status_bytes",
+      "parameters": [
+        {
+          "out_resource": "StatusOwner"
+        },
+        {
+          "buffer": "u8",
+          "length": "i32",
+          "output": true
+        }
+      ],
+      "result": "void",
+      "creates": "StatusOwner",
+      "constructor": {
+        "status": "i32",
+        "success": 0,
+        "failure": "destroy"
+      }
+    },
+    {
+      "name": "status_view",
+      "symbol": "status_view",
+      "parameters": [
+        {
+          "resource": "StatusOwner"
+        },
+        {
+          "out_resource": "StatusView"
+        }
+      ],
+      "result": "void",
+      "creates": "StatusView",
+      "constructor": {
+        "status": "i32",
+        "success": 0,
+        "failure": "destroy"
+      },
+      "borrows": 0,
+      "preserves_views": true
+    },
+    {
+      "name": "status_subscribe",
+      "symbol": "status_subscribe",
+      "parameters": [
+        {
+          "out_resource": "StatusSubscription"
+        },
+        {
+          "callback": "StatusNotice",
+          "retained": true
+        },
+        "i32"
+      ],
+      "result": "void",
+      "creates": "StatusSubscription",
+      "constructor": {
+        "status": "i32",
+        "success": 0,
+        "failure": "destroy"
+      }
+    },
+    {
+      "name": "status_read",
+      "symbol": "status_read",
+      "parameters": [
+        {
+          "resource": "StatusOwner"
+        }
+      ],
+      "result": "i32",
+      "preserves_views": true
+    },
+    {
+      "name": "status_value_read",
+      "symbol": "status_value_read",
+      "parameters": [
+        {
+          "resource": "StatusValue"
+        }
+      ],
+      "result": "i32",
+      "preserves_views": true
+    },
+    {
+      "name": "status_view_read",
+      "symbol": "status_view_read",
+      "parameters": [
+        {
+          "resource": "StatusView"
+        }
+      ],
+      "result": "i32",
+      "preserves_views": true
+    },
+    {
+      "name": "status_live",
+      "symbol": "status_live",
+      "parameters": [],
+      "result": "i32"
+    },
+    {
+      "name": "status_destroyed",
+      "symbol": "status_destroyed",
+      "parameters": [],
+      "result": "i32"
+    }
+  ]
+}

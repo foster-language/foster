@@ -474,3 +474,58 @@ resolver initialization version 2. Resource-kind flags describe borrowed,
 close-forbidden, static, and context rules. Resolver action 4 records a borrowed
 constructor's lifetime source. The host checks creation metadata against these
 rules and rejects missing parents; an older resolver cannot silently bypass them.
+
+
+## Status-returning constructors with resource outputs
+
+A C API can return a status and write its resource through an output parameter.
+Keep the logical `result:"void"` and `creates`, and add an explicit constructor
+contract and one `out_resource` parameter in its native argument position:
+
+```json
+{"name":"open", "symbol":"NativeOpen",
+ "parameters":["c_string", {"out_resource":"Connection"}, {"out":"i32"}],
+ "result":"void", "creates":"Connection",
+ "constructor":{"status":"i32", "success":0, "failure":"destroy"}}
+```
+
+For a pointer resource `Connection`, the exact native signature is
+`int32_t NativeOpen(const char *, Connection **, int32_t *)`. For a
+`by_value:true` resource, its output is `Connection *` pointing to a zeroed box.
+Pointer outputs start as null. The output resource can appear anywhere in the
+manifest parameter list; adjacent pointer/count and callback/context arguments
+still expand normally. It contributes no Foster argument or copied output field.
+The example returns an owner and `out2`; copied-output field numbers continue to
+use logical manifest indexes. With no other outputs, the result is simply
+`Result<NativeConnection, CError>`.
+
+`constructor.status` is the native return type: `bool`, fixed-width integer types,
+or Windows `long`/`ulong`. `success` is a matching JSON boolean or an integer within
+that type's range and Foster's signed 64-bit integer range. Only equality with
+this explicit value means success; no sign or truthiness convention is inferred.
+A successful status with a null pointer output fails. The resource's optional
+`valid` predicate still applies after success.
+
+The required failure rule describes what the native function leaves behind:
+
+- `destroy`: a non-null pointer output is passed to the resource destructor. A
+  by-value output always receives native cleanup before its box is freed, so its
+  destructor must accept zero-initialized and partially initialized failure values.
+- `discard`: native code has already released any failure allocation or has
+  transferred no ownership. The bridge ignores the output and frees only a
+  by-value box. It does not inspect or destroy a possibly stale pointer output.
+
+Neither rule adopts a failure result. On success the usual native destructor and
+validity rules apply, independently of the failure policy. Retained input copies
+remain live during partial-result destruction and attach to the owner only after
+native success. Retained callback registrations are also supported; their cleanup
+must unregister and quiesce callbacks before returning. Subsequent validation,
+serialization, or Foster decoding failures release any adopted resource exactly
+once. Borrowed resource outputs retain their declared lifetime/close rules.
+
+This contract applies to one ordinary resource output. It cannot create context
+markers or collection wrappers, use projections, or consume input resources;
+those need separate native ownership/transfer rules. Native status failures use
+the normal bridge operation error (`CError`); this contract does not add native
+status-to-error mappings or an extra status return field. Header imports accept
+these reviewed contracts and report their native symbols as reviewed coverage.

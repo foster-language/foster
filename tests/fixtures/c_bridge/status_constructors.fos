@@ -1,0 +1,68 @@
+pub type StatusObserver implements StatusNoticeHandler {
+    calls: Int
+}
+impl StatusObserver {
+    pub func notice() -> () [mut self] {
+        self.calls = self.calls + 1
+    }
+    func deinit() -> () {
+        assert(self.calls == 2)
+    }
+}
+func main() -> Result<Int, CError> {
+    :pointer {
+        let made = try status_open(0)
+        assert(made.out2 == 17)
+        assert((try status_read(made.resource)) == 42)
+        :borrowed {
+            let view = try status_view(made.resource)
+            assert((try status_view_read(view)) == 42)
+            assert(made.resource.close().error?())
+        }
+        try made.resource.close()
+        try made.resource.close()
+    }
+    assert((try status_live()) == 0)
+    let before = try status_destroyed()
+    assert(status_open(1).error?())
+    assert(status_open(2).error?())
+    assert(status_open(3).error?())
+    assert(status_open(4).error?())
+    assert(status_open(2147483648).error?())
+    assert((try status_destroyed()) == before + 2)
+    :value {
+        let value = try status_box(0)
+        assert((try status_value_read(value)) == 42)
+        try value.close()
+    }
+    assert(status_box(1).error?())
+    assert(status_box(2).error?())
+    assert(status_box(4).error?())
+    assert(status_discard(1).error?())
+    :discard_success {
+        let value = try status_discard(0)
+        assert((try status_read(value)) == 42)
+    }
+    :retained {
+        let made = :source {
+            let source = "*".bytes()
+            try status_retained(source, 0)
+        }
+        assert(made.out3 == 17)
+        assert((try status_read(made.resource)) == 42)
+    }
+    assert(status_retained("*".bytes(), 2).error?())
+    assert(status_retained("*".bytes(), 4).error?())
+    assert(status_bytes(16777216).error?())
+    :callback {
+        let subscription = try status_subscribe(StatusObserver {
+            calls: 0
+        }, 0)
+        try subscription.close()
+    }
+    assert(status_subscribe(StatusObserver {
+        calls: 0
+    }, 1).error?())
+    assert((try status_live()) == 0)
+    Result.Ok(42)
+}

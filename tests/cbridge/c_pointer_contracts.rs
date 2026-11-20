@@ -1,5 +1,159 @@
 use foster::foreign::Manifest;
 
+#[test]
+fn status_constructor_contracts_require_output_success_and_cleanup_rules() {
+    let original: serde_json::Value = serde_json::from_str(include_str!(
+        "../fixtures/c_bridge/status_constructors.json"
+    ))
+    .unwrap();
+    Manifest::parse(&original.to_string()).unwrap();
+    for mutation in [
+        "no_contract",
+        "no_output",
+        "two_outputs",
+        "wrong_kind",
+        "no_success",
+        "no_cleanup",
+        "unknown_cleanup",
+        "float_status",
+        "integer_bool",
+        "bool_integer",
+        "overflow",
+        "negative_unsigned",
+        "not_constructor",
+        "native_result",
+        "nested_output",
+        "consume",
+        "project",
+    ] {
+        let mut manifest = original.clone();
+        let operation = &mut manifest["operations"][0];
+        match mutation {
+            "no_contract" => {
+                operation.as_object_mut().unwrap().remove("constructor");
+            }
+            "no_output" => operation["parameters"][1] = serde_json::json!("i32"),
+            "two_outputs" => {
+                operation["parameters"][2] = serde_json::json!({"out_resource":"StatusOwner"})
+            }
+            "wrong_kind" => {
+                operation["parameters"][1]["out_resource"] = serde_json::json!("StatusValue")
+            }
+            "no_success" => {
+                operation["constructor"]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("success");
+            }
+            "no_cleanup" => {
+                operation["constructor"]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("failure");
+            }
+            "unknown_cleanup" => operation["constructor"]["failure"] = serde_json::json!("guess"),
+            "float_status" => operation["constructor"]["status"] = serde_json::json!("f32"),
+            "integer_bool" => operation["constructor"]["status"] = serde_json::json!("bool"),
+            "bool_integer" => operation["constructor"]["success"] = serde_json::json!(true),
+            "overflow" => operation["constructor"]["success"] = serde_json::json!(2147483648i64),
+            "negative_unsigned" => {
+                operation["constructor"]["status"] = serde_json::json!("u32");
+                operation["constructor"]["success"] = serde_json::json!(-1);
+            }
+            "not_constructor" => {
+                operation.as_object_mut().unwrap().remove("creates");
+            }
+            "native_result" => operation["result"] = serde_json::json!("i32"),
+            "nested_output" => {
+                operation["parameters"][0] =
+                    serde_json::json!({"out":{"out_resource":"StatusOwner"}})
+            }
+            "consume" => {
+                operation["parameters"][0] =
+                    serde_json::json!({"resource":"StatusOwner","consume":true})
+            }
+            "project" => operation["project"] = serde_json::json!({"parameter":0,"field":"value"}),
+            _ => unreachable!(),
+        }
+        assert!(
+            Manifest::parse(&manifest.to_string()).is_err(),
+            "{mutation}"
+        );
+    }
+    for (ty, value) in [
+        ("i8", -128i64),
+        ("u8", 255),
+        ("i16", -32768),
+        ("u16", 65535),
+        ("i32", -2147483648),
+        ("u32", 4294967295),
+        ("i64", i64::MIN),
+        ("u64", i64::MAX),
+        ("long", -2147483648),
+        ("ulong", 4294967295),
+    ] {
+        let mut manifest = original.clone();
+        manifest["operations"][0]["constructor"]["status"] = serde_json::json!(ty);
+        manifest["operations"][0]["constructor"]["success"] = serde_json::json!(value);
+        Manifest::parse(&manifest.to_string()).unwrap();
+    }
+    for ty in [
+        serde_json::json!({"out_resource":"StatusOwner"}),
+        serde_json::json!({"array":{"out_resource":"StatusOwner"},"length":1}),
+    ] {
+        let mut manifest = original.clone();
+        let value = if ty.get("array").is_some() {
+            serde_json::json!([0])
+        } else {
+            serde_json::json!(0)
+        };
+        manifest["constants"] =
+            serde_json::json!([{"name":"INVALID_OUTPUT","type":ty,"value":value}]);
+        assert!(Manifest::parse(&manifest.to_string()).is_err());
+    }
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[test]
+fn status_constructors_adopt_outputs_and_clean_up_failures() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let fixture = root.join("tests/fixtures/c_bridge");
+    let directory =
+        std::env::temp_dir().join(format!("foster-status-constructors-{}", std::process::id()));
+    std::fs::create_dir_all(&directory).unwrap();
+    let dll = directory.join("status_constructors.dll");
+    let output = foster::foreign::build(
+        &fixture.join("status_constructors.json"),
+        &dll,
+        std::path::Path::new("clang"),
+        &dll.to_string_lossy().replace('\\', "/"),
+    )
+    .unwrap();
+    let source = std::fs::read_to_string(output.with_extension("fos")).unwrap()
+        + "\n"
+        + &std::fs::read_to_string(fixture.join("status_constructors.fos")).unwrap();
+    let compiled = foster::compile(&source).unwrap();
+    assert_eq!(
+        foster::vm::run(&compiled).unwrap().to_string(),
+        "Result.Ok(42)"
+    );
+    for optimize in [false, true] {
+        let executable = directory.join(format!("status-constructors-{optimize}.exe"));
+        foster::native::build_executable(
+            &compiled,
+            &executable,
+            foster::native::CompileOptions { optimize },
+        )
+        .unwrap();
+        let run = std::process::Command::new(executable).output().unwrap();
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "Result.Ok(42)");
+    }
+}
 #[cfg(all(windows, target_arch = "x86_64"))]
 #[test]
 fn borrowed_resources_pin_parents_and_enforce_close_rules() {

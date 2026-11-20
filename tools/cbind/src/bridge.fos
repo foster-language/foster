@@ -178,6 +178,10 @@ impl Contract {
                 move value
             }
             "object" -> {
+                if self.member(node, "out_resource") >= 0 {
+                    self.fields(node, "out_resource")
+                    return ">" + self.string(node, "out_resource", true)
+                }
                 if self.member(node, "resource") >= 0 {
                     self.fields(node, "resource pointer retained consume element lifetime_only")
                     self.boolean(node, "pointer")
@@ -294,7 +298,7 @@ impl Contract {
                 return "CArguments.empty()" if !self.boolean(parameter, "borrowed")
                 continue
             }
-            if ty.starts_with?("&") continue
+            if ty.starts_with?("&") || ty.starts_with?(">") continue
             count = count + branch {
                 ty.starts_with?("%") -> branch {
                     self.boolean(parameter, "element") -> 2 _ -> 1
@@ -322,6 +326,7 @@ impl Contract {
     func extended(node: &Int) -> Bool {
         let result = self.ty(self.member(node, "result"))
         let creates = self.string(node, "creates", false)
+        if self.member(node, "constructor") >= 0 return true
         if !creates.empty?() && self.member(self.resource(creates), "collection") >= 0 return true
         return true if result == "c_string" || result.starts_with?("~") || self.boolean(node, "borrowed_result") || !self.string(node, "length_type", false).empty?()
         for parameter in self.array(node, "parameters", false) {
@@ -425,7 +430,7 @@ impl Contract {
                 count
             }
             _ -> {
-                assert(!ty.starts_with?("&") && !ty.starts_with?("!") && !ty.starts_with?("~") && !ty.starts_with?("^") && !ty.starts_with?("%"), "pointer contracts are only valid on operation parameters")
+                assert(!ty.starts_with?(">") && !ty.starts_with?("&") && !ty.starts_with?("!") && !ty.starts_with?("~") && !ty.starts_with?("^") && !ty.starts_with?("%"), "pointer contracts are only valid on operation parameters")
                 branch {
                     ty.starts_with?("$") -> {
                         self.enum_type(ty)
@@ -597,14 +602,14 @@ impl Contract {
             }
         }
         for node in self.operations() {
-            self.fields(node, "name symbol parameters result receiver creates release documentation parameter_names length_type borrowed_result max_length receiver_pointer release_count project borrows preserves_views")
+            self.fields(node, "name symbol parameters result receiver creates release documentation parameter_names length_type borrowed_result max_length receiver_pointer release_count project borrows preserves_views constructor")
             self.docs(node, "")
             let name = self.string(node, "name", true)
             check_name(name, operation_names)
             operation_names.push(move name)
             assert(identifier(self.string(node, "symbol", true)), "invalid C operation identifier")
             let result_type = self.ty(self.member(node, "result"))
-            assert(!result_type.starts_with?("&") && !result_type.starts_with?("!") && !result_type.starts_with?("^") && !result_type.starts_with?("%"), "pointer direction contracts are parameters only")
+            assert(!result_type.starts_with?(">") && !result_type.starts_with?("&") && !result_type.starts_with?("!") && !result_type.starts_with?("^") && !result_type.starts_with?("%"), "pointer direction contracts are parameters only")
             if result_type.starts_with?("~") {
                 let result = self.member(node, "result")
                 self.fields(result, "buffer length const count count_position max_length")
@@ -630,8 +635,13 @@ impl Contract {
                 assert(self.nodes[parameter].text.empty?() || identifier(self.nodes[parameter].text), "invalid parameter name")
             }
             let callback_count = 0
+            let resource_outputs = 0
             for parameter in self.array(node, "parameters", false) {
                 let ty = self.ty(parameter)
+                if ty.starts_with?(">") {
+                    resource_outputs = resource_outputs + 1
+                    assert(ty.slice(1, ty.length()) == self.string(node, "creates", true), "resource output must match creates")
+                }
                 if ty.starts_with?("~") {
                     assert(self.member(parameter, "const") < 0, "const applies only to array results; input buffers are already const")
                     assert(self.member(parameter, "count_position") < 0 && self.member(parameter, "max_length") < 0, "output pointer position and scan bounds apply only to results")
@@ -690,6 +700,19 @@ impl Contract {
                     _ -> 0
                 }
             }
+            let constructor = self.member(node, "constructor")
+            if constructor >= 0 {
+                assert(resource_outputs == 1, "status constructors require exactly one resource output")
+                self.fields(constructor, "status success failure")
+                self.constructor_success(constructor)
+                assert(["destroy", "discard"].contains?(self.string(constructor, "failure", true)), "constructor failure requires destroy or discard cleanup")
+                let resource = self.resource(self.string(node, "creates", true))
+                assert(!self.boolean(resource, "context") && self.member(resource, "collection") < 0 && self.member(node, "project") < 0, "status constructors require an ordinary native resource")
+                for input in self.array(node, "parameters", false) {
+                    assert(!(self.ty(input).starts_with?("%") && self.boolean(input, "consume")), "status constructors cannot consume resources")
+                }
+            }
+            if constructor < 0 assert(resource_outputs == 0, "resource output requires a status constructor contract")
             assert(callback_count <= 1, "one callback/context pair is supported per operation")
             if self.borrowed_input(node) >= 0 {
                 let count = 0
@@ -828,6 +851,7 @@ impl Contract {
         self.ty(ty)
     }
     func constant_value(ty: &String, node: &Int) -> String {
+        assert(!ty.starts_with?(">"), "resource outputs are operation parameters only")
         assert(node >= 0, "missing constant value")
         branch {
             ty.starts_with?("[") -> {
@@ -1311,17 +1335,52 @@ impl Contract {
             by_value -> ty + " *owned=malloc(sizeof(*owned)); if(!owned) return 5; " + before + "*owned=" + call + ";\n"
             _ -> before + ty + " *owned=" + call + "; if(!owned) return 4;\n"
         }
+        code + self.c_valid(resource, "return 4;") + "*created=(void*)owned; return 0;\n"
+    }
+    func c_valid(resource: &Int, failure: &String) -> String {
         let valid = self.string(resource, "valid", false)
-        if !valid.empty?() {
-            code = code + "_Bool (*valid)(" + branch {
-                context -> "void" _ -> ty + branch {
-                    by_value -> "" _ -> "*"
-                }
-            } + ")=&" + valid + "; if(!valid(" + branch {
-                context -> "" by_value -> "*owned" _ -> "owned"
-            } + ")) { " + self.c_destroy(resource, "owned") + " return 4; }\n"
+        return "" if valid.empty?()
+        let ty = self.native_resource(resource)
+        let context = self.boolean(resource, "context")
+        let by_value = self.boolean(resource, "by_value")
+        "_Bool (*valid)(" + branch {
+            context -> "void" _ -> ty + branch {
+                by_value -> "" _ -> "*"
+            }
+        } + ")=&" + valid + "; if(!valid(" + branch {
+            context -> "" by_value -> "*owned" _ -> "owned"
+        } + ")) { " + self.c_destroy(resource, "owned") + " " + failure + " }\n"
+    }
+    func constructor_success(node: &Int) -> String {
+        let ty = self.string(node, "status", true)
+        assert(["bool", "i8", "u8", "i16", "u16", "i32", "u32", "i64", "u64", "long", "ulong"].contains?(ty), "constructor status must be boolean or integral")
+        let item = self.member(node, "success")
+        assert(item >= 0, "constructor requires a success value")
+        if ty == "bool" {
+            assert(self.nodes[item].kind == "bool", "boolean status requires boolean success")
+            return branch {
+                self.boolean(node, "success") -> "1" _ -> "0"
+            }
         }
-        code + "*created=(void*)owned; return 0;\n"
+        assert(self.nodes[item].kind == "number", "integral status requires integer success")
+        let number = branch JsonNumber.parse(self.nodes[item].text) {
+            Result.Ok(number) -> move number Result.Error(error) -> panic(error.message)
+        }
+        let value = branch number.as_int() {
+            Result.Ok(value) -> value Result.Error(error) -> panic(error.message)
+        }
+        let minimum = branch ty {
+            "i8" -> -128 "i16" -> -32768 "i32" -> -2147483648 "long" -> -2147483648 "i64" -> (-9223372036854775807 - 1) _ -> 0
+        }
+        let maximum = branch ty {
+            "i8" -> 127 "u8" -> 255 "i16" -> 32767 "u16" -> 65535 "i32" -> 2147483647 "long" -> 2147483647 "u32" -> 4294967295 "ulong" -> 4294967295 _ -> 9223372036854775807
+        }
+        assert(value >= minimum && value <= maximum, "success value exceeds constructor status range")
+        branch {
+            value == minimum && ty == "i64" -> "(-INT64_C(9223372036854775807)-1)"
+            value < 0 -> "(-INT64_C(" + (-value).as_string() + "))"
+            _ -> "INT64_C(" + value.as_string() + ")"
+        }
     }
     func c_extended(node: &Int, operation: &Int) -> String {
         let prefix = "case " + operation.as_string() + ": {\n"
@@ -1344,6 +1403,8 @@ impl Contract {
             created_resource < 0 -> -1 _ -> self.member(created_resource, "collection")
         }
         let returns = self.ty(self.member(node, "result"))
+        let constructor = self.member(node, "constructor")
+        if constructor >= 0 prefix = prefix + self.native_resource(created_resource) + " *owned=NULL;\n"
         if !receiver.empty?() {
             let resource = self.resource(receiver)
             let ty = self.native_resource(resource)
@@ -1364,6 +1425,15 @@ impl Contract {
                 count_checks = count_checks + "{ uint64_t foster_count=1;\n" + self.count_code(node, self.member(parameter, "count")) + "if(foster_count!=" + size + ") return 3; }\n"
             }
             branch {
+                ty.starts_with?(">") -> {
+                    let native = self.native_resource(created_resource)
+                    types.push(native + branch {
+                        self.boolean(created_resource, "by_value") -> "*" _ -> "**"
+                    })
+                    arguments.push(branch {
+                        self.boolean(created_resource, "by_value") -> "owned" _ -> "&owned"
+                    })
+                }
                 ty.starts_with?("%") -> {
                     let name = ty.slice(1, ty.length())
                     let resource = self.resource(name)
@@ -1577,6 +1647,7 @@ impl Contract {
             types.push("void")
         }
         let return_type = branch {
+            constructor >= 0 -> self.c_type(self.string(constructor, "status", true))
             created_resource >= 0 && self.boolean(created_resource, "context") -> "void"
             collection >= 0 -> self.collection_type(created_resource) + "*"
             !creates.empty?() -> branch {
@@ -1611,7 +1682,18 @@ impl Contract {
             assert(transfers.empty?() && transfer_before.empty?(), "collection constructors cannot retain buffers or transfer resource arguments")
             result_cleanup = "if(!*created) { if(result) " + self.string(created_resource, "destroy", true) + "(result,result_size); free(owned); }\n"
         }
+        if constructor >= 0 && self.boolean(created_resource, "by_value") result_cleanup = "if(!*created) free(owned);\n"
         branch {
+            constructor >= 0 -> {
+                let by_value = self.boolean(created_resource, "by_value")
+                if by_value code = code + "owned=calloc(1,sizeof(*owned)); if(!owned) { status=5; goto cleanup; }\n"
+                let failed = branch {
+                    self.string(constructor, "failure", true) == "destroy" -> "if(owned) { " + self.c_destroy(created_resource, "owned") + " } "
+                    by_value -> "free(owned); " _ -> ""
+                }
+                code = code + return_type + " native_status=" + call + "; if(native_status!=(" + return_type + ")" + self.constructor_success(constructor) + ") { " + failed + "owned=NULL; status=4; goto cleanup; }\n"
+                code = code + "if(!owned) { status=4; goto cleanup; }\n" + transfers + self.c_valid(created_resource, "owned=NULL; status=4; goto cleanup;") + "*created=(void*)owned;\n"
+            }
             collection >= 0 -> {
                 let wrapper = self.string(created_resource, "c_type", true)
                 code = code + "owned=calloc(1,sizeof(" + wrapper + ")); if(!owned) { status=5; goto cleanup; } result=" + call + "; if(result_size<0 || (uint64_t)result_size>16777216/sizeof(" + self.collection_type(created_resource) + ") || (!result && result_size)) { status=4; goto cleanup; } owned->items=result; owned->count=result_size; *created=owned;\n"
@@ -2189,6 +2271,10 @@ impl Contract {
         for parameter in self.array(node, "parameters", false) {
             let ty = self.ty(parameter)
             let place = places[index].copy()
+            if ty.starts_with?(">") {
+                index = index + 1
+                continue
+            }
             branch {
                 ty.starts_with?("%") -> {
                     parameters.push(place + ": " + branch {
@@ -2219,7 +2305,7 @@ impl Contract {
                     } + place
                     let other = 0
                     for item in self.array(node, "parameters", false) {
-                        if other != index && !self.ty(item).starts_with?("&") && !self.ty(item).starts_with?("%") {
+                        if other != index && !self.ty(item).starts_with?("&") && !self.ty(item).starts_with?(">") && !self.ty(item).starts_with?("%") {
                             effects = effects + ", read " + places[other]
                         }
                         other = other + 1
