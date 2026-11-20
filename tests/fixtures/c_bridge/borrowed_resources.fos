@@ -1,0 +1,112 @@
+pub type ParentProbe implements ProbeHandler {
+    parent: NativeParent, called: Bool
+}
+impl ParentProbe {
+    pub func probe() -> () [mut self] {
+        assert(parent_read(self.parent).error?())
+        self.called = true
+    }
+}
+func main() -> Result<Int, CError> {
+    :views {
+        let parent = try parent_new(42)
+        let view = try parent_child(parent)
+        let snapshot = try parent_snapshot(parent)
+        let projected = try project_child(parent)
+        assert((try child_read(view)) == 42)
+        assert((try snapshot_read(snapshot)) == 42)
+        assert((try child_read(projected)) == 42)
+        assert((try parent_read(parent)) == 42)
+        assert(parent_reset(parent, 99).error?())
+        assert(parent.close().error?())
+        try view.close()
+        try view.close()
+        assert(child_read(view).error?())
+        try snapshot.close()
+        try projected.close()
+        try parent_reset(parent, 99)
+        assert((try parent_read(parent)) == 99)
+    }
+    assert((try parents_live()) == 0)
+    :retained {
+        let keeper = :source {
+            let parent = try parent_new(42)
+            let view = try parent_child(parent)
+            let owner = try keeper_new(view)
+            assert(view.close().error?())
+            assert(parent_reset(parent, 99).error?())
+            move owner
+        }
+        assert((try keeper_read(keeper)) == 42)
+        try keeper.close()
+        assert((try parents_live()) == 0)
+    }
+    :callback {
+        let parent = try parent_new(42)
+        let view = try parent_child(parent)
+        let handler = ParentProbe {
+            parent: move parent, called: false
+        }
+        try visit_child(view, handler)
+        assert(handler.called)
+        assert((try parent_read(handler.parent)) == 42)
+        try view.close()
+        try parent_reset(handler.parent, 99)
+    }
+    :outputs {
+        let parent = try parent_new(42)
+        assert(invalid_snapshot(parent).error?())
+        assert(child_bytes(parent, 16777216).error?())
+        try parent_reset(parent, 42)
+        let result = try child_output(parent)
+        assert(result.out1 == 42)
+        assert((try child_read(result.resource)) == 42)
+        assert(parent_reset(parent, 99).error?())
+        try result.resource.close()
+        try parent_reset(parent, 99)
+    }
+    :nested {
+        let nested = :parents {
+            let parent = try parent_new(42)
+            let view = try parent_child(parent)
+            try child_same(view)
+        }
+        assert((try parents_live()) == 1)
+        assert((try child_read(nested)) == 42)
+        try nested.close()
+        assert((try parents_live()) == 0)
+    }
+    :forbidden {
+        let parent = try parent_new(42)
+        :view {
+            let view = try forbid_child(parent)
+            assert(view.close().error?())
+            assert((try forbid_read(view)) == 42)
+            assert(parent_reset(parent, 99).error?())
+        }
+        try parent_reset(parent, 99)
+    }
+    :static {
+        let view = try static_child()
+        assert(view.close().error?())
+        assert((try static_read(view)) == 42)
+    }
+    assert(context_enter(-1).error?())
+    :context {
+        let view = :owner {
+            let context = try context_enter(42)
+            assert(context_enter(7).error?())
+            let result = try context_child(context)
+            assert(context.close().error?())
+            move result
+        }
+        assert(context_enter(7).error?())
+        assert((try snapshot_read(view)) == 42)
+        try view.close()
+    }
+    assert((try parents_live()) == 0)
+    let context = try context_enter(42)
+    try context.close()
+    assert((try parents_live()) == 0)
+    Result.Ok(42)
+}

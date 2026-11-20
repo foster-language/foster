@@ -3,9 +3,10 @@
 //! Binding manifests and native libraries are trusted code. Build them with
 //! `foster bridge`; loading never compiles sources. Arguments and results are
 //! copied unless a reviewed input-buffer contract borrows exact scalar storage.
-//! C cannot retain input pointers. Reviewed callback/context pairs
+//! Retention uses reviewed native copies or pinned resource dependencies. Callback/context pairs
 //! invoke handlers on their owning thread or queue copied notifications. Resources
-//! have one owner, close on scope exit, and cannot cross a remote boundary.
+//! have one registration, release on scope exit, and cannot cross a remote boundary.
+//! Borrowed native resources pin their declared lifetime sources without owning them.
 
 import core.byte
 import core.buffer.Buffer
@@ -255,8 +256,8 @@ impl CValue {
     }
 }
 
-/// A newly adopted resource together with copied constructor output parameters.
-/// Dropping this value destroys its resource even if output decoding fails.
+/// A newly registered resource together with copied constructor output parameters.
+/// Dropping this value releases its registration even if output decoding fails.
 pub type CConstruction {
     pub resource: CResource
     pub outputs: CValue
@@ -301,11 +302,11 @@ pub type CBridge {
     pub func call_floats(operation: Int, arguments: &CArguments, values: &Buffer<Float>) -> Result<CValue, CError> [read self, read arguments, read values]
     /// Borrows byte storage for an input-only C call; C cannot write or retain it.
     pub func call_bytes(operation: Int, arguments: &CArguments, values: &Buffer<Byte>) -> Result<CValue, CError> [read self, read arguments, read values]
-    /// Adopts exactly one non-null C allocation, or returns an error without
-    /// leaking a partial result. Only constructor operations are accepted.
+    /// Registers one non-null native resource under its reviewed ownership and
+    /// lifetime rules. Only constructors apply; errors release partial registrations.
     pub func create(operation: Int, arguments: &CArguments) -> Result<CResource, CError> [read self, read arguments]
-    /// Adopts one non-null C allocation and preserves copied constructor outputs.
-    /// Only constructors are accepted. Errors destroy any partial resource.
+    /// Registers one native resource and preserves copied constructor outputs.
+    /// Only constructors apply. Errors release partial registrations and lifetime pins.
     /// The outputs packet uses the same framed components as CBridge.call.
     pub func create_outputs(operation: Int, arguments: &CArguments) -> Result<CConstruction, CError> [read self, read arguments]
 }
@@ -400,14 +401,14 @@ impl CBridge {
     pub func call_bytes(operation: Int, arguments: &CArguments, values: &Buffer<Byte>) -> Result<CValue, CError> {
         decode_response(CHost.exchange_buffer(self.path, self.schema, operation, CHost.arguments_snapshot(arguments.payload), values, 3))
     }
-    /// Adopts exactly one non-null C allocation, or returns an error without
-    /// leaking a partial result. Only constructor operations are accepted.
+    /// Registers one non-null native resource under its reviewed ownership and
+    /// lifetime rules. Only constructors apply; errors release partial registrations.
     pub func create(operation: Int, arguments: &CArguments) -> Result<CResource, CError> {
         let construction = try self.create_outputs(operation, arguments)
         Result.Ok(move construction.resource)
     }
-    /// Adopts one non-null C allocation and preserves copied constructor outputs.
-    /// Only constructors are accepted. Errors destroy any partial resource.
+    /// Registers one native resource and preserves copied constructor outputs.
+    /// Only constructors apply. Errors release partial registrations and lifetime pins.
     /// The outputs packet uses the same framed components as CBridge.call.
     pub func create_outputs(operation: Int, arguments: &CArguments) -> Result<CConstruction, CError> {
         let value = try decode_response(CHost.exchange(self.path, self.schema, operation, 0, true, CHost.arguments_snapshot(arguments.payload)))
@@ -426,9 +427,10 @@ impl CBridge {
     }
 }
 
-/// An opaque, non-copyable owner. Private fields prevent fabrication or extracting
-/// a C pointer. Receiver calls mutate conservatively. Close errors can retain the
-/// resource; deinit always destroys a remaining owner using its cleanup function.
+/// An opaque, non-copyable native registration. Private fields prevent fabrication
+/// or extracting a C pointer. Receiver calls mutate conservatively. Owned resources
+/// run native cleanup; borrowed resources release only their registration and
+/// lifetime pins. Reviewed close rules may reject explicit close and keep it live.
 pub type CResource {
     token: Int, callback: Int
     /// Appends this live owner's token. The bridge checks its kind, module,
@@ -441,8 +443,9 @@ pub type CResource {
     pub func check_callbacks() -> Result<(), CError> [mut self]
     /// Calls an operation for this resource type. Errors leave ownership intact.
     pub func call(operation: Int, arguments: &CArguments) -> Result<CValue, CError> [mut self]
-    /// Attempts close. Success destroys the owner; an error preserves or clears
-    /// it according to the reviewed native close contract. Repeated close succeeds.
+    /// Attempts close according to the reviewed native ownership and lifetime rules.
+    /// Borrowed close may invalidate only this registration or reject the attempt.
+    /// Errors preserve or clear ownership as declared; repeated successful close succeeds.
     pub func close() -> Result<(), CError> [mut self]
 }
 impl CResource {
@@ -481,8 +484,9 @@ impl CResource {
         try self.check_callbacks()
         decode_response(response)
     }
-    /// Attempts close. Success destroys the owner; an error preserves or clears
-    /// it according to the reviewed native close contract. Repeated close succeeds.
+    /// Attempts close according to the reviewed native ownership and lifetime rules.
+    /// Borrowed close may invalidate only this registration or reject the attempt.
+    /// Errors preserve or clear ownership as declared; repeated successful close succeeds.
     pub func close() -> Result<(), CError> [mut self] {
         return Result.Ok(()) if self.token == 0
         let response = try decode_response(CHost.close(self.token))
@@ -505,7 +509,7 @@ impl CResource {
             })
         }
     }
-    /// Unconditionally destroys any remaining allocation on ownership cleanup.
+    /// Releases the registration, its lifetime pins, and any owned native allocation.
     func deinit() -> () {
         CHost.release(self.token)
         return () if self.callback == 0

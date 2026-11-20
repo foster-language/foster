@@ -133,8 +133,9 @@ destroy a live object. It is the fallback cleanup used by `deinit`. Optional
 
 Without `close`, explicit closing invokes `destroy` and succeeds. Closing an
 already closed wrapper succeeds; calling another operation on it returns an error.
-This initial resource model needs an unconditional destructor. APIs whose cleanup
-depends on live children need a more specific ownership adapter.
+Owned resources require an unconditional destructor. Borrowed views and context
+scopes keep parents alive until their children are released; see
+[borrowed native resources](#borrowed-native-resources-and-context-lifetimes).
 
 ## Values and wire contract
 
@@ -458,7 +459,7 @@ Calls are synchronous and are rejected inside remote tasks. Concrete resource
 transfers are rejected by the type checker; VM transfer checks and native
 specialization checks also cover resources hidden behind generic wrappers.
 
-This implementation does not support borrowed foreign memory views, arbitrary callback signatures, variadic functions, unions, bitfields or buffers of pointers,
+This implementation does not expose native memory as Foster references or buffers, and does not support arbitrary callback signatures, variadic functions, unions, bitfields or buffers of pointers,
 transferring resource ownership outside reviewed constructors, unrestricted header importing, cross compilation, relocatable package
 bundling, or Linux/macOS. These require additional contracts, rather than exposing
 unchecked pointers through the initial API.
@@ -592,7 +593,7 @@ are checked by the C compiler. Results may be copied scalars/records, copied
 bounded strings, or copied arrays with derived counts. A whole collection's
 `count` field can be projected using a receiver. Fixed array fields reject counts
 that exceed their actual C capacity, and string scans are clamped to that capacity.
-No writable native view escapes.
+Copied-result projections expose no native storage.
 
 To return an independently owned resource from a field, use `creates` together
 with `project.copy:"NativeDeepCopy"`. The generated accessor invokes that native
@@ -601,3 +602,83 @@ an independent allocation. This supports images and other owners nested inside
 collection elements. Closing the collection then leaves the copied owner valid.
 Header contracts accept generated projections, suppress owned collection element
 records, and account for explicit copy hooks as managed coverage functions.
+
+
+## Borrowed native resources and context lifetimes
+
+A borrowed resource owns only its opaque Foster registration, never the native
+allocation. Declare both its lifetime and its explicit close policy:
+
+```json
+{"name":"TextureView", "c_type":"Texture", "by_value":true,
+ "borrowed":{"lifetime":"parent", "close":"invalidate"}}
+```
+
+A constructor must identify the logical resource parameter that supplies its
+lifetime (the index includes other manifest parameters):
+
+```json
+{"name":"target_texture", "symbol":"GetTargetTexture",
+ "parameters":[{"resource":"RenderTarget"}], "result":"void",
+ "creates":"TextureView", "borrows":0, "preserves_views":true}
+```
+
+The host pins that parent and all its retained ancestors until the view is
+closed or dropped. A view may outlive the parent's Foster binding. Nested views
+and owners retaining a view preserve this dependency chain. Explicit parent
+close, ownership transfer, and potentially invalidating operations fail while
+views remain. Calls lease all ancestors, including across synchronous callbacks.
+A by-value view copies a native header; its referenced storage remains shared.
+It does not acquire the native destructor.
+
+`close:"invalidate"` closes just the registration (and frees a boxed header),
+releases its lifetime pins, and makes subsequent calls fail. Repeated successful
+close succeeds. `close:"forbid"` rejects explicit close and leaves the view usable;
+dropping the binding still releases its registration and lifetime pins. Borrowed
+kinds cannot declare `destroy`, native `close`, collection ownership, or consuming
+parameters. Borrowed constructors cannot register callbacks, consume resources,
+or own retained input-buffer copies. Callback owners cannot supply a borrowed
+result's lifetime.
+
+All operations accepting a borrowed resource, including receivers and nested
+view constructors, must declare `preserves_views:true`. This is a reviewed C
+contract: every reachable native allocation and shared header must stay valid
+and keep its identity/layout. Stable content updates can satisfy it; freeing,
+reallocating, replacing backing storage, or leaving stale copied headers cannot.
+Operations without this promise fail while their resource or any retained
+ancestor has live views. The bridge cannot infer arbitrary native side effects;
+all native APIs that can invalidate this storage must participate in the same
+resource/context contracts.
+
+Borrowed pointer kinds can use `const:true` to preserve native const qualifiers.
+For an inline field, use `project:{"parameter":0,"field":"texture","address":true}`
+to return its address, or omit `address` for a by-value view. The projection's
+source must be the same resource as `borrows`; copied-record temporaries cannot
+supply its lifetime. Borrowed projections need no deep-copy helper. A truly
+process/bridge-image-lived getter can instead use `lifetime:"static"`, with no
+`borrows` or projection. The bridge image stays loaded with the view; this does
+not make context-owned global data static.
+
+For libraries with global initialization/teardown, declare an owned scope:
+
+```json
+{"name":"Window", "c_type":"FosterWindow", "by_value":true,
+ "context":true, "destroy":"CloseWindow", "valid":"IsWindowReady"}
+```
+
+The generator supplies the marker C type. Its constructor invokes a void native
+initializer with the manifest arguments; `valid`, when supplied, is a zero-arg
+boolean predicate. Cleanup invokes the zero-arg destructor. One scope of each
+kind can be active per loaded bridge image, across threads. Failed initialization
+runs cleanup and permits retry. Borrowed views pin the scope, delaying teardown
+and preventing a second initialization even after its Foster binding is dropped.
+A context parameter must be `{"resource":"Window","lifetime_only":true}`;
+it resolves and leases the scope but contributes no C argument. The same option
+can attach an ordinary resource's lifetime to a native global getter. Contexts
+cannot be consumed. Annotate every relevant global operation with its scope.
+
+Lifetime-aware bridges export `foster_c_resource_rules_v1` and require resource
+resolver initialization version 2. Resource-kind flags describe borrowed,
+close-forbidden, static, and context rules. Resolver action 4 records a borrowed
+constructor's lifetime source. The host checks creation metadata against these
+rules and rejects missing parents; an older resolver cannot silently bypass them.

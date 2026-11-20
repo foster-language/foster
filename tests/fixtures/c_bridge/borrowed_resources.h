@@ -1,0 +1,27 @@
+#include <stdint.h>
+typedef struct Child { int32_t *value; } Child;
+typedef struct Parent { Child child; } Parent;
+Parent *parent_new(int32_t);
+void parent_free(Parent *);
+int32_t parent_read(Parent *);
+void parent_reset(Parent *, int32_t);
+const Child *parent_child(Parent *);
+Child parent_snapshot(Parent *);
+const Child *child_same(const Child *);
+int32_t child_read(const Child *);
+int32_t snapshot_read(Child);
+const Child *static_child(void);
+int32_t parents_live(void);
+void context_enter(int32_t);
+void context_leave(void);
+_Bool context_valid(void);
+Child context_child(void);
+void visit_child(const Child *, void (*)(void *), void *);
+typedef struct Keeper Keeper;
+Keeper *keeper_new(const Child *);
+void keeper_free(Keeper *);
+int32_t keeper_read(Keeper *);
+const Child *child_output(Parent *, int32_t *);
+const Child *child_bytes(Parent *, uint8_t *, int32_t);
+Child invalid_snapshot(void);
+_Bool snapshot_valid(Child);

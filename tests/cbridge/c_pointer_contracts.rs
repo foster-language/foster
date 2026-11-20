@@ -1,5 +1,192 @@
 use foster::foreign::Manifest;
 
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[test]
+fn borrowed_resources_pin_parents_and_enforce_close_rules() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let fixture = root.join("tests/fixtures/c_bridge");
+    let directory =
+        std::env::temp_dir().join(format!("foster-borrowed-resources-{}", std::process::id()));
+    std::fs::create_dir_all(&directory).unwrap();
+    let dll = directory.join("borrowed_resources.dll");
+    let output = foster::foreign::build(
+        &fixture.join("borrowed_resources.json"),
+        &dll,
+        std::path::Path::new("clang"),
+        &dll.to_string_lossy().replace('\\', "/"),
+    )
+    .unwrap();
+    let source = std::fs::read_to_string(output.with_extension("fos")).unwrap()
+        + "\n"
+        + &std::fs::read_to_string(fixture.join("borrowed_resources.fos")).unwrap();
+    let compiled = foster::compile(&source).unwrap();
+    assert_eq!(
+        foster::vm::run(&compiled).unwrap().to_string(),
+        "Result.Ok(42)"
+    );
+    for optimize in [false, true] {
+        let executable = directory.join(format!("borrowed-resources-{optimize}.exe"));
+        foster::native::build_executable(
+            &compiled,
+            &executable,
+            foster::native::CompileOptions { optimize },
+        )
+        .unwrap();
+        let run = std::process::Command::new(executable).output().unwrap();
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "Result.Ok(42)");
+    }
+    // Lifetime contracts must reject a resolver that cannot enforce their rules.
+    let harness = directory.join("lifetime_protocol.c");
+    std::fs::write(
+        &harness,
+        r#"
+#include <stdint.h>
+#include <assert.h>
+typedef int32_t (*Resolver)(uint64_t,int64_t,uint32_t,uint32_t,void**);
+int32_t foster_c_resources_init(uint64_t,Resolver);
+uint32_t foster_c_resource_rules_v1(uint32_t);
+int main(void) {
+    assert(foster_c_resources_init(1,0) != 0);
+    assert(foster_c_resources_init(2,0) == 0);
+    assert(foster_c_resource_rules_v1(1) == 0);
+    assert(foster_c_resource_rules_v1(2) == 1);
+    assert(foster_c_resource_rules_v1(3) == 1);
+    assert(foster_c_resource_rules_v1(4) == 3);
+    assert(foster_c_resource_rules_v1(5) == 7);
+    assert(foster_c_resource_rules_v1(6) == 8);
+    return 0;
+}
+"#,
+    )
+    .unwrap();
+    let executable = directory.join("lifetime_protocol.exe");
+    let built = std::process::Command::new("clang")
+        .arg("-std=c11")
+        .arg(output.with_extension("bridge.c"))
+        .arg(fixture.join("borrowed_resources.c"))
+        .arg(harness)
+        .arg("-I")
+        .arg(&fixture)
+        .arg("-o")
+        .arg(&executable)
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    assert!(std::process::Command::new(executable)
+        .status()
+        .unwrap()
+        .success());
+}
+
+#[test]
+fn borrowed_resource_contracts_require_explicit_lifetime_and_close_rules() {
+    let original: serde_json::Value =
+        serde_json::from_str(include_str!("../fixtures/c_bridge/borrowed_resources.json")).unwrap();
+    Manifest::parse(&original.to_string()).unwrap();
+    for mutation in [
+        "missing_lifetime",
+        "missing_close",
+        "destroy",
+        "missing_parent",
+        "scalar_parent",
+        "unsafe_call",
+        "consume",
+        "static_parent",
+        "context_pointer",
+        "context_consume",
+        "context_receiver",
+        "context_close",
+        "projection_temporary",
+        "constructor_consume",
+        "constructor_retained_buffer",
+        "constructor_callback",
+        "invalid_lifetime",
+        "invalid_close",
+    ] {
+        let mut manifest = original.clone();
+        match mutation {
+            "missing_lifetime" => {
+                manifest["resources"][1]["borrowed"]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("lifetime");
+            }
+            "missing_close" => {
+                manifest["resources"][1]["borrowed"]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("close");
+            }
+            "destroy" => manifest["resources"][1]["destroy"] = serde_json::json!("parent_free"),
+            "missing_parent" => {
+                manifest["operations"][3]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("borrows");
+            }
+            "scalar_parent" => {
+                manifest["operations"][3]["parameters"][0] = serde_json::json!("i32")
+            }
+            "unsafe_call" => {
+                manifest["operations"][7]["preserves_views"] = serde_json::json!(false)
+            }
+            "consume" => {
+                manifest["operations"][7]["parameters"][0]["consume"] = serde_json::json!(true)
+            }
+            "static_parent" => manifest["operations"][11]["borrows"] = serde_json::json!(0),
+            "context_pointer" => {
+                manifest["operations"][14]["parameters"][0]["lifetime_only"] =
+                    serde_json::json!(false)
+            }
+            "context_consume" => {
+                manifest["operations"][14]["parameters"][0]["consume"] = serde_json::json!(true)
+            }
+            "context_receiver" => {
+                manifest["operations"][1]["receiver"] = serde_json::json!("Context")
+            }
+            "context_close" => {
+                manifest["resources"][5]["close"] = serde_json::json!("context_leave")
+            }
+            "projection_temporary" => {
+                manifest["operations"][15]["parameters"][0]["lifetime_only"] =
+                    serde_json::json!(true)
+            }
+            "constructor_consume" => manifest["operations"][3]["parameters"]
+                .as_array_mut()
+                .unwrap()
+                .push(serde_json::json!({"resource":"Parent","consume":true})),
+            "constructor_retained_buffer" => manifest["operations"][3]["parameters"]
+                .as_array_mut()
+                .unwrap()
+                .push(serde_json::json!({"buffer":"u8","length":"i32","retained":true})),
+            "constructor_callback" => manifest["operations"][3]["parameters"]
+                .as_array_mut()
+                .unwrap()
+                .push(serde_json::json!({"callback":"Probe"})),
+            "invalid_lifetime" => {
+                manifest["resources"][1]["borrowed"]["lifetime"] = serde_json::json!("inferred")
+            }
+            "invalid_close" => {
+                manifest["resources"][1]["borrowed"]["close"] = serde_json::json!("destroy")
+            }
+            _ => unreachable!(),
+        }
+        assert!(
+            Manifest::parse(&manifest.to_string()).is_err(),
+            "{mutation}"
+        );
+    }
+}
+
 #[test]
 fn ffi_packet_validation_tests_run_in_library_context() {
     // Imported bundles omit library test declarations. Load the library sources

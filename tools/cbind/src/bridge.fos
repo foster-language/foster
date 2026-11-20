@@ -179,9 +179,10 @@ impl Contract {
             }
             "object" -> {
                 if self.member(node, "resource") >= 0 {
-                    self.fields(node, "resource pointer retained consume element")
+                    self.fields(node, "resource pointer retained consume element lifetime_only")
                     self.boolean(node, "pointer")
                     self.boolean(node, "element")
+                    self.boolean(node, "lifetime_only")
                     self.boolean(node, "retained")
                     self.boolean(node, "consume")
                     assert(!(self.boolean(node, "retained") && self.boolean(node, "consume")), "resource cannot be retained and consumed")
@@ -546,8 +547,25 @@ impl Contract {
         }
         let resource_names = []
         for node in self.resources() {
-            self.fields(node, "name c_type destroy close close_consumes_on_error by_value valid collection")
+            self.fields(node, "name c_type destroy close close_consumes_on_error by_value valid collection borrowed context const")
             self.boolean(node, "by_value")
+            let borrowed = self.member(node, "borrowed")
+            self.boolean(node, "context")
+            self.boolean(node, "const")
+            if borrowed >= 0 {
+                self.fields(borrowed, "lifetime close")
+                assert(["parent", "static"].contains?(self.string(borrowed, "lifetime", true)), "borrowed resource requires parent or static lifetime")
+                assert(["invalidate", "forbid"].contains?(self.string(borrowed, "close", true)), "borrowed resource requires invalidate or forbid close policy")
+                for key in ["destroy", "close", "close_consumes_on_error", "collection"] {
+                    assert(self.member(node, key) < 0, "borrowed resource cannot declare native destruction or collection ownership")
+                }
+                assert(!self.boolean(node, "context"), "context resources own their scope")
+            }
+            if self.boolean(node, "const") assert(borrowed >= 0 && !self.boolean(node, "by_value"), "const applies only to borrowed pointer resources")
+            if self.boolean(node, "context") {
+                assert(self.boolean(node, "by_value") && self.member(node, "collection") < 0, "context resources require by_value scope markers")
+                assert(self.member(node, "close") < 0 && self.member(node, "close_consumes_on_error") < 0, "contexts close through their scope destructor")
+            }
             let collection = self.member(node, "collection")
             if collection >= 0 {
                 self.fields(collection, "element length count count_position")
@@ -563,8 +581,8 @@ impl Contract {
             check_name(name, resource_names)
             resource_names.push(move name)
             for key in ["c_type", "destroy", "close"] {
-                let value = self.string(node, key, key != "close")
-                assert(value.empty?() && key == "close" || identifier(value), "invalid C resource identifier")
+                let value = self.string(node, key, key != "close" && !(key == "destroy" && borrowed >= 0))
+                assert(value.empty?() && (key == "close" || key == "destroy" && borrowed >= 0) || identifier(value), "invalid C resource identifier")
             }
             self.boolean(node, "close_consumes_on_error")
         }
@@ -579,7 +597,7 @@ impl Contract {
             }
         }
         for node in self.operations() {
-            self.fields(node, "name symbol parameters result receiver creates release documentation parameter_names length_type borrowed_result max_length receiver_pointer release_count project")
+            self.fields(node, "name symbol parameters result receiver creates release documentation parameter_names length_type borrowed_result max_length receiver_pointer release_count project borrows preserves_views")
             self.docs(node, "")
             let name = self.string(node, "name", true)
             check_name(name, operation_names)
@@ -626,6 +644,12 @@ impl Contract {
                 if ty.starts_with?("%") {
                     let resource_name = ty.slice(1, ty.length())
                     self.kind(resource_name)
+                    let resource_type = self.resource(resource_name)
+                    if self.member(resource_type, "borrowed") >= 0 {
+                        assert(!self.boolean(parameter, "consume") && self.boolean(node, "preserves_views"), "borrowed resources require preserving calls and cannot be consumed")
+                    }
+                    if self.boolean(resource_type, "context") assert(self.boolean(parameter, "lifetime_only") && !self.boolean(parameter, "consume"), "contexts are nonconsuming lifetime-only parameters")
+                    if self.boolean(parameter, "lifetime_only") assert(!self.boolean(parameter, "pointer") && !self.boolean(parameter, "element") && !self.boolean(parameter, "consume"), "lifetime-only parameters do not expose native storage")
                     let collection = self.member(self.resource(resource_name), "collection")
                     if self.boolean(parameter, "element") {
                         assert(collection >= 0 && !self.boolean(parameter, "retained") && !self.boolean(parameter, "consume"), "collection elements are borrowed and cannot be retained or consumed")
@@ -706,8 +730,15 @@ impl Contract {
             let creates = self.string(node, "creates", false)
             let release = self.string(node, "release", false)
             assert(receiver.empty?() || creates.empty?(), "resource-returning receiver calls are not supported yet")
+            if !receiver.empty?() assert(!self.boolean(self.resource(receiver), "context"), "contexts require lifetime-only parameters")
+            if !receiver.empty?() && self.member(self.resource(receiver), "borrowed") >= 0 assert(self.boolean(node, "preserves_views"), "borrowed receivers require preserves_views")
             if !receiver.empty?() && self.member(self.resource(receiver), "collection") >= 0 assert(self.member(node, "project") >= 0, "collection receiver requires a projection")
-            if self.member(node, "project") >= 0 self.c_projection(node)
+            if self.member(node, "project") >= 0 {
+                for parameter in self.array(node, "parameters", false) {
+                    assert(!self.boolean(parameter, "lifetime_only"), "projections require native source arguments")
+                }
+                self.c_projection(node)
+            }
 
             for resource_name in [receiver.copy(), creates.copy()] {
                 branch {
@@ -718,6 +749,37 @@ impl Contract {
                 }
             }
             assert(creates.empty?() || result_type == "void", "constructors use result void plus creates")
+            self.boolean(node, "preserves_views")
+            if !creates.empty?() {
+                let resource = self.resource(creates)
+                let borrowed_type = self.member(resource, "borrowed")
+                if borrowed_type >= 0 {
+                    assert(callback_count == 0 && self.boolean(node, "preserves_views"), "borrowed constructors require preserves_views and cannot register callbacks")
+                    for input in self.array(node, "parameters", false) {
+                        let input_type = self.ty(input)
+                        assert(!(input_type.starts_with?("%") && self.boolean(input, "consume")) && !(input_type.starts_with?("~") && self.boolean(input, "retained")), "borrowed constructors cannot own transferred resources or retained buffers")
+                    }
+                    let lifetime = self.string(borrowed_type, "lifetime", true)
+                    branch lifetime {
+                        "parent" -> {
+                            let parameters = self.array(node, "parameters", false)
+                            let source = self.number(node, "borrows", parameters.length() - 1)
+                            let parameter = parameters[source]
+                            let ty = self.ty(parameter)
+                            assert(ty.starts_with?("%") && !self.boolean(parameter, "consume"), "borrowed lifetime source must be a nonconsuming resource")
+                            assert(!callback_resources.contains?(ty.slice(1,ty.length())), "callback owners cannot be lifetime sources")
+                            let project = self.member(node, "project")
+                            if project >= 0 assert(self.member(project, "parameter") >= 0 && self.number(project, "parameter", parameters.length()-1) == source, "borrowed projection must use its lifetime source")
+                        }
+                        _ -> {
+                            assert(self.member(node, "borrows") < 0 && self.member(node, "project") < 0, "static borrowed resources cannot claim a parent or project parent storage")
+                        }
+                    }
+                }
+                if borrowed_type < 0 assert(self.member(node, "borrows") < 0, "borrows applies only to parent-bound borrowed resources")
+            }
+            if creates.empty?() assert(self.member(node, "borrows") < 0, "borrows requires a borrowed resource result")
+
             if !creates.empty?() {
                 let collection = self.member(self.resource(creates), "collection")
                 if collection >= 0 && self.member(collection, "count") >= 0 self.count_code(node, self.member(collection, "count"))
@@ -1032,6 +1094,29 @@ impl Contract {
         }
         "{ _Static_assert(_Generic((" + expression + "), char:1,signed char:1,unsigned char:1,short:1,unsigned short:1,int:1,unsigned int:1,long:1,unsigned long:1,long long:1,unsigned long long:1,default:0), \"count field must be integral\"); if((" + expression + ")<0 || (uint64_t)(" + expression + ")>16777216 || (uint64_t)(" + expression + ") && foster_count>16777216/(uint64_t)(" + expression + ")) return 3; foster_count*=(uint64_t)(" + expression + "); }\n"
     }
+    func native_resource(resource: &Int) -> String {
+        branch {
+            self.boolean(resource, "const") -> "const " _ -> ""
+        } + self.string(resource, "c_type", true)
+    }
+    func lifetime_rules() -> Bool {
+        for resource in self.resources() {
+            if self.member(resource, "borrowed") >= 0 || self.boolean(resource, "context") return true
+        }
+        false
+    }
+    func resource_rules(resource: &Int) -> Int {
+        let borrowed = self.member(resource, "borrowed")
+        let flags = branch {
+            self.boolean(resource, "context") -> 8 _ -> 0
+        }
+        if borrowed >= 0 {
+            flags = flags + 1
+            if self.string(borrowed, "close", true) == "forbid" flags = flags + 2
+            if self.string(borrowed, "lifetime", true) == "static" flags = flags + 4
+        }
+        flags
+    }
     func length_native(node: &Int) -> String {
         let name = self.string(node, "length", true)
         branch {
@@ -1046,8 +1131,9 @@ impl Contract {
         let creates = self.string(node, "creates", false)
         if !creates.empty?() {
             let resource = self.resource(creates)
+            if self.boolean(resource, "context") return "void"
             if self.member(resource, "collection") >= 0 return self.collection_type(resource) + "*"
-            return self.string(resource, "c_type", true) + branch {
+            return self.native_resource(resource) + branch {
                 self.boolean(resource, "by_value") -> "" _ -> "*"
             }
         }
@@ -1067,12 +1153,13 @@ impl Contract {
     // A projection compiles a checked field path, not user-supplied C source.
     func pointer_projection(node: &Int) -> Bool {
         let ty = self.ty(self.member(node, "result"))
-        self.member(node, "project") >= 0 && self.string(node, "creates", false).empty?() && (ty == "c_string" || ty.starts_with?("~"))
+        let project = self.member(node, "project")
+        project >= 0 && (self.boolean(project, "address") || self.string(node, "creates", false).empty?() && (ty == "c_string" || ty.starts_with?("~")))
     }
     // Pointer projections of inline arrays must respect their real C capacity,
     // even when a copied record contains a caller-controlled count field.
     func projection_bounds(node: &Int) -> String {
-        if !self.pointer_projection(node) return ""
+        if !self.pointer_projection(node) || !self.string(node, "creates", false).empty?() return ""
         let project = self.member(node, "project")
         if !self.string(project, "copy", false).empty?() return ""
         let field = self.field_path(self.string(project, "field", true))
@@ -1104,7 +1191,7 @@ impl Contract {
     }
     func c_projection(node: &Int) -> String {
         let project = self.member(node, "project")
-        self.fields(project, "parameter receiver field copy")
+        self.fields(project, "parameter receiver field copy address")
         let field = self.field_path(self.string(project, "field", true))
         let parameters = []
         let source = ""
@@ -1113,7 +1200,7 @@ impl Contract {
             assert(!receiver.empty?() && self.member(project, "parameter") < 0, "projection receiver is ambiguous or missing")
             let resource = self.resource(receiver)
             let pointer = !self.boolean(resource, "by_value") || self.boolean(node, "receiver_pointer") || self.pointer_projection(node)
-            parameters.push(self.string(resource, "c_type", true) + branch {
+            parameters.push(self.native_resource(resource) + branch {
                 pointer -> "*" _ -> ""
             } + " owner")
             source = "owner" + branch {
@@ -1133,7 +1220,7 @@ impl Contract {
             if ty.starts_with?("%") {
                 let resource = self.resource(ty.slice(1, ty.length()))
                 native = branch {
-                    self.boolean(parameter, "element") -> self.collection_type(resource) _ -> self.string(resource, "c_type", true)
+                    self.boolean(parameter, "element") -> self.collection_type(resource) _ -> self.native_resource(resource)
                 }
                 pointer = !self.boolean(resource, "by_value") || self.boolean(parameter, "pointer") || self.pointer_projection(node)
                 if pointer native = native + "*"
@@ -1159,7 +1246,16 @@ impl Contract {
         if self.ty(result).starts_with?("~") assert(self.member(result, "count") >= 0, "projected array requires a derived count")
         let copy = self.string(project, "copy", false)
         assert(copy.empty?() || identifier(copy), "invalid native copy function")
-        assert(self.string(node, "creates", false).empty?() || !copy.empty?(), "owning projected resources require an explicit native copy function")
+        let creating = self.string(node, "creates", false)
+        let borrowed = branch {
+            creating.empty?() -> false _ -> self.member(self.resource(creating), "borrowed") >= 0
+        }
+        if borrowed assert(copy.empty?(), "borrowed projections cannot acquire independent native copies")
+        if !creating.empty?() assert(!self.boolean(self.resource(creating), "context"), "context scopes cannot be projected")
+        assert(creating.empty?() || borrowed || !copy.empty?(), "owning projected resources require an explicit native copy function")
+        if self.boolean(project, "address") {
+            assert(borrowed && !self.boolean(self.resource(creating), "by_value") && copy.empty?(), "address projections require a borrowed pointer result")
+        }
         assert(self.string(node, "release", false).empty?() || !copy.empty?(), "owned projected pointers require an explicit native copy function")
         let creates = self.string(node, "creates", false)
         if !creates.empty?() {
@@ -1167,22 +1263,29 @@ impl Contract {
             if collection >= 0 assert(self.member(collection, "count") >= 0, "projected owning arrays require a derived count")
         }
         let check = ""
-        if copy.empty?() {
+        if copy.empty?() && creating.empty?() {
             let ty = self.ty(result)
             check = branch {
                 ty == "c_string" -> "_Static_assert(_Generic((" + source + "),char*:1,const char*:1,default:0), \"projected string field type mismatch\"); "
                 ty.starts_with?("~") -> "_Static_assert(_Generic((" + source + ")," + self.result_native(node) + ":1," + branch {
                     self.boolean(result, "const") && self.ty(self.member(result, "buffer")) != "c_string" -> self.c_type(self.ty(self.member(result, "buffer"))) + "*:1," _ -> ""
                 } + "default:0), \"projected array field type mismatch\"); "
-                _ -> "_Static_assert(_Generic(&(" + source + ")," + self.result_native(node) + "*:1,default:0), \"projected field type mismatch\"); "
+                _ -> "_Static_assert(_Generic(&(" + source + ")," + self.result_native(node) + "*:1,const " + self.result_native(node) + "*:1,default:0), \"projected field type mismatch\"); "
             }
         }
+        if self.boolean(project, "address") source = "&(" + source + ")"
         if !copy.empty?() source = copy + "(" + source + ")"
         if parameters.empty?() parameters.push("void")
         "static " + self.result_native(node) + " " + self.string(node, "symbol", true) + "(" + parameters.join(",") + ") { " + check + "return " + source + "; }\n"
     }
     func c_destroy(resource: &Int, place: &String) -> String {
         let ty = self.string(resource, "c_type", true)
+        if self.member(resource, "borrowed") >= 0 return branch {
+            self.boolean(resource, "by_value") -> "free(" + place + ");" _ -> "(void)" + place + ";"
+        }
+        if self.boolean(resource, "context") {
+            return "{ void (*destroy)(void)=&" + self.string(resource, "destroy", true) + "; destroy(); foster_backing_free(foster_backing_take(" + place + ")); free(" + place + "); }"
+        }
         let collection = self.member(resource, "collection")
         if collection >= 0 {
             let element = self.collection_type(resource)
@@ -1200,18 +1303,22 @@ impl Contract {
     }
     func c_create(name: &String, call: &String, before: &String) -> String {
         let resource = self.resource(name)
-        let ty = self.string(resource, "c_type", true)
+        let ty = self.native_resource(resource)
         let by_value = self.boolean(resource, "by_value")
+        let context = self.boolean(resource, "context")
         let code = branch {
+            context -> ty + " *owned=malloc(sizeof(*owned)); if(!owned) return 5; " + before + call + "; owned->active=1;\n"
             by_value -> ty + " *owned=malloc(sizeof(*owned)); if(!owned) return 5; " + before + "*owned=" + call + ";\n"
             _ -> before + ty + " *owned=" + call + "; if(!owned) return 4;\n"
         }
         let valid = self.string(resource, "valid", false)
         if !valid.empty?() {
-            code = code + "_Bool (*valid)(" + ty + branch {
-                by_value -> "" _ -> "*"
+            code = code + "_Bool (*valid)(" + branch {
+                context -> "void" _ -> ty + branch {
+                    by_value -> "" _ -> "*"
+                }
             } + ")=&" + valid + "; if(!valid(" + branch {
-                by_value -> "*owned" _ -> "owned"
+                context -> "" by_value -> "*owned" _ -> "owned"
             } + ")) { " + self.c_destroy(resource, "owned") + " return 4; }\n"
         }
         code + "*created=(void*)owned; return 0;\n"
@@ -1239,7 +1346,7 @@ impl Contract {
         let returns = self.ty(self.member(node, "result"))
         if !receiver.empty?() {
             let resource = self.resource(receiver)
-            let ty = self.string(resource, "c_type", true)
+            let ty = self.native_resource(resource)
             let by_value = self.boolean(resource, "by_value") && !self.boolean(node, "receiver_pointer") && !self.pointer_projection(node)
             types.push(ty + branch {
                 by_value -> "" _ -> "*"
@@ -1261,16 +1368,21 @@ impl Contract {
                     let name = ty.slice(1, ty.length())
                     let resource = self.resource(name)
                     let native = branch {
-                        self.boolean(parameter, "element") -> self.collection_type(resource) _ -> self.string(resource, "c_type", true)
+                        self.boolean(parameter, "element") -> self.collection_type(resource) _ -> self.native_resource(resource)
                     }
                     let by_value = self.boolean(resource, "by_value") && !self.boolean(parameter, "pointer") && !self.pointer_projection(node)
-                    types.push(native + branch {
+                    if !self.boolean(parameter, "lifetime_only") types.push(native + branch {
                         by_value -> "" _ -> "*"
                     })
                     let action = branch {
+                        self.member(node, "borrows") >= 0 && self.number(node, "borrows", self.array(node, "parameters", false).length()-1) == index -> 4
                         self.boolean(parameter, "consume") -> 3 self.boolean(parameter, "retained") -> 1 _ -> 0
                     }
                     parse = parse + "uint64_t " + place + "_token; void *" + place + "_resource=NULL; if(!read64(&input,&remaining,&" + place + "_token) || !foster_resolve || foster_resolve(foster_c_schema(),(int64_t)" + place + "_token," + self.kind(name).as_string() + "," + action.as_string() + ",&" + place + "_resource)) return 2;\n"
+                    if self.boolean(parameter, "lifetime_only") {
+                        index = index + 1
+                        continue
+                    }
                     branch {
                         self.boolean(parameter, "element") -> {
                             let wrapper = self.string(resource, "c_type", true)
@@ -1465,9 +1577,12 @@ impl Contract {
             types.push("void")
         }
         let return_type = branch {
+            created_resource >= 0 && self.boolean(created_resource, "context") -> "void"
             collection >= 0 -> self.collection_type(created_resource) + "*"
-            !creates.empty?() -> self.string(self.resource(creates), "c_type", true) + branch {
-                self.boolean(self.resource(creates), "by_value") -> "" _ -> "*"
+            !creates.empty?() -> branch {
+                self.boolean(self.resource(creates), "context") -> "void" _ -> self.native_resource(self.resource(creates)) + branch {
+                    self.boolean(self.resource(creates), "by_value") -> "" _ -> "*"
+                }
             }
             returns == "c_string" && !self.string(node, "release", false).empty?() -> "char*"
             returns.starts_with?("~") -> branch {
@@ -1703,8 +1818,10 @@ impl Contract {
             types.push("void")
         }
         let return_type = branch {
-            !creates.empty?() -> self.string(self.resource(creates), "c_type", true) + branch {
-                self.boolean(self.resource(creates), "by_value") -> "" _ -> "*"
+            !creates.empty?() -> branch {
+                self.boolean(self.resource(creates), "context") -> "void" _ -> self.native_resource(self.resource(creates)) + branch {
+                    self.boolean(self.resource(creates), "by_value") -> "" _ -> "*"
+                }
             }
             _ -> self.c_type(result_type)
         }
@@ -1816,6 +1933,7 @@ impl Contract {
             output = output + "#include \"" + self.nodes[node].text + "\"\n"
         }
         for resource in self.resources() {
+            if self.boolean(resource, "context") output = output + "typedef struct { uint8_t active; } " + self.string(resource, "c_type", true) + ";\n"
             let collection = self.member(resource, "collection")
             if collection >= 0 output = output + "typedef struct { " + self.collection_type(resource) + " *items; " + self.length_native(collection) + " count; } " + self.string(resource, "c_type", true) + ";\n"
         }
@@ -1823,7 +1941,19 @@ impl Contract {
             if self.member(operation, "project") >= 0 output = output + self.c_projection(operation)
         }
         output = output + "EXPORT uint64_t foster_c_schema(void) { return UINT64_C(0x" + schema + "); }\n"
-        output = output + "#include <stdatomic.h>\ntypedef int32_t (*foster_resource_fn)(uint64_t,int64_t,uint32_t,uint32_t,void**);\nstatic _Atomic(foster_resource_fn) foster_resolve;\nEXPORT int32_t foster_c_resources_init(uint64_t version,foster_resource_fn fn) { if(version!=1) return 1; atomic_store(&foster_resolve,fn); return 0; }\nEXPORT void foster_c_forget(uint32_t kind,void *p) { switch(kind) {\n"
+        let resource_version = branch {
+            self.lifetime_rules() -> "2" _ -> "1"
+        }
+        if self.lifetime_rules() {
+            output = output + "EXPORT uint32_t foster_c_resource_rules_v1(uint32_t kind) { switch(kind) {\n"
+            let kind = 1
+            for resource in self.resources() {
+                output = output + "case " + kind.as_string() + ": return " + self.resource_rules(resource).as_string() + ";\n"
+                kind = kind + 1
+            }
+            output = output + "default: return 0; } }\n"
+        }
+        output = output + "#include <stdatomic.h>\ntypedef int32_t (*foster_resource_fn)(uint64_t,int64_t,uint32_t,uint32_t,void**);\nstatic _Atomic(foster_resource_fn) foster_resolve;\nEXPORT int32_t foster_c_resources_init(uint64_t version,foster_resource_fn fn) { if(version!=" + resource_version + ") return 1; atomic_store(&foster_resolve,fn); return 0; }\nEXPORT void foster_c_forget(uint32_t kind,void *p) { switch(kind) {\n"
         let forget_kind = 1
         for resource in self.resources() {
             output = output + "case " + forget_kind.as_string() + ": " + branch {
@@ -1899,6 +2029,12 @@ impl Contract {
                 size = 0
             }
             if self.borrowed_input(node) >= 0 mode = mode + 512
+            if self.boolean(node, "preserves_views") mode = mode + 1024
+            if !creates.empty?() {
+                let resource = self.resource(creates)
+                if self.member(resource, "borrowed") >= 0 mode = mode + 2048
+                if self.boolean(resource, "context") mode = mode + 4096
+            }
             output = output + ["case ", index.as_string(), ": return ((uint64_t)", kind.as_string(), " << 32) | ((uint64_t)", size.as_string(), " << 16) | ", mode.as_string(), ";\n"].join("")
             index = index + 1
         }
@@ -1919,6 +2055,7 @@ impl Contract {
                 _ -> "0"
             }
             output = output + "case " + index.as_string() + ": { " + branch {
+                self.member(node, "borrowed") >= 0 && self.string(self.member(node, "borrowed"), "close", true) == "forbid" -> "(void)p; *consumed=0; return -7; }\n"
                 !close.empty?() -> "foster_backing *backing=foster_backing_take(p); int (*close)(" + c_type + "*) = &" + close + "; int64_t status = close((" + c_type + "*)p); *consumed = (status == 0 || " + consumed + "); if(*consumed) foster_backing_free(backing); else foster_backing_restore(backing); return status; }\n"
                 _ -> self.c_destroy(node, "p") + " *consumed=1; return 0; }\n"
             }
@@ -2364,7 +2501,12 @@ impl Contract {
         }
         for node in self.resources() {
             let name = self.string(node, "name", true)
-            output = output + ["/// Owns a native ", name.copy(), " allocation.\npub type Native", name.copy(), " { value: CResource }\nimpl Native", name.copy(), " {\n    /// Attempts close, retaining ownership when the C close contract requires it.\n    pub func close() -> Result<(), CError> { self.value.close() }\n    /// Delivers queued callback notifications on this thread.\n    pub func poll_callbacks() -> Result<(), CError> { self.value.poll_callbacks() }\n    /// Retrieves a callback failure without delivering queued events.\n    pub func check_callbacks() -> Result<(), CError> { self.value.check_callbacks() }\n}\n\n"].join("")
+            let ownership = branch {
+                self.member(node, "borrowed") >= 0 -> "Borrows native storage with enforced lifetime pins for "
+                self.boolean(node, "context") -> "Owns the native context scope for "
+                _ -> "Owns a native allocation for "
+            }
+            output = output + ["/// ", ownership, name.copy(), ".\npub type Native", name.copy(), " { value: CResource }\nimpl Native", name.copy(), " {\n    /// Applies the reviewed close policy; borrowed storage is never destroyed.\n    pub func close() -> Result<(), CError> { self.value.close() }\n    /// Delivers queued callback notifications on this thread.\n    pub func poll_callbacks() -> Result<(), CError> { self.value.poll_callbacks() }\n    /// Retrieves a callback failure without delivering queued events.\n    pub func check_callbacks() -> Result<(), CError> { self.value.check_callbacks() }\n}\n\n"].join("")
         }
         let id = 0
         for node in self.operations() {

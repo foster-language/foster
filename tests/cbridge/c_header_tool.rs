@@ -1,5 +1,79 @@
 //! End-to-end coverage of Clang discovery, Foster mapping, and generated bindings.
 #[cfg(all(windows, target_arch = "x86_64"))]
+#[test]
+fn header_contracts_import_borrowed_resources_and_contexts() {
+    use std::{fs, process::Command};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let fixture = root.join("tests/fixtures/c_bridge");
+    let directory =
+        std::env::temp_dir().join(format!("foster-borrowed-header-{}", std::process::id()));
+    fs::create_dir_all(&directory).unwrap();
+    let manifest: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(fixture.join("borrowed_resources.json")).unwrap())
+            .unwrap();
+    let contracts = directory.join("contracts.json");
+    fs::write(&contracts, serde_json::json!({"resources":manifest["resources"],"operations":manifest["operations"],"callbacks":manifest["callbacks"]}).to_string()).unwrap();
+    let output = directory.join("borrowed_header.dll");
+    let built = Command::new(cached_cbind(root))
+        .arg("--header")
+        .arg(fixture.join("borrowed_resources.h"))
+        .arg("--source")
+        .arg(fixture.join("borrowed_resources.c"))
+        .arg("--contracts")
+        .arg(contracts)
+        .arg("--output")
+        .arg(&output)
+        .output()
+        .unwrap();
+    assert!(
+        built.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&built.stdout),
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let source = fs::read_to_string(output.with_extension("fos")).unwrap()
+        + "\n"
+        + &fs::read_to_string(fixture.join("borrowed_resources.fos")).unwrap();
+    assert_eq!(
+        foster::vm::run(&foster::compile(&source).unwrap())
+            .unwrap()
+            .to_string(),
+        "Result.Ok(42)"
+    );
+    let coverage: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(output.with_extension("coverage.json")).unwrap())
+            .unwrap();
+    assert_eq!(coverage["counts"]["unsupported"], 0);
+    let functions = coverage["functions"].as_array().unwrap();
+    for symbol in [
+        "parent_free",
+        "snapshot_valid",
+        "context_leave",
+        "context_valid",
+    ] {
+        assert_eq!(
+            functions
+                .iter()
+                .find(|row| row["symbol"] == symbol)
+                .unwrap()["status"],
+            "managed",
+            "{symbol}"
+        );
+    }
+    assert_eq!(
+        functions
+            .iter()
+            .find(|row| row["symbol"] == "parent_child")
+            .unwrap()["status"],
+        "reviewed"
+    );
+    assert!(fs::read_to_string(output.with_extension("unsupported.txt"))
+        .unwrap()
+        .trim()
+        .is_empty());
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
 fn cached_cbind(root: &std::path::Path) -> std::path::PathBuf {
     use std::{
         fs,

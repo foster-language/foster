@@ -93,7 +93,7 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
 
         blocked.push(native.copy())
         for key in ["destroy", "close", "valid"] {
-            let symbol = contracts.string(resource, key, key == "destroy")
+            let symbol = contracts.string(resource, key, key == "destroy" && contracts.member(resource, "borrowed") < 0)
             if !symbol.empty?() {
                 assert(declared.contains?(symbol), "resource function was not discovered: " + symbol)
                 excluded.push(symbol.copy())

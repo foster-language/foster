@@ -35,6 +35,51 @@ type Scalars = unsafe extern "C" fn(u32, *const Scalar, u64, *mut u8, *mut u64) 
 type Destroy = unsafe extern "C" fn(u32, *mut u8);
 type Close = unsafe extern "C" fn(u32, *mut u8, *mut u8) -> i64;
 type Forget = unsafe extern "C" fn(u32, *mut u8);
+type ResourceRules = unsafe extern "C" fn(u32) -> u32;
+const BORROWED: u32 = 1;
+const CLOSE_FORBIDDEN: u32 = 2;
+const STATIC_LIFETIME: u32 = 4;
+const CONTEXT: u32 = 8;
+const PRESERVES_VIEWS: u64 = 1024;
+
+// Context ownership is shared across threads loading the same bridge image.
+// Function addresses identify the loaded module even through path aliases.
+static CONTEXTS: std::sync::LazyLock<std::sync::Mutex<HashSet<(usize, u32)>>> =
+    std::sync::LazyLock::new(|| std::sync::Mutex::new(HashSet::new()));
+struct ContextGuard {
+    library: Rc<Library>,
+    kind: u32,
+    armed: bool,
+}
+impl ContextGuard {
+    fn new(library: Rc<Library>, kind: u32) -> Result<Self, String> {
+        if !CONTEXTS
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert((library.describe as usize, kind))
+        {
+            return Err("C context is already active".into());
+        }
+        Ok(Self {
+            library,
+            kind,
+            armed: true,
+        })
+    }
+}
+impl Drop for ContextGuard {
+    fn drop(&mut self) {
+        if self.armed {
+            clear_context(&self.library, self.kind);
+        }
+    }
+}
+fn clear_context(library: &Library, kind: u32) {
+    CONTEXTS
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .remove(&(library.describe as usize, kind));
+}
 
 /// Immutable scalar storage borrowed only until the synchronous bridge call returns.
 pub enum BorrowedBuffer<'a> {
@@ -61,6 +106,7 @@ struct Library {
     destroy: Destroy,
     close: Close,
     forget: Option<Forget>,
+    resource_rules: Option<ResourceRules>,
     buffers: bool,
 }
 struct Resource {
@@ -68,16 +114,25 @@ struct Resource {
     kind: u32,
     pointer: *mut u8,
     leased: bool,
+    flags: u32,
+    views: usize,
+    view_parents: Vec<Rc<RefCell<Resource>>>,
     _parents: Vec<Rc<RefCell<Resource>>>,
 }
 
 struct ResourceLease(Rc<RefCell<Resource>>);
 impl ResourceLease {
-    fn acquire(resource: Rc<RefCell<Resource>>) -> Result<Self, String> {
+    fn acquire(resource: Rc<RefCell<Resource>>, preserves: bool) -> Result<Self, String> {
         {
             let mut value = resource
                 .try_borrow_mut()
                 .map_err(|_| "C resource is already in use")?;
+            if !preserves && (value.flags & BORROWED != 0 || value.views != 0) {
+                return Err(
+                    "C operation may invalidate a borrowed resource; requires preserves_views"
+                        .into(),
+                );
+            }
             if value.leased || value.pointer.is_null() {
                 return Err("C resource is closed or already in use".into());
             }
@@ -99,6 +154,45 @@ struct ResourceFrame {
     parents: HashMap<i64, Rc<RefCell<Resource>>>,
     transfers: HashSet<i64>,
     buffer: Option<(*const u8, u64, u32)>,
+    preserves: bool,
+    leased_ids: HashSet<usize>,
+    view_parents: HashMap<usize, Rc<RefCell<Resource>>>,
+}
+fn dependency_tree(resource: Rc<RefCell<Resource>>) -> Result<Vec<Rc<RefCell<Resource>>>, String> {
+    let mut pending = vec![resource];
+    let mut seen = HashSet::new();
+    let mut result = Vec::new();
+    while let Some(resource) = pending.pop() {
+        if !seen.insert(Rc::as_ptr(&resource) as usize) {
+            continue;
+        }
+        {
+            let value = resource
+                .try_borrow()
+                .map_err(|_| "C resource ancestor is already in use")?;
+            pending.extend(value._parents.iter().cloned());
+        }
+        result.push(resource);
+    }
+    Ok(result)
+}
+impl ResourceFrame {
+    fn lease(&mut self, resource: Rc<RefCell<Resource>>) -> Result<(), String> {
+        for value in dependency_tree(resource)? {
+            let id = Rc::as_ptr(&value) as usize;
+            // Transferred tombstones still retain backing, but have no native
+            // pointer to lease. Their ancestors remain part of this traversal.
+            if value.borrow().pointer.is_null() {
+                continue;
+            }
+            if !self.leased_ids.contains(&id) {
+                let lease = ResourceLease::acquire(value, self.preserves)?;
+                self.leased_ids.insert(id);
+                self.leases.push(lease);
+            }
+        }
+        Ok(())
+    }
 }
 thread_local! {
     static RESOURCE_FRAMES: RefCell<Vec<ResourceFrame>> = const { RefCell::new(Vec::new()) };
@@ -114,6 +208,7 @@ impl ResourceFrameGuard {
         token: i64,
         resource: Option<Rc<RefCell<Resource>>>,
         buffer: Option<&BorrowedBuffer<'_>>,
+        preserves: bool,
     ) -> Result<Self, String> {
         let mut frame = ResourceFrame {
             library,
@@ -122,17 +217,31 @@ impl ResourceFrameGuard {
             parents: HashMap::new(),
             transfers: HashSet::new(),
             buffer: buffer.map(BorrowedBuffer::parts),
+            preserves,
+            leased_ids: HashSet::new(),
+            view_parents: HashMap::new(),
         };
         if let Some(resource) = resource {
-            let lease = ResourceLease::acquire(resource)?;
+            frame.lease(resource.clone())?;
             {
-                let value = lease.0.borrow();
+                let value = resource.borrow();
                 frame.pointers.insert(token, (value.kind, value.pointer));
             }
-            frame.leases.push(lease);
         }
         RESOURCE_FRAMES.with(|frames| frames.borrow_mut().push(frame));
         Ok(Self)
+    }
+    fn view_parents(&self) -> Vec<Rc<RefCell<Resource>>> {
+        RESOURCE_FRAMES.with(|frames| {
+            frames
+                .borrow()
+                .last()
+                .unwrap()
+                .view_parents
+                .values()
+                .cloned()
+                .collect()
+        })
     }
     fn parents(&self) -> Vec<Rc<RefCell<Resource>>> {
         RESOURCE_FRAMES.with(|frames| {
@@ -179,7 +288,11 @@ unsafe extern "C" fn resolve_buffer(
             Ok(())
         })
     });
-    if matches!(result, Ok(Ok(()))) { 0 } else { 1 }
+    if matches!(result, Ok(Ok(()))) {
+        0
+    } else {
+        1
+    }
 }
 impl Drop for ResourceFrameGuard {
     fn drop(&mut self) {
@@ -193,7 +306,8 @@ impl Drop for ResourceFrameGuard {
 /// # Safety
 /// A non-null `output` must be aligned and writable for one pointer. The bridge
 /// must follow the resolver action protocol: borrow (0), retain parent (1),
-/// commit transfer (2), or check transfer (3). Borrowed pointers are usable only
+/// commit transfer (2), check transfer (3), or pin a view's lifetime source (4).
+/// Borrowed pointers are usable only
 /// within the active frame; transferred pointers must receive exactly one new
 /// native owner. Foreign code must not unwind through this callback.
 unsafe extern "C" fn resolve_resource(
@@ -204,7 +318,7 @@ unsafe extern "C" fn resolve_resource(
     output: *mut *mut u8,
 ) -> i32 {
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        if output.is_null() || action > 3 {
+        if output.is_null() || action > 4 {
             return Err("invalid C resource resolver request");
         }
         RESOURCE_FRAMES.with(|frames| {
@@ -231,21 +345,37 @@ unsafe extern "C" fn resolve_resource(
                     return Err("C resource has a different kind or bridge");
                 }
             }
-            if let std::collections::hash_map::Entry::Vacant(entry) = frame.pointers.entry(token) {
-                let lease = ResourceLease::acquire(resource.clone())
-                    .map_err(|_| "C resource is already in use")?;
+            if !frame.pointers.contains_key(&token) {
+                frame.lease(resource.clone()).map_err(|_| {
+                    "C resource or ancestor is already in use or has borrowed views"
+                })?;
                 let value = resource.borrow();
-                entry.insert((value.kind, value.pointer));
-                frame.leases.push(lease);
+                frame.pointers.insert(token, (value.kind, value.pointer));
             }
             let pointer = frame.pointers[&token].1;
-            if action == 1 {
+            if action == 4 {
+                if !frame.preserves || frame.transfers.contains(&token) {
+                    return Err(
+                        "borrowed resource source requires a preserving, nonconsuming call",
+                    );
+                }
+                for parent in dependency_tree(resource.clone())
+                    .map_err(|_| "C borrowed resource ancestor is in use")?
+                {
+                    frame
+                        .view_parents
+                        .insert(Rc::as_ptr(&parent) as usize, parent);
+                }
+                frame.parents.insert(token, resource.clone());
+            } else if action == 1 {
                 if frame.transfers.contains(&token) {
                     return Err("C resource cannot be both retained and transferred");
                 }
                 frame.parents.insert(token, resource.clone());
             } else if action == 3 {
-                if Rc::strong_count(&resource) > 3
+                if resource.borrow().flags & (BORROWED | CONTEXT) != 0
+                    || resource.borrow().views != 0
+                    || Rc::strong_count(&resource) > 3
                     || frame.parents.contains_key(&token)
                     || !frame.transfers.insert(token)
                 {
@@ -296,6 +426,14 @@ impl Drop for Resource {
             // consumed close nulls the pointer; Rc keeps destroy's DLL loaded,
             // and retained parents stay alive until after this destructor.
             unsafe { (self.library.destroy)(self.kind, self.pointer) };
+        }
+        if self.flags & CONTEXT != 0 {
+            clear_context(&self.library, self.kind);
+        }
+        for parent in &self.view_parents {
+            let mut value = parent.borrow_mut();
+            assert!(value.views > 0);
+            value.views -= 1;
         }
     }
 }
@@ -395,7 +533,10 @@ pub fn exchange_scalars(path: &str, schema: &str, operation: i64, values: &[Scal
         // SAFETY: Library::load binds the generated Describe signature; this Rc
         // keeps its DLL loaded. describe accepts an operation id, not Rust pointers.
         let metadata = unsafe { (library.describe)(operation) };
-        if metadata & 0xffff != 1 || metadata >> 32 != 0 || (metadata >> 16) & 0xffff > 8 {
+        if metadata & (0xffff ^ PRESERVES_VIEWS) != 1
+            || metadata >> 32 != 0
+            || (metadata >> 16) & 0xffff > 8
+        {
             return Err("C operation does not support a scalar call".into());
         }
         let call = library
@@ -483,27 +624,50 @@ fn exchange_inner(
             };
             Ok::<_, String>((library, state.resources.get(&token).cloned()))
         })?;
-        // Keep every native argument leased across callbacks without holding the
-        // registry or a RefCell borrow across C. Nested calls get their own frame.
-        let resource_frame =
-            ResourceFrameGuard::new(library.clone(), token, resource.clone(), buffer.as_ref())?;
         if token == 0 && schema != library.schema {
             return Err(
                 "C bridge binding schema mismatch; rebuild the bindings and program together"
                     .into(),
             );
         }
-        // SAFETY: The loaded library owns this generated function pointer and
-        // remains live; describing an unknown operation is handled by the bridge.
+        // SAFETY: Describe and rules are generated exports pinned by library.
         let metadata = unsafe { (library.describe)(operation) };
+        let preserves = metadata & PRESERVES_VIEWS != 0;
+        let resource_frame = ResourceFrameGuard::new(
+            library.clone(),
+            token,
+            resource.clone(),
+            buffer.as_ref(),
+            preserves,
+        )?;
         if (metadata & 512 != 0) != buffer.is_some() || (buffer.is_some() && !library.buffers) {
             return Err("C operation requires a matching borrowed buffer call".into());
         }
         let mode = metadata as u32 & 255;
         let kind = (metadata >> 32) as u32;
         if (mode == 2) != create {
-            return Err("C constructor requires an owning resource result".into());
+            return Err("C constructor requires a resource registration result".into());
         }
+        let flags = if mode == 2 {
+            // SAFETY: The optional resource-rules capability is initialized at load.
+            unsafe { library.resource_rules.map_or(0, |rules| rules(kind)) }
+        } else {
+            0
+        };
+        if flags & !15 != 0
+            || flags & (CLOSE_FORBIDDEN | STATIC_LIFETIME) != 0 && flags & BORROWED == 0
+            || flags & BORROWED != 0 && flags & CONTEXT != 0
+            || (mode == 2
+                && ((metadata & 2048 != 0) != (flags & BORROWED != 0)
+                    || (metadata & 4096 != 0) != (flags & CONTEXT != 0)))
+        {
+            return Err("C resource lifetime capability mismatch".into());
+        }
+        let mut context = if flags & CONTEXT != 0 {
+            Some(ContextGuard::new(library.clone(), kind)?)
+        } else {
+            None
+        };
         let pointer = match (mode, token) {
             (1 | 2, 0) => std::ptr::null_mut(),
             (3, _) if token != 0 => {
@@ -546,7 +710,21 @@ fn exchange_inner(
         };
         // Adopt immediately so every subsequent failure destroys the result.
         let resource = if mode == 2 && !created.is_null() {
+            let view_parents = if flags & BORROWED != 0 {
+                resource_frame.view_parents()
+            } else {
+                Vec::new()
+            };
+            for parent in &view_parents {
+                parent.borrow_mut().views += 1;
+            }
+            if let Some(guard) = &mut context {
+                guard.armed = false;
+            }
             Some(Resource {
+                flags,
+                views: 0,
+                view_parents,
                 library: library.clone(),
                 kind,
                 pointer: created,
@@ -567,6 +745,15 @@ fn exchange_inner(
         }
         if mode == 2 {
             let resource = resource.ok_or("C constructor returned null")?;
+            if flags & BORROWED != 0
+                && flags & STATIC_LIFETIME == 0
+                && resource.view_parents.is_empty()
+            {
+                return Err("C borrowed resource has no lifetime source".into());
+            }
+            if flags & STATIC_LIFETIME != 0 && !resource.view_parents.is_empty() {
+                return Err("C static resource unexpectedly retained a lifetime source".into());
+            }
             let token = NEXT_TOKEN
                 .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
                 .map_err(|_| "C resource token space exhausted")?;
@@ -605,6 +792,11 @@ pub fn close(token: i64) -> Vec<u8> {
         if resource.pointer.is_null() {
             return Err("C resource ownership has been transferred".into());
         }
+        if resource.flags & CLOSE_FORBIDDEN != 0 {
+            return Err(
+                "borrowed C resource forbids explicit close; drop the binding instead".into(),
+            );
+        }
         let mut consumed = 0;
         // SAFETY: The resource is live, exclusively borrowed, unleased, and not
         // retained by another owner. Its library supplies the matching close ABI;
@@ -612,6 +804,10 @@ pub fn close(token: i64) -> Vec<u8> {
         let status =
             unsafe { (resource.library.close)(resource.kind, resource.pointer, &mut consumed) };
         if consumed != 0 {
+            if resource.flags & CONTEXT != 0 {
+                clear_context(&resource.library, resource.kind);
+                resource.flags &= !CONTEXT;
+            }
             resource.pointer = std::ptr::null_mut();
             STATE.with(|state| state.borrow_mut().resources.remove(&token));
         }
@@ -744,17 +940,26 @@ impl Library {
                     return Err("C callback ABI mismatch".into());
                 }
             }
+            let resource_rules = module
+                .symbol(b"foster_c_resource_rules_v1\0")
+                .ok()
+                .map(|symbol| std::mem::transmute::<*mut std::ffi::c_void, ResourceRules>(symbol));
             if let Ok(initialize) = module.symbol(b"foster_c_resources_init\0") {
                 type Resolve = unsafe extern "C" fn(u64, i64, u32, u32, *mut *mut u8) -> i32;
                 let initialize: unsafe extern "C" fn(u64, Resolve) -> i32 =
                     std::mem::transmute(initialize);
-                if initialize(1, resolve_resource) != 0 {
+                if initialize(
+                    if resource_rules.is_some() { 2 } else { 1 },
+                    resolve_resource,
+                ) != 0
+                {
                     return Err("C resource argument ABI mismatch".into());
                 }
             }
             let schema: unsafe extern "C" fn() -> u64 =
                 std::mem::transmute(module.symbol(b"foster_c_schema\0")?);
             Ok(Self {
+                resource_rules,
                 scalars: module
                     .symbol(b"foster_c_scalars_v1\0")
                     .ok()

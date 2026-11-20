@@ -1,0 +1,346 @@
+{
+  "abi": 1,
+  "headers": [
+    "borrowed_resources.h"
+  ],
+  "sources": [
+    "borrowed_resources.c"
+  ],
+  "resources": [
+    {
+      "name": "Parent",
+      "c_type": "Parent",
+      "destroy": "parent_free"
+    },
+    {
+      "name": "View",
+      "c_type": "Child",
+      "borrowed": {
+        "lifetime": "parent",
+        "close": "invalidate"
+      },
+      "const": true
+    },
+    {
+      "name": "Snapshot",
+      "c_type": "Child",
+      "borrowed": {
+        "lifetime": "parent",
+        "close": "invalidate"
+      },
+      "by_value": true,
+      "valid": "snapshot_valid"
+    },
+    {
+      "name": "Forbid",
+      "c_type": "Child",
+      "borrowed": {
+        "lifetime": "parent",
+        "close": "forbid"
+      },
+      "const": true
+    },
+    {
+      "name": "Static",
+      "c_type": "Child",
+      "borrowed": {
+        "lifetime": "static",
+        "close": "forbid"
+      },
+      "const": true
+    },
+    {
+      "name": "Context",
+      "c_type": "FosterContext",
+      "by_value": true,
+      "context": true,
+      "destroy": "context_leave",
+      "valid": "context_valid"
+    },
+    {
+      "name": "Keeper",
+      "c_type": "Keeper",
+      "destroy": "keeper_free"
+    }
+  ],
+  "operations": [
+    {
+      "name": "parent_new",
+      "symbol": "parent_new",
+      "parameters": [
+        "i32"
+      ],
+      "result": "void",
+      "creates": "Parent"
+    },
+    {
+      "name": "parent_read",
+      "symbol": "parent_read",
+      "parameters": [
+        {
+          "resource": "Parent"
+        }
+      ],
+      "result": "i32",
+      "preserves_views": true
+    },
+    {
+      "name": "parent_reset",
+      "symbol": "parent_reset",
+      "parameters": [
+        {
+          "resource": "Parent"
+        },
+        "i32"
+      ],
+      "result": "void"
+    },
+    {
+      "name": "parent_child",
+      "symbol": "parent_child",
+      "parameters": [
+        {
+          "resource": "Parent"
+        }
+      ],
+      "result": "void",
+      "creates": "View",
+      "borrows": 0,
+      "preserves_views": true
+    },
+    {
+      "name": "parent_snapshot",
+      "symbol": "parent_snapshot",
+      "parameters": [
+        {
+          "resource": "Parent"
+        }
+      ],
+      "result": "void",
+      "creates": "Snapshot",
+      "borrows": 0,
+      "preserves_views": true
+    },
+    {
+      "name": "forbid_child",
+      "symbol": "parent_child",
+      "parameters": [
+        {
+          "resource": "Parent"
+        }
+      ],
+      "result": "void",
+      "creates": "Forbid",
+      "borrows": 0,
+      "preserves_views": true
+    },
+    {
+      "name": "child_same",
+      "symbol": "child_same",
+      "parameters": [
+        {
+          "resource": "View"
+        }
+      ],
+      "result": "void",
+      "creates": "View",
+      "borrows": 0,
+      "preserves_views": true
+    },
+    {
+      "name": "child_read",
+      "symbol": "child_read",
+      "parameters": [
+        {
+          "resource": "View"
+        }
+      ],
+      "result": "i32",
+      "preserves_views": true
+    },
+    {
+      "name": "snapshot_read",
+      "symbol": "snapshot_read",
+      "parameters": [
+        {
+          "resource": "Snapshot"
+        }
+      ],
+      "result": "i32",
+      "preserves_views": true
+    },
+    {
+      "name": "forbid_read",
+      "symbol": "child_read",
+      "parameters": [
+        {
+          "resource": "Forbid"
+        }
+      ],
+      "result": "i32",
+      "preserves_views": true
+    },
+    {
+      "name": "static_read",
+      "symbol": "child_read",
+      "parameters": [
+        {
+          "resource": "Static"
+        }
+      ],
+      "result": "i32",
+      "preserves_views": true
+    },
+    {
+      "name": "static_child",
+      "symbol": "static_child",
+      "parameters": [],
+      "result": "void",
+      "creates": "Static",
+      "preserves_views": true
+    },
+    {
+      "name": "parents_live",
+      "symbol": "parents_live",
+      "parameters": [],
+      "result": "i32",
+      "preserves_views": true
+    },
+    {
+      "name": "context_enter",
+      "symbol": "context_enter",
+      "parameters": [
+        "i32"
+      ],
+      "result": "void",
+      "creates": "Context"
+    },
+    {
+      "name": "context_child",
+      "symbol": "context_child",
+      "parameters": [
+        {
+          "resource": "Context",
+          "lifetime_only": true
+        }
+      ],
+      "result": "void",
+      "creates": "Snapshot",
+      "borrows": 0,
+      "preserves_views": true
+    },
+    {
+      "name": "project_child",
+      "symbol": "project_child",
+      "parameters": [
+        {
+          "resource": "Parent"
+        }
+      ],
+      "result": "void",
+      "creates": "View",
+      "borrows": 0,
+      "preserves_views": true,
+      "project": {
+        "parameter": 0,
+        "field": "child",
+        "address": true
+      }
+    },
+    {
+      "name": "visit_child",
+      "symbol": "visit_child",
+      "parameters": [
+        {
+          "resource": "View"
+        },
+        {
+          "callback": "Probe"
+        }
+      ],
+      "result": "void",
+      "preserves_views": true
+    },
+    {
+      "name": "keeper_new",
+      "symbol": "keeper_new",
+      "parameters": [
+        {
+          "resource": "View",
+          "retained": true
+        }
+      ],
+      "result": "void",
+      "preserves_views": true,
+      "creates": "Keeper"
+    },
+    {
+      "name": "keeper_read",
+      "symbol": "keeper_read",
+      "parameters": [
+        {
+          "resource": "Keeper"
+        }
+      ],
+      "result": "i32",
+      "preserves_views": true
+    },
+    {
+      "name": "child_output",
+      "symbol": "child_output",
+      "parameters": [
+        {
+          "resource": "Parent"
+        },
+        {
+          "out": "i32"
+        }
+      ],
+      "result": "void",
+      "preserves_views": true,
+      "creates": "View",
+      "borrows": 0
+    },
+    {
+      "name": "invalid_snapshot",
+      "symbol": "invalid_snapshot",
+      "parameters": [
+        {
+          "resource": "Parent",
+          "lifetime_only": true
+        }
+      ],
+      "result": "void",
+      "creates": "Snapshot",
+      "borrows": 0,
+      "preserves_views": true
+    },
+    {
+      "name": "child_bytes",
+      "symbol": "child_bytes",
+      "parameters": [
+        {
+          "resource": "Parent"
+        },
+        {
+          "buffer": "u8",
+          "length": "i32",
+          "output": true
+        }
+      ],
+      "result": "void",
+      "creates": "View",
+      "borrows": 0,
+      "preserves_views": true
+    }
+  ],
+  "callbacks": [
+    {
+      "name": "Probe",
+      "method": "probe",
+      "parameters": [],
+      "result": "void",
+      "delivery": "direct"
+    }
+  ]
+}
