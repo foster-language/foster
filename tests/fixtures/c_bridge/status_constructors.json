@@ -221,6 +221,13 @@
       "preserves_views": true
     },
     {
+      "name": "status_checked",
+      "symbol": "status_checked",
+      "parameters": ["i32", {"out": "i32"}],
+      "result": "void",
+      "status": {"type": "i32", "success": 1}
+    },
+    {
       "name": "status_live",
       "symbol": "status_live",
       "parameters": [],

@@ -734,7 +734,19 @@ once. Borrowed resource outputs retain their declared lifetime/close rules.
 
 This contract applies to one ordinary resource output. It cannot create context
 markers or collection wrappers, use projections, or consume input resources;
-those need separate native ownership/transfer rules. Native status failures use
-the normal bridge operation error (`CError`); this contract does not add native
-status-to-error mappings or an extra status return field. Header imports accept
+those need separate native ownership/transfer rules. Header imports accept
 these reviewed contracts and report their native symbols as reviewed coverage.
+
+### Native status on ordinary operations
+
+An operation with logical `result: "void"` can declare `"status": {"type": "i32", "success": 0}`.
+The native return type and exact success value follow the constructor rules. Success returns
+the usual copied outputs, or unit when there are none. On failure, both this contract and
+status-returning constructors report the native code in `CError.status` and the bridge
+diagnostic in `CError.message`. Boolean codes use 0 or 1. Unsigned 64-bit codes preserve
+their bit pattern in Foster's signed `Int`. Outputs are available only on success.
+
+
+At the bridge ABI boundary, call status 7 with an output length of exactly eight
+bytes carries the native failure code in one little-endian slot. The host copies
+that slot into response envelope tag 2, followed by the UTF-8 diagnostic.

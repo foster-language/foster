@@ -590,7 +590,7 @@ fn exchange_inner(
     payload: &[u8],
     buffer: Option<BorrowedBuffer<'_>>,
 ) -> Vec<u8> {
-    response((|| {
+    let result = (|| {
         if payload.len() > LIMIT {
             return Err("invalid C wire payload length".into());
         }
@@ -738,6 +738,15 @@ fn exchange_inner(
             if let Some(message) = RESOURCE_ERROR.with(|error| error.borrow_mut().take()) {
                 return Err(message);
             }
+            if status == 7 && length == 8 {
+                // Tag 2 carries the native status bits followed by the bridge diagnostic.
+                let mut packet = vec![2];
+                packet.extend_from_slice(&output[..8]);
+                packet.extend_from_slice(
+                    format!("C bridge operation {operation} failed (native status)").as_bytes(),
+                );
+                return Ok(packet);
+            }
             return Err(format!("C bridge operation {operation} failed ({status})"));
         }
         if length > output.len() as u64 {
@@ -765,12 +774,13 @@ fn exchange_inner(
             });
             let mut result = token.to_le_bytes().to_vec();
             result.extend_from_slice(&output[..length as usize]);
-            Ok(result)
+            Ok(response(Ok(result)))
         } else {
             output.truncate(length as usize);
-            Ok(output)
+            Ok(response(Ok(output)))
         }
-    })())
+    })();
+    result.unwrap_or_else(|error| response(Err(error)))
 }
 
 /// Returns [consumed byte, signed little-endian status]. A failed close may

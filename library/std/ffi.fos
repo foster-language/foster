@@ -64,7 +64,7 @@ impl CHost {
     static func decode_float(value: &Bytes) -> Float = intrinsic("c.decode_float")
 }
 
-/// A bridge or C operation failure. Native close codes appear in `status`;
+/// A bridge or C operation failure. Native operation and close codes appear in `status`;
 /// validation/loading failures use zero and explain the failure in `message`.
 pub type CError {
     pub message: String, pub status: Int
@@ -550,6 +550,9 @@ func decode_response(octets: &Bytes) -> Result<CValue, CError> {
     branch {
         octets[0] == Byte.unchecked(0) -> Result.Ok(CValue {
             data: move payload
+        })
+        octets[0] == Byte.unchecked(2) && payload.length() >= 8 -> Result.Error(CError {
+            message: String.from_utf8(payload.slice(8, payload.length())).unwrap_or("C operation failure"), status: CHost.decode_int(payload.slice(0, 8))
         })
         _ -> Result.Error(CError {
             message: String.from_utf8(move payload).unwrap_or("C bridge failure"), status: 0

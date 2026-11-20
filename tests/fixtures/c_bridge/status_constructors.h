@@ -15,5 +15,6 @@ _Bool status_value_valid(StatusValue);
 int32_t status_read(StatusOwner *);
 int32_t status_value_read(StatusValue);
 int32_t status_view_read(const StatusOwner *);
+int32_t status_checked(int32_t, int32_t *);
 int32_t status_live(void);
 int32_t status_destroyed(void);

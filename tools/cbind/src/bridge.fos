@@ -326,7 +326,7 @@ impl Contract {
     func extended(node: &Int) -> Bool {
         let result = self.ty(self.member(node, "result"))
         let creates = self.string(node, "creates", false)
-        if self.member(node, "constructor") >= 0 return true
+        if self.member(node, "constructor") >= 0 || self.member(node, "status") >= 0 return true
         if !creates.empty?() && self.member(self.resource(creates), "collection") >= 0 return true
         return true if result == "c_string" || result.starts_with?("~") || self.boolean(node, "borrowed_result") || !self.string(node, "length_type", false).empty?()
         for parameter in self.array(node, "parameters", false) {
@@ -602,7 +602,7 @@ impl Contract {
             }
         }
         for node in self.operations() {
-            self.fields(node, "name symbol parameters result receiver creates release documentation parameter_names length_type borrowed_result max_length receiver_pointer release_count project borrows preserves_views constructor")
+            self.fields(node, "name symbol parameters result receiver creates release documentation parameter_names length_type borrowed_result max_length receiver_pointer release_count project borrows preserves_views constructor status")
             self.docs(node, "")
             let name = self.string(node, "name", true)
             check_name(name, operation_names)
@@ -701,10 +701,16 @@ impl Contract {
                 }
             }
             let constructor = self.member(node, "constructor")
+            let status = self.member(node, "status")
+            if status >= 0 {
+                assert(constructor < 0 && self.string(node, "creates", false).empty?() && result_type == "void" && self.member(node, "project") < 0, "status operations require a void logical result and cannot create or project resources")
+                self.fields(status, "type success")
+                self.status_success(status, "type")
+            }
             if constructor >= 0 {
                 assert(resource_outputs == 1, "status constructors require exactly one resource output")
                 self.fields(constructor, "status success failure")
-                self.constructor_success(constructor)
+                self.status_success(constructor, "status")
                 assert(["destroy", "discard"].contains?(self.string(constructor, "failure", true)), "constructor failure requires destroy or discard cleanup")
                 let resource = self.resource(self.string(node, "creates", true))
                 assert(!self.boolean(resource, "context") && self.member(resource, "collection") < 0 && self.member(node, "project") < 0, "status constructors require an ordinary native resource")
@@ -1325,17 +1331,29 @@ impl Contract {
             by_value -> " free(" + place + ");" _ -> ""
         }
     }
-    func c_create(name: &String, call: &String, before: &String) -> String {
+    func c_create(name: &String, call: &String, before: &String, transfers: &String, extended: &Bool) -> String {
         let resource = self.resource(name)
         let ty = self.native_resource(resource)
         let by_value = self.boolean(resource, "by_value")
         let context = self.boolean(resource, "context")
-        let code = branch {
-            context -> ty + " *owned=malloc(sizeof(*owned)); if(!owned) return 5; " + before + call + "; owned->active=1;\n"
-            by_value -> ty + " *owned=malloc(sizeof(*owned)); if(!owned) return 5; " + before + "*owned=" + call + ";\n"
-            _ -> before + ty + " *owned=" + call + "; if(!owned) return 4;\n"
+        let invalid = branch {
+            extended -> "{ status=4; goto cleanup; }" _ -> "return 4;"
         }
-        code + self.c_valid(resource, "return 4;") + "*created=(void*)owned; return 0;\n"
+        let allocation = branch {
+            extended -> "{ status=5; goto cleanup; }" _ -> "return 5;"
+        }
+        let code = branch {
+            context -> ty + " *owned=malloc(sizeof(*owned)); if(!owned) " + allocation + " " + before + call + "; owned->active=1;\n" + transfers
+            by_value -> ty + " *owned=malloc(sizeof(*owned)); if(!owned) " + allocation + " " + before + "*owned=" + call + ";\n" + transfers
+            _ -> before + ty + " *owned=" + call + ";" + transfers + " if(!owned) " + invalid + "\n"
+        }
+        code + self.c_adopt(resource, invalid)
+    }
+    func c_adopt(resource: &Int, invalid: &String) -> String {
+        self.c_valid(resource, invalid) + "*created=(void*)owned;\n"
+    }
+    func c_check_status(native: &String, call: &String, success: &String, failed: &String) -> String {
+        native + " native_status=" + call + "; if(native_status!=(" + native + ")" + success + ") { " + failed + "write64(out,(uint64_t)native_status); *length=8; status=7; goto cleanup; }\n"
     }
     func c_valid(resource: &Int, failure: &String) -> String {
         let valid = self.string(resource, "valid", false)
@@ -1351,8 +1369,8 @@ impl Contract {
             context -> "" by_value -> "*owned" _ -> "owned"
         } + ")) { " + self.c_destroy(resource, "owned") + " " + failure + " }\n"
     }
-    func constructor_success(node: &Int) -> String {
-        let ty = self.string(node, "status", true)
+    func status_success(node: &Int, key: &String) -> String {
+        let ty = self.string(node, key, true)
         assert(["bool", "i8", "u8", "i16", "u16", "i32", "u32", "i64", "u64", "long", "ulong"].contains?(ty), "constructor status must be boolean or integral")
         let item = self.member(node, "success")
         assert(item >= 0, "constructor requires a success value")
@@ -1646,7 +1664,9 @@ impl Contract {
         if types.empty?() {
             types.push("void")
         }
+        let status_contract = self.member(node, "status")
         let return_type = branch {
+            status_contract >= 0 -> self.c_type(self.string(status_contract, "type", true))
             constructor >= 0 -> self.c_type(self.string(constructor, "status", true))
             created_resource >= 0 && self.boolean(created_resource, "context") -> "void"
             collection >= 0 -> self.collection_type(created_resource) + "*"
@@ -1691,19 +1711,18 @@ impl Contract {
                     self.string(constructor, "failure", true) == "destroy" -> "if(owned) { " + self.c_destroy(created_resource, "owned") + " } "
                     by_value -> "free(owned); " _ -> ""
                 }
-                code = code + return_type + " native_status=" + call + "; if(native_status!=(" + return_type + ")" + self.constructor_success(constructor) + ") { " + failed + "owned=NULL; status=4; goto cleanup; }\n"
-                code = code + "if(!owned) { status=4; goto cleanup; }\n" + transfers + self.c_valid(created_resource, "owned=NULL; status=4; goto cleanup;") + "*created=(void*)owned;\n"
+                code = code + self.c_check_status(return_type, call, self.status_success(constructor, "status"), failed + "owned=NULL; ")
+                code = code + "if(!owned) { status=4; goto cleanup; }\n" + transfers + self.c_adopt(created_resource, "owned=NULL; status=4; goto cleanup;")
             }
             collection >= 0 -> {
                 let wrapper = self.string(created_resource, "c_type", true)
                 code = code + "owned=calloc(1,sizeof(" + wrapper + ")); if(!owned) { status=5; goto cleanup; } result=" + call + "; if(result_size<0 || (uint64_t)result_size>16777216/sizeof(" + self.collection_type(created_resource) + ") || (!result && result_size)) { status=4; goto cleanup; } owned->items=result; owned->count=result_size; *created=owned;\n"
             }
             !creates.empty?() -> {
-                let creation = self.c_create(creates, call, transfer_before).split(call + ";").join(call + ";\n" + transfers).split("return 0;").join("")
-                for status in [4, 5] {
-                    creation = (move creation).split("return " + status.as_string() + ";").join("{ status=" + status.as_string() + "; goto cleanup; }")
-                }
-                code = code + creation
+                code = code + self.c_create(creates, call, transfer_before, transfers, true)
+            }
+            status_contract >= 0 -> {
+                code = code + self.c_check_status(return_type, call, self.status_success(status_contract, "type"), "")
             }
             returns == "void" -> {
                 code = code + call + ";\n"
@@ -1950,7 +1969,7 @@ impl Contract {
         }
         let call = "target(" + arguments.join(",") + ")"
         output = output + branch {
-            !creates.empty?() -> self.c_create(creates, call, "")
+            !creates.empty?() -> self.c_create(creates, call, "", "", false) + "return 0;\n"
             result_type.starts_with?("@") -> {
                 let size = (self.slots(result_type, []) * 8).as_string()
                 ["if(capacity < ", size.copy(), ") return 5; ", return_type.copy(), " result=", call.copy(), ";\n", self.c_write(result_type, "result", 0), "*length=", size.copy(), "; return 0;\n"].join("")

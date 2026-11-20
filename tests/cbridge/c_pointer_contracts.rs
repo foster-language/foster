@@ -80,6 +80,21 @@ fn status_constructor_contracts_require_output_success_and_cleanup_rules() {
             "{mutation}"
         );
     }
+    for invalid in [
+        serde_json::json!({"type": "bool", "success": 1}),
+        serde_json::json!({"type": "i8", "success": 128}),
+        serde_json::json!({"type": "i32"}),
+    ] {
+        let mut manifest = original.clone();
+        let operation = manifest["operations"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|op| op["name"] == "status_checked")
+            .unwrap();
+        operation["status"] = invalid;
+        assert!(Manifest::parse(&manifest.to_string()).is_err());
+    }
     for (ty, value) in [
         ("i8", -128i64),
         ("u8", 255),

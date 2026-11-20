@@ -10,6 +10,13 @@ impl StatusObserver {
     }
 }
 func main() -> Result<Int, CError> {
+    assert((try status_checked(1)) == 42)
+    branch status_checked(0) {
+        Result.Error(error) -> {
+            assert(error.status == 0)
+        }
+        Result.Ok(_) -> panic("unexpected operation success")
+    }
     :pointer {
         let made = try status_open(0)
         assert(made.out2 == 17)
@@ -24,8 +31,18 @@ func main() -> Result<Int, CError> {
     }
     assert((try status_live()) == 0)
     let before = try status_destroyed()
-    assert(status_open(1).error?())
-    assert(status_open(2).error?())
+    branch status_open(1) {
+        Result.Error(error) -> {
+            assert(error.status == -7)
+        }
+        Result.Ok(_) -> panic("unexpected constructor success")
+    }
+    branch status_open(2) {
+        Result.Error(error) -> {
+            assert(error.status == -13)
+        }
+        Result.Ok(_) -> panic("unexpected constructor success")
+    }
     assert(status_open(3).error?())
     assert(status_open(4).error?())
     assert(status_open(2147483648).error?())

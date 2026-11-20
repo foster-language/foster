@@ -10,13 +10,17 @@ static StatusOwner *make(int32_t mode) {
     ++live;
     return owner;
 }
+int32_t status_checked(int32_t code, int32_t *out) {
+    *out = 42;
+    return code;
+}
 int32_t status_open(int32_t mode, StatusOwner **out, int32_t *metadata) {
     assert(*out == NULL);
     *metadata = 17;
     if (mode == 1) return -7;
     if (mode == 3) return 0;
     *out = make(mode);
-    return mode == 2 ? -7 : 0;
+    return mode == 2 ? -13 : 0;
 }
 _Bool status_box(StatusValue *out, int32_t mode) {
     assert(out->owner == NULL);
