@@ -29,3 +29,6 @@ int32_t sum_shaped(Shape,const int32_t *);
 int32_t strings_counted(int32_t,const char **);
 typedef struct InlineData { int32_t count; int32_t values[3]; char text[4]; } InlineData;
 InlineData inline_new(void);
+typedef struct Words { uint32_t words[2]; } Words;
+uint32_t *fixed_words(uint8_t *input, int32_t count);
+char *static_text(void);

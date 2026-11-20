@@ -576,8 +576,8 @@ A parameter `{"resource":"Animations","element":true}` adds an adjacent Foster
 then passes just the selected native element by value to C. `pointer:true` passes
 its address. Negative and out-of-range indexes fail before C runs. Elements are
 borrowed for that call and cannot be retained or consumed independently. Whole
-collection values are used only by projections; ordinary native operations use
-checked element parameters.
+collection values can be projected. Ordinary native operations use checked
+element parameters or a by-value wrapper declared in a reviewed C header.
 
 An operation can specify `project` to generate an accessor instead of requiring
 its `symbol` to exist in a header:
@@ -750,3 +750,8 @@ their bit pattern in Foster's signed `Int`. Outputs are available only on succes
 At the bridge ABI boundary, call status 7 with an output length of exactly eight
 bytes carries the native failure code in one little-endian slot. The host copies
 that slot into response envelope tag 2, followed by the UTF-8 diagnostic.
+
+For copied inputs, a reviewed non-const native pointer can receive a private writable
+copy while the Foster argument stays immutable. Fixed-size pointer results can populate
+a single-array-field record, and indexed collection projections can declare a zero
+fallback. See the [cbind contract examples](../tools/cbind/README.md#native-qualifiers-and-fixed-size-copied-results).

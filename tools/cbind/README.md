@@ -367,8 +367,8 @@ A parameter `{"resource":"Animations","element":true}` adds an adjacent Foster
 then passes just the selected native element by value to C. `pointer:true` passes
 its address. Negative and out-of-range indexes fail before C runs. Elements are
 borrowed for that call and cannot be retained or consumed independently. Whole
-collection values are used only by projections; ordinary native operations use
-checked element parameters.
+collection values can be projected. Ordinary native operations use checked
+element parameters or a by-value wrapper declared in a reviewed C header.
 
 An operation can specify `project` to generate an accessor instead of requiring
 its `symbol` to exist in a header:
@@ -395,6 +395,33 @@ collection elements. Closing the collection then leaves the copied owner valid.
 Header contracts accept generated projections, suppress owned collection element
 records, and account for explicit copy hooks as managed coverage functions.
 
+
+### Native qualifiers and fixed-size copied results
+
+A copied input buffer defaults to a const native pointer. Set `"const": false` on
+an input-only buffer when the native prototype takes writable storage. The bridge
+passes a private writable copy and discards any changes. `"mutable": true`
+continues to return the modified copy as an output. `"nonempty": true` rejects
+a zero element count before calling C, including for retained input copies.
+
+A copied `c_string` with `borrowed_result: true` defaults to native `const char *`.
+Use `"result_const": false` for a library-owned `char *`. Both declarations
+return an independent Foster string after the same bounded read and UTF-8 checks.
+
+A typed buffer result can name a Foster record using `into_record`. For example,
+`{"buffer":"u32","length":"i32","count":{"constant":4},"into_record":"Digest"}`
+returns a `Digest` whose single field has type `{"array":"u32","length":4}`.
+The field name comes from the record. Element types and lengths must agree.
+The usual result ownership contract controls copying and release.
+
+A collection may use `"declared": true` when its wrapper is already defined in
+a reviewed C header. The bridge checks the types of its `items` pointer and
+`count` field at C compile time. A native helper may accept that wrapper by
+value for the duration of its call. The collection resource owns the array.
+
+On a single-element numeric or boolean field projection, `"out_of_range":"zero"`
+inside `project` returns zero or false when the index is outside the collection.
+An invalid owner still fails. Other element operations retain their index checks.
 
 ## Borrowed native resources and context lifetimes
 

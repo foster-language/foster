@@ -397,7 +397,7 @@ fn pointer_contracts_require_bounds_directions_and_cleanup() {
         r#"{"name":"f","symbol":"f","result":{"buffer":"i32","length":"i32","borrowed":true},"release":"free"}"#,
         r#"{"name":"f","symbol":"f","result":{"buffer":"i32","length":"i32","retained":true},"release":"free"}"#,
         r#"{"name":"f","symbol":"f","result":{"buffer":"i32","length":"i32"},"release":"free","length_type":"i32"}"#,
-        r#"{"name":"f","symbol":"f","parameters":[{"buffer":"i32","length":"i32","const":true}],"result":"void"}"#,
+        r#"{"name":"f","symbol":"f","parameters":[{"buffer":"i32","length":"i32","mutable":true,"const":true}],"result":"void"}"#,
     ] {
         let source = format!(r#"{{"abi":1,"headers":[],"operations":[{operation}]}}"#);
         assert!(Manifest::parse(&source).is_err(), "{operation}");
@@ -1129,6 +1129,8 @@ fn flexible_contracts_reject_ambiguous_counts_and_unsafe_projection_ownership() 
         std::fs::read_to_string(root.join("tests/fixtures/c_bridge/flexible_arrays.json")).unwrap();
     let original: serde_json::Value = serde_json::from_str(&source).unwrap();
     for (operation, field, value) in [
+        ("fixed_words", "count", serde_json::json!({"constant": 3})),
+        ("fixed_words", "into_record", serde_json::json!("InlineData")),
         ("array_middle", "count_position", serde_json::json!(-1)),
         ("array_middle", "count_position", serde_json::json!(500)),
         ("array_sized", "count", serde_json::json!({"parameter":999})),

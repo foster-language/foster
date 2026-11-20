@@ -45,3 +45,11 @@ int32_t owned_parts(void) { return parts; }
 int32_t sum_shaped(Shape s,const int32_t *p) { int sum=0; for(int i=0;i<s.width*s.height;i++) sum+=p[i]; calls++; return sum; }
 int32_t strings_counted(int32_t n,const char **p) { int size=0; for(int i=0;i<n;i++) size+=(int)strlen(p[i]); calls++; return size; }
 InlineData inline_new(void) { return (InlineData){3,{40,41,42},{'o','k',0,0}}; }
+uint32_t *fixed_words(uint8_t *input, int32_t count) {
+    static uint32_t words[2];
+    assert(count == 1);
+    words[0] = input[0];
+    words[1] = ++input[0];
+    return words;
+}
+char *static_text(void) { static char text[] = "test"; return text; }
