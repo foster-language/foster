@@ -48,6 +48,37 @@ On Windows x64, explicit `__cdecl` declarations (including API macros such as SD
 `SDLCALL`) use the default calling convention. The importer recognizes Clang's
 trailing cdecl attribute while checking the original parameter and result types.
 
+A reviewed header operation can use `import` in place of a full signature.
+Omitted value parameters and scalar returns use the discovered C types and names.
+Annotate pointers by their exact native parameter names:
+
+```json
+{"name":"GetPosition","symbol":"get_position","import":{
+  "parameters":{"window":"borrow","x":"out","y":"out"}
+}}
+```
+
+`borrow` and `retain` select a registered pointer resource from its C type.
+Use `returns:"owned"` for an owning pointer constructor. A `context` resource
+adds a call-scoped, lifetime-only first parameter. An `optional_record` role
+accepts a `const Record *` as a borrowed Foster `Option<Record>`. Each argument
+has its own presence flag. Both input tags and present payloads are validated
+before the C call. Direct manifests can use `{"optional_record":"Record"}`.
+
+For functions returning allocated arrays, define a top-level `array_policies`
+object in the header contracts:
+
+```json
+{"array_policies":{"ids":{"count":"count","release":"free_ids","null_result":"error"}},
+ "operations":[{"name":"Devices","symbol":"devices","import":{"array_policy":"ids"}}]}
+```
+
+The importer infers the element and count types, omits the native output count
+from the Foster signature, and releases the allocation after copying. Include
+the release function in discovery. With `null_result:"error"` a null result
+fails even at zero count. With `"empty"` a null pointer and zero count produce
+an empty list. A non-null zero-length allocation is released under either policy.
+
 Without `--function`, the tool attempts the entire selected header: functions,
 value records, enum values, and active object-like macro constants. The report
 also accounts for unsupported type declarations, global variables, and macros.

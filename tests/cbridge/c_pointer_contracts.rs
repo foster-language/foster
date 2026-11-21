@@ -986,6 +986,7 @@ fn flexible_counts_strings_and_owned_projections_work_in_both_backends() {
     let sized_op = operation("array_sized");
     let shape_op = operation("sum_shaped");
     let children_op = operation("children_load");
+    let optional_op = operation("optional_shapes");
     let bridge_path = output
         .with_extension("bridge.c")
         .to_string_lossy()
@@ -1048,6 +1049,13 @@ int main(void) {{
     put(input,1); put(input+8,3); put(input+16,2); put(input+24,10); put(input+32,12);
     assert(foster_c_call({shape_op},NULL,input,40,out,128,&length,&created)==3);
     assert(!outstanding && array_calls()==calls);
+    put(input,2);
+    assert(foster_c_call({optional_op},NULL,input,8,out,128,&length,&created)==2);
+    put(input,1);
+    assert(foster_c_call({optional_op},NULL,input,16,out,128,&length,&created)==2);
+    put(input,0); put(input+8,0);
+    assert(foster_c_call({optional_op},NULL,input,24,out,128,&length,&created)==2);
+    assert(array_calls()==calls);
     put(input,20); fail_after=0;
     assert(foster_c_call({children_op},NULL,input,8,out,128,&length,&created)==5);
     assert(!created && !outstanding && array_calls()==calls && owned_parts()==0);

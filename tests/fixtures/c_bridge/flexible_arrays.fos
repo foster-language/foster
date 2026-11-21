@@ -134,5 +134,15 @@ func main() -> Result<Int, CError> {
     assert((try pair_count(pair)) == 3 && (try owned_parts()) == 2)
     try pair.close()
     assert((try owned_parts()) == 0)
+    let shape = Shape {width: 2, height: 3}
+    assert((try optional_shapes(Option.None,Option.None)) == 30)
+    assert((try optional_shapes(Option.Some(shape.copy()),Option.None)) == 22)
+    assert((try optional_shapes(Option.None,Option.Some(shape.copy()))) == 13)
+    assert((try optional_shapes(Option.Some(shape.copy()),Option.Some(shape.copy()))) == 5)
+    let before_ids = try array_releases()
+    assert(enumerated_ids(-1).error?())
+    assert((try enumerated_ids(0)).empty?())
+    assert((try enumerated_ids(1))[1] == 42)
+    assert((try array_releases()) == before_ids + 2)
     Result.Ok(42)
 }

@@ -162,7 +162,7 @@ impl Contract {
         assert(self.nodes[node].kind == "bool", "expected boolean for " + key)
         self.nodes[node].text == "true"
     }
-    func fields(object: &Int, allowed: &String) {
+    pub func fields(object: &Int, allowed: &String) {
         assert(object >= 0 && self.nodes[object].kind == "object", "expected manifest object")
         let names = allowed.copy().split(" ")
         for node in self.children(object) {
@@ -178,6 +178,10 @@ impl Contract {
                 move value
             }
             "object" -> {
+                if self.member(node,"optional_record") >= 0 {
+                    self.fields(node,"optional_record")
+                    return "?@" + self.string(node,"optional_record",true)
+                }
                 if self.member(node, "out_resource") >= 0 {
                     self.fields(node, "out_resource")
                     return ">" + self.string(node, "out_resource", true)
@@ -206,7 +210,7 @@ impl Contract {
                     }
                 }
                 if self.member(node, "buffer") >= 0 {
-                    self.fields(node, "buffer length mutable output borrowed const retained count count_position max_length string_const into_record nonempty")
+                    self.fields(node, "buffer length mutable output borrowed const retained count count_position max_length string_const into_record nonempty null_result")
                     let element = self.ty(self.member(node, "buffer"))
                     assert(!element.starts_with?("["), "buffer elements must be scalars or value records")
                     if !["u8", "char", "void", "c_string"].contains?(element) self.slots(element, [])
@@ -293,7 +297,7 @@ impl Contract {
         let count = 0
         for parameter in self.array(node, "parameters", false) {
             let ty = self.ty(parameter)
-            return "CArguments.empty()" if ty == "bytes" || ty == "c_string" || ty.starts_with?("^")
+            return "CArguments.empty()" if ty.starts_with?("?") || ty == "bytes" || ty == "c_string" || ty.starts_with?("^")
             if ty.starts_with?("~") {
                 return "CArguments.empty()" if !self.boolean(parameter, "borrowed")
                 continue
@@ -331,7 +335,7 @@ impl Contract {
         return true if result == "c_string" || result.starts_with?("~") || self.boolean(node, "borrowed_result") || !self.string(node, "length_type", false).empty?()
         for parameter in self.array(node, "parameters", false) {
             let ty = self.ty(parameter)
-            return true if ty.starts_with?("&") || ty.starts_with?("!") || ty.starts_with?("~") || ty.starts_with?("^") || ty.starts_with?("%")
+            return true if ty.starts_with?("?") || ty.starts_with?("&") || ty.starts_with?("!") || ty.starts_with?("~") || ty.starts_with?("^") || ty.starts_with?("%")
         }
         false
     }
@@ -435,7 +439,7 @@ impl Contract {
                 count
             }
             _ -> {
-                assert(!ty.starts_with?(">") && !ty.starts_with?("&") && !ty.starts_with?("!") && !ty.starts_with?("~") && !ty.starts_with?("^") && !ty.starts_with?("%"), "pointer contracts are only valid on operation parameters")
+                assert(!ty.starts_with?("?") && !ty.starts_with?(">") && !ty.starts_with?("&") && !ty.starts_with?("!") && !ty.starts_with?("~") && !ty.starts_with?("^") && !ty.starts_with?("%"), "pointer contracts are only valid on operation parameters")
                 branch {
                     ty.starts_with?("$") -> {
                         self.enum_type(ty)
@@ -628,10 +632,11 @@ impl Contract {
             operation_names.push(move name)
             assert(identifier(self.string(node, "symbol", true)), "invalid C operation identifier")
             let result_type = self.ty(self.member(node, "result"))
-            assert(!result_type.starts_with?(">") && !result_type.starts_with?("&") && !result_type.starts_with?("!") && !result_type.starts_with?("^") && !result_type.starts_with?("%"), "pointer direction contracts are parameters only")
+            assert(!result_type.starts_with?("?") && !result_type.starts_with?(">") && !result_type.starts_with?("&") && !result_type.starts_with?("!") && !result_type.starts_with?("^") && !result_type.starts_with?("%"), "pointer direction contracts are parameters only")
             if result_type.starts_with?("~") {
                 let result = self.member(node, "result")
-                self.fields(result, "buffer length const count count_position max_length into_record")
+                self.fields(result, "buffer length const count count_position max_length into_record null_result")
+                if self.member(result,"null_result") >= 0 assert(["error","empty"].contains?(self.string(result,"null_result",true)) && self.ty(self.member(result,"buffer")) != "c_string", "null_result requires a typed array and error or empty")
                 if self.member(result, "into_record") >= 0 {
                     let record = self.record("@" + self.string(result, "into_record", true))
                     let fields = self.array(record, "fields", true)
@@ -667,6 +672,8 @@ impl Contract {
             let resource_outputs = 0
             for parameter in self.array(node, "parameters", false) {
                 let ty = self.ty(parameter)
+                if ty.starts_with?("?") self.slots(ty.slice(1,ty.length()),[])
+                assert(self.member(parameter,"null_result") < 0, "null_result applies only to results")
                 if ty.starts_with?(">") {
                     resource_outputs = resource_outputs + 1
                     assert(ty.slice(1, ty.length()) == self.string(node, "creates", true), "resource output must match creates")
@@ -1800,6 +1807,12 @@ impl Contract {
                     arguments.push("foster_cb_" + name)
                     arguments.push("(void*)(uintptr_t)" + place)
                 }
+                ty.starts_with?("?") -> {
+                    let base = ty.slice(1,ty.length())
+                    types.push("const " + self.c_type(base) + "*")
+                    parse = parse + self.c_type(base) + " " + place + "={0}; uint64_t " + place + "_present; if(!read64(&input,&remaining,&" + place + "_present) || " + place + "_present>1) return 2; if(" + place + "_present){\n" + self.c_read(base,place) + "}\n"
+                    arguments.push(place + "_present ? &" + place + " : NULL")
+                }
                 ty.starts_with?("&") || ty.starts_with?("!") -> {
                     let base = ty.slice(1, ty.length())
                     types.push(self.c_type(base) + "*")
@@ -2088,6 +2101,7 @@ impl Contract {
                     let stride = branch {
                         element == "c_string" -> "8" _ -> (self.slots(element, []) * 8).as_string()
                     }
+                    if self.string(self.member(node,"result"),"null_result",false) == "error" code = code + "if(!result){status=4;goto cleanup;}\n"
                     code = code + "if(result_size<0 || (uint64_t)result_size>16777208/" + stride + " || (uint64_t)result_size>16777216/sizeof(" + self.c_type(element) + ") || (!result && result_size)) { status=4; goto cleanup; }\n"
                     length = "(uint64_t)result_size"
                 }
@@ -2693,6 +2707,11 @@ impl Contract {
                         _ -> ""
                     } + ")"
                 }
+                ty.starts_with?("?") -> {
+                    let base = ty.slice(1,ty.length())
+                    parameters.push(place + ": &Option<" + foster_type(base) + ">")
+                    arguments = arguments + "    branch " + place + ".as_ref() {\n        Option.None -> arguments.integer(0)\n        Option.Some(value) -> {\n            arguments.integer(1)\n" + self.foster_argument(base,"value") + "        }\n    }\n"
+                }
                 ty.starts_with?("&") -> ()
                 ty.starts_with?("~") -> {
                     let output_only = self.boolean(parameter, "output")
@@ -2913,7 +2932,13 @@ impl Contract {
             assert(!function_names.contains?(name), "duplicate generated Foster value " + name)
             function_names.push(move name)
         }
-        let output = "//! Generated C bindings. Rebuild with the native bridge.\nimport core.copy.Copy\nimport std.ffi.*\nimport core.buffer.Buffer\nimport core.bytes.Bytes\nimport core.string.String\nimport core.result.Result\nimport core.list.List\n\nfunc bridge() -> CBridge { CBridge.at(" + quoted(path) + ", " + quoted(schema) + ") }\n\n"
+        let optional_import = ""
+        for op in self.operations() {
+            for param in self.array(op,"parameters",false) {
+                if self.member(param,"optional_record") >= 0 optional_import = "import core.option.Option\n"
+            }
+        }
+        let output = "//! Generated C bindings. Rebuild with the native bridge.\n" + optional_import + "import core.copy.Copy\nimport std.ffi.*\nimport core.buffer.Buffer\nimport core.bytes.Bytes\nimport core.string.String\nimport core.result.Result\nimport core.list.List\n\nfunc bridge() -> CBridge { CBridge.at(" + quoted(path) + ", " + quoted(schema) + ") }\n\n"
         let shared_imports = ""
         for node in self.records() {
             let shared_module = self.string(node, "foster_module", false)

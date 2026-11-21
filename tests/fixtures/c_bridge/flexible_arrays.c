@@ -93,3 +93,17 @@ Part pair_build(int32_t mode, Part *second) {
     if(mode != 1) *second=part_clone((Part){&mode});
     return mode == 2 ? (Part){0} : part_clone((Part){&mode});
 }
+int32_t optional_shapes(const Shape *first, const Shape *second) {
+    calls++;
+    return (first ? first->width : 10) + (second ? second->height : 20);
+}
+int32_t *enumerated_ids(int32_t mode, int32_t *count) {
+    *count = mode == 1 ? 2 : 0;
+    if (mode < 0) return NULL;
+    int32_t *items = calloc(2,sizeof *items);
+    assert(items);
+    items[0]=23;
+    items[1]=42;
+    return items;
+}
+void release_ids(int32_t *items) { assert(items); releases++; free(items); }

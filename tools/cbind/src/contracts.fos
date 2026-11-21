@@ -1,11 +1,8 @@
 //! Explicit ownership and pointer contracts layered over discovered declarations.
-import std.iter as iter
 import core.list.List
 
 import core.string.String
 import core.string.StringBuilder
-
-import std.iter.map
 
 import bridge.*
 
@@ -21,6 +18,122 @@ func mentions(tree: &Contract, node: &Int, names: &List<String>) -> Bool {
     false
 }
 
+// Partial contracts can only refine an ordinary, fully discovered prototype.
+func pointee(spelling: &String) -> String {
+    assert(spelling.ends_with?("*"),"expected a native pointer: " + spelling)
+    spelling.slice(0,spelling.length()-1).trim()
+}
+func imported_owner(contracts: &Contract, spelling: &String) -> String {
+    let native = pointee(spelling).strip_prefix("struct ")
+    let matched = ""
+    for owner in contracts.array(0,"resources",false) {
+        if contracts.string(owner,"c_type",true).strip_prefix("struct ") == native && !contracts.boolean(owner,"by_value") {
+            assert(matched.empty?(),"ambiguous resource type requires a full signature: " + spelling)
+            matched = contracts.string(owner,"name",true)
+        }
+    }
+    assert(!matched.empty?(),"no registered pointer resource for " + spelling)
+    move matched
+}
+func partial_operation(contracts: &Contract, op: &Int, rows: &List<String>, types: &List<String>, records: &List<String>) -> String {
+    contracts.fields(op,"name symbol import documentation")
+    let spec = contracts.member(op,"import")
+    contracts.fields(spec,"parameters array_policy returns context")
+    let symbol = contracts.string(op,"symbol",true)
+    let fields = []
+    let names_json = "[]"
+    for row in rows {
+        if row.starts_with?("F\t" + symbol + "\t") fields = row.copy().split("\t")
+        if row.starts_with?("P\tF." + symbol + "\t") names_json = row.copy().split("\t")[2].copy()
+    }
+    assert(fields.length() >= 3,"partial contract needs a supported C declarator: " + symbol)
+    let names = bridge::decode_json(names_json)
+    let labels = names.children(0)
+    assert(labels.length() == fields.length()-3,"incomplete native parameter names")
+    let roles = contracts.member(spec,"parameters")
+    if roles >= 0 assert(contracts.nodes[roles].kind == "object","parameters must map native names to roles")
+    let used = 0
+    let parameters = []
+    let public_names = []
+    let context = contracts.string(spec,"context",false)
+    if !context.empty?() {
+        parameters.push("{\"resource\":" + bindings::quoted(context) + ",\"lifetime_only\":true}")
+        public_names.push(bindings::quoted("context"))
+    }
+    let policy_name = contracts.string(spec,"array_policy",false)
+    let policy = contracts.member(contracts.member(0,"array_policies"),policy_name)
+    let count = ""
+    if !policy_name.empty?() {
+        assert(policy >= 0,"unknown array policy " + policy_name)
+        count = contracts.string(policy,"count",true)
+    }
+    let count_position = -1
+    let length = ""
+    let index = 0
+    for label in labels {
+        let name = names.nodes[label].text.copy()
+        let native = fields[3+index].copy()
+        let role = contracts.string(roles,name,false)
+        if !role.empty?() used = used + 1
+        if !count.empty?() && name == count {
+            assert(role.empty?(),"array count cannot have another parameter role")
+            length = bindings::binding_type(pointee(native),types,records)
+            assert(["\"i32\"","\"u32\""].contains?(length),"unsupported array count pointer")
+            count_position = index
+            index = index + 1
+            continue
+        }
+        let ty = branch role {
+            "borrow" -> "{\"resource\":" + bindings::quoted(imported_owner(contracts,native)) + "}"
+            "retain" -> "{\"resource\":" + bindings::quoted(imported_owner(contracts,native)) + ",\"retained\":true}"
+            "out" -> {
+                let pointed = bindings::binding_type(pointee(native),types,records)
+                assert(!pointed.empty?() && pointed != "\"void\"","unsupported output pointee")
+                "{\"out\":" + pointed + "}"
+            }
+            "optional_record" -> {
+                let pointed = pointee(native)
+                assert(pointed.starts_with?("const "),"optional records require a const pointer")
+                let mapped = bindings::binding_type(pointed.strip_prefix("const "),types,records)
+                assert(mapped.starts_with?("{"),"expected pointer to a copied record")
+                let record = bridge::decode_json(mapped)
+                "{\"optional_record\":" + bindings::quoted(record.string(0,"record",true)) + "}"
+            }
+            "" -> bindings::binding_type(native,types,records)
+            _ -> panic("unknown parameter role " + role)
+        }
+        assert(!ty.empty?(),"unreviewed pointer or unsupported type: " + symbol + "." + name)
+        parameters.push(move ty)
+        public_names.push(bindings::quoted(name))
+        index = index + 1
+    }
+    assert(used == contracts.children(roles).length(),"unknown native parameter in " + symbol)
+    let result = ""
+    let extra = ""
+    let ownership = contracts.string(spec,"returns",false)
+    branch {
+        !policy_name.empty?() -> {
+            assert(ownership.empty?() && count_position >= 0,"array policy requires its named count and exclusive result ownership")
+            let element = bindings::binding_type(pointee(fields[2]),types,records)
+            assert(!element.empty?() && element != "\"void\"","unsupported array element")
+            let release = contracts.string(policy,"release",true)
+            assert(rows.contains?("F\t" + release + "\tvoid\tvoid *") || rows.contains?("F\t" + release + "\tvoid\t" + fields[2]),"array release must accept the native pointer")
+            result = "{\"buffer\":" + element + ",\"length\":" + length + ",\"count_position\":" + count_position.as_string() + ",\"null_result\":" + bindings::quoted(contracts.string(policy,"null_result",true)) + "}"
+            extra = ",\"release\":" + bindings::quoted(release)
+        }
+        ownership == "owned" -> {
+            extra = ",\"creates\":" + bindings::quoted(imported_owner(contracts,fields[2]))
+            result = "\"void\""
+        }
+        _ -> {
+            assert(ownership.empty?(),"unknown return ownership")
+            result = bindings::binding_type(fields[2],types,records)
+            assert(!result.empty?(),"pointer return requires explicit ownership")
+        }
+    }
+    if contracts.member(op,"documentation") >= 0 extra = extra + ",\"documentation\":" + contracts.json(contracts.member(op,"documentation"))
+    "{\"name\":" + bindings::quoted(contracts.string(op,"name",true)) + ",\"symbol\":" + bindings::quoted(symbol) + ",\"parameters\":[" + parameters.join(",") + "],\"parameter_names\":[" + public_names.join(",") + "],\"result\":" + result + extra + "}"
+}
 /// Merges reviewed operations and owners; unreviewed operations involving owned
 /// value types are removed instead of exposing a second, copyable ownership API.
 pub func apply(manifest: &String, report: &String, declarations: &String, source: &String) -> Generated {
@@ -28,27 +141,47 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
     let contracts = bridge::decode_json(source)
     assert(contracts.nodes[0].kind == "object", "contracts must be an object")
     for member in contracts.children(0) {
-        assert(["operations", "resources", "exclude", "callbacks"].contains?(contracts.nodes[member].key), "unknown contracts field " + contracts.nodes[member].key)
+        assert(["operations", "resources", "exclude", "callbacks","array_policies"].contains?(contracts.nodes[member].key), "unknown contracts field " + contracts.nodes[member].key)
+    }
+    let policies = contracts.member(0,"array_policies")
+    if policies >= 0 assert(contracts.nodes[policies].kind == "object","expected named array policies")
+    for policy in contracts.children(policies) {
+        contracts.fields(policy,"count release null_result")
+        assert(!contracts.string(policy,"count",true).empty?() && ["error","empty"].contains?(contracts.string(policy,"null_result",true)),"invalid counted array policy")
+    }
+    let rows = declarations.copy().split("\n")
+    let types = []
+    let record_names = []
+    for record in base.array(0,"records",false) {
+        record_names.push(base.string(record,"name",true))
     }
     let declared = []
     let declared_types = []
-    for row in declarations.copy().split("\n") {
+    for row in rows {
         let fields = row.copy().split("\t")
+        if fields.length() >= 3 && ["T","N","S"].contains?(fields[0]) types.push(row.copy())
         if fields.length() >= 3 && ["F", "R"].contains?(fields[0]) declared.push(fields[1].copy())
         if fields.length() >= 3 && fields[0] == "T"declared_types.push(fields[1].copy())
     }
     let replaced = []
-    let reviewed = iter::collect(map::map(contracts.array(0, "operations", false).into_iterator(), [& contracts, & declared, & replaced] (operation: Int) -> {
+    let reviewed = []
+    for operation in contracts.array(0,"operations",false) {
         let name = contracts.string(operation, "name", true)
         let symbol = contracts.string(operation, "symbol", true)
         assert(contracts.member(operation, "project") >= 0 || declared.contains?(symbol), """contract symbol was not discovered in the selected header: %symbol%""")
         assert(!replaced.contains?(name), """duplicate reviewed operation %name%""")
         replaced.push(name.copy())
         replaced.push(symbol.copy())
-        contracts.json(operation)
-    }))
+        reviewed.push(branch {
+            contracts.member(operation,"import") >= 0 -> partial_operation(contracts,operation,rows,types,record_names)
+            _ -> contracts.json(operation)
+        })
+    }
 
     let excluded = []
+    for policy in contracts.children(policies) {
+        excluded.push(contracts.string(policy,"release",true))
+    }
     for name in contracts.array(0, "exclude", false) {
         assert(contracts.nodes[name].kind == "string" && declared.contains?(contracts.nodes[name].text), "excluded function was not discovered")
         excluded.push(contracts.nodes[name].text.copy())

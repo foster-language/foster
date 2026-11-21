@@ -45,3 +45,6 @@ char **borrowed_strings(int32_t mode,int32_t *count);
 typedef struct PartPair { Part first, second; int32_t count; } PartPair;
 Part pair_build(int32_t mode, Part *second);
 _Bool pair_allowed(int32_t mode);
+int32_t optional_shapes(const Shape *first, const Shape *second);
+int32_t *enumerated_ids(int32_t mode, int32_t *count);
+void release_ids(int32_t *items);

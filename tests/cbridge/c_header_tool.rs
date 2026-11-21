@@ -69,10 +69,12 @@ fn header_contracts_import_status_constructors() {
             .unwrap()["status"],
         "reviewed"
     );
-    assert!(fs::read_to_string(output.with_extension("unsupported.txt"))
-        .unwrap()
-        .trim()
-        .is_empty());
+    assert!(
+        fs::read_to_string(output.with_extension("unsupported.txt"))
+            .unwrap()
+            .trim()
+            .is_empty()
+    );
 }
 #[cfg(all(windows, target_arch = "x86_64"))]
 #[test]
@@ -142,10 +144,12 @@ fn header_contracts_import_borrowed_resources_and_contexts() {
             .unwrap()["status"],
         "reviewed"
     );
-    assert!(fs::read_to_string(output.with_extension("unsupported.txt"))
-        .unwrap()
-        .trim()
-        .is_empty());
+    assert!(
+        fs::read_to_string(output.with_extension("unsupported.txt"))
+            .unwrap()
+            .trim()
+            .is_empty()
+    );
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]
@@ -200,7 +204,11 @@ fn cached_cbind(root: &std::path::Path) -> std::path::PathBuf {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let temporary = directory.join(format!("building-{}-{nonce}.exe", std::process::id()));
+    let thread = std::thread::current().id();
+    let temporary = directory.join(format!(
+        "building-{}-{thread:?}-{nonce}.exe",
+        std::process::id()
+    ));
     let compiled = Command::new(env!("CARGO_BIN_EXE_foster"))
         .arg("build")
         .arg(&sources)
@@ -824,6 +832,25 @@ fn header_contracts_generate_owned_collections_and_checked_accessors() {
         contracts.as_object_mut().unwrap().remove(field);
     }
     contracts["exclude"] = serde_json::json!(["free_ints", "strings_free", "text_free"]);
+    contracts["array_policies"] = serde_json::json!({
+        "ids": {"count":"count", "release":"release_ids", "null_result":"error"}
+    });
+    for op in contracts["operations"].as_array_mut().unwrap() {
+        match op["symbol"].as_str() {
+            Some("optional_shapes") => {
+                *op = serde_json::json!({
+                    "name":"optional_shapes", "symbol":"optional_shapes",
+                    "import":{"parameters":{"first":"optional_record","second":"optional_record"}}
+                })
+            }
+            Some("enumerated_ids") => {
+                *op = serde_json::json!({
+                    "name":"enumerated_ids", "symbol":"enumerated_ids", "import":{"array_policy":"ids"}
+                })
+            }
+            _ => {}
+        }
+    }
     let contracts_path = directory.join("contracts.json");
     fs::write(&contracts_path, contracts.to_string()).unwrap();
     let output = directory.join("flexible_header.dll");
@@ -868,4 +895,40 @@ fn header_contracts_generate_owned_collections_and_checked_accessors() {
             .iter()
             .any(|entry| entry["symbol"] == "part_clone" && entry["status"] == "managed")
     );
+    // Misspelled annotations must not fall back to an inferred pointer direction.
+    for (symbol, spec) in [
+        (
+            "optional_shapes",
+            serde_json::json!({"parameters":{"firzt":"optional_record","second":"optional_record"}}),
+        ),
+        (
+            "optional_shapes",
+            serde_json::json!({"parameters":{"first":"out","second":"optional_record"}}),
+        ),
+        (
+            "enumerated_ids",
+            serde_json::json!({"array_policy":"missing"}),
+        ),
+    ] {
+        let mut invalid = contracts.clone();
+        let ops = invalid["operations"].as_array_mut().unwrap();
+        let op = ops.iter_mut().find(|op| op["symbol"] == symbol).unwrap();
+        op["import"] = spec;
+        let path = directory.join("invalid-partial.json");
+        fs::write(&path, invalid.to_string()).unwrap();
+        let rejected = Command::new(cached_cbind(root))
+            .arg("--header")
+            .arg(fixture.join("flexible_arrays.h"))
+            .arg("--contracts")
+            .arg(&path)
+            .arg("--manifest-only")
+            .arg("--output")
+            .arg(directory.join("invalid-partial.dll"))
+            .output()
+            .unwrap();
+        assert!(
+            !rejected.status.success(),
+            "accepted invalid partial contract for {symbol}"
+        );
+    }
 }

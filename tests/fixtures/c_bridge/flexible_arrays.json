@@ -824,6 +824,32 @@
         "field": "width",
         "guard_field": "height"
       }
+    },
+    {
+      "name": "optional_shapes",
+      "symbol": "optional_shapes",
+      "parameters": [
+        {
+          "optional_record": "Shape"
+        },
+        {
+          "optional_record": "Shape"
+        }
+      ],
+      "result": "i32"
+    },
+    {
+      "name": "enumerated_ids",
+      "symbol": "enumerated_ids",
+      "parameters": [
+        "i32"
+      ],
+      "result": {
+        "buffer": "i32",
+        "length": "i32",
+        "null_result": "error"
+      },
+      "release": "release_ids"
     }
   ]
 }
