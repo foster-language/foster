@@ -56,11 +56,25 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
     // Projected accessors are generated locally. Their explicit deep-copy hooks
     // are managed bridge calls, just like resource destructors.
     for operation in contracts.array(0, "operations", false) {
+        let destroy = contracts.string(operation,"destroy",false)
+        if !destroy.empty?() {
+            assert(declared.contains?(destroy), "constructor destructor was not discovered: " + destroy)
+            excluded.push(destroy.copy())
+        }
         let project = contracts.member(operation, "project")
         let copy = contracts.string(project, "copy", false)
         if !copy.empty?() {
             assert(declared.contains?(copy), "projection copy function was not discovered: " + copy)
             excluded.push(copy.copy())
+        }
+    }
+    let copied_collections = []
+    for operation in contracts.array(0,"operations",false) {
+        let project = contracts.member(operation,"project")
+        if contracts.boolean(project,"element") {
+            let parameters = contracts.array(operation,"parameters",true)
+            assert(!parameters.empty?(), "whole-element projection requires a collection")
+            copied_collections.push(contracts.string(parameters[0],"resource",true))
         }
     }
     let blocked = []
@@ -70,7 +84,7 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
         let native = contracts.string(resource, "c_type", true)
         blocked.push(native.copy())
         let collection = contracts.member(resource, "collection")
-        if collection >= 0 {
+        if collection >= 0 && !copied_collections.contains?(contracts.string(resource,"name",true)) {
             native = contracts.string(collection, "element", true)
             blocked.push(native.copy())
         }

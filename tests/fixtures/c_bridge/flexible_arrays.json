@@ -96,6 +96,31 @@
       "c_type": "Part",
       "destroy": "part_free",
       "by_value": true
+    },
+    {
+      "name": "Integers",
+      "c_type": "FosterIntegers",
+      "by_value": true,
+      "destroy": "release_values",
+      "collection": {
+        "element": "int32_t",
+        "length": "i32",
+        "count": {
+          "parameter": 0
+        },
+        "destroy_count": false
+      }
+    },
+    {
+      "name": "MetadataList",
+      "c_type": "FosterMetadataList",
+      "by_value": true,
+      "destroy": "metadata_list_free",
+      "collection": {
+        "element": "Metadata",
+        "length": "i32",
+        "destroy_count": false
+      }
     }
   ],
   "operations": [
@@ -504,6 +529,73 @@
       "project": {
         "field": "value",
         "parameter": 0,
+        "out_of_range": "zero"
+      }
+    },
+    {
+      "name": "integer_values",
+      "symbol": "integer_values",
+      "parameters": [
+        "i32"
+      ],
+      "result": "void",
+      "creates": "Integers"
+    },
+    {
+      "name": "integer_item",
+      "symbol": "integer_item",
+      "parameters": [
+        {
+          "resource": "Integers",
+          "element": true
+        }
+      ],
+      "result": "i32",
+      "project": {
+        "parameter": 0,
+        "element": true,
+        "out_of_range": "zero"
+      }
+    },
+    {
+      "name": "pixel_item",
+      "symbol": "pixel_item",
+      "parameters": [
+        {
+          "resource": "Blob"
+        },
+        "i32"
+      ],
+      "result": "i32",
+      "project": {
+        "parameter": 0,
+        "field": "pixels",
+        "index": 1,
+        "count_field": "width"
+      }
+    },
+    {
+      "name": "metadata_list",
+      "symbol": "metadata_list",
+      "parameters": [],
+      "result": "void",
+      "creates": "MetadataList"
+    },
+    {
+      "name": "metadata_at",
+      "symbol": "metadata_at",
+      "parameters": [
+        {
+          "resource": "MetadataList",
+          "element": true
+        }
+      ],
+      "result": {
+        "record": "Metadata"
+      },
+      "project": {
+        "parameter": 0,
+        "element": true,
         "out_of_range": "zero"
       }
     }

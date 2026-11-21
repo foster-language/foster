@@ -8,6 +8,7 @@ fn status_constructor_contracts_require_output_success_and_cleanup_rules() {
     .unwrap();
     Manifest::parse(&original.to_string()).unwrap();
     for mutation in [
+        "unlisted_destroy",
         "no_contract",
         "no_output",
         "two_outputs",
@@ -29,6 +30,7 @@ fn status_constructor_contracts_require_output_success_and_cleanup_rules() {
         let mut manifest = original.clone();
         let operation = &mut manifest["operations"][0];
         match mutation {
+            "unlisted_destroy" => operation["destroy"] = serde_json::json!("status_alias_destroy"),
             "no_contract" => {
                 operation.as_object_mut().unwrap().remove("constructor");
             }
@@ -1168,6 +1170,9 @@ fn flexible_contracts_reject_ambiguous_counts_and_unsafe_projection_ownership() 
         "collection_by_value",
         "copy_missing",
         "projection_code",
+        "bad_index",
+        "bad_count_field",
+        "element_and_field",
     ] {
         let mut manifest = original.clone();
         match mutation {
@@ -1178,6 +1183,8 @@ fn flexible_contracts_reject_ambiguous_counts_and_unsafe_projection_ownership() 
                 let name = match mutation {
                     "retained_strings" | "mutable_strings" => "strings_join",
                     "consumed_element" => "child_sum",
+                    "bad_index" | "bad_count_field" => "pixel_item",
+                    "element_and_field" => "integer_item",
                     _ => "child_part",
                 };
                 let item = manifest["operations"]
@@ -1194,6 +1201,9 @@ fn flexible_contracts_reject_ambiguous_counts_and_unsafe_projection_ownership() 
                     "consumed_element" => {
                         item["parameters"][0]["consume"] = serde_json::json!(true)
                     }
+                    "bad_index" => item["project"]["index"] = serde_json::json!(0),
+                    "bad_count_field" => item["project"]["count_field"] = serde_json::json!("x[0]"),
+                    "element_and_field" => item["project"]["field"] = serde_json::json!("field"),
                     "copy_missing" => {
                         item["project"].as_object_mut().unwrap().remove("copy");
                     }

@@ -55,6 +55,18 @@ func main() -> Result<Int, CError> {
     assert(status_box(1).error?())
     assert(status_box(2).error?())
     assert(status_box(4).error?())
+    let start = try status_alias_count()
+    :aliases {
+        let first = try status_alias_box(0)
+        let second = try status_alias_box(0)
+        try first.close()
+        try first.close()
+        assert((try status_alias_count()) == start + 1)
+        assert((try status_value_read(second)) == 42)
+    }
+    assert(status_alias_box(2).error?())
+    assert(status_alias_box(4).error?())
+    assert((try status_alias_count()) == start + 4)
     assert(status_discard(1).error?())
     :discard_success {
         let value = try status_discard(0)

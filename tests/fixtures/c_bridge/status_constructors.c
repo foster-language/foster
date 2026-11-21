@@ -64,3 +64,7 @@ int32_t status_value_read(StatusValue value) { return status_read(value.owner); 
 int32_t status_view_read(const StatusOwner *owner) { return owner->value; }
 int32_t status_live(void) { return live; }
 int32_t status_destroyed(void) { return destroyed; }
+static int32_t aliases_destroyed;
+_Bool status_alias_box(StatusValue *out, int32_t mode) { return status_box(out, mode); }
+void status_alias_destroy(StatusValue value) { ++aliases_destroyed; status_value_destroy(value); }
+int32_t status_alias_count(void) { return aliases_destroyed; }

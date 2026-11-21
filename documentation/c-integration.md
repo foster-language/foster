@@ -755,3 +755,8 @@ For copied inputs, a reviewed non-const native pointer can receive a private wri
 copy while the Foster argument stays immutable. Fixed-size pointer results can populate
 a single-array-field record, and indexed collection projections can declare a zero
 fallback. See the [cbind contract examples](../tools/cbind/README.md#native-qualifiers-and-fixed-size-copied-results).
+
+Reviewed constructors can select per-instance cleanup for owned native values.
+Collection accessors can copy entire elements, and struct projections can index
+pointer fields using an explicit sibling count. See the
+[cbind ownership and indexing contracts](../tools/cbind/README.md#per-constructor-cleanup-and-collection-access).

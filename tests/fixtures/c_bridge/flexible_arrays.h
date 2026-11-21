@@ -32,3 +32,7 @@ InlineData inline_new(void);
 typedef struct Words { uint32_t words[2]; } Words;
 uint32_t *fixed_words(uint8_t *input, int32_t count);
 char *static_text(void);
+int32_t *integer_values(int32_t count);
+void release_values(int32_t *items);
+Metadata *metadata_list(int32_t *count);
+void metadata_list_free(Metadata *items);

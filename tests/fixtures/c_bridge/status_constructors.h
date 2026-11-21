@@ -18,3 +18,6 @@ int32_t status_view_read(const StatusOwner *);
 int32_t status_checked(int32_t, int32_t *);
 int32_t status_live(void);
 int32_t status_destroyed(void);
+_Bool status_alias_box(StatusValue *, int32_t);
+void status_alias_destroy(StatusValue);
+int32_t status_alias_count(void);

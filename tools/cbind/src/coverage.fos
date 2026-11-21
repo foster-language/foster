@@ -57,6 +57,10 @@ pub func generate(rows: &String, manifest: &String, reviewed: &String, diagnosti
                 }
             }
             for operation in tree.array(0, "operations", false) {
+                if tree.string(operation,"destroy",false) == name {
+                    status = "managed"
+                    detail = tree.string(operation,"name",true) + ".destroy"
+                }
                 let project = tree.member(operation, "project")
                 if tree.string(project, "copy", false) == name {
                     status = "managed"

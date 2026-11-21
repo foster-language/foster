@@ -18,7 +18,10 @@
       "c_type": "StatusValue",
       "by_value": true,
       "destroy": "status_value_destroy",
-      "valid": "status_value_valid"
+      "valid": "status_value_valid",
+      "alternate_destroy": [
+        "status_alias_destroy"
+      ]
     },
     {
       "name": "StatusView",
@@ -223,9 +226,17 @@
     {
       "name": "status_checked",
       "symbol": "status_checked",
-      "parameters": ["i32", {"out": "i32"}],
+      "parameters": [
+        "i32",
+        {
+          "out": "i32"
+        }
+      ],
       "result": "void",
-      "status": {"type": "i32", "success": 1}
+      "status": {
+        "type": "i32",
+        "success": 1
+      }
     },
     {
       "name": "status_live",
@@ -236,6 +247,30 @@
     {
       "name": "status_destroyed",
       "symbol": "status_destroyed",
+      "parameters": [],
+      "result": "i32"
+    },
+    {
+      "name": "status_alias_box",
+      "symbol": "status_alias_box",
+      "parameters": [
+        {
+          "out_resource": "StatusValue"
+        },
+        "i32"
+      ],
+      "result": "void",
+      "creates": "StatusValue",
+      "constructor": {
+        "status": "bool",
+        "success": true,
+        "failure": "destroy"
+      },
+      "destroy": "status_alias_destroy"
+    },
+    {
+      "name": "status_alias_count",
+      "symbol": "status_alias_count",
       "parameters": [],
       "result": "i32"
     }

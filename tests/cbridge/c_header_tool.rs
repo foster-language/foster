@@ -49,6 +49,7 @@ fn header_contracts_import_status_constructors() {
     for symbol in [
         "status_destroy",
         "status_value_destroy",
+        "status_alias_destroy",
         "status_valid",
         "status_value_valid",
     ] {

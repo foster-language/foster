@@ -423,6 +423,30 @@ On a single-element numeric or boolean field projection, `"out_of_range":"zero"`
 inside `project` returns zero or false when the index is outside the collection.
 An invalid owner still fails. Other element operations retain their index checks.
 
+### Per-constructor cleanup and collection access
+
+An owned by-value resource can list `"alternate_destroy":["ReleaseAlias"]` alongside its
+default `destroy`. A constructor selects a listed function with `"destroy":"ReleaseAlias"`.
+The bridge stores that function with the individual value and uses it on explicit close,
+drop, failed validity checks, and status-constructor failure with `failure:"destroy"`.
+Retained parents and backing buffers stay alive through cleanup. These resources cannot
+be passed as consuming inputs because the native recipient would lose the cleanup choice.
+
+A collection normally calls its destructor with the pointer and count. Set
+`"destroy_count":false` inside `collection` for a typed pointer-only deallocator or
+a `void (*)(void *)` deallocator. To copy an entire scalar or plain record, pass
+the collection as an element parameter and use `"project":{"parameter":0,"element":true}`.
+Adding `"out_of_range":"zero"` returns a zero scalar or zero-initialized record.
+
+An owned struct can expose a checked element of a pointer field with
+`"project":{"parameter":0,"field":"paths","index":1,"count_field":"count"}`.
+Parameter zero supplies the owner and parameter one supplies the integer index.
+The bridge checks the pointer, count, and index before indexing. The default failure
+is a bridge error. Scalar and record results also support the zero fallback. String
+elements use the usual borrowed string copy, scan bound and UTF-8 validation.
+The C header must declare a pointer and an integral count. A valid native count
+must describe the accessible allocation.
+
 ## Borrowed native resources and context lifetimes
 
 A borrowed resource owns only its opaque Foster registration, never the native

@@ -53,3 +53,17 @@ uint32_t *fixed_words(uint8_t *input, int32_t count) {
     return words;
 }
 char *static_text(void) { static char text[] = "test"; return text; }
+int32_t *integer_values(int32_t count) {
+    int32_t *items = calloc(count, sizeof *items);
+    if (items && count) items[0] = 42;
+    return items;
+}
+void release_values(int32_t *items) { free(items); }
+Metadata *metadata_list(int32_t *count) {
+    Metadata *items = malloc(sizeof *items);
+    assert(items);
+    *items = (Metadata){42, 0.5f};
+    *count = 1;
+    return items;
+}
+void metadata_list_free(Metadata *items) { free(items); }
