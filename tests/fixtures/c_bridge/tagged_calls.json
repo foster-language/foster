@@ -1,0 +1,17 @@
+{
+  "tagged_outputs": {
+    "sample": {
+      "native": "NativeSample", "tag": "tag", "destination": "tag",
+      "cases": [
+        {"tags":["FIRST"], "fields":{"value":"first.number"}},
+        {"tags":["SECOND"], "fields":{"value":"second.number"}}
+      ]
+    }
+  },
+  "import_rules": {"sum":{"parameters":{"items":{"count":"count"}}, "success":true}},
+  "operations": [
+    {"name":"sample", "symbol":"read_sample", "parameters":["i32"], "result":{"record":"Sample"}, "tagged_output":"sample", "on_false":"zero"},
+    {"name":"required", "symbol":"require_sample", "parameters":["i32"], "result":{"record":"Sample"}, "tagged_output":"sample", "on_false":"error"},
+    {"name":"sum", "symbol":"sum_samples", "import":{"rule":"sum","parameters":{"total":"out"}}}
+  ]
+}

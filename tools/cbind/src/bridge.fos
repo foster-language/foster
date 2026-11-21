@@ -330,7 +330,7 @@ impl Contract {
     func extended(node: &Int) -> Bool {
         let result = self.ty(self.member(node, "result"))
         let creates = self.string(node, "creates", false)
-        if self.member(node, "constructor") >= 0 || self.member(node, "status") >= 0 return true
+        if self.member(node,"tagged_output") >= 0 || self.member(node, "constructor") >= 0 || self.member(node, "status") >= 0 return true
         if !creates.empty?() && self.member(self.resource(creates), "collection") >= 0 return true
         return true if result == "c_string" || result.starts_with?("~") || self.boolean(node, "borrowed_result") || !self.string(node, "length_type", false).empty?()
         for parameter in self.array(node, "parameters", false) {
@@ -625,13 +625,21 @@ impl Contract {
             }
         }
         for node in self.operations() {
-            self.fields(node, "name symbol parameters result receiver creates release documentation parameter_names length_type borrowed_result max_length receiver_pointer release_count project borrows preserves_views constructor status result_const destroy copy_strings")
+            self.fields(node, "name symbol parameters result receiver creates release documentation parameter_names length_type borrowed_result max_length receiver_pointer release_count project borrows preserves_views constructor status result_const destroy copy_strings tagged_output on_false")
             self.docs(node, "")
             let name = self.string(node, "name", true)
             check_name(name, operation_names)
             operation_names.push(move name)
             assert(identifier(self.string(node, "symbol", true)), "invalid C operation identifier")
             let result_type = self.ty(self.member(node, "result"))
+            if self.member(node,"tagged_output") >= 0 {
+                assert(self.ty(self.member(node,"result")).starts_with?("@"),"tagged output requires a record result")
+                assert(["zero","error"].contains?(self.string(node,"on_false",true)),"expected tagged false policy")
+                for key in ["creates","project","constructor","status","release","borrows","receiver"] {
+                    assert(self.member(node,key) < 0,"incompatible tagged output contract")
+                }
+            }
+            if self.member(node,"on_false") >= 0 assert(self.member(node,"tagged_output") >= 0,"on_false requires a tagged output")
             assert(!result_type.starts_with?("?") && !result_type.starts_with?(">") && !result_type.starts_with?("&") && !result_type.starts_with?("!") && !result_type.starts_with?("^") && !result_type.starts_with?("%"), "pointer direction contracts are parameters only")
             if result_type.starts_with?("~") {
                 let result = self.member(node, "result")
@@ -1693,10 +1701,49 @@ impl Contract {
             _ -> "INT64_C(" + value.as_string() + ")"
         }
     }
+    func tagged_assignment(destination: &String, source: &String) -> String {
+        assert(identifier(destination),"invalid tagged destination")
+        let field = "event." + self.field_path(source)
+        let numeric = "_Generic((" + field + "),_Bool:1,char:1,signed char:1,unsigned char:1,short:1,unsigned short:1,int:1,unsigned int:1,long:1,unsigned long:1,long long:1,unsigned long long:1,float:1,double:1,default:0)"
+        "_Static_assert(" + numeric + ",\"tagged field must be numeric\"); result." + destination + "=" + field + ";\n"
+    }
+    func tagged_call(node: &Int, tagged: &Int, call: &String) -> String {
+        self.fields(tagged,"native tag destination cases")
+        let tag = self.field_path(self.string(tagged,"tag",true))
+        let code = "if(" + call + "){\n" + self.tagged_assignment(self.string(tagged,"destination",true),tag) + "switch(event." + tag + "){\n"
+        for arm in self.array(tagged,"cases",true) {
+            self.fields(arm,"tags fields")
+            let tags = self.array(arm,"tags",true)
+            assert(!tags.empty?(),"empty tagged case")
+            for label in tags {
+                let value = self.nodes[label].text.copy()
+                assert(identifier(value),"expected native tag constant")
+                code = code + "case " + value + ":\n"
+            }
+            let mapping = self.member(arm,"fields")
+            assert(mapping >= 0 && self.nodes[mapping].kind == "object","expected tagged field mappings")
+            for field in self.children(mapping) {
+                assert(self.nodes[field].key != self.string(tagged,"destination",true),"tag case cannot overwrite discriminator")
+                code = code + self.tagged_assignment(self.nodes[field].key,self.nodes[field].text)
+            }
+            code = code + "break;\n"
+        }
+        code + "default:break;}}" + branch self.string(node,"on_false",true) {
+            "error" -> "else {if(capacity<8){status=5; goto cleanup;} write64(out,0); *length=8; status=7; goto cleanup;}" _ -> ""
+        } + "\n"
+    }
     func c_extended(node: &Int, operation: &Int) -> String {
         let prefix = "case " + operation.as_string() + ": {\n"
         let types = []
         let arguments = []
+        let tagged = self.member(node,"tagged_output")
+        if tagged >= 0 {
+            let native = self.string(tagged,"native",true)
+            assert(identifier(native),"invalid tagged native type")
+            prefix = prefix + native + " event={0};\n"
+            types.push(native + "*")
+            arguments.push("&event")
+        }
         let parse = ""
         let allocate = ""
         let cleanup = ""
@@ -1990,6 +2037,7 @@ impl Contract {
         }
         let status_contract = self.member(node, "status")
         let return_type = branch {
+            tagged >= 0 -> "bool"
             status_contract >= 0 -> self.c_type(self.string(status_contract, "type", true))
             constructor >= 0 -> self.c_type(self.string(constructor, "status", true))
             created_resource >= 0 && self.boolean(created_resource, "context") -> "void"
@@ -2011,6 +2059,7 @@ impl Contract {
         let call = "target(" + arguments.join(",") + ")"
         // Result storage is declared before jumps caused by allocation failures.
         let result_declaration = branch {
+            tagged >= 0 -> self.c_type(returns) + " result={0};\n"
             collection >= 0 -> return_type + " result=NULL; " + self.string(created_resource, "c_type", true) + " *owned=NULL;\n"
             self.string(project,"out_of_range",false) == "empty" -> return_type + " result=\"\";\n"
             returns == "void" -> "" _ -> return_type + " result={0};\n"
@@ -2068,6 +2117,7 @@ impl Contract {
             !creates.empty?() -> {
                 code = code + self.c_create(node, creates, call, transfer_before, transfers, true)
             }
+            tagged >= 0 -> { code = code + self.tagged_call(node,tagged,call) }
             status_contract >= 0 -> {
                 code = code + self.c_check_status(return_type, call, self.status_success(status_contract, "type"), "")
             }

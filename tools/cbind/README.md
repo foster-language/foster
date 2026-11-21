@@ -674,3 +674,24 @@ the usual copied outputs, or unit when there are none. On failure, both this con
 status-returning constructors report the native code in `CError.status` and the bridge
 diagnostic in `CError.message`. Boolean codes use 0 or 1. Unsigned 64-bit codes preserve
 their bit pattern in Foster's signed `Int`. Outputs are available only on success.
+
+### Shared rules, counted inputs, and tagged outputs
+
+A partial import can select a named `import_rules` entry with `"rule":"name"`.
+Its parameter roles combine with operation-specific roles. Duplicate roles and
+unknown parameter names are errors. Set `success` in a rule to the exact native
+success value to expose copied outputs only on success. Each operation opts in
+by name. A role such as `"points":{"count":"count"}` pairs a const element
+pointer with the immediately following signed or unsigned 32-bit count. The
+Foster caller supplies one list and the generated bridge derives its length.
+
+A reviewed operation can reference a named `tagged_outputs` mapping using
+`tagged_output`. The native function returns a boolean and fills its first
+argument, a pointer to the mapping's `native` type. The remaining arguments
+follow the ordinary contract. The logical result is a copied value record.
+The discriminator field path `tag` is copied to `destination`. Each entry in
+`cases` lists native tag constants and maps destination fields to numeric
+source field paths for those tags. Unmatched tags preserve the discriminator
+and leave the payload zeroed. Every operation chooses `on_false` explicitly:
+`zero` returns a zeroed record and `error` reports the false native status.
+See the [tested contracts](../../tests/fixtures/c_bridge/tagged_calls.json).

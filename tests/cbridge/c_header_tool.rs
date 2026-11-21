@@ -932,3 +932,48 @@ fn header_contracts_generate_owned_collections_and_checked_accessors() {
         );
     }
 }
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[test]
+fn shared_import_rules_and_tagged_union_outputs() {
+    use std::{fs, process::Command};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let fixture = root.join("tests/fixtures/c_bridge");
+    let directory = root.join("target/tagged-header-test");
+    fs::create_dir_all(&directory).unwrap();
+    let output = directory.join("tagged.dll");
+    let generated = Command::new(cached_cbind(root))
+        .arg("--header")
+        .arg(fixture.join("tagged_calls.h"))
+        .arg("--source")
+        .arg(fixture.join("tagged_calls.c"))
+        .arg("--contracts")
+        .arg(fixture.join("tagged_calls.json"))
+        .args([
+            "--function",
+            "read_sample",
+            "--function",
+            "require_sample",
+            "--function",
+            "sum_samples",
+        ])
+        .arg("--output")
+        .arg(&output)
+        .output()
+        .unwrap();
+    assert!(
+        generated.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&generated.stdout),
+        String::from_utf8_lossy(&generated.stderr)
+    );
+    let program = fs::read_to_string(output.with_extension("fos")).unwrap()
+        + "\n"
+        + &fs::read_to_string(fixture.join("tagged_calls.fos")).unwrap();
+    assert_eq!(
+        foster::vm::run(&foster::compile(&program).unwrap())
+            .unwrap()
+            .to_string(),
+        "Result.Ok(42)"
+    );
+}

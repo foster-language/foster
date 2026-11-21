@@ -1,0 +1,11 @@
+func main() -> Result<Int, CError> {
+    let first = try sample(1)
+    let second = try sample(2)
+    let unknown = try sample(0)
+    let absent = try sample(-1)
+    assert(first.tag == 1 && first.value == 17 && second.tag == 2 && second.value == 42)
+    assert(unknown.tag == 9 && unknown.value == 0 && absent.tag == 0 && absent.value == 0)
+    assert((try sum([first, second])) == 59)
+    assert(sum([]).error?() && required(-1).error?())
+    Result.Ok(42)
+}

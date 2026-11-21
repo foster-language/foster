@@ -18,6 +18,17 @@ func mentions(tree: &Contract, node: &Int, names: &List<String>) -> Bool {
     false
 }
 
+func tagged_operation(contracts: &Contract, operation: &Int) -> String {
+    let mapping = contracts.member(contracts.member(0,"tagged_outputs"),contracts.string(operation,"tagged_output",true))
+    assert(mapping >= 0,"unknown tagged output")
+    let parts = []
+    for item in contracts.children(operation) {
+        if contracts.nodes[item].key != "tagged_output" parts.push(bindings::quoted(contracts.nodes[item].key) + ":" + contracts.json(item))
+    }
+    parts.push("\"tagged_output\":" + contracts.json(mapping))
+    "{" + parts.join(",") + "}"
+}
+
 // Partial contracts can only refine an ordinary, fully discovered prototype.
 func pointee(spelling: &String) -> String {
     assert(spelling.ends_with?("*"),"expected a native pointer: " + spelling)
@@ -38,7 +49,7 @@ func imported_owner(contracts: &Contract, spelling: &String) -> String {
 func partial_operation(contracts: &Contract, op: &Int, rows: &List<String>, types: &List<String>, records: &List<String>) -> String {
     contracts.fields(op,"name symbol import documentation")
     let spec = contracts.member(op,"import")
-    contracts.fields(spec,"parameters array_policy returns context")
+    contracts.fields(spec,"parameters array_policy returns context rule")
     let symbol = contracts.string(op,"symbol",true)
     let fields = []
     let names_json = "[]"
@@ -52,6 +63,11 @@ func partial_operation(contracts: &Contract, op: &Int, rows: &List<String>, type
     assert(labels.length() == fields.length()-3,"incomplete native parameter names")
     let roles = contracts.member(spec,"parameters")
     if roles >= 0 assert(contracts.nodes[roles].kind == "object","parameters must map native names to roles")
+    let rule_name = contracts.string(spec,"rule",false)
+    let rule = contracts.member(contracts.member(0,"import_rules"),rule_name)
+    assert(rule_name.empty?() || rule >= 0,"unknown import rule " + rule_name)
+    let shared = contracts.member(rule,"parameters")
+    let status = contracts.member(rule,"success")
     let used = 0
     let parameters = []
     let public_names = []
@@ -70,11 +86,34 @@ func partial_operation(contracts: &Contract, op: &Int, rows: &List<String>, type
     let count_position = -1
     let length = ""
     let index = 0
-    for label in labels {
+    while index < labels.length() {
+        let label = labels[index]
         let name = names.nodes[label].text.copy()
         let native = fields[3+index].copy()
-        let role = contracts.string(roles,name,false)
-        if !role.empty?() used = used + 1
+        let entry = contracts.member(roles,name)
+        let common = contracts.member(shared,name)
+        assert(entry < 0 || common < 0,"duplicate parameter role: " + name)
+        if entry < 0 entry = common
+        let role = ""
+        if entry >= 0 {
+            used = used + 1
+            branch contracts.nodes[entry].kind {
+                "object" -> {
+                    contracts.fields(entry,"count")
+                    assert(index+1 < labels.length() && names.nodes[labels[index+1]].text == contracts.string(entry,"count",true),"input buffer requires its following named count")
+                    let pointed = pointee(native)
+                    assert(pointed.starts_with?("const "),"input buffer requires a const pointer")
+                    let element = bindings::binding_type(pointed.strip_prefix("const "),types,records)
+                    let width = bindings::binding_type(fields[4+index],types,records)
+                    assert(!element.empty?() && element != "\"void\"" && ["\"i32\"","\"u32\""].contains?(width),"unsupported buffer element or count")
+                    parameters.push("{\"buffer\":" + element + ",\"length\":" + width + "}")
+                    public_names.push(bindings::quoted(name))
+                    index = index + 2
+                    continue
+                }
+                _ -> { role = contracts.nodes[entry].text.copy() }
+            }
+        }
         if !count.empty?() && name == count {
             assert(role.empty?(),"array count cannot have another parameter role")
             length = bindings::binding_type(pointee(native),types,records)
@@ -107,19 +146,26 @@ func partial_operation(contracts: &Contract, op: &Int, rows: &List<String>, type
         public_names.push(bindings::quoted(name))
         index = index + 1
     }
-    assert(used == contracts.children(roles).length(),"unknown native parameter in " + symbol)
+    assert(used == contracts.children(roles).length() + contracts.children(shared).length(),"unknown native parameter in " + symbol)
     let result = ""
     let extra = ""
     let ownership = contracts.string(spec,"returns",false)
     branch {
         !policy_name.empty?() -> {
-            assert(ownership.empty?() && count_position >= 0,"array policy requires its named count and exclusive result ownership")
+            assert(status < 0 && ownership.empty?() && count_position >= 0,"array policy requires its named count and exclusive result ownership")
             let element = bindings::binding_type(pointee(fields[2]),types,records)
             assert(!element.empty?() && element != "\"void\"","unsupported array element")
             let release = contracts.string(policy,"release",true)
             assert(rows.contains?("F\t" + release + "\tvoid\tvoid *") || rows.contains?("F\t" + release + "\tvoid\t" + fields[2]),"array release must accept the native pointer")
             result = "{\"buffer\":" + element + ",\"length\":" + length + ",\"count_position\":" + count_position.as_string() + ",\"null_result\":" + bindings::quoted(contracts.string(policy,"null_result",true)) + "}"
             extra = ",\"release\":" + bindings::quoted(release)
+        }
+        status >= 0 -> {
+            assert(ownership.empty?(),"status rule requires an ordinary operation")
+            let native_status = bindings::binding_type(fields[2],types,records)
+            assert(!native_status.empty?(),"unsupported native status")
+            extra = ",\"status\":{\"type\":" + native_status + ",\"success\":" + contracts.json(status) + "}"
+            result = "\"void\""
         }
         ownership == "owned" -> {
             extra = ",\"creates\":" + bindings::quoted(imported_owner(contracts,fields[2]))
@@ -141,7 +187,12 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
     let contracts = bridge::decode_json(source)
     assert(contracts.nodes[0].kind == "object", "contracts must be an object")
     for member in contracts.children(0) {
-        assert(["operations", "resources", "exclude", "callbacks","array_policies"].contains?(contracts.nodes[member].key), "unknown contracts field " + contracts.nodes[member].key)
+        assert(["operations", "resources", "exclude", "callbacks","array_policies","import_rules","tagged_outputs"].contains?(contracts.nodes[member].key), "unknown contracts field " + contracts.nodes[member].key)
+    }
+    for rule in contracts.children(contracts.member(0,"import_rules")) {
+        contracts.fields(rule,"parameters success")
+        let parameters = contracts.member(rule,"parameters")
+        if parameters >= 0 assert(contracts.nodes[parameters].kind == "object","rule parameters must map names to roles")
     }
     let policies = contracts.member(0,"array_policies")
     if policies >= 0 assert(contracts.nodes[policies].kind == "object","expected named array policies")
@@ -174,6 +225,9 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
         replaced.push(symbol.copy())
         reviewed.push(branch {
             contracts.member(operation,"import") >= 0 -> partial_operation(contracts,operation,rows,types,record_names)
+            contracts.member(operation,"tagged_output") >= 0 -> {
+                tagged_operation(contracts,operation)
+            }
             _ -> contracts.json(operation)
         })
     }
