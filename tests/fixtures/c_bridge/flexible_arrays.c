@@ -67,3 +67,29 @@ Metadata *metadata_list(int32_t *count) {
     return items;
 }
 void metadata_list_free(Metadata *items) { free(items); }
+_Bool blob_visible(Blob blob) { return blob.height > 1; }
+Shape shape_lookup(int32_t width) { calls++; return (Shape){width, 2}; }
+Part *parts_new(int32_t *count) {
+    Part *items=calloc(2,sizeof *items);
+    assert(items);
+    for(int32_t i=0;i<2;i++) items[i]=part_clone((Part){&i});
+    *count=2;
+    return items;
+}
+void parts_storage_free(Part *items) { free(items); }
+_Bool part_valid(Part part) { return part.value != NULL; }
+char **borrowed_strings(int32_t mode,int32_t *count) {
+    static char first[2], *items[2];
+    first[0]=mode ? 'b' : 'a';
+    items[0]=first;
+    items[1]=mode==2 ? NULL : "last";
+    *count=2;
+    return items;
+}
+_Bool pair_allowed(int32_t mode) { return mode >= 0; }
+Part pair_build(int32_t mode, Part *second) {
+    assert(mode >= 0);
+    calls++;
+    if(mode != 1) *second=part_clone((Part){&mode});
+    return mode == 2 ? (Part){0} : part_clone((Part){&mode});
+}

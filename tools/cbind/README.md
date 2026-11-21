@@ -44,6 +44,10 @@ not redirect it. Failed resolutions are retried on the next call.
 Use a distinct bridge basename such as `raylib_bridge.dll`; dependent DLLs must
 retain their original names beside the bridge.
 
+On Windows x64, explicit `__cdecl` declarations (including API macros such as SDL's
+`SDLCALL`) use the default calling convention. The importer recognizes Clang's
+trailing cdecl attribute while checking the original parameter and result types.
+
 Without `--function`, the tool attempts the entire selected header: functions,
 value records, enum values, and active object-like macro constants. The report
 also accounts for unsupported type declarations, global variables, and macros.
@@ -385,6 +389,58 @@ are checked by the C compiler. Results may be copied scalars/records, copied
 bounded strings, or copied arrays with derived counts. A whole collection's
 `count` field can be projected using a receiver. Fixed array fields reject counts
 that exceed their actual C capacity, and string scans are clamped to that capacity.
+A field projection can specify a native boolean predicate with
+`"guard":"is_valid"`. The generated accessor evaluates it on the selected input
+and returns a zero-initialized scalar or record when the predicate fails.
+
+Use `guard_field` in place of a predicate to test a field on the same
+input, for example `{"parameter":0,"field":"frames","guard_field":"image.data"}`.
+An indexed projection can set `map:true` to copy the selected element's
+same-named fields into a result record. It can also select an `element_field`
+and apply a native `copy` to create an independent resource. Bounds are checked
+before reading the element or invoking its copy function.
+
+An owning by-value struct may declare `owned_fields`. Each entry names its
+top-level `field`, a nonzero `live_field` within it (or the field itself), and
+its native `release` function. The resource's `destroy` names the generated
+cleanup function. An assembling projection uses the same ownership contract:
+
+```json
+{"call":"make_pair","guard":"valid_inputs","assemble":{
+  "result":"first",
+  "arguments":[{"parameter":0,"field":"items"},{"out":"second"},{"parameter":0,"field":"count"}],
+  "metadata":[{"target":"count","parameter":0,"field":"count"}]
+}}
+```
+
+The native return and each output address must initialize distinct owned fields.
+A false guard skips the call. If any component is missing after the native call,
+the bridge releases every live component and returns a zero-initialized struct.
+The resource's normal validity predicate, when supplied, rejects that empty
+value. Without a predicate the caller receives a closable empty owner. Integer
+metadata is copied only after all components have been acquired.
+
+Use `"project":{"call":"lookup","native_result":"Entry"}` to call a native
+function once and copy its result into a reviewed record. Each destination
+field selects the identically named, identically typed native field.
+Add `"field":"image","copy":"clone_image"` and `creates` to return an
+independently owned field from the same native call.
+
+A collection with `"element_destroy":"release_item","live_field":"storage"`
+uses the element's nonzero field to identify slots it must destroy before
+releasing the outer array (`destroy_count:false`). An operation with
+`"project":{"parameter":0,"take":true}` takes the collection and an i32 index
+and creates an owned element with matching cleanup. It clears the slot after
+allocating the new owner. Invalid indexes and empty slots return a bridge error.
+
+Use collection element `c_string` for owned counted arrays of NUL-terminated
+strings. Its counted destructor releases an adopted array. A constructor with
+`copy_strings:true` instead copies a borrowed array into bridge-owned storage.
+Both forms bound the pointer table and string bytes together to 16 MiB.
+A `spread:true` collection parameter passes the items pointer followed by its
+count for the duration of the native call. Indexed string projections accept
+`"out_of_range":"empty"` to return an empty string for an invalid index.
+
 Copied-result projections expose no native storage.
 
 To return an independently owned resource from a field, use `creates` together

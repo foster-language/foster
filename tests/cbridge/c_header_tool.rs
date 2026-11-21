@@ -323,13 +323,15 @@ typedef int32_t Count;
 typedef enum Mode { MODE_NEGATIVE = -3, MODE_NEXT, MODE_FLAG = 1 << 7, MODE_ALIAS = MODE_FLAG } Mode;
 typedef enum { FLAG_HIGH = 0x80000000u } Flags;
 typedef Mode ModeAlias;
-#define DECLARE(name) Count name(Count a, Count b)
+#define DECLARE(name) Count __cdecl name(Count a, Count b)
 DECLARE(header_add);
 /// Returns zero without changing state.
-int header_zero(void);
+int __cdecl header_zero(void);
 int header_text(const char *text);
 void *header_open(void);
-int header_log(const char *, ...);
+int __cdecl header_log(const char *, ...);
+int __cdecl header_callback(int (*callback)(int));
+int __vectorcall header_vector(int);
 long header_long(long);
 typedef unsigned long NativeFlags;
 NativeFlags header_ulong(NativeFlags value);
@@ -437,6 +439,8 @@ ModeAlias header_mode(ModeAlias value) { return value; }
         "header_open",
         "header_text",
         "header_log",
+        "header_callback",
+        "header_vector",
         "unsupported_precision",
         "bad_pointer",
         "Flexible",

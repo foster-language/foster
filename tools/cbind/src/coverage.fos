@@ -36,7 +36,7 @@ pub func generate(rows: &String, manifest: &String, reviewed: &String, diagnosti
         let detail = "no generated operation or reviewed ownership contract"
         let bindings = []
         for operation in tree.array(0, "operations", false) {
-            if tree.string(operation, "symbol", true) == name {
+            if tree.string(operation, "symbol", true) == name || tree.string(tree.member(operation,"project"),"call",false) == name {
                 bindings.push(tree.string(operation, "name", true))
             }
         }
@@ -46,7 +46,7 @@ pub func generate(rows: &String, manifest: &String, reviewed: &String, diagnosti
             }
             detail = bindings.join(", ")
             for operation in contracts.array(0, "operations", false) {
-                if contracts.string(operation, "symbol", true) == name status = "reviewed"
+                if contracts.string(operation, "symbol", true) == name || contracts.string(contracts.member(operation,"project"),"call",false) == name status = "reviewed"
             }
         }
         if bindings.empty?() {
@@ -62,12 +62,23 @@ pub func generate(rows: &String, manifest: &String, reviewed: &String, diagnosti
                     detail = tree.string(operation,"name",true) + ".destroy"
                 }
                 let project = tree.member(operation, "project")
-                if tree.string(project, "copy", false) == name {
+                for key in ["copy","guard"] {
+                    if tree.string(project,key,false) != name continue
                     status = "managed"
-                    detail = tree.string(operation, "name", true) + ".copy"
+                    detail = tree.string(operation, "name", true) + "." + key
                 }
             }
             for resource in tree.array(0, "resources", false) {
+                if tree.string(tree.member(resource,"collection"),"element_destroy",false) == name {
+                    status = "managed"
+                    detail = tree.string(resource,"name",true) + ".collection.element_destroy"
+                }
+                for part in tree.array(resource,"owned_fields",false) {
+                    if tree.string(part,"release",true) == name {
+                        status = "managed"
+                        detail = tree.string(resource,"name",true) + "." + tree.string(part,"field",true) + ".release"
+                    }
+                }
                 for key in ["destroy", "close", "valid"] {
                     if tree.string(resource, key, false) == name {
                         status = "managed"

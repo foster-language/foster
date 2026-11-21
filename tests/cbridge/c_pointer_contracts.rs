@@ -1173,6 +1173,10 @@ fn flexible_contracts_reject_ambiguous_counts_and_unsafe_projection_ownership() 
         "bad_index",
         "bad_count_field",
         "element_and_field",
+        "duplicate_output",
+        "uninitialized_component",
+        "metadata_overwrites_component",
+        "invalid_guard_field",
     ] {
         let mut manifest = original.clone();
         match mutation {
@@ -1185,6 +1189,10 @@ fn flexible_contracts_reject_ambiguous_counts_and_unsafe_projection_ownership() 
                     "consumed_element" => "child_sum",
                     "bad_index" | "bad_count_field" => "pixel_item",
                     "element_and_field" => "integer_item",
+                    "duplicate_output"
+                    | "uninitialized_component"
+                    | "metadata_overwrites_component" => "pair_new",
+                    "invalid_guard_field" => "pair_count",
                     _ => "child_part",
                 };
                 let item = manifest["operations"]
@@ -1204,6 +1212,21 @@ fn flexible_contracts_reject_ambiguous_counts_and_unsafe_projection_ownership() 
                     "bad_index" => item["project"]["index"] = serde_json::json!(0),
                     "bad_count_field" => item["project"]["count_field"] = serde_json::json!("x[0]"),
                     "element_and_field" => item["project"]["field"] = serde_json::json!("field"),
+                    "duplicate_output" => {
+                        item["project"]["assemble"]["arguments"][1]["out"] =
+                            serde_json::json!("first")
+                    }
+                    "uninitialized_component" => {
+                        item["project"]["assemble"]["arguments"] =
+                            serde_json::json!([{"parameter":0}])
+                    }
+                    "metadata_overwrites_component" => {
+                        item["project"]["assemble"]["metadata"][0]["target"] =
+                            serde_json::json!("second")
+                    }
+                    "invalid_guard_field" => {
+                        item["project"]["guard_field"] = serde_json::json!("first.value()")
+                    }
                     "copy_missing" => {
                         item["project"].as_object_mut().unwrap().remove("copy");
                     }

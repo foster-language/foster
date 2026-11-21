@@ -183,7 +183,7 @@ impl Contract {
                     return ">" + self.string(node, "out_resource", true)
                 }
                 if self.member(node, "resource") >= 0 {
-                    self.fields(node, "resource pointer retained consume element lifetime_only")
+                    self.fields(node, "resource pointer retained consume element lifetime_only spread")
                     self.boolean(node, "pointer")
                     self.boolean(node, "element")
                     self.boolean(node, "lifetime_only")
@@ -557,8 +557,9 @@ impl Contract {
         }
         let resource_names = []
         for node in self.resources() {
-            self.fields(node, "name c_type destroy close close_consumes_on_error by_value valid collection borrowed context const alternate_destroy")
+            self.fields(node, "name c_type destroy close close_consumes_on_error by_value valid collection borrowed context const alternate_destroy owned_fields")
             self.boolean(node, "by_value")
+            if self.member(node,"owned_fields") >= 0 self.composite_destroy(node)
             let borrowed = self.member(node, "borrowed")
             self.boolean(node, "context")
             self.boolean(node, "const")
@@ -578,8 +579,15 @@ impl Contract {
             }
             let collection = self.member(node, "collection")
             if collection >= 0 {
-                self.fields(collection, "element length count count_position declared destroy_count")
+                self.fields(collection, "element length count count_position declared destroy_count live_field element_destroy")
                 self.boolean(collection, "destroy_count")
+                assert((self.member(collection,"element_destroy") >= 0) == (self.member(collection,"live_field") >= 0), "element cleanup requires both a destructor and a live field")
+                if self.member(collection,"element_destroy") >= 0 {
+                    assert(identifier(self.string(collection,"element_destroy",true)), "invalid element destructor")
+                    self.field_path(self.string(collection,"live_field",true))
+                    assert(!self.collection_destroy_count(collection), "element cleanup requires a storage-only destructor")
+                }
+                if self.string(collection,"element",true) == "c_string" assert(!self.boolean(collection,"declared") && self.collection_destroy_count(collection), "string collections require generated storage and counted cleanup")
                 self.boolean(collection, "declared")
                 assert(identifier(self.string(collection, "element", true)) && self.string(collection, "element", true) != "void", "invalid native collection element type")
                 assert(["i32", "u32", "size"].contains?(self.string(collection, "length", true)), "invalid native collection count type")
@@ -613,7 +621,7 @@ impl Contract {
             }
         }
         for node in self.operations() {
-            self.fields(node, "name symbol parameters result receiver creates release documentation parameter_names length_type borrowed_result max_length receiver_pointer release_count project borrows preserves_views constructor status result_const destroy")
+            self.fields(node, "name symbol parameters result receiver creates release documentation parameter_names length_type borrowed_result max_length receiver_pointer release_count project borrows preserves_views constructor status result_const destroy copy_strings")
             self.docs(node, "")
             let name = self.string(node, "name", true)
             check_name(name, operation_names)
@@ -688,7 +696,8 @@ impl Contract {
                     if self.boolean(parameter, "element") {
                         assert(collection >= 0 && !self.boolean(parameter, "retained") && !self.boolean(parameter, "consume"), "collection elements are borrowed and cannot be retained or consumed")
                     }
-                    if collection >= 0 assert(self.boolean(parameter, "element") || self.member(node, "project") >= 0 || self.boolean(collection, "declared") && !self.boolean(parameter, "pointer") && !self.boolean(parameter, "consume") && !self.boolean(parameter, "retained"), "whole native collections are passed only to projections")
+                    if self.boolean(parameter,"spread") assert(collection >= 0 && !self.boolean(parameter,"pointer") && !self.boolean(parameter,"consume") && !self.boolean(parameter,"retained") && !self.boolean(parameter,"element") && !self.boolean(parameter,"lifetime_only"), "spread requires a borrowed collection")
+                    if collection >= 0 assert(self.boolean(parameter,"spread") || self.boolean(parameter, "element") || self.member(node, "project") >= 0 || self.boolean(collection, "declared") && !self.boolean(parameter, "pointer") && !self.boolean(parameter, "consume") && !self.boolean(parameter, "retained"), "whole native collections are passed only to projections")
                     assert(!self.boolean(parameter, "pointer") || self.boolean(self.resource(resource_name), "by_value"), "pointer applies to boxed value resources")
                     assert(!(self.boolean(parameter, "retained") || self.boolean(parameter, "consume")) || !self.string(node, "creates", false).empty?(), "resource retention and consumption require a constructor")
                     assert(!(self.boolean(parameter, "retained") || self.boolean(parameter, "consume")) || !callback_resources.contains?(resource_name), "callback owners cannot be retained or transferred")
@@ -815,6 +824,9 @@ impl Contract {
                 }
             }
             assert(creates.empty?() || result_type == "void", "constructors use result void plus creates")
+            if self.boolean(node,"copy_strings") {
+                assert(!creates.empty?() && self.string(self.member(self.resource(creates),"collection"),"element",false) == "c_string", "copy_strings requires a string collection")
+            }
             self.boolean(node, "preserves_views")
             if !creates.empty?() {
                 let resource = self.resource(creates)
@@ -1192,7 +1204,10 @@ impl Contract {
     }
     func collection_type(resource: &Int) -> String {
         let collection = self.member(resource, "collection")
-        self.string(collection, "element", true)
+        let element = self.string(collection,"element",true)
+        branch element {
+            "c_string" -> "char*" _ -> element.copy()
+        }
     }
     func result_native(node: &Int) -> String {
         let creates = self.string(node, "creates", false)
@@ -1234,7 +1249,7 @@ impl Contract {
             let items = base + self.field_path(self.string(projection,"field",true))
             let count = base + self.field_path(self.string(projection,"count_field",true))
             let code = "_Static_assert(__builtin_types_compatible_p(__typeof__(" + items + "),__typeof__(&" + items + "[0])), \"indexed field must be a pointer\"); _Static_assert(_Generic((" + count + "),signed char:1,unsigned char:1,short:1,unsigned short:1,int:1,unsigned int:1,long:1,unsigned long:1,long long:1,unsigned long long:1,default:0), \"index count must be integral\"); int foster_index_valid=" + items + " && " + count + ">0 && a1>=0 && (uint64_t)a1<(uint64_t)" + count + ";\n"
-            if self.string(projection,"out_of_range",false) != "zero" code = code + "if(!foster_index_valid) return 3;\n"
+            if self.member(projection,"out_of_range") < 0 code = code + "if(!foster_index_valid) return 3;\n"
             if self.ty(self.member(node,"result")) == "c_string" code = code + "_Static_assert(__builtin_types_compatible_p(__typeof__(" + items + "[0]),__typeof__(&" + items + "[0][0])), \"indexed strings require pointer elements\"); uint64_t foster_text_limit=" + self.bound(node,"max_length",16777216).as_string() + ";\n"
             return code
         }
@@ -1268,29 +1283,147 @@ impl Contract {
         }
         "if(" + array + " && (uint64_t)result_size>sizeof(" + place + ")/sizeof((" + place + ")[0])) return 3;\n"
     }
+    func mapped_projection(node: &Int, result_ty: &String, parameters: &List<String>, setup: &String, source: &String) -> String {
+        let prelude = setup.copy()
+        prelude = prelude + self.c_type(result_ty) + " mapped={0}; "
+        for item in self.array(self.record(result_ty),"fields",true) {
+            let name = self.string(item,"name",true)
+            prelude = prelude + "_Static_assert(__builtin_types_compatible_p(__typeof__(" + source + "." + name + "),__typeof__(((" + self.c_type(result_ty) + "*)0)->" + name + ")), \"result field type mismatch\"); "
+            prelude = prelude + "memcpy(&mapped." + name + ",&" + source + "." + name + ",sizeof(mapped." + name + ")); "
+        }
+        return "static " + self.c_type(result_ty) + " " + self.string(node,"symbol",true) + "(" + parameters.join(",") + ") { " + prelude + "return mapped; }\n"
+    }
+    func composite_destroy(resource: &Int) -> String {
+        assert(self.boolean(resource,"by_value") && self.member(resource,"collection") < 0 && self.member(resource,"borrowed") < 0 && !self.boolean(resource,"context") && self.member(resource,"close") < 0 && self.member(resource,"alternate_destroy") < 0, "owned fields require a boxed value with one cleanup contract")
+        let seen = []
+        let parts = self.array(resource,"owned_fields",true)
+        assert(!parts.empty?(),"owned_fields requires components")
+        let body = ""
+        for part in parts {
+            self.fields(part,"field live_field release")
+            let field = self.string(part,"field",true)
+            check_name(field,seen)
+            seen.push(field.copy())
+            let live = self.field_path(self.string(part,"live_field",true))
+            assert(live == field || live.starts_with?(field + "."), "component liveness must belong to that field")
+            let release = self.string(part,"release",true)
+            assert(identifier(release),"invalid component destructor")
+            body = body + "_Static_assert(_Generic(&" + release + ",void (*)(__typeof__(value." + field + ")):1,default:0) || (__builtin_classify_type(value." + field + ")==5 && __builtin_types_compatible_p(__typeof__(value." + field + "),__typeof__(0?value." + field + ":value." + field + ")) && __builtin_types_compatible_p(__typeof__(&" + release + "),void (*)(void*))), \"component destructor type mismatch\");\n"
+            body = body + "if(value." + live + ") " + release + "(value." + field + ");\n"
+        }
+        "static void " + self.string(resource,"destroy",true) + "(" + self.native_resource(resource) + " value){\n" + body + "}\n"
+    }
+    func assembled_input(spec: &Int, params: &List<Int>) -> String {
+        let index = self.number(spec,"parameter",params.length()-1)
+        let source = "value" + index.as_string()
+        if self.member(spec,"field") >= 0 source = source + "." + self.field_path(self.string(spec,"field",true))
+        move source
+    }
+    func assembled_projection(node: &Int, project: &Int) -> String {
+        self.fields(project,"call assemble guard")
+        let spec = self.member(project,"assemble")
+        self.fields(spec,"result arguments metadata")
+        let call = self.string(project,"call",true)
+        assert(identifier(call) && self.member(node,"receiver") < 0 && self.member(node,"constructor") < 0 && self.member(node,"status") < 0, "assembly requires a direct resource constructor")
+        let owner = self.resource(self.string(node,"creates",true))
+        let owned = []
+        let missing = []
+        for part in self.array(owner,"owned_fields",true) {
+            owned.push(self.string(part,"field",true))
+            missing.push("!result." + self.field_path(self.string(part,"live_field",true)))
+        }
+        let field = self.string(spec,"result",true)
+        assert(owned.contains?(field),"native return must initialize an owned field")
+        let filled = [field.copy()]
+        let params = self.array(node,"parameters",false)
+        let signature = []
+        let names = []
+        for param in params {
+            let ty = self.ty(param)
+            let native = self.c_type(ty)
+            if ty.starts_with?("%") {
+                self.fields(param,"resource")
+                let resource = self.resource(self.string(param,"resource",true))
+                assert(self.boolean(resource,"by_value") && self.member(resource,"collection") < 0 && !self.boolean(resource,"context"), "assembly requires an ordinary value input")
+                native = self.native_resource(resource)
+            }
+            assert(native != "void" && ty != "bytes","unsupported assembly input")
+            let name = "value" + names.length().as_string()
+            signature.push(native + " " + name)
+            names.push(move name)
+        }
+        let args = []
+        for arg in self.array(spec,"arguments",true) {
+            branch {
+                self.member(arg,"out") >= 0 -> {
+                    self.fields(arg,"out")
+                    let out = self.string(arg,"out",true)
+                    assert(owned.contains?(out) && !filled.contains?(out),"output requires a distinct owned field")
+                    args.push("&result." + out)
+                    filled.push(move out)
+                }
+                _ -> {
+                    self.fields(arg,"parameter field")
+                    args.push(self.assembled_input(arg,params))
+                }
+            }
+        }
+        assert(filled.length() == owned.length(),"constructor must initialize every owned field")
+        let wrapper = self.native_resource(owner)
+        if signature.empty?() signature.push("void")
+        let body = "#pragma clang diagnostic push\n#pragma clang diagnostic error \"-Wincompatible-pointer-types\"\n#pragma clang diagnostic error \"-Wint-conversion\"\nstatic " + wrapper + " " + self.string(node,"symbol",true) + "(" + signature.join(",") + ") { " + wrapper + " result={0};\n"
+        let guard = self.string(project,"guard",false)
+        if !guard.empty?() {
+            assert(identifier(guard),"invalid assembly guard")
+            body = body + "if(!" + guard + "(" + names.join(",") + ")) return result;\n"
+        }
+        let invoke = call + "(" + args.join(",") + ")"
+        body = body + "_Static_assert(__builtin_types_compatible_p(__typeof__(" + invoke + "),__typeof__(result." + field + ")), \"component result type mismatch\"); result." + field + "=" + invoke + ";\n"
+        body = body + "if(" + missing.join(" || ") + ") { " + self.string(owner,"destroy",true) + "(result); return (" + wrapper + "){0}; }\n"
+        for item in self.array(spec,"metadata",false) {
+            self.fields(item,"target parameter field")
+            let target = self.string(item,"target",true)
+            check_name(target,filled)
+            filled.push(target.copy())
+            let source = self.assembled_input(item,params)
+            body = body + "_Static_assert(_Generic((result." + target + "),signed char:1,unsigned char:1,short:1,unsigned short:1,int:1,unsigned int:1,long:1,unsigned long:1,long long:1,unsigned long long:1,default:0) && __builtin_types_compatible_p(__typeof__(result." + target + "),__typeof__(" + source + ")), \"metadata must copy an integer of matching type\"); result." + target + "=" + source + ";\n"
+        }
+        body + "return result; }\n#pragma clang diagnostic pop\n"
+    }
     func c_projection(node: &Int) -> String {
         let project = self.member(node, "project")
-        self.fields(project, "parameter receiver field copy address out_of_range element index count_field")
+        if self.member(project,"assemble") >= 0 return self.assembled_projection(node,project)
+        self.fields(project, "parameter receiver field copy address out_of_range element index count_field guard guard_field call native_result take map element_field")
+        let call = self.string(project,"call",false)
+        let taking = self.boolean(project,"take")
         let indexed = self.member(project,"index") >= 0
         let whole = self.boolean(project,"element")
         let params = self.array(node,"parameters",false)
         let result_ty = self.ty(self.member(node,"result"))
         let plain = result_ty.starts_with?("@") || ["i8","i16","i32","i64","u8","u16","u32","u64","long","ulong","bool","f32","f64"].contains?(result_ty)
+        let mapped = self.boolean(project,"map")
+        let copied = indexed && self.member(project,"copy") >= 0 && self.member(node,"creates") >= 0
+        assert(!mapped || indexed && result_ty.starts_with?("@") && !copied,"indexed mapping requires a copied record")
+        assert(self.member(project,"element_field") < 0 || indexed && (plain || copied),"element_field requires an indexed copied value")
         if indexed || whole || self.member(project,"out_of_range") >= 0 {
-            assert(!params.empty?() && self.ty(params[0]).starts_with?("%") && self.number(project,"parameter",0) == 0 && self.string(node,"receiver",false).empty?() && self.member(project,"copy") < 0 && !self.boolean(project,"address") && self.member(node,"creates") < 0, "indexed access requires a read-only resource projection")
+            assert(!params.empty?() && self.ty(params[0]).starts_with?("%") && self.number(project,"parameter",0) == 0 && self.string(node,"receiver",false).empty?() && !self.boolean(project,"address") && (copied || self.member(project,"copy") < 0 && self.member(node,"creates") < 0), "indexed access requires a read-only resource projection")
             if indexed {
-                assert(!whole && params.length() == 2 && self.number(project,"index",1) == 1 && !self.boolean(params[0],"element") && ["i32","i64","u32","u64"].contains?(self.ty(params[1])) && (plain || result_ty == "c_string"), "indexed field requires an owner, integer index and copied result")
+                assert(!self.boolean(params[0],"consume") && !self.boolean(params[0],"retained") && !self.boolean(params[0],"spread"), "indexed access requires a borrowed owner")
+                assert(!whole && params.length() == 2 && self.number(project,"index",1) == 1 && !self.boolean(params[0],"element") && ["i32","i64","u32","u64"].contains?(self.ty(params[1])) && (plain || copied || result_ty == "c_string"), "indexed field requires an owner, integer index and copied result")
                 self.field_path(self.string(project,"count_field",true))
             }
             if !indexed assert(params.length() == 1 && self.boolean(params[0],"element") && plain, "collection access requires one element and a copied value")
-            if self.member(project,"out_of_range") >= 0 assert(plain && self.string(project,"out_of_range",true) == "zero", "zero fallback requires a copied scalar or record")
+            if self.member(project,"out_of_range") >= 0 assert(plain && self.string(project,"out_of_range",true) == "zero" || indexed && result_ty == "c_string" && self.string(project,"out_of_range",true) == "empty", "zero fallback requires a copied scalar or record")
         }
         assert(indexed || self.member(project,"count_field") < 0, "count_field requires index")
         let field = branch {
-            whole -> "" _ -> self.field_path(self.string(project,"field",true))
+            whole || taking || !call.empty?() && self.member(project,"field") < 0 -> "" _ -> self.field_path(self.string(project,"field",true))
         }
         if whole assert(self.member(project,"field") < 0, "whole-element access cannot select a field")
         let parameters = []
+        let args = []
+        let native_types = []
+        let prelude = ""
         let source = ""
         let receiver = self.string(node, "receiver", false)
         if self.boolean(project, "receiver") {
@@ -1328,6 +1461,8 @@ impl Contract {
             }
             assert(ty.starts_with?("%") || ty.starts_with?("@") || ["i32", "u32", "i64", "u64"].contains?(ty), "projection parameters are resources, records, or integer indexes")
             let place = "value" + index.as_string()
+            native_types.push(native.copy())
+            args.push(place.copy())
             parameters.push(native + " " + place)
             if index == selected {
                 assert(ty.starts_with?("%") || ty.starts_with?("@"), "projection requires a native resource or record")
@@ -1339,8 +1474,51 @@ impl Contract {
                     } + field
                 }
                 if indexed source = source + "[value1]"
+                if self.member(project,"element_field") >= 0 source = source + "." + self.field_path(self.string(project,"element_field",true))
             }
             index = index + 1
+        }
+        if mapped {
+            self.fields(project,"parameter field index count_field element_field map out_of_range")
+            return self.mapped_projection(node,result_ty,parameters,"",source)
+        }
+        if self.member(project,"guard_field") >= 0 {
+            self.fields(project,"parameter field guard_field")
+            assert(selected == 0 && params.length() == 1 && plain,"guard_field requires a copied field of one input")
+            let access = branch {
+                native_types[0].ends_with?("*") -> "->" _ -> "."
+            }
+            prelude = "if(!value0" + access + self.field_path(self.string(project,"guard_field",true)) + ") return (" + self.c_type(result_ty) + "){0}; "
+        }
+        let creates_name = self.string(node,"creates",false)
+        if taking {
+            self.fields(project,"take parameter")
+            assert(params.length() == 2 && !self.boolean(params[0],"element") && !self.boolean(params[0],"pointer") && !self.boolean(params[0],"consume") && !self.boolean(params[0],"retained") && receiver.empty?() && selected == 0 && self.ty(params[1]) == "i32" && !creates_name.empty?(), "take requires a collection, index and resource result")
+            let owner = self.resource(self.string(params[0],"resource",true))
+            let collection = self.member(owner,"collection")
+            let destination = self.resource(creates_name)
+            assert(collection >= 0 && self.collection_type(owner) == self.native_resource(destination) && self.boolean(destination,"by_value") && self.member(destination,"valid") >= 0 && self.string(destination,"destroy",true) == self.string(collection,"element_destroy",true), "take requires matching element ownership and validity")
+            let native = self.native_resource(destination)
+            return "static " + native + " " + self.string(node,"symbol",true) + "(" + parameters.join(",") + ") { " + native + " result=value0.items[value1]; value0.items[value1]=(" + native + "){0}; return result; }\n"
+        }
+        if copied self.fields(project,"parameter field index count_field element_field copy")
+        if !call.empty?() {
+            self.fields(project,"call native_result field copy")
+            let native = self.string(project,"native_result",true)
+            assert(identifier(call) && identifier(native) && receiver.empty?() && selected < 0 && !indexed && !whole, "invalid native result projection")
+            prelude = native + " (*invoke)(" + native_types.join(",") + ")=&" + call + "; " + native + " value=invoke(" + args.join(",") + "); "
+            assert(plain || !creates_name.empty?() && self.member(self.resource(creates_name),"borrowed") < 0 && self.member(project,"copy") >= 0, "native return projections require copied fields or independent resource copies")
+            if field.empty?() {
+                assert(self.member(project,"copy") < 0, "record mapping does not use a copy hook")
+                assert(result_ty.starts_with?("@") && creates_name.empty?(), "field mapping requires a copied record")
+                return self.mapped_projection(node,result_ty,parameters,prelude,"value")
+            }
+            source = "value." + field
+        }
+        let guard = self.string(project,"guard",false)
+        if !guard.empty?() {
+            assert(identifier(guard) && plain && params.length() == 1 && selected == 0 && !indexed && !whole && call.empty?(), "guard requires a copied field of one input")
+            prelude = "_Bool (*valid)(" + native_types[0] + ")=&" + guard + "; if(!valid(value0)) return (" + self.c_type(result_ty) + "){0}; "
         }
         assert(!source.empty?(), "projection requires a source")
         let result = self.member(node, "result")
@@ -1378,7 +1556,7 @@ impl Contract {
         if self.boolean(project, "address") source = "&(" + source + ")"
         if !copy.empty?() source = copy + "(" + source + ")"
         if parameters.empty?() parameters.push("void")
-        "static " + self.result_native(node) + " " + self.string(node, "symbol", true) + "(" + parameters.join(",") + ") { " + check + "return " + source + "; }\n"
+        "static " + self.result_native(node) + " " + self.string(node, "symbol", true) + "(" + parameters.join(",") + ") { " + prelude + check + "return " + source + "; }\n"
     }
     func c_destroy(resource: &Int, place: &String) -> String {
         let ty = self.string(resource, "c_type", true)
@@ -1400,7 +1578,12 @@ impl Contract {
             let arguments = branch {
                 self.collection_destroy_count(collection) -> "owner->items,owner->count" _ -> "owner->items"
             }
-            return "{ " + ty + " *owner=(" + ty + "*)" + place + "; foster_backing *backing=foster_backing_take(owner); _Static_assert(_Generic(&" + destroy + "," + signature + ",default:0), \"invalid collection destructor\"); if(owner->items) " + destroy + "(" + arguments + "); foster_backing_free(backing); free(owner); }"
+            let cleanup = ""
+            if self.member(collection,"element_destroy") >= 0 {
+                cleanup = "for(size_t i=0;i<(size_t)owner->count;i++) if(owner->items[i]." + self.field_path(self.string(collection,"live_field",true)) + ") " + self.string(collection,"element_destroy",true) + "(owner->items[i]); "
+            }
+            if element == "char*" cleanup = "if(owner->copied) { for(size_t i=0;i<(size_t)owner->count;i++) free(owner->items[i]); free(owner->items); } else "
+            return "{ " + ty + " *owner=(" + ty + "*)" + place + "; foster_backing *backing=foster_backing_take(owner); _Static_assert(_Generic(&" + destroy + "," + signature + ",default:0), \"invalid collection destructor\"); " + cleanup + "if(owner->items) " + destroy + "(" + arguments + "); foster_backing_free(backing); free(owner); }"
         }
         if !self.array(resource, "alternate_destroy", false).empty?() {
             let box = self.destroy_box(resource)
@@ -1563,7 +1746,11 @@ impl Contract {
                         self.boolean(parameter, "element") -> self.collection_type(resource) _ -> self.native_resource(resource)
                     }
                     let by_value = self.boolean(resource, "by_value") && !self.boolean(parameter, "pointer") && !self.pointer_projection(node)
-                    if !self.boolean(parameter, "lifetime_only") types.push(native + branch {
+                    if self.boolean(parameter,"spread") {
+                        types.push(self.collection_type(resource) + "*")
+                        types.push(self.length_native(self.member(resource,"collection")))
+                    }
+                    if !self.boolean(parameter,"spread") && !self.boolean(parameter, "lifetime_only") types.push(native + branch {
                         by_value -> "" _ -> "*"
                     })
                     let action = branch {
@@ -1576,10 +1763,17 @@ impl Contract {
                         continue
                     }
                     branch {
+                        self.boolean(parameter,"spread") -> {
+                            let owner = "((" + native + "*)" + place + "_resource)"
+                            arguments.push(owner + "->items")
+                            arguments.push(owner + "->count")
+                        }
                         self.boolean(parameter, "element") -> {
                             let wrapper = self.string(resource, "c_type", true)
                             parse = parse + "uint64_t " + place + "_index; if(!read64(&input,&remaining,&" + place + "_index)) return 2;\n"
                             let invalid = place + "_index>=(uint64_t)((" + wrapper + "*)" + place + "_resource)->count"
+                            let input_collection = self.member(resource,"collection")
+                            if self.member(input_collection,"live_field") >= 0 invalid = invalid + " || !((" + wrapper + "*)" + place + "_resource)->items[" + place + "_index]." + self.field_path(self.string(input_collection,"live_field",true))
                             if self.member(self.member(node, "project"), "out_of_range") < 0 parse = parse + "if(" + invalid + ") return 3;\n"
                             if self.member(self.member(node, "project"), "out_of_range") >= 0 guard = "if(!(" + invalid + ")) "
                             arguments.push(branch {
@@ -1770,7 +1964,13 @@ impl Contract {
             }
         }
         let project = self.member(node,"project")
-        if self.member(project,"index") >= 0 && self.string(project,"out_of_range",false) == "zero" guard = "if(foster_index_valid) "
+        if self.member(project,"index") >= 0 && self.member(project,"out_of_range") >= 0 guard = "if(foster_index_valid) "
+        if self.boolean(project,"take") {
+            let owner = self.resource(self.string(self.array(node,"parameters",true)[0],"resource",true))
+            let wrapper = self.native_resource(owner)
+            let live = self.field_path(self.string(self.member(owner,"collection"),"live_field",true))
+            parse = parse + "{ " + wrapper + " *owner=a0_resource; if(a1<0 || (size_t)a1>=(size_t)owner->count || !owner->items[a1]." + live + ") return 3; }\n"
+        }
         parse = parse + self.projection_bounds(node)
         if types.empty?() {
             types.push("void")
@@ -1799,6 +1999,7 @@ impl Contract {
         // Result storage is declared before jumps caused by allocation failures.
         let result_declaration = branch {
             collection >= 0 -> return_type + " result=NULL; " + self.string(created_resource, "c_type", true) + " *owned=NULL;\n"
+            self.string(project,"out_of_range",false) == "empty" -> return_type + " result=\"\";\n"
             returns == "void" -> "" _ -> return_type + " result={0};\n"
         }
         if !transfer_before.empty?() prefix = prefix + "uint8_t foster_transfer_anchor;\n"
@@ -1811,9 +2012,19 @@ impl Contract {
         } + ");\n"
         if collection >= 0 {
             assert(transfers.empty?() && transfer_before.empty?(), "collection constructors cannot retain buffers or transfer resource arguments")
-            result_cleanup = "if(!*created) { if(result) " + self.string(created_resource, "destroy", true) + branch {
+            let release_elements = ""
+            if self.member(collection,"element_destroy") >= 0 {
+                let live = self.field_path(self.string(collection,"live_field",true))
+                release_elements = "if(result && result_size>0) for(size_t i=0;i<(size_t)result_size;i++) if(result[i]." + live + ") " + self.string(collection,"element_destroy",true) + "(result[i]); "
+            }
+            result_cleanup = "if(!*created) { " + release_elements + "if(result) " + self.string(created_resource, "destroy", true) + branch {
                 self.collection_destroy_count(collection) -> "(result,result_size)" _ -> "(result)"
             } + "; free(owned); }\n"
+        }
+        let copy_strings = self.boolean(node,"copy_strings")
+        if copy_strings {
+            assert(collection >= 0 && self.collection_type(created_resource) == "char*", "copy_strings requires a string collection constructor")
+            result_cleanup = "if(!*created && owned) { " + self.c_destroy(created_resource,"owned") + " }\n"
         }
         if constructor >= 0 && self.boolean(created_resource, "by_value") result_cleanup = "if(!*created) free(owned);\n"
         branch {
@@ -1829,7 +2040,17 @@ impl Contract {
             }
             collection >= 0 -> {
                 let wrapper = self.string(created_resource, "c_type", true)
-                code = code + "owned=calloc(1,sizeof(" + wrapper + ")); if(!owned) { status=5; goto cleanup; } result=" + call + "; if(result_size<0 || (uint64_t)result_size>16777216/sizeof(" + self.collection_type(created_resource) + ") || (!result && result_size)) { status=4; goto cleanup; } owned->items=result; owned->count=result_size; *created=owned;\n"
+                code = code + "owned=calloc(1,sizeof(" + wrapper + ")); if(!owned) { status=5; goto cleanup; } result=" + call + "; if(result_size<0 || (uint64_t)result_size>16777216/sizeof(" + self.collection_type(created_resource) + ") || (!result && result_size)) { status=4; goto cleanup; } "
+                if self.collection_type(created_resource) == "char*" {
+                    if copy_strings code = code + "owned->copied=1; owned->items=calloc(result_size?result_size:1,sizeof(char*)); if(!owned->items) { status=5; goto cleanup; }\n"
+                    code = code + "size_t budget=16777216-(size_t)result_size*sizeof(char*);\nfor(size_t i=0;i<(size_t)result_size;i++) {\n"
+                    code = code + "const char *item=result[i]; if(!item) { status=4; goto cleanup; }\n"
+                    code = code + "size_t n=0; while(n<budget && item[n]) n++; if(n==budget) { status=5; goto cleanup; } budget-=n+1;\n"
+                    if copy_strings code = code + "owned->items[i]=malloc(n+1); if(!owned->items[i]) { status=5; goto cleanup; } memcpy(owned->items[i],item,n+1); owned->count++;\n"
+                    code = code + "}\n"
+                }
+                if !copy_strings code = code + "owned->items=result; owned->count=result_size; "
+                code = code + "*created=owned;\n"
             }
             !creates.empty?() -> {
                 code = code + self.c_create(node, creates, call, transfer_before, transfers, true)
@@ -2147,6 +2368,7 @@ impl Contract {
             output = output + "#include \"" + self.nodes[node].text + "\"\n"
         }
         for resource in self.resources() {
+            if self.member(resource,"owned_fields") >= 0 output = output + self.composite_destroy(resource)
             if !self.array(resource,"alternate_destroy",false).empty?() {
                 let ty = self.native_resource(resource)
                 output = output + "typedef struct { " + ty + " value; void (*destroy)(" + ty + "); } " + self.destroy_box(resource) + ";\n"
@@ -2159,7 +2381,9 @@ impl Contract {
                 let count = self.length_native(collection)
                 output = output + branch {
                     self.boolean(collection, "declared") -> "_Static_assert(_Generic(&((" + wrapper + "*)0)->items," + element + "**:1,default:0) && _Generic(&((" + wrapper + "*)0)->count," + count + "*:1,default:0), \"collection field type mismatch\");\n"
-                    _ -> "typedef struct { " + element + " *items; " + count + " count; } " + wrapper + ";\n"
+                    _ -> "typedef struct { " + element + " *items; " + count + " count; " + branch {
+                        element == "char*" -> "int copied;" _ -> ""
+                    } + " } " + wrapper + ";\n"
                 }
             }
         }

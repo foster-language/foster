@@ -95,7 +95,8 @@
       "name": "Part",
       "c_type": "Part",
       "destroy": "part_free",
-      "by_value": true
+      "by_value": true,
+      "valid": "part_valid"
     },
     {
       "name": "Integers",
@@ -121,6 +122,47 @@
         "length": "i32",
         "destroy_count": false
       }
+    },
+    {
+      "name": "Parts",
+      "c_type": "FosterParts",
+      "destroy": "parts_storage_free",
+      "by_value": true,
+      "collection": {
+        "element": "Part",
+        "length": "i32",
+        "element_destroy": "part_free",
+        "live_field": "value",
+        "destroy_count": false
+      }
+    },
+    {
+      "name": "Strings",
+      "c_type": "FosterStrings",
+      "destroy": "strings_free",
+      "by_value": true,
+      "collection": {
+        "element": "c_string",
+        "length": "i32"
+      }
+    },
+    {
+      "name": "Pair",
+      "c_type": "PartPair",
+      "by_value": true,
+      "destroy": "release_pair",
+      "owned_fields": [
+        {
+          "field": "first",
+          "live_field": "first.value",
+          "release": "part_free"
+        },
+        {
+          "field": "second",
+          "live_field": "second.value",
+          "release": "part_free"
+        }
+      ]
     }
   ],
   "operations": [
@@ -597,6 +639,190 @@
         "parameter": 0,
         "element": true,
         "out_of_range": "zero"
+      }
+    },
+    {
+      "name": "visible_width",
+      "symbol": "visible_width",
+      "parameters": [
+        {
+          "resource": "Blob"
+        }
+      ],
+      "result": "i32",
+      "project": {
+        "parameter": 0,
+        "field": "width",
+        "guard": "blob_visible"
+      }
+    },
+    {
+      "name": "lookup_dimensions",
+      "symbol": "lookup_dimensions",
+      "parameters": [
+        "i32"
+      ],
+      "result": {
+        "record": "Shape"
+      },
+      "project": {
+        "call": "shape_lookup",
+        "native_result": "Shape"
+      }
+    },
+    {
+      "name": "parts_new",
+      "symbol": "parts_new",
+      "parameters": [],
+      "result": "void",
+      "creates": "Parts"
+    },
+    {
+      "name": "take_part",
+      "symbol": "take_part",
+      "parameters": [
+        {
+          "resource": "Parts"
+        },
+        "i32"
+      ],
+      "result": "void",
+      "creates": "Part",
+      "project": {
+        "parameter": 0,
+        "take": true
+      }
+    },
+    {
+      "name": "borrowed_strings",
+      "symbol": "borrowed_strings",
+      "parameters": [
+        "i32"
+      ],
+      "result": "void",
+      "creates": "Strings",
+      "copy_strings": true
+    },
+    {
+      "name": "string_at",
+      "symbol": "string_at",
+      "parameters": [
+        {
+          "resource": "Strings"
+        },
+        "i32"
+      ],
+      "result": "c_string",
+      "borrowed_result": true,
+      "max_length": 100,
+      "project": {
+        "parameter": 0,
+        "field": "items",
+        "index": 1,
+        "count_field": "count",
+        "out_of_range": "empty"
+      }
+    },
+    {
+      "name": "pair_new",
+      "symbol": "pair_new",
+      "parameters": [
+        "i32"
+      ],
+      "result": "void",
+      "project": {
+        "call": "pair_build",
+        "guard": "pair_allowed",
+        "assemble": {
+          "result": "first",
+          "arguments": [
+            {
+              "parameter": 0
+            },
+            {
+              "out": "second"
+            }
+          ],
+          "metadata": [
+            {
+              "target": "count",
+              "parameter": 0
+            }
+          ]
+        }
+      },
+      "creates": "Pair"
+    },
+    {
+      "name": "pair_count",
+      "symbol": "pair_count",
+      "parameters": [
+        {
+          "resource": "Pair"
+        }
+      ],
+      "result": "i32",
+      "project": {
+        "parameter": 0,
+        "field": "count",
+        "guard_field": "first.value"
+      }
+    },
+    {
+      "name": "indexed_metadata",
+      "symbol": "indexed_metadata",
+      "parameters": [
+        {
+          "resource": "Children"
+        },
+        "i32"
+      ],
+      "result": {
+        "record": "Metadata"
+      },
+      "project": {
+        "parameter": 0,
+        "field": "items",
+        "count_field": "count",
+        "index": 1,
+        "element_field": "meta",
+        "map": true,
+        "out_of_range": "zero"
+      }
+    },
+    {
+      "name": "indexed_part",
+      "symbol": "indexed_part",
+      "parameters": [
+        {
+          "resource": "Children"
+        },
+        "i32"
+      ],
+      "result": "void",
+      "project": {
+        "parameter": 0,
+        "field": "items",
+        "count_field": "count",
+        "index": 1,
+        "element_field": "part",
+        "copy": "part_clone"
+      },
+      "creates": "Part"
+    },
+    {
+      "name": "guarded_width",
+      "symbol": "guarded_width",
+      "parameters": [
+        {
+          "record": "Shape"
+        }
+      ],
+      "result": "i32",
+      "project": {
+        "parameter": 0,
+        "field": "width",
+        "guard_field": "height"
       }
     }
   ]

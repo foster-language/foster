@@ -62,10 +62,12 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
             excluded.push(destroy.copy())
         }
         let project = contracts.member(operation, "project")
-        let copy = contracts.string(project, "copy", false)
-        if !copy.empty?() {
-            assert(declared.contains?(copy), "projection copy function was not discovered: " + copy)
-            excluded.push(copy.copy())
+        for key in ["copy","call","guard"] {
+            let hook = contracts.string(project,key,false)
+            if !hook.empty?() {
+                assert(declared.contains?(hook), "projection function was not discovered: " + hook)
+                excluded.push(hook.copy())
+            }
         }
     }
     let copied_collections = []
@@ -84,6 +86,11 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
         let native = contracts.string(resource, "c_type", true)
         blocked.push(native.copy())
         let collection = contracts.member(resource, "collection")
+        let destroy_element = contracts.string(collection,"element_destroy",false)
+        if !destroy_element.empty?() {
+            assert(declared.contains?(destroy_element), "element destructor was not discovered: " + destroy_element)
+            excluded.push(destroy_element.copy())
+        }
         if collection >= 0 && !copied_collections.contains?(contracts.string(resource,"name",true)) {
             native = contracts.string(collection, "element", true)
             blocked.push(native.copy())
@@ -106,7 +113,13 @@ pub func apply(manifest: &String, report: &String, declarations: &String, source
         native = native.strip_prefix("struct ")
 
         blocked.push(native.copy())
+        for part in contracts.array(resource,"owned_fields",false) {
+            let release = contracts.string(part,"release",true)
+            assert(declared.contains?(release),"component destructor was not discovered: " + release)
+            excluded.push(release.copy())
+        }
         for key in ["destroy", "close", "valid"] {
+            if key == "destroy" && contracts.member(resource,"owned_fields") >= 0 continue
             let symbol = contracts.string(resource, key, key == "destroy" && contracts.member(resource, "borrowed") < 0)
             if !symbol.empty?() {
                 assert(declared.contains?(symbol), "resource function was not discovered: " + symbol)

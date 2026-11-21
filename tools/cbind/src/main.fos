@@ -267,6 +267,10 @@ func declarations(ast: &String, config: &Options) -> String {
         continue if !config.functions.empty?() && !config.functions.contains?(name)
         found.push(name.copy())
         let signature = text(tree, tree.member(node, "type"), "qualType")
+        // Clang spells an explicit default convention as a trailing type attribute.
+        // Keep other attributes and nested declarators visible to the checks below.
+        let cdecl = " __attribute__((cdecl))"
+        if signature.ends_with?(cdecl) signature = signature.slice(0,signature.length()-cdecl.length())
         let parts = signature.copy().split("(")
         let reason = branch {
             tree.boolean(node, "variadic") -> "variadic functions require a C adapter"
