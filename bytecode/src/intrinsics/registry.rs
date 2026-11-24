@@ -423,12 +423,32 @@ macro_rules! native_builtin {
     (RandomBytes) => {
         NativeIntrinsic::Host
     };
+    (AudioOpen) => {
+        NativeIntrinsic::Host
+    };
+    (AudioWrite) => {
+        NativeIntrinsic::Host
+    };
+    (AudioDrain) => {
+        NativeIntrinsic::Host
+    };
+    (AudioClose) => {
+        NativeIntrinsic::Host
+    };
     ($builtin:ident) => {
         NativeIntrinsic::Unavailable
     };
 }
 
 builtin_descriptors! {
+    AudioOpen = 104, source: None, intrinsic: Some("audio.open") => Some("std.audio"),
+        execution: Host, signature: [Read Integer, Read Integer] -> Any;
+    AudioWrite = 105, source: None, intrinsic: Some("audio.write") => Some("std.audio"),
+        execution: Host, signature: [Read Integer, Read Bytes] -> Any;
+    AudioDrain = 106, source: None, intrinsic: Some("audio.drain") => Some("std.audio"),
+        execution: Host, signature: [Read Integer] -> Any;
+    AudioClose = 107, source: None, intrinsic: Some("audio.close") => Some("std.audio"),
+        execution: Host, signature: [Read Integer] -> Any;
     FloatTruncate = 91, source: None, intrinsic: Some("float.truncate") => Some("core.float"),
         execution: Direct, signature: [Read Float] -> Float;
     FloatRound = 90, source: None, intrinsic: Some("float.round") => Some("core.float"),

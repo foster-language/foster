@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 use std::io::Read;
-use std::process::{Child, Command, ExitStatus, Stdio};
+use std::process::{Child, ChildStdout, Command, ExitStatus, Stdio};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -11,6 +11,7 @@ use std::time::Duration;
 type Capture = JoinHandle<Result<Vec<u8>, String>>;
 struct Process {
     child: Child,
+    pipe: Option<Arc<Mutex<ChildStdout>>>,
     stdout: Option<Capture>,
     stderr: Option<Capture>,
     captured: Option<(Vec<u8>, Vec<u8>)>,
@@ -119,6 +120,7 @@ fn start(
     arguments: &str,
     directory: &str,
     limit: i64,
+    streaming: bool,
 ) -> Result<String, String> {
     {
         let table = processes().lock().unwrap_or_else(|e| e.into_inner());
@@ -149,15 +151,18 @@ fn start(
     let child = command.spawn().map_err(|e| e.to_string())?;
     let mut process = Process {
         child,
+        pipe: None,
         stdout: None,
         stderr: None,
         captured: None,
     };
     let pid = process.child.id();
-    process.stdout = Some(capture(
-        process.child.stdout.take().expect("piped stdout"),
-        limit as usize,
-    )?);
+    let stdout = process.child.stdout.take().expect("piped stdout");
+    if streaming {
+        process.pipe = Some(Arc::new(Mutex::new(stdout)));
+    } else {
+        process.stdout = Some(capture(stdout, limit as usize)?);
+    }
     process.stderr = Some(capture(
         process.child.stderr.take().expect("piped stderr"),
         limit as usize,
@@ -175,8 +180,15 @@ fn operate(
     directory: &str,
     limit: i64,
 ) -> Result<String, String> {
-    if operation == 0 {
-        return start(token, executable, arguments, directory, limit);
+    if operation == 0 || operation == 6 {
+        return start(
+            token,
+            executable,
+            arguments,
+            directory,
+            limit,
+            operation == 6,
+        );
     }
     let process = processes()
         .lock()
@@ -185,6 +197,26 @@ fn operate(
         .get(&token)
         .cloned()
         .ok_or("process handle is closed")?;
+    if operation == 7 {
+        if !(1..=1_048_576).contains(&limit) {
+            return Err("read size must be between 1 and 1048576 bytes".into());
+        }
+        let pipe = process
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .pipe
+            .clone()
+            .ok_or("process has no streaming stdout")?;
+        // Allow handle release to terminate the child while a read is blocked.
+        drop(process);
+        let mut buffer = vec![0; limit as usize];
+        let count = pipe
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .read(&mut buffer)
+            .map_err(|e| e.to_string())?;
+        return Ok(format!("B{}", encode(&buffer[..count])));
+    }
     let mut process = process.lock().unwrap_or_else(|e| e.into_inner());
     if operation == 4 || operation == 5 {
         let (stdout, stderr) = process
@@ -210,6 +242,9 @@ fn operate(
     if let Some(exit) = process.child.try_wait().map_err(|e| e.to_string())? {
         if operation == 1 {
             return Ok(format!("X\n{}", status(exit)));
+        }
+        if process.pipe.is_some() {
+            return Ok(format!("D\n{}", status(exit)));
         }
         if process.stdout.as_ref().is_some_and(JoinHandle::is_finished)
             && process.stderr.as_ref().is_some_and(JoinHandle::is_finished)

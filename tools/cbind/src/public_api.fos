@@ -1,0 +1,168 @@
+//! Public type selection for a header import. Native C spellings stay in c_type.
+import core.list.List
+import core.string.String
+import std.path as paths
+import bridge.*
+import bindings.quoted
+
+pub func strings(tree: &Contract, parent: &Int, key: &String) -> List<String> {
+    let values = []
+    for node in tree.array(parent,key,false) {
+        assert(tree.nodes[node].kind == "string" && bridge::identifier(tree.nodes[node].text),"invalid identifier in " + key)
+        assert(!values.contains?(tree.nodes[node].text),"duplicate identifier in " + key)
+        values.push(tree.nodes[node].text.copy())
+    }
+    move values
+}
+
+func exposed(config: &Contract, api: &Int, name: &String) -> String {
+    let entry = config.member(config.member(api,"aliases"),name)
+    if entry >= 0 return config.string(config.member(api,"aliases"),name,true)
+    name.strip_prefix(config.string(api,"strip_prefix",false))
+}
+
+func references(tree: &Contract, node: &Int, config: &Contract, api: &Int, records: &List<String>, enums: &List<String>) -> () {
+    return () if node < 0
+    for child in tree.children(node) {
+        let key = tree.nodes[child].key.copy()
+        let name = tree.nodes[child].text.copy()
+        branch {
+            ["record","optional_record","into_record","enum"].contains?(key) && tree.nodes[child].kind == "string" -> {
+                if key == "enum" && !enums.contains?(name) enums.push(name.copy())
+                if key != "enum" && !records.contains?(name) records.push(name.copy())
+                tree.nodes[child].text = exposed(config,api,name)
+            }
+            _ -> references(tree,child,config,api,records,enums)
+        }
+    }
+}
+
+func definition(tree: &Contract, group: &String, name: &String) -> Int {
+    for item in tree.array(0,group,false) {
+        return item if tree.string(item,"name",true) == name
+    }
+    panic("missing public " + group + " type " + name)
+}
+
+// Keep package manifests relocatable when the import and output share a volume.
+func relative(file: &String, directory: &String) -> String {
+    let base = directory.copy().split("/")
+    let target = file.copy().split("/")
+    let common = 0
+    while common < base.length() && common < target.length() && base[common] == target[common] {
+        common = common + 1
+    }
+    return file.copy() if common == 0 || file.starts_with?("//") && common < 4
+    let parts = []
+    for index in common.range(base.length()) {
+        if !base[index].empty?() parts.push("..")
+    }
+    for index in common.range(target.length()) {
+        parts.push(target[index].copy())
+    }
+    return "." if parts.empty?()
+    parts.join("/")
+}
+
+pub func paths_json(files: &List<String>, directory: &String) -> String {
+    let parts = []
+    for file in files { parts.push(quoted(relative(file,directory))) }
+    "[" + parts.join(",") + "]"
+}
+
+pub func select(manifest: &String, config: &Contract, api: &Int, headers: &List<String>, output: &String) -> String {
+    let directory = bridge::canonical(paths::parent(output).unwrap_or("."))
+    config.fields(api,"records enums aliases strip_prefix constants trailing_operations")
+    let tree = bridge::decode_json(manifest)
+    let records = strings(config,api,"records")
+    let enums = strings(config,api,"enums")
+    for group in ["operations","callbacks"] {
+        for op in tree.array(0,group,false) {
+            references(tree,tree.member(op,"parameters"),config,api,records,enums)
+            references(tree,tree.member(op,"result"),config,api,records,enums)
+        }
+    }
+    for item in tree.array(0,"constants",false) {
+        references(tree,tree.member(item,"type"),config,api,records,enums)
+    }
+    let index = 0
+    while index < records.length() {
+        let record = definition(tree,"records",records[index])
+        for field in tree.array(record,"fields",true) {
+            references(tree,tree.member(field,"type"),config,api,records,enums)
+        }
+        index = index + 1
+    }
+    let aliases = config.member(api,"aliases")
+    if aliases >= 0 assert(config.nodes[aliases].kind == "object","expected public type aliases")
+    for alias in config.children(aliases) {
+        assert(records.contains?(config.nodes[alias].key) || enums.contains?(config.nodes[alias].key),"unused public type alias " + config.nodes[alias].key)
+    }
+    let members = []
+    let names = []
+    for group in ["records","enums"] {
+        let selected = branch group { "records" -> records.copy_list() _ -> enums.copy_list() }
+        let entries = []
+        let definitions = []
+        for native in selected { definitions.push(definition(tree,group,native)) }
+        index = 0
+        for item in definitions {
+            let name = exposed(config,api,selected[index])
+            assert(bridge::identifier(name) && !names.contains?(name),"invalid or duplicate public type " + name)
+            names.push(name.copy())
+            let label = tree.member(item,"name")
+            tree.nodes[label].text = move name
+            entries.push(tree.json(item))
+            index = index + 1
+        }
+        members.push(quoted(group) + ":[" + entries.join(",") + "]")
+    }
+    let tail = strings(config,api,"trailing_operations")
+    let keys = []
+    let ops = []
+    let deferred = []
+    for op in tree.array(0,"operations",true) {
+        let symbol = tree.string(op,"symbol",true)
+        if tail.contains?(symbol) {
+            deferred.push(op)
+            continue
+        }
+        let name = tree.string(op,"name",true)
+        let pos = keys.length()
+        keys.push(name.copy())
+        ops.push(op)
+        while pos > 0 && bridge::key_before(name,keys[pos-1]) {
+            keys[pos] = keys[pos-1].copy()
+            ops[pos] = ops[pos-1]
+            pos = pos - 1
+        }
+        keys[pos] = move name
+        ops[pos] = op
+    }
+    for symbol in tail {
+        let found = false
+        for op in deferred {
+            if tree.string(op,"symbol",true) == symbol {
+                ops.push(op)
+                found = true
+            }
+        }
+        assert(found,"unknown trailing operation " + symbol)
+    }
+    let entries = []
+    for op in ops { entries.push(tree.json(op)) }
+    members.push("\"operations\":[" + entries.join(",") + "]")
+    for member in tree.children(0) {
+        let key = tree.nodes[member].key.copy()
+        if ["operations","records","enums"].contains?(key) continue
+        let value = tree.json(member)
+        if ["sources","libraries","include_directories"].contains?(key) {
+            let files = []
+            for child in tree.children(member) { files.push(tree.nodes[child].text.copy()) }
+            value = paths_json(files,directory)
+        }
+        if key == "headers" value = paths_json(headers,directory)
+        members.push(quoted(key) + ":" + value)
+    }
+    "{" + members.join(",") + "}\n"
+}

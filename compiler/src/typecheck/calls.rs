@@ -512,6 +512,7 @@ impl Checker<'_> {
         let io_result = |ok| self.host_result(ok, "std.io", "IoError");
         let tcp_result = |ok| self.host_result(ok, "std.net.tcp", "NetworkError");
         let random_result = |ok| self.host_result(ok, "std.random", "RandomError");
+        let audio_result = |ok| self.host_result(ok, "std.audio", "AudioError");
         let string = self.string_type();
         let bytes = self.bytes_type();
         Ok(match builtin {
@@ -672,6 +673,9 @@ impl Checker<'_> {
             Builtin::TimeWallNow => (Vec::new(), self.list_type(Ty::Int)),
             Builtin::TimeMonotonicNow => (Vec::new(), Ty::Int),
             Builtin::RandomBytes => (vec![Ty::Int], random_result(bytes.clone())?),
+            Builtin::AudioOpen => (vec![Ty::Int, Ty::Int], audio_result(Ty::Int)?),
+            Builtin::AudioWrite => (vec![Ty::Int, bytes.clone()], audio_result(Ty::Unit)?),
+            Builtin::AudioDrain | Builtin::AudioClose => (vec![Ty::Int], audio_result(Ty::Unit)?),
             Builtin::TcpListen => (vec![string.clone(), Ty::Int], tcp_result(Ty::Int)?),
             Builtin::TcpConnect => (vec![string.clone(), Ty::Int], tcp_result(Ty::Int)?),
             Builtin::TcpAccept => (vec![Ty::Int], tcp_result(Ty::Int)?),

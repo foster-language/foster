@@ -152,6 +152,13 @@ fn runtime_source() -> String {
                     .replace("pub mod remote;", "")
                     .replace("pub mod foreign;", "")
                     .replace(
+                        "mod audio;",
+                        &format!(
+                            "mod audio {{\n{}\n}}",
+                            include_str!("../../../../host/src/audio.rs")
+                        )
+                    )
+                    .replace(
                         "mod provider;",
                         &format!(
                             "mod provider {{\n{}\n}}",

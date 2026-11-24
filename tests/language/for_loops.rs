@@ -117,3 +117,116 @@ fn for_loops_allow_unconditional_control_transfers() {
     let source = "func first() -> Int { for item in [42] { return item }\n0 }\nfunc main() -> Int { let count = 0\nfor item in [1, 2, 3] { count = count + 1\ncontinue }\nassert(count == 3)\nfirst() }";
     assert_eq!(foster::run(source).unwrap(), Value::Integer(42));
 }
+
+#[test]
+fn immediate_int_range_snapshots_bounds_and_exits_large_ranges_early() {
+    let source = r#"import core.int
+        func main() -> Int {
+            let end = 9
+            let sum = 0
+            for i in 2.range(end) {
+                end = 0
+                continue if i == 3
+                sum = sum+i
+            }
+            for _ in 0.range(10000) { break }
+            for _ in 4.range(2) { sum = 0 }
+            sum
+        }"#;
+    let compilation = foster::compile(source).unwrap();
+    let module = compilation.hir.module_named("main").unwrap();
+    let main = compilation.hir.function_named(module, "main").unwrap();
+    let program = foster::vm::compile_with_options(
+        &compilation,
+        foster::vm::CompileOptions { optimize: false },
+    )
+    .unwrap();
+    assert!(
+        !program.functions[&main]
+            .body
+            .instructions
+            .iter()
+            .any(|op| matches!(op, foster::vm::Instruction::MatchPattern { .. }))
+    );
+    for optimize in [false, true] {
+        assert_eq!(
+            foster::vm::run_with_options(&compilation, foster::vm::CompileOptions { optimize })
+                .unwrap(),
+            Value::Integer(32)
+        );
+    }
+}
+
+#[test]
+fn counted_range_preserves_materialized_ranges_and_custom_methods() {
+    let source = r#"import core.int
+        type Numbers { value: Int }
+        impl Numbers {
+            func range(end: Int) -> List<Int> { [self.value,end] }
+        }
+        func main() -> Int {
+            let values = 10.range(12)
+            let numbers = Numbers {value: 20}
+            let sum = values[1]
+            for value in numbers.range(11) { sum = sum+value }
+            sum
+        }"#;
+    assert_eq!(foster::run(source).unwrap(), Value::Integer(42));
+}
+
+#[test]
+fn range_receiver_observes_argument_effects_at_method_entry() {
+    let source = r#"import core.int
+        func change(value: &Int) -> Int { value = 3
+            6 }
+        func main() -> Int {
+            let start = 1
+            let total = 0
+            for value in start.range(change(start)) { total = total+value }
+            total
+        }"#;
+    let compilation = foster::compile(source).unwrap();
+    for optimize in [false, true] {
+        assert_eq!(
+            foster::vm::run_with_options(&compilation, foster::vm::CompileOptions { optimize })
+                .unwrap(),
+            Value::Integer(12)
+        );
+    }
+}
+
+#[test]
+fn counted_list_keeps_borrowed_items_and_loop_transfers() {
+    let source = r#"func bump(x: &Int) { x = x+1 }
+        func main() -> Int {
+            let xs = [1,2,3,4]
+            let total = 0
+            for x in xs {
+                continue if x == 2
+                break if x == 4
+                bump(x)
+                total = total+x
+            }
+            total+xs[0]+xs[2]
+        }"#;
+    let compilation = foster::compile(source).unwrap();
+    let module = compilation.hir.module_named("main").unwrap();
+    let main = compilation.hir.function_named(module, "main").unwrap();
+    for optimize in [false, true] {
+        let options = foster::vm::CompileOptions { optimize };
+        let program = foster::vm::compile_with_options(&compilation, options).unwrap();
+        assert!(
+            !program.functions[&main]
+                .body
+                .instructions
+                .iter()
+                .any(|i| matches!(i, foster::vm::Instruction::MatchPattern { .. }))
+        );
+        assert_eq!(
+            foster::vm::Machine::new(&program.into_verified().unwrap())
+                .run_main()
+                .unwrap(),
+            Value::Integer(12)
+        );
+    }
+}

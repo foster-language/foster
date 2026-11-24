@@ -172,7 +172,7 @@ impl FunctionCompiler<'_> {
         Ok(destination)
     }
 
-    fn planned_operand(
+    pub(super) fn planned_operand(
         &mut self,
         operand: &crate::types::calls::CallOperand,
         span: std::ops::Range<usize>,
@@ -619,6 +619,47 @@ impl FunctionCompiler<'_> {
                             .map(|argument| self.planned_operand(argument, span.clone()))
                             .collect::<Result<Vec<_>, _>>()?;
                         let destination = self.allocate();
+                        // Inline the canonical truncating remainder for literal divisors.
+                        // Keep the ordinary division so zero and MIN / -1 keep their traps.
+                        let method = &self.hir.functions[function];
+                        if !remote
+                            && method.name == "Int.modulo"
+                            && self.hir.modules[method.module].name == "core.int"
+                            && let [operand] = plan.arguments.as_slice()
+                            && match self.hir.expressions[operand.expression] {
+                                hir::Expr::Integer(_) => true,
+                                hir::Expr::Unary {
+                                    operator: crate::ast::UnaryOp::Negate,
+                                    operand,
+                                } => matches!(self.hir.expressions[operand], hir::Expr::Integer(_)),
+                                _ => false,
+                            }
+                        {
+                            let divisor = arguments[0];
+                            let quotient = self.allocate();
+                            let multiple = self.allocate();
+                            for (out, operator, left, right) in [
+                                (quotient, crate::ast::BinaryOp::Divide, receiver, divisor),
+                                (multiple, crate::ast::BinaryOp::Multiply, quotient, divisor),
+                                (
+                                    destination,
+                                    crate::ast::BinaryOp::Subtract,
+                                    receiver,
+                                    multiple,
+                                ),
+                            ] {
+                                self.emit(
+                                    Instruction::Binary {
+                                        destination: out,
+                                        operator,
+                                        left,
+                                        right,
+                                    },
+                                    span.clone(),
+                                );
+                            }
+                            return Ok(destination);
+                        }
                         if self.lower_list_intrinsic(
                             function,
                             receiver,

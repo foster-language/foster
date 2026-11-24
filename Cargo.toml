@@ -181,6 +181,10 @@ name = "host_providers"
 path = "tests/runtime/host_providers.rs"
 
 [[test]]
+name = "audio"
+path = "tests/runtime/audio.rs"
+
+[[test]]
 name = "list_clear"
 path = "tests/runtime/list_clear.rs"
 

@@ -14,6 +14,9 @@ Build with `cargo build --release --bin foster`. The executable is
 `target/release/foster` (`foster.exe` on Windows). Use release builds for normal
 execution and performance measurements.
 
+On Ubuntu, install `libasound2-dev` and `pkg-config` before building; the runtime
+uses CPAL for PCM speaker output. Other platforms use CPAL's native audio backend.
+
 With the executable on `PATH`:
 
 ```powershell

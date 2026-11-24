@@ -1,5 +1,7 @@
 func main() -> Result<Int, CError> {
     let first = try sample(1)
+    let nested = Nested { sample: first.copy() }
+    assert(nested.sample.tag == FIRST && LIB_ANSWER == 42)
     let second = try sample(2)
     let unknown = try sample(0)
     let absent = try sample(-1)
@@ -7,5 +9,11 @@ func main() -> Result<Int, CError> {
     assert(unknown.tag == 9 && unknown.value == 0 && absent.tag == 0 && absent.value == 0)
     assert((try sum([first, second])) == 59)
     assert(sum([]).error?() && required(-1).error?())
+    let widget = try new_widget()
+    assert((try twice(21)) == 42 && (try width(widget)) == 42)
+    assert((try name(0)) == "widget" && name(1).error?())
+    assert((try caption(widget, 0)) == "caption" && (try caption(widget, 1)).empty?())
+    try widget.close()
+    assert(width(widget).error?())
     Result.Ok(42)
 }

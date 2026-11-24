@@ -42,6 +42,15 @@ impl Worker {
 
 func main(arguments: &Arguments) -> Result<Int, ProcessError> {
     let executable = arguments.values[0].copy()
+    let stream = try process::open_stdout(executable, ["pipes"])
+    let total = 0
+    loop {
+        let chunk = try stream.read(4096)
+        if chunk.length() == 0 { break }
+        assert(chunk.length() <= 4096)
+        total = total+chunk.length()
+    }
+    assert(total == 131072)
     let directory = arguments.values[1].copy()
     let child = try process::spawn_with(executable, ["arguments", "", "two words", "a\"b\\c", "λ\nvalue"], SpawnOptions {
         directory: directory.copy(), output_limit: 1024

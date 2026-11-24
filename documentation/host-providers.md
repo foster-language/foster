@@ -9,7 +9,7 @@ independent: an in-memory network provider may return its own stream and listene
 `Reader`, `Writer`, `Accepting`, or readiness contracts. `RuntimeHost.new()` supplies the standard
 `File`, `Connection`, and `Listener` adapters. Constructing a file resource does not perform I/O.
 
-At the embedding boundary, `foster_host::HostProvider` supplies standard input, filesystem, TCP, wall-clock, and
+At the embedding boundary, `foster_host::HostProvider` supplies standard input, filesystem, TCP, PCM audio, wall-clock, and
 monotonic-clock operations. Every existing filesystem and TCP intrinsic in both execution modes
 uses this boundary, including metadata, directory mutations, canonicalization, readiness, and close.
 `stdin_read(maximum)` supplies bytes for `std.io.Stdin` in both execution modes. Empty bytes
@@ -20,6 +20,17 @@ returns an `IoError` rather than reading from the operating system.
 errors instead of falling back to the OS. Existing path predicates still return false on host errors;
 fallible file operations retain `IoError`. The existing infallible wall-clock and monotonic
 intrinsics report provider errors as language execution failures.
+
+`audio(AudioRequest)` supplies `std.audio` outputs. `Open(rate, channels)` returns a
+positive `AudioResponse::Handle`; `Write(handle, bytes)`, `Drain(handle)`, and
+`Close(handle)` return `Unit`. PCM bytes are interleaved little-endian float32,
+mono or stereo. Providers must validate complete frames and finite samples, clamp
+finite values to [-1, 1], and implement their own buffering and device policy.
+The default implementation denies audio; it never silently opens an OS device.
+Handles must not be recycled while outstanding operations could refer to them.
+Dropping a Foster output requests close; closing cancels queued playback, so
+call `drain()` first when completion matters. The system provider also closes
+remaining outputs when its last owner is dropped.
 
 VM embedders create a `HostContext::with_provider(directory, Arc::new(provider))` and pass it to
 `Machine::with_host_context`. Remote objects inherit that context. Filesystem requests receive paths

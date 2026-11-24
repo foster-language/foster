@@ -1,0 +1,175 @@
+//! Expand reviewed families over the native signatures discovered by Clang.
+import core.list.List
+import core.string.String
+import bridge.*
+import bindings.*
+
+pub type Selection {
+    pub rows: String, pub contracts: String, pub preview: String
+}
+
+func names(tree: &Contract, rule: &Int, key: &String) -> List<String> {
+    let values = []
+    for item in tree.array(rule,key,false) {
+        assert(tree.nodes[item].kind == "string" && !tree.nodes[item].text.empty?(),"expected nonempty name in " + key)
+        values.push(tree.nodes[item].text.copy())
+    }
+    move values
+}
+
+func position(items: &List<String>, value: &String) -> Int {
+    let index = 0
+    for item in items {
+        return index if item == value
+        index = index + 1
+    }
+    -1
+}
+
+func accepts(symbol: &String, exact: &List<String>, prefixes: &List<String>, excluded: &List<String>) -> Bool {
+    if excluded.contains?(symbol) return false
+    if exact.contains?(symbol) return true
+    for prefix in prefixes {
+        if symbol.starts_with?(prefix) return true
+    }
+    false
+}
+
+func signature(tree: &Contract, rule: &Int, fields: &List<String>, types: &List<String>, labels: &String, doc: &String) -> String {
+    let policy = tree.member(rule,"string_result")
+    let resource = tree.string(rule,"resource",false)
+    let parameters = []
+    let start = 3
+    if !resource.empty?() {
+        let native = ""
+        for owner in tree.array(0,"resources",false) {
+            if tree.string(owner,"name",true) == resource && !tree.boolean(owner,"by_value") native = tree.string(owner,"c_type",true)
+        }
+        assert(!native.empty?(),"unregistered bulk pointer resource " + resource)
+        return "" if fields.length() <= 3 || fields[3] != native + " *"
+        parameters.push("{\"resource\":" + bindings::quoted(resource) + "}")
+        start = 4
+    }
+    let extra = ""
+    let result = ""
+    branch {
+        policy >= 0 -> {
+            return "" if fields[2] != "const char *"
+            result = "\"c_string\""
+            extra = ",\"borrowed_result\":true,\"max_length\":" + tree.json(tree.member(policy,"max_length")) + ",\"string_null\":" + bindings::quoted(tree.string(policy,"null",true))
+        }
+        _ -> {
+            result = bindings::binding_type(fields[2],types,[])
+            return "" if result.empty?() || result.starts_with?("{\"array\"") || result == "\"c_string\""
+        }
+    }
+    while start < fields.length() {
+        let ty = bindings::binding_type(fields[start],types,[])
+        return "" if ty.empty?() || ty == "\"void\"" || ty == "\"c_string\"" || ty.starts_with?("{\"array\"")
+        parameters.push(move ty)
+        start = start + 1
+    }
+    let name = fields[1].strip_prefix(tree.string(rule,"strip_prefix",false))
+    if !doc.empty?() extra = extra + ",\"documentation\":" + doc
+    "{\"name\":" + bindings::quoted(name) + ",\"symbol\":" + bindings::quoted(fields[1]) + ",\"parameters\":[" + parameters.join(",") + "],\"parameter_names\":" + labels + ",\"result\":" + result + extra + "}"
+}
+
+// A managed hook or explicit override always takes precedence over a family.
+func hooks(tree: &Contract, node: &Int, symbols: &List<String>) -> () {
+    for child in tree.children(node) {
+        let key = tree.nodes[child].key.copy()
+        if tree.nodes[child].kind == "string" && ["symbol","destroy","release","close","valid","element_destroy","guard","call","copy","alternate_destroy"].contains?(key) symbols.push(tree.nodes[child].text.copy())
+        if tree.nodes[child].kind == "object" || tree.nodes[child].kind == "array" hooks(tree,child,symbols)
+    }
+}
+
+pub func select(declarations: &String, source: &String, explicit: &List<String>) -> Selection {
+    let tree = bridge::decode_json(source)
+    let rows = declarations.copy().split("\n")
+    let selected = explicit.copy_list()
+    let reserved = names(tree,0,"exclude")
+    let members = []
+    let operations = []
+    let public_names = []
+    for member in tree.children(0) {
+        let key = tree.nodes[member].key.copy()
+        continue if key == "bulk_imports"
+        if ["operations","resources","array_policies"].contains?(key) hooks(tree,member,reserved)
+        if key != "operations" members.push(bindings::quoted(key) + ":" + tree.json(member))
+    }
+    for op in tree.array(0,"operations",false) {
+        operations.push(tree.json(op))
+        public_names.push(tree.string(op,"name",true))
+    }
+    for name in reserved {
+        selected.push(name.copy())
+    }
+    let types = []
+    let labels = []
+    let param_names = []
+    let docs = []
+    let doc_values = []
+    for row in rows {
+        let f = row.copy().split("\t")
+        continue if f.length() < 3
+        if ["T","N"].contains?(f[0]) types.push(row.copy())
+        if f[0] == "P" {
+            labels.push(f[1].copy())
+            param_names.push(f[2].copy())
+        }
+        if f[0] == "D" {
+            docs.push(f[1].copy())
+            doc_values.push(f[2].copy())
+        }
+    }
+    let matches = []
+    let preview = []
+    for rule in tree.array(0,"bulk_imports",true) {
+        tree.fields(rule,"name names prefixes exclude strip_prefix resource string_result")
+        let family = tree.string(rule,"name",true)
+        let exact = names(tree,rule,"names")
+        let prefixes = names(tree,rule,"prefixes")
+        let excluded = names(tree,rule,"exclude")
+        assert(!exact.empty?() || !prefixes.empty?(),"bulk import requires names or prefixes")
+        let policy = tree.member(rule,"string_result")
+        if policy >= 0 {
+            tree.fields(policy,"max_length null")
+            tree.bound(policy,"max_length",16777216)
+            assert( ["error","empty"].contains?(tree.string(policy,"null",true)),"invalid borrowed string policy")
+        }
+        let family_names = []
+        for row in rows {
+            continue if !row.starts_with?("F\t")
+            let fields = row.copy().split("\t")
+            let symbol = fields[1].copy()
+            continue if reserved.contains?(symbol) || family_names.contains?(symbol) || !accepts(symbol,exact,prefixes,excluded)
+            let meta = "F." + symbol
+            let index = position(labels,meta)
+            let doc_index = position(docs,meta)
+            let doc = ""
+            if doc_index >= 0 doc = doc_values[doc_index].copy()
+            assert(index >= 0,"missing native parameter names")
+            let op = signature(tree,rule,fields,types,param_names[index],doc)
+            continue if op.empty?()
+            assert(!matches.contains?(symbol),"overlapping bulk rules for " + symbol)
+            let name = symbol.strip_prefix(tree.string(rule,"strip_prefix",false))
+            assert(!public_names.contains?(name),"duplicate bulk binding name " + name)
+            public_names.push(move name)
+            matches.push(symbol.copy())
+            selected.push(symbol.copy())
+            family_names.push(symbol.copy())
+            operations.push(move op)
+            preview.push("{\"rule\":" + bindings::quoted(family) + ",\"symbol\":" + bindings::quoted(symbol) + "}")
+        }
+    }
+    let kept = []
+    for row in rows {
+        let fields = row.copy().split("\t")
+        if fields.length() >= 2 && ["F","R"].contains?(fields[0]) && !selected.contains?(fields[1]) continue
+        kept.push(row.copy())
+    }
+    members.push("\"operations\":[" + operations.join(",") + "]")
+    Selection {
+        rows: kept.join("\n"), contracts: "{" + members.join(",") + "}", preview: "[" + preview.join(",") + "]\n"
+    }
+}

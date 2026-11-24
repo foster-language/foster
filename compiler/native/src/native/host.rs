@@ -178,6 +178,8 @@ fn call_native_host(
             )
         }
         Builtin::RandomBytes
+        | Builtin::AudioDrain
+        | Builtin::AudioClose
         | Builtin::IoStdinRead
         | Builtin::TcpAccept
         | Builtin::TcpCloseListener
@@ -189,6 +191,7 @@ fn call_native_host(
             &[operation, arguments.lowered[0]],
         ),
         Builtin::TcpRead
+        | Builtin::AudioOpen
         | Builtin::TcpReadBytes
         | Builtin::TcpSetTimeout
         | Builtin::TcpWaitReadable
@@ -222,7 +225,7 @@ fn call_native_host(
                 &[operation, arguments.lowered[0], data, length],
             )
         }
-        Builtin::TcpWriteBytes => {
+        Builtin::TcpWriteBytes | Builtin::AudioWrite => {
             let (data, length) = native_host_bytes_argument(
                 builder,
                 module,
@@ -385,6 +388,9 @@ fn lower_native_host_success(
 
     match builtin {
         Builtin::IoWriteText
+        | Builtin::AudioWrite
+        | Builtin::AudioDrain
+        | Builtin::AudioClose
         | Builtin::IoWriteBytes
         | Builtin::IoCreateDirectory
         | Builtin::IoCreateDirectoryAll
@@ -401,6 +407,7 @@ fn lower_native_host_success(
             Ok(builder.ins().ireduce(types::I8, ready))
         }
         Builtin::IoAppendBytes
+        | Builtin::AudioOpen
         | Builtin::IoFileLength
         | Builtin::IoCopyFile
         | Builtin::TcpListen

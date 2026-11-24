@@ -62,8 +62,14 @@ Await consumes the process handle, waits for exit and both output streams, and
 reaps the child. Dropping an unawaited handle kills and reaps the **direct child**,
 including during unwinding. Cleanup does not manage descendants. Descendants
 that inherit stdout/stderr can delay await until they close those pipes; dropping
-the handle does not wait for their pipe readers. There is no timeout, environment
-override, interactive stdin, or streaming-output API in this implementation.
+the handle does not wait for their pipe readers.
+
+Use `process::open_stdout(executable, arguments)` for live binary output. Its
+owned `OutputPipe` applies pipe backpressure and drains stderr independently.
+Call `read(maximum)` with a size between 1 and 1,048,576 bytes. Reads return
+as soon as bytes are available. At EOF the reader waits for the child and
+returns empty bytes on success or a process error on unsuccessful exit.
+Dropping the pipe terminates and reaps the direct child.
 
 The API, argument encoding, result decoding, and completion loop live in
 `library/std/process.fos`. The shared Rust runtime supplies OS spawning, polling,

@@ -26,13 +26,15 @@ import constants.*
 
 import contracts.*
 import coverage
+import bulk
+import public_api
 
 type Options {
-    headers: List<String>, sources: List<String>, libraries: List<String>, includes: List<String>, functions: List<String>, strings: List<String>, output: String, module_path: String, compiler: String, manifest: String, contracts: String, skip: Bool, manifest_only: Bool
+    headers: List<String>, sources: List<String>, libraries: List<String>, includes: List<String>, functions: List<String>, strings: List<String>, output: String, module_path: String, compiler: String, manifest: String, contracts: String, skip: Bool, manifest_only: Bool, preprocess: Bool, exports: String, inventory: String
 }
 func options(arguments: &List<String>) -> Options {
     let config = Options {
-        headers: [], sources: [], libraries: [], includes: [], functions: [], strings: [], output: "", module_path: "", compiler: "clang", manifest: "", contracts: "", skip: false, manifest_only: false
+        headers: [], sources: [], libraries: [], includes: [], functions: [], strings: [], output: "", module_path: "", compiler: "clang", manifest: "", contracts: "", skip: false, manifest_only: false, preprocess: false, exports: "", inventory: ""
     }
     let index = 0
     while index < arguments.length() {
@@ -42,6 +44,7 @@ func options(arguments: &List<String>) -> Options {
             "--skip-unsupported" -> {
                 config.skip = true
             }
+            "--preprocess" -> { config.preprocess = true }
             "--manifest-only" -> {
                 config.manifest_only = true
             }
@@ -50,6 +53,8 @@ func options(arguments: &List<String>) -> Options {
                 let value = arguments[index].copy()
                 index = index + 1
                 branch flag {
+                    "--exports" -> { config.exports = bridge::canonical(value) }
+                    "--export-inventory" -> { config.inventory = value.copy() }
                     "--header" -> config.headers.push(bridge::canonical(value))
                     "--source" -> config.sources.push(bridge::canonical(value))
                     "--library" -> config.libraries.push(bridge::canonical(value))
@@ -76,11 +81,12 @@ func options(arguments: &List<String>) -> Options {
             }
         }
     }
+    assert(config.inventory.empty?() || !config.exports.empty?(),"--export-inventory requires --exports")
     assert(!config.output.empty?(), "--output is required")
     assert(config.output.ends_with?(".dll"), "--output must name a .dll file")
     assert(config.manifest.empty?() || config.headers.empty?(), "choose --header or --manifest")
     assert(!config.manifest.empty?() || !config.headers.empty?(), "--header or --manifest is required")
-    assert(config.manifest.empty?() || (config.sources.empty?() && config.libraries.empty?() && config.includes.empty?() && config.functions.empty?() && config.strings.empty?() && config.contracts.empty?() && !config.skip && !config.manifest_only), "build options belong inside the reviewed manifest")
+    assert(config.manifest.empty?() || (config.sources.empty?() && config.libraries.empty?() && config.includes.empty?() && config.functions.empty?() && config.strings.empty?() && config.contracts.empty?() && !config.skip && !config.manifest_only && !config.preprocess && config.exports.empty?()), "build options belong inside the reviewed manifest")
     if config.module_path.empty?() config.module_path = config.output.copy().split("\\").join("/")
     config
 }
@@ -145,7 +151,7 @@ func documentation(tree: &Contract, node: &Int, name: &String, rows: &List<Strin
         rows.push("D\t" + name + "\t" + bindings::quoted(description))
     }
 }
-func declarations(ast: &String, config: &Options) -> String {
+func declarations(ast: &String, config: &Options, families: &Bool, headers: &List<String>) -> String {
     let tree = bridge::decode_json(ast)
     let nodes = tree.array(0, "inner", true)
     let anonymous_ids = []
@@ -167,7 +173,7 @@ func declarations(ast: &String, config: &Options) -> String {
     let current_file = ""
     let current_source = Bytes.empty()
     let source_files = []
-    for header in config.headers {
+    for header in headers {
         source_files.push(bridge::read_file(header).bytes())
     }
     for node in nodes {
@@ -179,20 +185,20 @@ func declarations(ast: &String, config: &Options) -> String {
             current_file = bridge::canonical(file)
             current_source = Bytes.empty()
             let index = 0
-            for header in config.headers {
+            for header in headers {
                 if header == current_file current_source = source_files[index].copy()
                 index = index + 1
             }
         }
         let kind = text(tree, node, "kind")
         let name = text(tree, node, "name")
-        if config.headers.contains?(current_file) {
+        if headers.contains?(current_file) {
             branch {
                 kind == "FunctionDecl" -> documentation(tree, node, "F." + name, rows, current_source)
                 kind == "TypedefDecl" -> documentation(tree, node, "S." + name, rows, current_source)
             }
         }
-        if config.headers.contains?(current_file) && config.functions.empty?() {
+        if headers.contains?(current_file) && config.functions.empty?() && !families {
             branch {
                 kind == "TypedefDecl" -> rows.push("Q\t" + name + "\t" + spelling(tree, node))
                 kind == "EnumDecl" && !name.empty?() -> rows.push("Q\t" + name + "\t" + "enum " + name)
@@ -200,7 +206,7 @@ func declarations(ast: &String, config: &Options) -> String {
                 kind == "VarDecl" -> rows.push("R\t" + name + "\tglobal variables require a C adapter")
             }
         }
-        if kind == "EnumDecl" && config.headers.contains?(current_file) && config.functions.empty?() {
+        if kind == "EnumDecl" && headers.contains?(current_file) && config.functions.empty?() && !families {
             for item in tree.array(node, "inner", false) {
                 continue if text(tree, item, "kind") != "EnumConstantDecl"
                 let constant = text(tree, item, "name")
@@ -263,8 +269,8 @@ func declarations(ast: &String, config: &Options) -> String {
                 }
             }
         }
-        continue if kind != "FunctionDecl" || !config.headers.contains?(current_file)
-        continue if !config.functions.empty?() && !config.functions.contains?(name)
+        continue if kind != "FunctionDecl" || !headers.contains?(current_file)
+        continue if !families && !config.functions.empty?() && !config.functions.contains?(name)
         found.push(name.copy())
         let signature = text(tree, tree.member(node, "type"), "qualType")
         // Clang spells an explicit default convention as a trailing type attribute.
@@ -336,22 +342,57 @@ func import_header(config: &Options) {
         arguments.push("-I")
         arguments.push(include.copy())
     }
-    arguments.push(shim_path.copy())
+    let headers = config.headers.copy_list()
+    let input = shim_path.copy()
+    if config.preprocess {
+        input = bridge::artifact(output,".discovery.h")
+        let args = ["--target=x86_64-pc-windows-msvc","-x","c","-std=c11","-E","-P"]
+        for include in config.includes {
+            args.push("-I")
+            args.push(include.copy())
+        }
+        args.push(shim_path.copy())
+        args.push("-o")
+        args.push(input.copy())
+        bridge::execute(config.compiler,args,"")
+        headers = [bridge::canonical(input)]
+    }
+    arguments.push(input.copy())
     let ast = bridge::execute(config.compiler, arguments, "")
     bridge::write_file(bridge::artifact(output, ".ast.json"), ast)
-    let rows = declarations(ast, config)
+    let reviewed = "{}"
+    if !config.contracts.empty?() reviewed = bridge::read_file(config.contracts)
+    let contract_tree = bridge::decode_json(reviewed)
+    assert(contract_tree.nodes[0].kind == "object","contracts must be an object")
+    let api = contract_tree.member(0,"public_api")
+    assert(contract_tree.member(0,"exports") < 0 || !config.exports.empty?(),"export contracts require --exports")
+    let core_members = []
+    for member in contract_tree.children(0) {
+        let key = contract_tree.nodes[member].key.copy()
+        if !["public_api","exports"].contains?(key) core_members.push(bindings::quoted(key) + ":" + contract_tree.json(member))
+    }
+    reviewed = "{" + core_members.join(",") + "}"
+    let families = contract_tree.member(0,"bulk_imports") >= 0
+    let rows = declarations(ast, config, families,headers)
+    if families {
+        let selection = bulk::select(rows,reviewed,config.functions)
+        rows = selection.rows.copy()
+        reviewed = selection.contracts.copy()
+        bridge::write_file(bridge::artifact(output,".bulk.json"),selection.preview)
+    }
     bridge::write_file(bridge::artifact(output, ".declarations.tsv"), rows)
     println("Mapping C types and functions...")
     let generated = bindings::generate(rows, shim_path)
     if !config.contracts.empty?() {
-        generated = contracts::apply(generated.manifest, generated.report, rows, bridge::read_file(config.contracts))
+        generated = contracts::apply(generated.manifest, generated.report, rows, reviewed)
     }
     let extracted = constants::Extracted {
         values: "[]", report: ""
     }
-    if config.functions.empty?() {
+    let selected_only = contract_tree.member(api,"constants") >= 0
+    if selected_only || config.functions.empty?() && !families {
         println("Evaluating enum and macro constants with Clang...")
-        extracted = constants::discover(rows, generated.manifest, shim_path, output, config.compiler, config.headers, config.includes)
+        extracted = constants::discover(rows, generated.manifest, shim_path, output, config.compiler, config.headers, config.includes,public_api::strings(contract_tree,api,"constants"),selected_only)
     }
     let manifest = generated.manifest.copy().trim()
     manifest = manifest.slice(0, manifest.length() - 1)
@@ -363,16 +404,13 @@ func import_header(config: &Options) {
 "constants":%{extracted.values}%
 }\n
 """
+    if api >= 0 manifest = public_api::select(manifest,contract_tree,api,config.headers,output)
     let manifest_path = bridge::artifact(output, ".bindings.json")
     bridge::write_file(manifest_path, manifest)
     let document = bridge::decode_json(manifest)
     println("""Imported %{document.array(0, "operations", true).length()}% functions, %{document.array(0, "records", false).length()}% value records, and %{document.array(0, "constants", false).length()}% constants.""")
     let report = generated.report + extracted.report
     bridge::write_file(bridge::artifact(output, ".unsupported.txt"), report)
-    let reviewed = branch {
-        config.contracts.empty?() -> "{}"
-        _ -> bridge::read_file(config.contracts)
-    }
     let inventory = coverage::generate(rows, manifest, reviewed, report)
     bridge::write_file(bridge::artifact(output, ".coverage.json"), inventory.json)
     bridge::write_file(bridge::artifact(output, ".coverage.md"), inventory.markdown)
@@ -381,18 +419,29 @@ func import_header(config: &Options) {
         assert(config.skip, "unsupported declarations: review the report or explicitly select --function / --skip-unsupported")
     }
 
-    if config.manifest_only {
-        println(manifest_path)
-        return ()
+    let binary_report = ""
+    if !config.exports.empty?() {
+        let exported = bridge::execute("llvm-readobj",["--coff-exports",config.exports.copy()],"")
+        binary_report = coverage::binary_inventory(exported,inventory.json,contract_tree)
     }
-
-    println("Building the generated C bridge...")
-    bridge::build(manifest_path, output, config.compiler, config.module_path.copy())
-    println(bridge::artifact(output, ".fos"))
+    branch {
+        config.manifest_only -> println(manifest_path)
+        _ -> {
+            println("Building the generated C bridge...")
+            bridge::build(manifest_path, output, config.compiler, config.module_path.copy())
+            println(bridge::artifact(output, ".fos"))
+        }
+    }
+    if !binary_report.empty?() {
+        let path = config.inventory.copy()
+        if path.empty?() path = bridge::artifact(output,".exports.json")
+        bridge::make_parent(bridge::absolute(path))
+        bridge::write_file(path,binary_report)
+    }
 }
 func main(args: &Arguments) {
     if args.values.empty?() || args.values.contains?("--help") {
-        println("cbind --header FILE --output FILE.dll [options]\ncbind --manifest FILE.json --output FILE.dll [--clang EXE]\nRepeat: --header --source --library --include --function --c-string NAME:INDEX\nOwnership: --contracts FILE.json\nFlags: --module-path NAME --skip-unsupported --manifest-only\nHeader imports emit .coverage.json and .coverage.md function inventories, including on unsupported-declaration failure.\nThe module path names the bridge for the runtime; relative names resolve against FOSTER_BRIDGE_DIR, the current directory, and the executable directory.\nClang and a Windows x64 C toolchain are required; Foster is not needed at runtime.")
+        println("cbind --header FILE --output FILE.dll [options]\ncbind --manifest FILE.json --output FILE.dll [--clang EXE]\nRepeat: --header --source --library --include --function --c-string NAME:INDEX\nOwnership: --contracts FILE.json\nOptional: --preprocess --exports FILE.dll --export-inventory PATH\nFlags: --module-path NAME --skip-unsupported --manifest-only\nHeader imports emit .coverage.json and .coverage.md function inventories, including on unsupported-declaration failure.\nThe module path names the bridge for the runtime; relative names resolve against FOSTER_BRIDGE_DIR, the current directory, and the executable directory.\nClang and a Windows x64 C toolchain are required; Foster is not needed at runtime.")
         return ()
     }
     let config = options(args.values)

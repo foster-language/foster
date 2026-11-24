@@ -1,0 +1,20 @@
+//! Play a quiet half-second 440 Hz sine through the default speaker device.
+import core.float
+import core.list.List
+import core.result.Result
+import std.audio
+import std.audio.AudioError
+
+func main() -> Result<Int, AudioError> {
+    let output = try audio::open(44100, 1)
+    let samples = []
+    let frame = 0
+    while frame < 22050 {
+        samples.push((Float.from(frame) * 440.0 * 6.283185307179586 / 44100.0).sin() * 0.1)
+        frame = frame + 1
+    }
+    try output.write(samples)
+    try output.drain()
+    try output.close()
+    Result.Ok(0)
+}

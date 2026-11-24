@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+mod audio;
 mod provider;
 mod readiness;
 pub use provider::*;
@@ -19,6 +20,7 @@ pub struct SystemHost {
     working_directory: PathBuf,
     network: Mutex<NetworkHost>,
     monotonic_origin: Instant,
+    audio: audio::AudioHost,
 }
 
 impl SystemHost {
@@ -36,6 +38,7 @@ impl SystemHost {
             working_directory,
             network: Mutex::new(NetworkHost::default()),
             monotonic_origin: Instant::now(),
+            audio: audio::AudioHost::default(),
         }
     }
 

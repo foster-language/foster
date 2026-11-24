@@ -695,3 +695,80 @@ source field paths for those tags. Unmatched tags preserve the discriminator
 and leave the payload zeroed. Every operation chooses `on_false` explicitly:
 `zero` returns a zeroed record and `error` reports the false native status.
 See the [tested contracts](../../tests/fixtures/c_bridge/tagged_calls.json).
+
+### Bulk header imports
+
+Use `bulk_imports` in a header contracts file to select reviewed families. A
+rule matches an exact native name in `names` or a native prefix in `prefixes`.
+`exclude` removes individual names from that rule. `strip_prefix` sets the
+public spelling. By default only scalar and enum signatures match, including
+a void result. Add `resource` to require a first argument of the registered
+native pointer type and borrow it for the call. All remaining arguments must
+still be scalars or enums.
+
+```json
+{"bulk_imports":[
+  {"name":"arithmetic","prefixes":["lib_math_"],"strip_prefix":"lib_"},
+  {"name":"window setters","prefixes":["lib_set_window_"],"resource":"Window","strip_prefix":"lib_"},
+  {"name":"window title","names":["lib_window_title"],"resource":"Window","strip_prefix":"lib_",
+   "string_result":{"max_length":4096,"null":"error"}}
+]}
+```
+
+A string rule accepts a borrowed `const char *` result. The bridge scans at most
+`max_length` bytes and copies the UTF-8 string. Choose `null: "empty"` to
+return an empty string for a null pointer or `null: "error"` to report failure.
+Owned strings, borrowed resources returned by a call, consuming operations,
+and status conversions can use explicit operation contracts. Explicit
+operations and lifecycle hooks take precedence. Overlapping rule matches fail.
+
+A bulk import selects its matches, explicit contracts and hooks, and additional
+`--function` selections. Header generation also writes `.bulk.json`, including
+with `--manifest-only`. This preview lists the rule and native symbol for each
+match so a package can review changes when updating a header.
+
+### Importing a public API and reporting binary export coverage
+
+Use `--preprocess` for umbrella headers. cbind runs Clang's preprocessor with
+the same Windows target and include paths, then discovers declarations in the
+flattened header. This includes declarations from transitive headers. Bridge
+compilation and constant evaluation use the original headers and macros.
+
+A `public_api` object in the contracts selects the package interface:
+
+```json
+{
+  "public_api": {
+    "records": ["LibPoint"],
+    "aliases": {"LibPoint": "Point"},
+    "strip_prefix": "Lib",
+    "constants": ["LIB_RGBA32", "LIB_DEFAULT_FLAGS"]
+  },
+  "exports": {
+    "prefix": "Lib_",
+    "adapters": {"OpenDefault": "Lib_Open"},
+    "managed": {"CloseContext": "Lib_Shutdown"}
+  }
+}
+```
+
+The selected operations, callbacks, constants, and record fields bring in the
+value records and enums they reference. Use `records` and `enums` to expose
+additional roots. An alias overrides prefix stripping for the public Foster
+name while preserving the original C type. Operations are ordered by public
+name. Optional `trailing_operations` lists native symbols to place last in
+the specified order. Paths in this package manifest are relative to its output
+directory when the files share a volume.
+
+The optional constant allowlist works with bulk and exact function selection.
+Clang checks each name as a static expression and evaluates its value for the
+target. An empty list selects no constants. A missing or unsupported requested
+constant fails the import.
+
+Pass `--exports path/to/library.dll` to inventory named Windows DLL exports
+with `llvm-readobj --coff-exports`. `exports.prefix` limits the export set.
+cbind accounts for direct calls and known lifecycle hooks. Adapter and managed
+mappings associate internal C helpers with their underlying DLL symbols.
+The four disjoint groups are written to `.exports.json` or the path specified
+by `--export-inventory`. The existing selected-header coverage reports continue
+to describe the importer diagnostics. Both inventories work with `--manifest-only`.

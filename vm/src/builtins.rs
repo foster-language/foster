@@ -962,6 +962,33 @@ impl HostServices for super::host::HostContext {
                 system_random_bytes(*count).map(Value::bytes),
                 string_record,
             )),
+            (Builtin::AudioOpen, [Value::Integer(rate), Value::Integer(channels)]) => {
+                Ok(audio_result(
+                    "open",
+                    self.audio_open(*rate, *channels).map(Value::Integer),
+                    string_record,
+                ))
+            }
+            (Builtin::AudioWrite, [Value::Integer(handle), bytes])
+                if bytes.bytes_value().is_some() =>
+            {
+                Ok(audio_result(
+                    "write",
+                    self.audio_write(*handle, bytes.bytes_value().unwrap())
+                        .map(|()| Value::Unit),
+                    string_record,
+                ))
+            }
+            (Builtin::AudioDrain, [Value::Integer(handle)]) => Ok(audio_result(
+                "drain",
+                self.audio_drain(*handle).map(|()| Value::Unit),
+                string_record,
+            )),
+            (Builtin::AudioClose, [Value::Integer(handle)]) => Ok(audio_result(
+                "close",
+                self.audio_close(*handle).map(|()| Value::Unit),
+                string_record,
+            )),
             (Builtin::TcpListen, [address, Value::Integer(port)])
                 if address.string_bytes().is_some() =>
             {
@@ -1152,6 +1179,30 @@ fn tcp_result(
         Err(message) => result_error(Value::Record {
             record: None,
             name: "NetworkError".into(),
+            fields: RecordFields::from_pairs([
+                (
+                    "operation".into(),
+                    Value::string(string_record, operation.as_bytes().to_vec()),
+                ),
+                (
+                    "message".into(),
+                    Value::string(string_record, message.into_bytes()),
+                ),
+            ]),
+        }),
+    }
+}
+
+fn audio_result(
+    operation: &str,
+    result: Result<Value, String>,
+    string_record: Option<crate::hir::RecordId>,
+) -> Value {
+    match result {
+        Ok(value) => result_ok(value),
+        Err(message) => result_error(Value::Record {
+            record: None,
+            name: "AudioError".into(),
             fields: RecordFields::from_pairs([
                 (
                     "operation".into(),

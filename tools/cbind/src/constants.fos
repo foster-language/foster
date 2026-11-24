@@ -222,7 +222,7 @@ func probe(context: &Context, names: &List<String>, values: &List<String>, repor
 
 /// Extracts active object macros and enum values from selected headers. Unsupported
 /// macros are reported; empty preprocessing markers do not declare values.
-pub func discover(rows: &String, manifest: &String, shim: &String, output: &String, compiler: &String, headers: &List<String>, includes: &List<String>) -> Extracted {
+pub func discover(rows: &String, manifest: &String, shim: &String, output: &String, compiler: &String, headers: &List<String>, includes: &List<String>, allowlist: &List<String>, selected_only: &Bool) -> Extracted {
     let records = bridge::decode_json(manifest)
     let accepted = []
     for node in records.array(0, "records", false) {
@@ -246,6 +246,13 @@ pub func discover(rows: &String, manifest: &String, shim: &String, output: &Stri
     }
     let context = Context {
         shim: shim.copy(), output: output.copy(), compiler: compiler.copy(), includes: includes.copy_slice(0, includes.length()), rows: move types, records: move records, accepted: move accepted, documentation: move documentation
+    }
+    if selected_only {
+        let values = []
+        let reports = []
+        probe(context,allowlist,values,reports)
+        assert(reports.empty?() && values.length() == allowlist.length(),"cannot evaluate requested constants: " + reports.join(""))
+        return Extracted { values: "[" + values.join(",") + "]", report: "" }
     }
     let args = arguments(context)
     for arg in ["-E", "-dD", shim.copy()] {

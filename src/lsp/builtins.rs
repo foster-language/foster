@@ -16,6 +16,30 @@ pub(super) struct BuiltinInfo {
 
 pub(super) fn info(id: Builtin) -> BuiltinInfo {
     match id {
+        Builtin::AudioOpen => builtin(
+            "AudioHost.open",
+            "AudioHost.open(rate: Int, channels: Int) -> Result<Int, AudioError>",
+            &["rate", "channels"],
+            "Opens a PCM output on the default device.",
+        ),
+        Builtin::AudioWrite => builtin(
+            "AudioHost.write",
+            "AudioHost.write(handle: Int, pcm: &Bytes) -> Result<(), AudioError>",
+            &["handle", "pcm"],
+            "Queues interleaved little-endian float32 samples.",
+        ),
+        Builtin::AudioDrain => builtin(
+            "AudioHost.drain",
+            "AudioHost.drain(handle: Int) -> Result<(), AudioError>",
+            &["handle"],
+            "Waits for queued audio to play.",
+        ),
+        Builtin::AudioClose => builtin(
+            "AudioHost.close",
+            "AudioHost.close(handle: Int) -> Result<(), AudioError>",
+            &["handle"],
+            "Releases the output device.",
+        ),
         Builtin::BufferIntegers | Builtin::BufferFloats | Builtin::BufferBytes => builtin(
             "Buffer allocation",
             "buffer allocation(length, initial)",

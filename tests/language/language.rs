@@ -3612,3 +3612,27 @@ fn copying_a_borrowed_scalar_does_not_publish_consumption() {
     let library = foster::library::build(&compilation).unwrap();
     foster::library::decode(&foster::library::encode(&library).unwrap()).unwrap();
 }
+
+#[test]
+fn literal_modulo_matches_signed_division_and_preserves_errors() {
+    let source = r#"import core.int
+        func main() -> Int {
+            let x = -17
+            assert(x.modulo(8) == -1)
+            assert(x.modulo(-8) == -1)
+            assert(17.modulo(-8) == 1)
+            let divisor = 8
+            x.modulo(8)-x.modulo(divisor)
+        }"#;
+    assert_eq!(foster::run(source).unwrap(), Value::Integer(0));
+    for expression in ["3.modulo(0)", "(-9223372036854775807-1).modulo(-1)"] {
+        let text = format!("import core.int\nfunc main() -> Int {{ {expression} }}");
+        let compilation = foster::compile(&text).unwrap();
+        for optimize in [false, true] {
+            assert!(
+                foster::vm::run_with_options(&compilation, foster::vm::CompileOptions { optimize })
+                    .is_err()
+            );
+        }
+    }
+}

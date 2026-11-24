@@ -145,3 +145,73 @@ test "empty selections and explicit string contracts have honest counts" {
     assert(annotated.markdown.contains?("| text | reviewed |"))
     assert(annotated.markdown.contains?("| release | managed | text.release |"))
 }
+
+// DLL coverage includes symbols absent from the selected headers.
+func export_group(values: &List<String>) -> String {
+    let ordered = []
+    for value in values {
+        let index = ordered.length()
+        ordered.push(value.copy())
+        while index > 0 && bridge::key_before(value,ordered[index-1]) {
+            ordered[index] = ordered[index-1].copy()
+            index = index - 1
+        }
+        ordered[index] = value.copy()
+    }
+    let parts = []
+    for name in ordered { parts.push(quoted(name)) }
+    return "[]" if parts.empty?()
+    "[\n    " + parts.join(",\n    ") + "\n  ]"
+}
+
+pub func binary_inventory(exports: &String, header_coverage: &String, contracts: &Contract) -> String {
+    let spec = contracts.member(0,"exports")
+    if spec >= 0 contracts.fields(spec,"prefix adapters managed")
+    let prefix = contracts.string(spec,"prefix",false)
+    let native = []
+    for line in exports.copy().split("\n") {
+        let entry = line.copy().trim()
+        continue if !entry.starts_with?("Name: ")
+        let name = entry.strip_prefix("Name: ")
+        if name.starts_with?(prefix) && !native.contains?(name) native.push(name.copy())
+    }
+    assert(!native.empty?(),"no named DLL exports match the inventory prefix")
+    let coverage = bridge::decode_json(header_coverage)
+    let direct = []
+    let adapted = []
+    let managed = []
+    let sources = []
+    for row in coverage.array(0,"functions",true) {
+        let symbol = coverage.string(row,"symbol",true)
+        let status = coverage.string(row,"status",true)
+        continue if !["generated","reviewed","managed"].contains?(status)
+        sources.push(symbol.copy())
+        if !symbol.starts_with?(prefix) continue
+        if !native.contains?(symbol) {
+            // Internal C helpers may be bound through explicit export mappings.
+            if contracts.member(contracts.member(spec,"adapters"),symbol) >= 0 || contracts.member(contracts.member(spec,"managed"),symbol) >= 0 continue
+            assert(prefix.empty?(),"bound symbol missing from DLL: " + symbol)
+            continue
+        }
+        if status == "managed" managed.push(symbol.copy())
+        if status != "managed" direct.push(symbol.copy())
+    }
+    for group in ["adapters","managed"] {
+        let mappings = contracts.member(spec,group)
+        if mappings >= 0 assert(contracts.nodes[mappings].kind == "object","expected symbol mappings for " + group)
+        for item in contracts.children(mappings) {
+            let helper = contracts.nodes[item].key.copy()
+            let symbol = contracts.string(mappings,helper,true)
+            assert(sources.contains?(helper) && native.contains?(symbol),"invalid export mapping " + helper + " to " + symbol)
+            assert(!direct.contains?(symbol),"export already has a direct binding: " + symbol)
+            if group == "adapters" && !adapted.contains?(symbol) adapted.push(symbol.copy())
+            if group == "managed" && !managed.contains?(symbol) managed.push(symbol.copy())
+        }
+    }
+    for symbol in adapted { assert(!managed.contains?(symbol),"export is both adapted and managed: " + symbol) }
+    let remaining = []
+    for symbol in native {
+        if !direct.contains?(symbol) && !adapted.contains?(symbol) && !managed.contains?(symbol) remaining.push(symbol.copy())
+    }
+    "{\n  \"direct\": " + export_group(direct) + ",\n  \"adapted\": " + export_group(adapted) + ",\n  \"managed\": " + export_group(managed) + ",\n  \"remaining\": " + export_group(remaining) + "\n}\n"
+}

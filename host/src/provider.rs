@@ -73,9 +73,27 @@ pub enum NetworkResponse {
     Ready(bool),
 }
 
+/// PCM requests use interleaved little-endian float32 samples, mono or stereo.
+/// Writes may block for buffer space. Close cancels queued audio; drain waits
+/// for queued playback. Handles belong to one provider and must not be recycled.
+pub enum AudioRequest<'a> {
+    Open(i64, i64),
+    Write(i64, &'a [u8]),
+    Drain(i64),
+    Close(i64),
+}
+pub enum AudioResponse {
+    Handle(i64),
+    Unit,
+}
+
 /// Shared provider boundary for VM machines and native programs. Unimplemented
 /// capabilities fail closed; implementations may delegate selectively to SystemHost.
 pub trait HostProvider: Send + Sync {
+    /// Opens or operates a PCM speaker output. Unimplemented providers deny it.
+    fn audio(&self, _request: AudioRequest<'_>) -> Result<AudioResponse, String> {
+        Err("audio output capability is unavailable".into())
+    }
     /// Reads up to `maximum` stdin bytes; empty means EOF. Calls may block.
     fn stdin_read(&self, _maximum: usize) -> io::Result<Vec<u8>> {
         Err(io::Error::new(
@@ -107,6 +125,28 @@ pub struct HostContext {
     provider: Arc<dyn HostProvider>,
 }
 impl HostContext {
+    pub fn audio_open(&self, rate: i64, channels: i64) -> Result<i64, String> {
+        super::audio::validate_format(rate, channels)?;
+        match self.provider.audio(AudioRequest::Open(rate, channels))? {
+            AudioResponse::Handle(handle) if handle > 0 => Ok(handle),
+            _ => Err("provider returned an invalid audio handle".into()),
+        }
+    }
+    pub fn audio_write(&self, handle: i64, pcm: &[u8]) -> Result<(), String> {
+        self.audio_unit(AudioRequest::Write(handle, pcm))
+    }
+    pub fn audio_drain(&self, handle: i64) -> Result<(), String> {
+        self.audio_unit(AudioRequest::Drain(handle))
+    }
+    pub fn audio_close(&self, handle: i64) -> Result<(), String> {
+        self.audio_unit(AudioRequest::Close(handle))
+    }
+    fn audio_unit(&self, request: AudioRequest<'_>) -> Result<(), String> {
+        match self.provider.audio(request)? {
+            AudioResponse::Unit => Ok(()),
+            _ => Err("provider returned an invalid audio response".into()),
+        }
+    }
     pub fn stdin_read(&self, maximum: i64) -> io::Result<Vec<u8>> {
         let maximum = usize::try_from(maximum)
             .ok()
@@ -352,6 +392,18 @@ impl FileHost<'_> {
 }
 
 impl HostProvider for SystemHost {
+    fn audio(&self, request: AudioRequest<'_>) -> Result<AudioResponse, String> {
+        match request {
+            AudioRequest::Open(rate, channels) => {
+                self.audio.open(rate, channels).map(AudioResponse::Handle)
+            }
+            AudioRequest::Write(handle, pcm) => {
+                self.audio.write(handle, pcm).map(|()| AudioResponse::Unit)
+            }
+            AudioRequest::Drain(handle) => self.audio.drain(handle).map(|()| AudioResponse::Unit),
+            AudioRequest::Close(handle) => self.audio.close(handle).map(|()| AudioResponse::Unit),
+        }
+    }
     fn stdin_read(&self, maximum: usize) -> io::Result<Vec<u8>> {
         use std::io::Read;
         let mut bytes = vec![0; maximum];

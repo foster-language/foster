@@ -148,6 +148,36 @@ pub func spawn_with(executable: &String, arguments: &List<String>, options: &Spa
     Result.Ok(move child)
 }
 
+/// Live standard output of a direct child. Dropping the reader reaps the child.
+pub type OutputPipe { token: Int }
+impl OutputPipe {
+    /// Reads up to maximum bytes. Empty bytes indicate a successful end of output.
+    pub func read(maximum: Int) -> Result<Bytes,ProcessError> {
+        let value = ProcessHost.exchange(7,self.token,"","","",maximum)
+        if value.slice(0,1) == "E" { return Result.Error(ProcessError {message: value.slice(2,value.length())}) }
+        if value.length() == 1 {
+            loop {
+                let fields = try response(ProcessHost.exchange(2,self.token,"","","",0))
+                if fields[0] == "D" {
+                    return Result.Error(ProcessError {message: "child exited unsuccessfully"}) if fields[1] != "1"
+                    return Result.Ok(Bytes.empty())
+                }
+            }
+        }
+        Result.Ok(Bytes.from_hex(value.slice(1,value.length())).unwrap_or(Bytes.empty()))
+    }
+    func deinit() -> () { ProcessHost.release(self.token) }
+}
+
+/// Starts an executable with a bounded stdout pipe for incremental binary reads.
+pub func open_stdout(executable: &String, arguments: &List<String>) -> Result<OutputPipe,ProcessError> {
+    let encoded = ""
+    for argument in arguments { encoded = encoded+argument.bytes().hex()+"\n" }
+    let pipe = OutputPipe {token: ProcessHost.reserve()}
+    try response(ProcessHost.exchange(6,pipe.token,executable,encoded,"",65536))
+    Result.Ok(move pipe)
+}
+
 type ProcessHost {}
 impl ProcessHost {
     /// Reserves a unique identity without acquiring an operating-system resource.

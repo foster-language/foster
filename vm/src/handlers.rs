@@ -39,6 +39,10 @@ macro_rules! builtin_handler {
 
 pub(crate) fn handler(builtin: crate::intrinsics::Builtin) -> Option<BuiltinHandler> {
     match builtin {
+        crate::intrinsics::Builtin::AudioOpen
+        | crate::intrinsics::Builtin::AudioWrite
+        | crate::intrinsics::Builtin::AudioDrain
+        | crate::intrinsics::Builtin::AudioClose => None,
         crate::intrinsics::Builtin::CArgumentsReserve => {
             builtin_handler!(Direct, CArgumentsReserve)
         }

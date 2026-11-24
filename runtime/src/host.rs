@@ -362,6 +362,18 @@ extern "C" fn foster_rt_v5_host_call_string_ints(
 #[unsafe(no_mangle)]
 extern "C" fn foster_rt_v5_host_call_int(operation: i64, value: i64) -> usize {
     let response = foster_host_blocking(move || match operation {
+        106 => foster_host_network(
+            "drain",
+            foster_host()
+                .audio_drain(value)
+                .map(|()| FosterHostValue::Unit),
+        ),
+        107 => foster_host_network(
+            "close",
+            foster_host()
+                .audio_close(value)
+                .map(|()| FosterHostValue::Unit),
+        ),
         92 => foster_host_io(
             "stdin_read",
             "",
@@ -391,6 +403,12 @@ extern "C" fn foster_rt_v5_host_call_int(operation: i64, value: i64) -> usize {
 #[unsafe(no_mangle)]
 extern "C" fn foster_rt_v5_host_call_ints(operation: i64, first: i64, second: i64) -> usize {
     let response = foster_host_blocking(move || match operation {
+        104 => foster_host_network(
+            "open",
+            foster_host()
+                .audio_open(first, second)
+                .map(FosterHostValue::Integer),
+        ),
         49 => foster_host_network(
             "read",
             foster_network_read(first, second).map(FosterHostValue::Text),
@@ -472,6 +490,12 @@ extern "C" fn foster_rt_v5_host_call_int_bytes(
     let response = foster_host_blocking(move || {
         let bytes = bytes.as_slice();
         match operation {
+            105 => foster_host_network(
+                "write",
+                foster_host()
+                    .audio_write(handle, bytes)
+                    .map(|()| FosterHostValue::Unit),
+            ),
             52 => foster_host_network(
                 "write_bytes",
                 foster_network_write_bytes(handle, bytes).map(|()| FosterHostValue::Unit),

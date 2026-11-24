@@ -17,6 +17,11 @@ For C libraries, use generated bindings backed by `std.ffi`; the
 [C integration guide](../documentation/c-integration.md) describes bridge builds, supported
 wire types, and owning resource wrappers on Windows x86-64.
 
+PCM speaker playback is provided by [`std.audio`](std/audio.fos); see the
+[sine-wave example](../examples/audio_output.fos). It requires a working default
+audio device. Linux builds need the ALSA development package (`libasound2-dev`
+on Ubuntu); no external player or codec is needed.
+
 The `.fos` files here are the authoritative implementation and API documentation.
 Their Markdown comments appear in generated pages and LSP hovers. Installed
 compilers embed checked declarations and compiled generic code, plus source text for

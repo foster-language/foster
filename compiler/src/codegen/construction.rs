@@ -245,6 +245,14 @@ struct Compiler<'a> {
     moves: HashSet<ExprId>,
 }
 
+enum CountedSource {
+    Range(ExprId),
+    List {
+        receiver: ExprId,
+        element: ExecutableType,
+    },
+}
+
 struct FunctionCompiler<'a> {
     hir: &'a hir::PackageHir,
     types: &'a TypeInformation,
@@ -799,12 +807,230 @@ impl FunctionCompiler<'_> {
         }
     }
 
+    /// Recognize the parser's hygienic immediate-iteration scope after method resolution.
+    fn counted_iteration(
+        &self,
+        block: &crate::block::Block<hir::Stmt>,
+    ) -> Option<(
+        CountedSource,
+        Option<LocalId>,
+        crate::block::Block<hir::Stmt>,
+    )> {
+        let hir::Stmt::Bind { local, value } = *block.iter().next()? else {
+            return None;
+        };
+        let name = &self.hir.locals[local].name;
+        if !name.starts_with("$for_source_") && !name.starts_with("$for_cursor_") {
+            return None;
+        }
+        let hir::Expr::Call {
+            callee,
+            ref arguments,
+        } = self.hir.expressions[value]
+        else {
+            return None;
+        };
+        let hir::Expr::Member { object, .. } = self.hir.expressions[callee] else {
+            return None;
+        };
+        let crate::types::calls::CallTarget::Resolved(crate::types::ResolvedCall::Method {
+            function,
+            remote: false,
+        }) = self.types.call_plan(callee).target
+        else {
+            return None;
+        };
+        let method = &self.hir.functions[function];
+        let module = self.hir.modules[method.module].name.as_str();
+        let (source, loop_index) = match (module, method.name.as_str(), block.len()) {
+            ("core.int", "Int.range", 4)
+                if name.starts_with("$for_source_") && arguments.len() == 1 =>
+            {
+                (CountedSource::Range(callee), 2)
+            }
+            ("core.list", "List.iterator", 3)
+                if name.starts_with("$for_cursor_") && arguments.is_empty() =>
+            {
+                let ty =
+                    verification_type(self.hir, self.types, self.types.expression_type(object)?, 0);
+                let list = match ty {
+                    ExecutableType::Reference(item) => *item,
+                    other => other,
+                };
+                let ExecutableType::List(element) = list else {
+                    return None;
+                };
+                if !matches!(
+                    *element,
+                    ExecutableType::Integer
+                        | ExecutableType::Float
+                        | ExecutableType::Bool
+                        | ExecutableType::Byte
+                        | ExecutableType::CodePoint
+                ) {
+                    return None;
+                }
+                (
+                    CountedSource::List {
+                        receiver: object,
+                        element: *element,
+                    },
+                    1,
+                )
+            }
+            _ => return None,
+        };
+        let hir::Stmt::Loop { ref body } = block[loop_index] else {
+            return None;
+        };
+        let hir::Stmt::Expr(step) = body[0] else {
+            return None;
+        };
+        let hir::Expr::Branch { ref arms, .. } = self.hir.expressions[step] else {
+            return None;
+        };
+        let hir::BranchTest::Pattern(pattern) = &arms[0].test else {
+            return None;
+        };
+        let hir::Pattern::Variant { fields, .. } = pattern.unspanned() else {
+            return None;
+        };
+        let item = match fields.first()?.unspanned() {
+            hir::Pattern::Binding(local) => Some(*local),
+            hir::Pattern::Wildcard => None,
+            _ => return None,
+        };
+        Some((source, item, arms[0].body.clone()))
+    }
+
     pub(super) fn compile_statements(
         &mut self,
         statements: &crate::block::Block<hir::Stmt>,
         fallback_span: &std::ops::Range<usize>,
         result: &mut Slot,
     ) -> Result<(), FosterError> {
+        if let Some((source, item, body)) = self.counted_iteration(statements) {
+            let span = fallback_span.clone();
+            self.temporary_scopes.push(Vec::new());
+            self.temporary_scope_depths.push(self.scopes.len());
+            // A read receiver can alias storage changed by evaluation of the end
+            // argument. Snapshot both integers at the ordinary method-call boundary.
+            let cursor = self.allocate();
+            let limit = self.allocate();
+            let list = match source {
+                CountedSource::Range(callee) => {
+                    let plan = self.types.call_plan(callee);
+                    let start =
+                        self.planned_operand(plan.receiver.as_ref().unwrap(), span.clone())?;
+                    let end = self.planned_operand(&plan.arguments[0], span.clone())?;
+                    let zero = self.load_constant(Constant::Integer(0), span.clone())?;
+                    for (destination, right) in [(cursor, start), (limit, end)] {
+                        self.emit(
+                            Instruction::Binary {
+                                destination,
+                                operator: crate::ast::BinaryOp::Add,
+                                left: zero,
+                                right,
+                            },
+                            span.clone(),
+                        );
+                    }
+                    None
+                }
+                CountedSource::List { receiver, element } => {
+                    let object = self.reference_expression(receiver, span.clone())?;
+                    let zero = self.load_constant(Constant::Integer(0), span.clone())?;
+                    self.emit(
+                        Instruction::Move {
+                            destination: cursor,
+                            source: zero,
+                        },
+                        span.clone(),
+                    );
+                    Some((object, element))
+                }
+            };
+            self.end_temporaries(false, None, span.clone());
+            self.temporary_scopes.pop();
+            self.temporary_scope_depths.pop();
+            let one = self.load_constant(Constant::Integer(1), span.clone())?;
+            let header = self.instructions.len();
+            if let Some((object, _)) = &list {
+                self.emit(
+                    Instruction::LoadField {
+                        destination: limit,
+                        object: *object,
+                        field: "length".into(),
+                        by_reference: false,
+                    },
+                    span.clone(),
+                );
+            }
+            let condition = self.allocate();
+            self.emit(
+                Instruction::Binary {
+                    destination: condition,
+                    operator: crate::ast::BinaryOp::Less,
+                    left: cursor,
+                    right: limit,
+                },
+                span.clone(),
+            );
+            let exit = self.emit(
+                Instruction::JumpIfFalse {
+                    condition,
+                    target: 0,
+                },
+                span.clone(),
+            );
+            if let Some(local) = item {
+                let slot = self.allocate();
+                self.locals.insert(local, slot);
+                let instruction = match &list {
+                    Some((object, element)) => Instruction::MakeReference {
+                        destination: slot,
+                        pointee_type: element.clone(),
+                        object: *object,
+                        index: cursor,
+                    },
+                    None => Instruction::Move {
+                        destination: slot,
+                        source: cursor,
+                    },
+                };
+                self.emit(instruction, span.clone());
+            }
+            let next = self.allocate();
+            self.emit(
+                Instruction::Binary {
+                    destination: next,
+                    operator: crate::ast::BinaryOp::Add,
+                    left: cursor,
+                    right: one,
+                },
+                span.clone(),
+            );
+            self.emit(
+                Instruction::Move {
+                    destination: cursor,
+                    source: next,
+                },
+                span.clone(),
+            );
+            self.loops.push(LoopContext {
+                scope_depth: self.scopes.len(),
+                start: header,
+                breaks: vec![exit],
+            });
+            self.compile_statements(&body, &span, result)?;
+            self.emit(Instruction::Jump { target: header }, span.clone());
+            let done = self.instructions.len();
+            for jump in self.loops.pop().unwrap().breaks {
+                self.patch_target(jump, done)?;
+            }
+            *result = self.load_constant(Constant::Unit, span)?;
+            return Ok(());
+        }
         self.scopes.push(Vec::new());
         for (statement, statement_span) in statements.iter_spanned() {
             self.temporary_scopes.push(Vec::new());

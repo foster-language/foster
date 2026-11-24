@@ -1,0 +1,138 @@
+//! Buffered PCM playback through the default speaker device.
+//!
+//! Open an owned `Output`, write interleaved mono or stereo samples, then call
+//! `drain()` before closing to hear the tail. Closing or dropping cancels queued
+//! audio. No file formats or codecs are involved. The native host uses CPAL;
+//! custom host providers deny audio unless they implement that capability.
+//! Source rates are 8000..192000 Hz. The host converts device sample formats,
+//! linearly resamples to the device rate, duplicates mono into stereo, and averages
+//! stereo for mono devices. Other device channels are silent. This resampler is
+//! intended for basic playback, not high-quality sample-rate conversion.
+
+import core.bytes.Bytes
+import core.drop.Drop
+import core.float
+import core.int
+import core.list.List
+import core.result.Result
+import core.string.String
+
+/// A failed audio operation. `operation` names the action; `message` is diagnostic
+/// text whose wording may vary by device or platform. Writes can partially play
+/// before a device error; validation errors enqueue no samples.
+pub type AudioError {
+    pub operation: String
+    pub message: String
+}
+
+type AudioHost {}
+impl AudioHost {
+    static func open(rate: Int, channels: Int) -> Result<Int, AudioError> = intrinsic("audio.open")
+    static func write(handle: Int, pcm: &Bytes) -> Result<(), AudioError> = intrinsic("audio.write")
+    static func drain(handle: Int) -> Result<(), AudioError> = intrinsic("audio.drain")
+    static func close(handle: Int) -> Result<(), AudioError> = intrinsic("audio.close")
+}
+
+/// An owned default-device output. Playback begins as samples are written.
+/// Input rate and channel count stay fixed for the output's lifetime. The host
+/// buffers at most 16384 source frames; writes block for space. Silence is emitted
+/// on underrun. Device failure or ten seconds without progress returns an error.
+/// Drop cancels playback; drain explicitly before ownership ends to finish it.
+pub type Output implements Drop {
+    handle: Int
+    rate_value: Int
+    channels_value: Int
+}
+
+/// Opens the default speaker device for mono (1) or stereo (2) interleaved PCM at
+/// `sample_rate` Hz, inclusive range 8000..192000. Returns an error for invalid
+/// inputs, absent devices, denied capabilities, or device initialization failures.
+pub func open(sample_rate: Int, channels: Int) -> Result<Output, AudioError> {
+    let handle = try AudioHost.open(sample_rate, channels)
+    Result.Ok(Output {
+        handle, rate_value: sample_rate, channels_value: channels
+    })
+}
+
+impl Output {
+    /// Returns the input sample rate in Hz, which may differ from the device rate.
+    pub func sample_rate() -> Int [read self] {
+        self.rate_value
+    }
+
+    /// Returns the input channel count, one or two.
+    pub func channels() -> Int [read self] {
+        self.channels_value
+    }
+
+    /// Enqueues complete interleaved frames without consuming `samples`.
+    /// Accepts at most 1048576 scalar samples per call; split longer input into
+    /// chunks. Rejects incomplete frames and nonfinite samples before enqueuing.
+    /// Finite values are clamped to [-1, 1] and converted to float32. Empty writes
+    /// succeed on an open device. Success means queued, not finished playing.
+    pub func write(samples: &List<Float>) -> Result<(), AudioError> [read self, read samples] {
+        if self.handle == 0 {
+            return failure("write", "audio output is closed")
+        }
+        if samples.length() > 1048576 || samples.length().modulo(self.channels_value) != 0 {
+            return failure("write", "expected complete PCM frames and at most 1048576 scalar samples")
+        }
+        for sample in samples {
+            if sample - sample != 0.0 {
+                return failure("write", "PCM samples must be finite")
+            }
+        }
+        let bytes = []
+        for sample in samples {
+            sample.clamp(-1.0, 1.0).append_f32_le_bytes(bytes)
+        }
+        AudioHost.write(self.handle, Bytes.from(move bytes))
+    }
+
+    /// Enqueues interleaved little-endian float32 PCM without consuming it.
+    /// Accepts complete frames and at most 4194304 bytes. The system host rejects
+    /// NaN/infinity before enqueuing and clamps finite samples to [-1, 1]. Like
+    /// `write`, this may block for space and can partially play before device errors.
+    pub func write_f32_le(pcm: &Bytes) -> Result<(), AudioError> [read self, read pcm] {
+        if self.handle == 0 {
+            return failure("write", "audio output is closed")
+        }
+        AudioHost.write(self.handle, pcm)
+    }
+
+    /// Waits until queued frames and their estimated device playback time finish.
+    /// The output remains open and accepts later writes. Fails on device errors,
+    /// closed outputs, or a ten-second drain timeout. Device timestamps determine
+    /// the estimated audible completion; this is not a physical speaker guarantee.
+    pub func drain() -> Result<(), AudioError> [read self] {
+        if self.handle == 0 {
+            return failure("drain", "audio output is closed")
+        }
+        AudioHost.drain(self.handle)
+    }
+
+    /// Cancels queued playback and releases the device. Repeated closes succeed.
+    /// Marks this output closed even if the host reports a release error.
+    pub func close() -> Result<(), AudioError> [mut self] {
+        if self.handle == 0 {
+            return Result.Ok(())
+        }
+        let handle = self.handle
+        self.handle = 0
+        AudioHost.close(handle)
+    }
+
+    /// Releases the device and cancels queued samples when ownership ends.
+    pub func deinit() -> () [read self] {
+        if self.handle != 0 {
+            AudioHost.close(self.handle)
+        }
+        ()
+    }
+}
+
+func failure<T>(operation: String, message: String) -> Result<T, AudioError> {
+    Result.Error(AudioError {
+        operation: move operation, message: move message
+    })
+}

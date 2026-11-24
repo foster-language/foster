@@ -942,13 +942,36 @@ fn shared_import_rules_and_tagged_union_outputs() {
     let directory = root.join("target/tagged-header-test");
     fs::create_dir_all(&directory).unwrap();
     let output = directory.join("tagged.dll");
+    let native = directory.join("native.dll");
+    let linked = Command::new("clang")
+        .arg("-shared").arg(fixture.join("tagged_calls.c")).arg("-o").arg(&native)
+        .args(["-Wl,/export:lib_twice,/export:lib_width,/export:lib_caption,/export:lib_name,/export:lib_skip,/export:lib_wrapped=read_sample,/export:lib_drop=widget_drop"])
+        .output().unwrap();
+    assert!(
+        linked.status.success(),
+        "{}",
+        String::from_utf8_lossy(&linked.stderr)
+    );
+    let mut package: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(fixture.join("tagged_calls.json")).unwrap())
+            .unwrap();
+    package["exports"] = serde_json::json!({"prefix":"lib_","adapters":{"read_sample":"lib_wrapped"},"managed":{"widget_drop":"lib_drop"}});
+    let package_path = directory.join("package.json");
+    fs::write(&package_path, package.to_string()).unwrap();
+    let umbrella = directory.join("umbrella.h");
+    fs::write(&umbrella, "#include <tagged_calls.h>\n").unwrap();
     let generated = Command::new(cached_cbind(root))
         .arg("--header")
-        .arg(fixture.join("tagged_calls.h"))
+        .arg(&umbrella)
+        .arg("--include")
+        .arg(&fixture)
+        .arg("--preprocess")
+        .arg("--exports")
+        .arg(&native)
         .arg("--source")
         .arg(fixture.join("tagged_calls.c"))
         .arg("--contracts")
-        .arg(fixture.join("tagged_calls.json"))
+        .arg(&package_path)
         .args([
             "--function",
             "read_sample",
@@ -967,6 +990,32 @@ fn shared_import_rules_and_tagged_union_outputs() {
         String::from_utf8_lossy(&generated.stdout),
         String::from_utf8_lossy(&generated.stderr)
     );
+    let inventory: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(output.with_extension("exports.json")).unwrap())
+            .unwrap();
+    assert_eq!(
+        inventory,
+        serde_json::json!({"direct":["lib_caption","lib_name","lib_twice","lib_width"],"adapted":["lib_wrapped"],"managed":["lib_drop"],"remaining":["lib_skip"]})
+    );
+    let public = fs::read_to_string(output.with_extension("fos")).unwrap();
+    assert!(
+        public.contains("pub type Reading")
+            && public.contains("pub type Nested")
+            && !public.contains("pub type Ignored")
+    );
+    let preview: Vec<serde_json::Value> =
+        serde_json::from_str(&fs::read_to_string(output.with_extension("bulk.json")).unwrap())
+            .unwrap();
+    let names: std::collections::BTreeSet<_> = preview
+        .iter()
+        .map(|row| row["symbol"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        ["lib_twice", "lib_width", "lib_name", "lib_caption"]
+            .into_iter()
+            .collect()
+    );
     let program = fs::read_to_string(output.with_extension("fos")).unwrap()
         + "\n"
         + &fs::read_to_string(fixture.join("tagged_calls.fos")).unwrap();
@@ -976,4 +1025,42 @@ fn shared_import_rules_and_tagged_union_outputs() {
             .to_string(),
         "Result.Ok(42)"
     );
+    let contracts: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(fixture.join("tagged_calls.json")).unwrap())
+            .unwrap();
+    for (case, expected) in [
+        ("overlap", "overlapping bulk rules"),
+        ("bound", "invalid max_length"),
+    ] {
+        let mut invalid = contracts.clone();
+        if case == "overlap" {
+            invalid["bulk_imports"]
+                .as_array_mut()
+                .unwrap()
+                .push(serde_json::json!({"name":"duplicate","names":["lib_twice"]}));
+        } else {
+            invalid["bulk_imports"][2]["string_result"]["max_length"] = 0.into();
+        }
+        let path = directory.join(format!("{case}.json"));
+        fs::write(&path, invalid.to_string()).unwrap();
+        let run = Command::new(cached_cbind(root))
+            .arg("--header")
+            .arg(fixture.join("tagged_calls.h"))
+            .arg("--contracts")
+            .arg(path)
+            .arg("--manifest-only")
+            .arg("--output")
+            .arg(directory.join(format!("{case}.dll")))
+            .output()
+            .unwrap();
+        let diagnostic = format!(
+            "{}{}",
+            String::from_utf8_lossy(&run.stdout),
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert!(
+            !run.status.success() && diagnostic.contains(expected),
+            "{diagnostic}"
+        );
+    }
 }

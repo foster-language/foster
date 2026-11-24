@@ -16,6 +16,12 @@ stored fields and computed properties use member access.
 
 ## End-to-end examples
 
+`audio_output.fos` plays a quiet half-second sine wave through `std.audio` and the
+default speaker device. Run `foster run examples/audio_output.fos`, or build with
+`foster build examples/audio_output.fos --native -o audio-output`. It drains the
+queued PCM before closing. This example needs an audio device and is not run by
+headless tests.
+
 `live_inventory_pipeline.fos` models a concurrent inventory audit with owned remote actors,
 futures, borrowed remote arguments, a persistent read-only loan, atomic owner mutation, records,
 and ownership effects. It deterministically returns `1242`.

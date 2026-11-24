@@ -279,7 +279,7 @@ impl Contract {
     func operations() -> List<Int> {
         self.array(0, "operations", true)
     }
-    func bound(node: &Int, key: &String, maximum: &Int) -> Int {
+    pub func bound(node: &Int, key: &String, maximum: &Int) -> Int {
         let value = self.member(node, key)
         assert(value >= 0 && self.nodes[value].kind == "number", "missing numeric " + key)
         let parsed = branch JsonNumber.parse(self.nodes[value].text) {
@@ -625,7 +625,7 @@ impl Contract {
             }
         }
         for node in self.operations() {
-            self.fields(node, "name symbol parameters result receiver creates release documentation parameter_names length_type borrowed_result max_length receiver_pointer release_count project borrows preserves_views constructor status result_const destroy copy_strings tagged_output on_false")
+            self.fields(node, "name symbol parameters result receiver creates release documentation parameter_names length_type borrowed_result max_length receiver_pointer release_count project borrows preserves_views constructor status result_const destroy copy_strings tagged_output on_false string_null")
             self.docs(node, "")
             let name = self.string(node, "name", true)
             check_name(name, operation_names)
@@ -793,6 +793,9 @@ impl Contract {
             }
             let length_type = self.string(node, "length_type", false)
             assert(length_type.empty?() || result_type == "bytes" && ["i32", "u32", "size"].contains?(length_type), "length_type applies to copied byte results")
+            if self.member(node,"string_null") >= 0 {
+                assert(result_type == "c_string" && self.boolean(node,"borrowed_result") && ["empty","error"].contains?(self.string(node,"string_null",true)),"string_null requires a borrowed string and empty or error")
+            }
             if self.member(node, "result_const") >= 0 {
                 assert(result_type == "c_string" && self.boolean(node, "borrowed_result"), "result_const requires a borrowed string result")
                 self.boolean(node, "result_const")
@@ -983,7 +986,7 @@ impl Contract {
     }
 }
 
-func identifier(value: &String) -> Bool {
+pub func identifier(value: &String) -> Bool {
     return false if value.empty?()
     let index = 0
     for byte in value.bytes() {
@@ -2139,6 +2142,7 @@ impl Contract {
                         self.pointer_projection(node) && self.string(self.member(node, "project"), "copy", false).empty?() -> "foster_text_limit"
                         _ -> self.bound(node, "max_length", 16777216).as_string()
                     }
+                    if self.string(node,"string_null",false) == "empty" code = code + "if(!result) result=\"\";\n"
                     code = code + "if(!result) { status=4; goto cleanup; } uint64_t result_size=0; while(result_size<" + maximum + " && result[result_size]) result_size++; if(result_size==" + maximum + ") { status=5; goto cleanup; }\n"
                     length = "result_size"
                 }
@@ -3137,7 +3141,7 @@ const PREAMBLE = "/* Generated Foster C bridge. Do not edit. */\n#include <stdin
 
 // Lexicographic UTF-8 ordering keeps schema identity independent of object order.
 
-func key_before(left: &String, right: &String) -> Bool {
+pub func key_before(left: &String, right: &String) -> Bool {
     let a = left.bytes()
     let b = right.bytes()
     let index = 0

@@ -1,4 +1,12 @@
 {
+  "public_api": {"records":["LibNested"],"strip_prefix":"Lib","aliases":{"Sample":"Reading"},"constants":["FIRST","LIB_ANSWER"]},
+  "bulk_imports": [
+    {"name":"scalars","prefixes":["lib_"],"strip_prefix":"lib_","exclude":["lib_skip"]},
+    {"name":"methods","prefixes":["lib_"],"strip_prefix":"lib_","resource":"Widget"},
+    {"name":"names","prefixes":["lib_"],"strip_prefix":"lib_","string_result":{"max_length":16,"null":"error"}},
+    {"name":"captions","prefixes":["lib_"],"strip_prefix":"lib_","resource":"Widget","string_result":{"max_length":16,"null":"empty"}}
+  ],
+  "resources": [{"name":"Widget","c_type":"Widget","destroy":"widget_drop"}],
   "tagged_outputs": {
     "sample": {
       "native": "NativeSample", "tag": "tag", "destination": "tag",
@@ -10,6 +18,7 @@
   },
   "import_rules": {"sum":{"parameters":{"items":{"count":"count"}}, "success":true}},
   "operations": [
+    {"name":"new_widget","symbol":"widget_new","import":{"returns":"owned"}},
     {"name":"sample", "symbol":"read_sample", "parameters":["i32"], "result":{"record":"Sample"}, "tagged_output":"sample", "on_false":"zero"},
     {"name":"required", "symbol":"require_sample", "parameters":["i32"], "result":{"record":"Sample"}, "tagged_output":"sample", "on_false":"error"},
     {"name":"sum", "symbol":"sum_samples", "import":{"rule":"sum","parameters":{"total":"out"}}}
