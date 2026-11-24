@@ -42,6 +42,7 @@ use crate::vm;
 pub mod abi;
 mod buffers;
 mod fixed_window;
+mod strided_window;
 mod bulk_copy;
 mod c_arguments;
 mod call_regions;

@@ -238,6 +238,7 @@ pub(super) fn lower_native_ir(
         .ins()
         .jump(blocks[function.entry.0 as usize], &entry_arguments);
 
+    let mut window_joins = Vec::new();
     for (index, block) in function.blocks.iter().enumerate() {
         let lowered_block = blocks[index];
         builder.switch_to_block(lowered_block);
@@ -255,7 +256,32 @@ pub(super) fn lower_native_ir(
                 builder.ins().stack_store(pointer_type, lowered, slot, 0);
             }
         }
-        for (instruction_index, instruction) in block.instructions.iter().enumerate() {
+        let window =
+            (backend.fixed_windows && pointer_type == types::I64 && referenced_homes.is_empty())
+                .then(|| super::strided_window::plan(prepared, index, backend.ir.physical_layouts))
+                .flatten();
+        let end = block.instructions.len();
+        let start = window.as_ref().map_or(end, |plan| plan.start);
+        let mut fast = None;
+        let mut join = None;
+        // Emit the ordinary prefix once, then both versions of the eligible suffix.
+        for position in 0..end + (end - start) {
+            if position == start
+                && let Some(plan) = &window
+            {
+                fast = Some(plan.guard(builder, &values));
+            }
+            if position == end
+                && let Some(path) = fast.take()
+            {
+                join = Some(path.begin_checked(builder, &block.instructions[start..], &values));
+            }
+            let instruction_index = if position < end {
+                position
+            } else {
+                start + position - end
+            };
+            let instruction = &block.instructions[instruction_index];
             if instruction_index == 1
                 && backend.fixed_windows
                 && pointer_type == types::I64
@@ -397,7 +423,12 @@ pub(super) fn lower_native_ir(
                 .first()
                 .and_then(|v| inline.projections.get(v))
                 .copied();
-            let result = if let Some(origin) = projected {
+            let specialized = fast
+                .as_ref()
+                .and_then(|path| path.lower(builder, &instruction.instruction, &values));
+            let result = if let Some(result) = specialized {
+                result
+            } else if let Some(origin) = projected {
                 Some(builder.inline_destinations[&origin])
             } else if let ir::Instruction::Call {
                 destination,
@@ -489,6 +520,9 @@ pub(super) fn lower_native_ir(
                 arena,
             )?;
         }
+        if let Some(join) = join {
+            window_joins.push(join.finish(builder, &mut values));
+        }
         let operands = match &block.terminator {
             ir::Terminator::Jump { arguments, .. } => arguments.clone(),
             ir::Terminator::Branch {
@@ -521,6 +555,7 @@ pub(super) fn lower_native_ir(
         lower_native_terminator(builder, &block.terminator, &blocks, &values);
     }
     builder.seal_all_blocks();
+    super::strided_window::prune_unused_results(builder, &window_joins);
     Ok(())
 }
 
