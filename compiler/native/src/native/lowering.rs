@@ -256,6 +256,15 @@ pub(super) fn lower_native_ir(
             }
         }
         for (instruction_index, instruction) in block.instructions.iter().enumerate() {
+            if instruction_index == 1
+                && backend.fixed_windows
+                && pointer_type == types::I64
+                && referenced_homes.is_empty()
+                && let Some(plan) =
+                    super::fixed_window::plan(prepared, index, backend.ir.physical_layouts)
+            {
+                plan.emit(builder, module, &values, backend.ir.layouts)?;
+            }
             let previous_region = builder.allocation_region;
             if !regional_body
                 && instruction.destinations().iter().any(|v| {

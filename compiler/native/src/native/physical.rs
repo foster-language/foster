@@ -485,6 +485,7 @@ fn lower_impl(
     )?;
 
     let backend = NativeBackend {
+        fixed_windows: options.optimize,
         bulk_copies: options.optimize && bulk_copies,
         call_regions: &call_regions,
         region_functions: &region_ids,

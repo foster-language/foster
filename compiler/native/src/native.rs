@@ -41,6 +41,7 @@ use crate::vm;
 
 pub mod abi;
 mod buffers;
+mod fixed_window;
 mod bulk_copy;
 mod c_arguments;
 mod call_regions;
@@ -207,6 +208,7 @@ struct NativeIrEnvironment<'a> {
 
 /// Shared immutable state for lowering one module's functions to Cranelift.
 struct NativeBackend<'a> {
+    fixed_windows: bool,
     bulk_copies: bool,
     call_regions: &'a call_regions::Analysis,
     region_functions: &'a HashMap<FunctionId, FuncId>,
