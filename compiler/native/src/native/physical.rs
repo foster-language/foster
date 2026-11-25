@@ -65,6 +65,7 @@ pub(super) struct PhysicalModule {
     pub(super) disable_poll_registers: bool,
     pub(super) prune_cfg: bool,
     planned: HashSet<FuncId>,
+    numeric_tables: HashMap<Vec<u8>, DataId>,
 }
 
 impl std::ops::Deref for PhysicalModule {
@@ -80,12 +81,30 @@ impl PhysicalModule {
             inner: cranelift_object::ObjectModule::new(builder),
             functions: Vec::new(),
             planned: HashSet::new(),
+            numeric_tables: HashMap::new(),
             analysis_facts: HashMap::new(),
             destructor_functions: HashSet::new(),
             callable_cleanup: Default::default(),
             disable_poll_registers: false,
             prune_cfg: true,
         }
+    }
+
+    pub(super) fn numeric_table(&mut self, bytes: Vec<u8>) -> Result<DataId, FosterError> {
+        if let Some(&id) = self.numeric_tables.get(&bytes) {
+            return Ok(id);
+        }
+        let id = self
+            .inner
+            .declare_anonymous_data(false, false)
+            .map_err(|e| native_error(e.to_string()))?;
+        let mut description = DataDescription::new();
+        description.define(bytes.clone().into_boxed_slice());
+        description.set_align(8);
+        self.define_data(id, &description)
+            .map_err(|e| native_error(e.to_string()))?;
+        self.numeric_tables.insert(bytes, id);
+        Ok(id)
     }
 
     pub(super) fn declare_function(

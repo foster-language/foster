@@ -15,6 +15,7 @@ struct Buffer {
     data: i32,
     length: i32,
     indices: Vec<Index>,
+    integer: bool,
 }
 
 pub(super) struct Plan {
@@ -22,6 +23,7 @@ pub(super) struct Plan {
     buffers: Vec<Buffer>,
     sources: HashMap<Value, usize>,
     products: std::collections::BTreeMap<Value, Index>,
+    previous: Option<(Value, Value)>,
 }
 
 pub(super) fn plan(
@@ -31,7 +33,7 @@ pub(super) fn plan(
 ) -> Option<Plan> {
     let block = &f.ir.blocks[block_index];
     if !matches!(block.terminator, ir::Terminator::Jump { .. })
-        || !(32..=192).contains(&block.instructions.len())
+        || !(6..=192).contains(&block.instructions.len())
     {
         return None;
     }
@@ -51,6 +53,21 @@ pub(super) fn plan(
     let mut constants = HashMap::new();
     let mut local = HashSet::new();
     let mut references = HashMap::new();
+    // A reference load immediately before the first access is part of its proof.
+    if let Some(I::RuntimeCall {
+        helper: abi::REF_LOAD_PTR,
+        arguments,
+        destination,
+        ..
+    }) = start
+        .checked_sub(1)
+        .map(|i| &block.instructions[i].instruction)
+        && let &[reference] = arguments.as_slice()
+        && f.ir.parameters.contains(&reference)
+    {
+        references.insert(*destination, reference);
+    }
+    let mut previous = None;
     for entry in &block.instructions[start..] {
         match &entry.instruction {
             I::RuntimeCall {
@@ -104,8 +121,24 @@ pub(super) fn plan(
                 left,
                 ..
             } if f.ir.value_type(*left) == NativeType::Float => {}
+            I::Binary {
+                operator: BinaryOp::Subtract,
+                destination,
+                left,
+                right,
+            } if f.ir.value_type(*left) == NativeType::Int => {
+                // A neighboring i-1 access is safe after proving 0 < i < len.
+                if previous.is_none() && !local.contains(left) && f.ir.blocks.iter()
+                    .flat_map(|b| &b.instructions).any(|e| matches!(e.instruction,
+                        I::Constant { destination, value: ir::Constant::Integer(1) } if destination == *right))
+                {
+                    previous = Some((*destination,*left));
+                }
+            }
             I::Portable(P::Index { object, index, .. } | P::StoreIndex { object, index, .. }) => {
-                let term = if local.contains(index) {
+                let term = if let Some((_, base)) = previous.filter(|(value, _)| value == index) {
+                    Index { base, scale: 1 }
+                } else if local.contains(index) {
                     *products.get(index)?
                 } else {
                     Index {
@@ -130,7 +163,9 @@ pub(super) fn plan(
                 else {
                     return None;
                 };
-                if element.kind != ScalarKind::F64 || element.pointee.is_some() || element.size != 8
+                if !matches!(element.kind, ScalarKind::F64 | ScalarKind::I64)
+                    || element.pointee.is_some()
+                    || element.size != 8
                 {
                     return None;
                 }
@@ -149,6 +184,7 @@ pub(super) fn plan(
                             data: data_offset as i32,
                             length: length_offset as i32,
                             indices: Vec::new(),
+                            integer: element.kind == ScalarKind::I64,
                         });
                         buffers.len() - 1
                     });
@@ -161,15 +197,24 @@ pub(super) fn plan(
         }
         local.extend(entry.destinations());
     }
-    // Two four-lane data windows and two three-phase coefficient tables justify duplication.
-    if buffers.len() != 4
-        || buffers.iter().filter(|b| b.indices.len() == 4).count() != 2
-        || buffers.iter().filter(|b| b.indices.len() == 3).count() != 2
-    {
+    let adjacent = previous.is_some_and(|(offset, base)| {
+        buffers.len() == 1
+            && buffers[0].integer
+            && buffers[0].indices == [Index { base, scale: 1 }]
+            && block.instructions[start..].iter().any(
+                |e| matches!(e.instruction,I::Portable(P::StoreIndex {index,..}) if index==offset),
+            )
+    });
+    let radix = previous.is_none()
+        && buffers.len() == 4
+        && buffers.iter().filter(|b| b.indices.len() == 4).count() == 2
+        && buffers.iter().filter(|b| b.indices.len() == 3).count() == 2;
+    if !adjacent && !radix {
         return None;
     }
     Some(Plan {
         start,
+        previous,
         buffers,
         sources,
         products,
@@ -191,6 +236,9 @@ impl Plan {
     ) -> Fast<'a> {
         let flags = MemFlagsData::trusted();
         let mut valid = b.ins().iconst(types::I8, 1);
+        if let Some((_, index)) = self.previous {
+            valid = b.ins().icmp_imm_s(IntCC::NotEqual, values[&index], 0);
+        }
         let mut indices = HashMap::new();
         // Guard every deferred product, even if its only use is a live-out.
         for term in self.products.values() {
@@ -250,6 +298,11 @@ impl Fast<'_> {
         values: &HashMap<Value, ClifValue>,
     ) -> Option<Option<ClifValue>> {
         match i {
+            I::Binary {
+                destination, left, ..
+            } if self.plan.previous == Some((*destination, *left)) => {
+                Some(Some(b.ins().iadd_imm_s(values[left], -1)))
+            }
             I::Binary { destination, .. } if self.plan.products.contains_key(destination) => {
                 Some(Some(self.indices[&self.plan.products[destination]]))
             }
@@ -260,10 +313,16 @@ impl Fast<'_> {
                     store_physical_value(b, address, 0, values[source]);
                     None
                 } else {
-                    Some(
-                        b.ins()
-                            .load(types::F64, MemFlagsData::trusted(), address, 0),
-                    )
+                    Some(b.ins().load(
+                        if self.plan.buffers[self.plan.sources[object]].integer {
+                            types::I64
+                        } else {
+                            types::F64
+                        },
+                        MemFlagsData::trusted(),
+                        address,
+                        0,
+                    ))
                 })
             }
             _ => None,
@@ -393,6 +452,72 @@ func main() -> Int {
     42
 }
 "#;
+    #[test]
+    fn adjacent_integer_access_preserves_order_and_literal_isolation() {
+        let source = r#"
+import core.int
+import core.list.List
+const TABLE = [11,22,33,44,55,66,77,88]
+func slide(v: &List<Int>, first: Int, end: Int) {
+    for i in first.range(end) {
+        let x = v[i]
+        v[i-1] = x
+    }
+}
+func main() -> Int {
+    let v = TABLE
+    slide(v,FIRST,END)
+    assert(v[0] == 22 && TABLE[0] == 11)
+    42
+}
+"#;
+        for (first, end) in [(1, 8), (0, 1), (8, 9)] {
+            let compilation = crate::compile(
+                &source
+                    .replace("FIRST", &first.to_string())
+                    .replace("END", &end.to_string()),
+            )
+            .unwrap();
+            let tmp = TemporaryDirectory::create().unwrap();
+            let run = |optimize| {
+                let options = CompileOptions { optimize };
+                let prepared = prepare_with_options(&compilation, options).unwrap();
+                if optimize {
+                    let slide = prepared
+                        .functions
+                        .iter()
+                        .find(|f| f.ir.name == "slide")
+                        .unwrap();
+                    assert!(
+                        (0..slide.ir.blocks.len()).any(|i| plan(
+                            slide,
+                            i,
+                            prepared.physical_layouts()
+                        )
+                        .is_some())
+                    );
+                }
+                let exe = tmp.path.join(format!(
+                    "adjacent-{optimize}{}",
+                    std::env::consts::EXE_SUFFIX
+                ));
+                prepared.build_executable(&exe, options).unwrap();
+                Command::new(exe).output().unwrap()
+            };
+            let checked = run(false);
+            let fast = run(true);
+            assert_eq!(
+                fast.status.success(),
+                first == 1,
+                "{}",
+                String::from_utf8_lossy(&fast.stderr)
+            );
+            assert_eq!(
+                (fast.status, fast.stdout, fast.stderr),
+                (checked.status, checked.stdout, checked.stderr)
+            );
+        }
+    }
     #[test]
     fn strided_window_preserves_aliases_and_first_failure() {
         for (base, stride, phase) in [

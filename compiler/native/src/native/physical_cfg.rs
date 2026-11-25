@@ -3,7 +3,7 @@
 use super::*;
 use cranelift_codegen::ir::{Function, InstructionData, Opcode, ValueDef};
 
-fn constant(function: &Function, value: ClifValue, depth: u8) -> Option<u64> {
+pub(super) fn constant(function: &Function, value: ClifValue, depth: u8) -> Option<u64> {
     if depth == 0 {
         return None;
     }

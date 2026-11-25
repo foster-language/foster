@@ -330,6 +330,20 @@ pub(super) fn lower_native_ir(
             {
                 effects.retain_result = None;
             }
+            // An identity move replacing its own SSA owner transfers that token.
+            // Addressable homes have a distinct release source and stay checked.
+            if let ir::Instruction::Portable(ir::PortableInstruction::Move {
+                source,
+                destination,
+            }) = &instruction.instruction
+                && function.value_type(*source) == function.value_type(*destination)
+                && let [release] = effects.overwrites.as_slice()
+                && release.source == super::OwnershipSource::Value(*source)
+                && effects.retain_result == Some(release.layout)
+            {
+                effects.retain_result = None;
+                effects.overwrites.clear();
+            }
             let effects = &effects;
             set_failure_path(
                 builder,

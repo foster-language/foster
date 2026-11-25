@@ -14,6 +14,17 @@ use super::{
     write_native_separator, write_native_value, zero_i64,
 };
 
+// A fresh temporary used only for indexing and destruction cannot expose a writable alias.
+fn local_table_read(f: &ir::Function, table: ir::Value) -> bool {
+    f.values.hint(table.index()).is_none() && f.blocks.iter().all(|b| {
+        let mut escapes = false;
+        b.terminator.clone().rewrite_values(|v| { escapes |= v == table; v });
+        !escapes && b.instructions.iter().all(|e| !e.operands().contains(&table)
+            || matches!(e.instruction, ir::Instruction::Portable(ir::PortableInstruction::Index { object, .. }) if object == table)
+            || matches!(e.instruction, ir::Instruction::Portable(ir::PortableInstruction::Drop { value }) if value == table))
+    })
+}
+
 fn callback_packet_borrowed(
     parameters: &[NativeType],
     result: NativeType,
@@ -370,15 +381,53 @@ pub(super) fn lower_portable_native(
             let NativeType::Object(layout) = function.value_type(*destination) else {
                 return Err(native_error("list result uses the wrong native layout"));
             };
-            let object = allocate_native_buffer(builder, module, layout, elements.len(), objects)?;
             let PhysicalKind::Buffer {
                 data_offset,
+                length_offset,
+                capacity_offset,
                 element,
                 ..
             } = objects.layouts.physical.get(layout).kind
             else {
                 return Err(native_error("list result has a non-buffer layout"));
             };
+            // Pool large integer literals. Owned/escaping uses still receive private storage.
+            let table = (elements.len() >= 8
+                && element.kind == ScalarKind::I64
+                && element.pointee.is_none())
+            .then(|| {
+                elements
+                    .iter()
+                    .map(|v| super::physical_cfg::constant(builder.func, get(v), 1))
+                    .collect::<Option<Vec<_>>>()
+            })
+            .flatten();
+            if let Some(words) = table {
+                let bytes = words.into_iter().flat_map(u64::to_ne_bytes).collect();
+                let id = module.numeric_table(bytes)?;
+                let global = module.declare_data_in_func(id, builder.func);
+                let ptr = module.target_config().pointer_type();
+                let source = builder.ins().symbol_value(ptr, global);
+                if local_table_read(function, *destination) {
+                    let object = objects.allocate(builder, module, layout)?;
+                    let length = builder.ins().iconst(ptr, elements.len() as i64);
+                    let borrowed = builder.ins().iconst(ptr, 0);
+                    store_physical_value(builder, object, data_offset, source);
+                    store_physical_value(builder, object, length_offset, length);
+                    store_physical_value(builder, object, capacity_offset, borrowed);
+                    return Ok(Some(object));
+                }
+                let object =
+                    allocate_native_buffer(builder, module, layout, elements.len(), objects)?;
+                let data =
+                    builder
+                        .ins()
+                        .load(ptr, MemFlagsData::trusted(), object, data_offset as i32);
+                let size = builder.ins().iconst(ptr, (elements.len() * 8) as i64);
+                copy_native_bytes(builder, module, data, source, size)?;
+                return Ok(Some(object));
+            }
+            let object = allocate_native_buffer(builder, module, layout, elements.len(), objects)?;
             let data = load_physical_value(
                 builder,
                 module,
