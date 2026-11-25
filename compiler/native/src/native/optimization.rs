@@ -28,7 +28,7 @@ fn scalar(ty: NativeType) -> bool {
     )
 }
 
-fn edges(term: &ir::Terminator) -> Vec<(ir::Block, &[ir::Value])> {
+pub(super) fn edges(term: &ir::Terminator) -> Vec<(ir::Block, &[ir::Value])> {
     match term {
         ir::Terminator::Jump { target, arguments } => vec![(*target, arguments)],
         ir::Terminator::Branch {

@@ -208,7 +208,7 @@ impl Plan {
                 .load(word, MemFlagsData::trusted(), object, data as i32);
             windows.insert(reference, builder.ins().iadd(data, offset));
         }
-        let mut values = HashMap::new();
+        let mut values = inputs.clone();
         let get = |v: &Value, values: &HashMap<Value, ClifValue>| {
             values
                 .get(v)
@@ -216,6 +216,14 @@ impl Plan {
                 .copied()
                 .expect("verified float operand")
         };
+        let mut definitions = HashMap::new();
+        let mut stores = Vec::new();
+        let mut packed = HashMap::new();
+        let all_reads_first = self
+            .steps
+            .iter()
+            .skip_while(|s| !matches!(s, Step::Store(..)))
+            .all(|s| !matches!(s, Step::Load(..)));
         for step in &self.steps {
             match *step {
                 Step::Load(v, r, k) => {
@@ -227,12 +235,17 @@ impl Plan {
                     );
                 }
                 Step::Store(r, k, v) => {
-                    store_physical_value(builder, windows[&r], k as u32, get(&v, &values));
+                    if all_reads_first {
+                        stores.push((windows[&r], k, v));
+                    } else {
+                        store_physical_value(builder, windows[&r], k as u32, get(&v, &values));
+                    }
                 }
                 Step::Float(v, x) => {
                     values.insert(v, builder.ins().f64const(x));
                 }
                 Step::Binary(v, op, l, r) => {
+                    definitions.insert(v, (op, l, r));
                     let value = lower_binary(
                         builder,
                         module,
@@ -246,10 +259,71 @@ impl Plan {
                 }
             }
         }
+        for pair in stores.chunks(2) {
+            if let &[(p, k, x), (q, j, y)] = pair
+                && let (Some(&(op, a, b)), Some(&(other, c, d))) =
+                    (definitions.get(&x), definitions.get(&y))
+            {
+                let left = pack(builder, a, c, &values, &definitions, &mut packed);
+                let right = pack(builder, b, d, &values, &definitions, &mut packed);
+                for (lane, ptr, offset, operator) in [(0, p, k, op), (1, q, j, other)] {
+                    let v = packed_binary(builder, operator, left, right);
+                    let scalar = builder.ins().extractlane(v, lane);
+                    store_physical_value(builder, ptr, offset as u32, scalar);
+                }
+            } else {
+                for &(ptr, k, v) in pair {
+                    store_physical_value(builder, ptr, k as u32, get(&v, &values));
+                }
+            }
+        }
         let unit = builder.ins().iconst(types::I8, 0);
         builder.ins().return_(&[unit]);
         builder.switch_to_block(checked);
         Ok(())
+    }
+}
+
+// Build two independent expression trees together. Original scalar definitions
+// stay available for unmatched uses; Cranelift removes dead scalar work.
+fn pack(
+    b: &mut FunctionBuilder<'_>,
+    x: Value,
+    y: Value,
+    scalar: &HashMap<Value, ClifValue>,
+    defs: &HashMap<Value, (BinaryOp, Value, Value)>,
+    cache: &mut HashMap<(Value, Value), ClifValue>,
+) -> ClifValue {
+    if let Some(&v) = cache.get(&(x, y)) {
+        return v;
+    }
+    let v = if x == y {
+        b.ins().splat(types::F64X2, scalar[&x])
+    } else if let (Some(&(op, a, c)), Some(&(other, d, e))) = (defs.get(&x), defs.get(&y))
+        && op == other
+    {
+        let left = pack(b, a, d, scalar, defs, cache);
+        let right = pack(b, c, e, scalar, defs, cache);
+        packed_binary(b, op, left, right)
+    } else {
+        let v = b.ins().scalar_to_vector(types::F64X2, scalar[&x]);
+        b.ins().insertlane(v, scalar[&y], 1)
+    };
+    cache.insert((x, y), v);
+    v
+}
+
+fn packed_binary(
+    b: &mut FunctionBuilder<'_>,
+    op: BinaryOp,
+    x: ClifValue,
+    y: ClifValue,
+) -> ClifValue {
+    match op {
+        BinaryOp::Add => b.ins().fadd(x, y),
+        BinaryOp::Subtract => b.ins().fsub(x, y),
+        BinaryOp::Multiply => b.ins().fmul(x, y),
+        _ => unreachable!("validated floating kernel"),
     }
 }
 

@@ -25,6 +25,39 @@ fn local_table_read(f: &ir::Function, table: ir::Value) -> bool {
     })
 }
 
+pub(super) fn pooled_table(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    layout: super::LayoutId,
+    words: Vec<u64>,
+    borrowed: bool,
+    objects: super::ObjectRuntime<'_>,
+) -> Result<ClifValue, FosterError> {
+    let (data_offset, length_offset, capacity_offset, _) = native_buffer_layout(layout, objects)?;
+    let n = words.len();
+    let bytes = words.into_iter().flat_map(u64::to_ne_bytes).collect();
+    let id = module.numeric_table(bytes)?;
+    let global = module.declare_data_in_func(id, builder.func);
+    let ptr = module.target_config().pointer_type();
+    let source = builder.ins().symbol_value(ptr, global);
+    if borrowed {
+        let object = objects.allocate(builder, module, layout)?;
+        let length = builder.ins().iconst(ptr, n as i64);
+        let borrowed = builder.ins().iconst(ptr, 0);
+        store_physical_value(builder, object, data_offset, source);
+        store_physical_value(builder, object, length_offset, length);
+        store_physical_value(builder, object, capacity_offset, borrowed);
+        return Ok(object);
+    }
+    let object = allocate_native_buffer(builder, module, layout, n, objects)?;
+    let data = builder
+        .ins()
+        .load(ptr, MemFlagsData::trusted(), object, data_offset as i32);
+    let size = builder.ins().iconst(ptr, (n * 8) as i64);
+    copy_native_bytes(builder, module, data, source, size)?;
+    return Ok(object);
+}
+
 fn callback_packet_borrowed(
     parameters: &[NativeType],
     result: NativeType,
@@ -383,8 +416,6 @@ pub(super) fn lower_portable_native(
             };
             let PhysicalKind::Buffer {
                 data_offset,
-                length_offset,
-                capacity_offset,
                 element,
                 ..
             } = objects.layouts.physical.get(layout).kind
@@ -403,29 +434,15 @@ pub(super) fn lower_portable_native(
             })
             .flatten();
             if let Some(words) = table {
-                let bytes = words.into_iter().flat_map(u64::to_ne_bytes).collect();
-                let id = module.numeric_table(bytes)?;
-                let global = module.declare_data_in_func(id, builder.func);
-                let ptr = module.target_config().pointer_type();
-                let source = builder.ins().symbol_value(ptr, global);
-                if local_table_read(function, *destination) {
-                    let object = objects.allocate(builder, module, layout)?;
-                    let length = builder.ins().iconst(ptr, elements.len() as i64);
-                    let borrowed = builder.ins().iconst(ptr, 0);
-                    store_physical_value(builder, object, data_offset, source);
-                    store_physical_value(builder, object, length_offset, length);
-                    store_physical_value(builder, object, capacity_offset, borrowed);
-                    return Ok(Some(object));
-                }
-                let object =
-                    allocate_native_buffer(builder, module, layout, elements.len(), objects)?;
-                let data =
-                    builder
-                        .ins()
-                        .load(ptr, MemFlagsData::trusted(), object, data_offset as i32);
-                let size = builder.ins().iconst(ptr, (elements.len() * 8) as i64);
-                copy_native_bytes(builder, module, data, source, size)?;
-                return Ok(Some(object));
+                return pooled_table(
+                    builder,
+                    module,
+                    layout,
+                    words,
+                    local_table_read(function, *destination),
+                    objects,
+                )
+                .map(Some);
             }
             let object = allocate_native_buffer(builder, module, layout, elements.len(), objects)?;
             let data = load_physical_value(

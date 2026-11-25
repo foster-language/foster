@@ -260,6 +260,9 @@ pub(super) fn lower_native_ir(
             (backend.fixed_windows && pointer_type == types::I64 && referenced_homes.is_empty())
                 .then(|| super::strided_window::plan(prepared, index, backend.ir.physical_layouts))
                 .flatten();
+        if window.as_ref().is_some_and(|p| p.adjacent()) && homes.is_empty() {
+            super::count_window::emit(builder, module, prepared, index, &blocks, &values, backend)?;
+        }
         let end = block.instructions.len();
         let start = window.as_ref().map_or(end, |plan| plan.start);
         let mut fast = None;
@@ -1597,6 +1600,25 @@ pub(super) fn lower_native_instruction(
             get(right),
             backend.objects.layouts.logical,
         )?,
+        ir::Instruction::Call {
+            function: target,
+            arguments,
+            destination,
+            ..
+        } if backend.fixed_windows
+            && arguments.is_empty()
+            && matches!(function.value_type(*destination), NativeType::Object(_))
+            && let Some(value) = super::table_borrows::factory(
+                builder,
+                module,
+                function,
+                *destination,
+                *target,
+                backend,
+            )? =>
+        {
+            value
+        }
         ir::Instruction::Call {
             function,
             arguments,

@@ -229,6 +229,9 @@ pub(super) struct Fast<'a> {
 }
 
 impl Plan {
+    pub fn adjacent(&self) -> bool {
+        self.previous.is_some()
+    }
     pub fn guard<'a>(
         &'a self,
         b: &mut FunctionBuilder<'_>,

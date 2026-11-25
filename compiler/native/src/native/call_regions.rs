@@ -585,6 +585,18 @@ pub(super) fn call(
     mut arguments: Vec<ClifValue>,
     backend: &NativeBackend<'_>,
 ) -> Result<ClifValue, FosterError> {
+    if backend.callable_specialization
+        && let Some(callee) = backend
+            .prepared_functions
+            .iter()
+            .find(|f| f.instance.ir_function == target)
+        && super::callable_specialization::inlineable(callee)
+    {
+        let result =
+            super::callable_specialization::inline(builder, module, callee, &arguments, backend)?;
+        propagate_native_failure(builder, module)?;
+        return Ok(result);
+    }
     arguments.push(super::operations::context_argument(builder, module)?);
     let target = if let Some(region) = builder.allocation_region
         && let Some(target) = backend.region_functions.get(&target)

@@ -74,7 +74,7 @@ pub(super) fn inlineable(prepared: &NativeFunction) -> bool {
     (0..body.blocks.len()).all(|i| visit(body, i, &mut state))
 }
 
-fn inline(
+pub(super) fn inline(
     builder: &mut FunctionBuilder<'_>,
     module: &mut PhysicalModule,
     prepared: &NativeFunction,
