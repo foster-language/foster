@@ -139,6 +139,7 @@ pub(super) fn lower_native_ir(
     }
     builder.failure_state = Some(function_parameters.pop().expect("hidden execution context"));
     builder.context_is_shared = true;
+    let local_tables = super::table_borrows::local_tables(builder, module, function, backend)?;
     if function.parameters.len() != function_parameters.len() {
         return Err(native_error(format!(
             "native function `{}` has inconsistent parameter lowering",
@@ -452,6 +453,14 @@ pub(super) fn lower_native_ir(
                 .and_then(|path| path.lower(builder, &instruction.instruction, &values));
             let result = if let Some(result) = specialized {
                 result
+            } else if let ir::Instruction::Portable(ir::PortableInstruction::MakeList {
+                destination,
+                ..
+            }) = &instruction.instruction
+                && let Some(&(address, layout)) = local_tables.get(destination)
+            {
+                backend.objects.retain(builder, address, layout);
+                Some(address)
             } else if let Some(origin) = projected {
                 Some(builder.inline_destinations[&origin])
             } else if let ir::Instruction::Call {

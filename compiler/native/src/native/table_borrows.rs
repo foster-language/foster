@@ -78,6 +78,90 @@ fn reads_only(f: &ir::Function, value: Value, calls: Option<&[NativeFunction]>) 
     true
 }
 
+/// The frame owns one reference. Literal evaluations acquire ordinary owned
+/// references, including when a loop evaluates the same literal repeatedly.
+/// The backing words are immutable and need no frame-exit cleanup.
+pub(super) fn local_tables(
+    b: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    f: &ir::Function,
+    backend: &NativeBackend<'_>,
+) -> Result<HashMap<Value, (ClifValue, LayoutId)>, FosterError> {
+    let mut tables = HashMap::new();
+    if !backend.fixed_windows {
+        return Ok(tables);
+    }
+    let instructions = || f.blocks.iter().flat_map(|block| &block.instructions);
+    let constants: HashMap<_, _> = instructions()
+        .filter_map(|e| match e.instruction {
+            I::Constant {
+                destination,
+                value: ir::Constant::Integer(x),
+            } => Some((destination, x)),
+            _ => None,
+        })
+        .collect();
+    let ptr = module.target_config().pointer_type();
+    let mut budget = 2048;
+    for entry in instructions() {
+        let I::Portable(P::MakeList {
+            destination,
+            elements,
+            ..
+        }) = &entry.instruction
+        else {
+            continue;
+        };
+        let NativeType::Object(layout) = f.value_type(*destination) else {
+            continue;
+        };
+        let physical = backend.objects.layouts.physical.get(layout);
+        if elements.len() < 4
+            || physical.size > budget
+            || !matches!(physical.kind, PhysicalKind::Buffer {element, ..} if element.kind == ScalarKind::I64 && element.pointee.is_none())
+        {
+            continue;
+        }
+        let Some(words) = elements
+            .iter()
+            .map(|v| constants.get(v).copied())
+            .collect::<Option<Vec<_>>>()
+        else {
+            continue;
+        };
+        if !reads_only(f, *destination, None) {
+            continue;
+        }
+        let (data, length, capacity, _) =
+            super::handles::native_buffer_layout(layout, backend.objects)?;
+        let id = module.numeric_table(words.into_iter().flat_map(i64::to_ne_bytes).collect())?;
+        let global = module.declare_data_in_func(id, b.func);
+        let source = b.ins().symbol_value(ptr, global);
+        let slot = b.create_sized_stack_slot(StackSlotData::new(
+            StackSlotKind::ExplicitSlot,
+            physical.size,
+            physical.align.trailing_zeros() as u8,
+        ));
+        let address = b.ins().stack_addr(ptr, slot, 0);
+        super::ownership::initialize_object(
+            b,
+            module,
+            address,
+            layout,
+            backend.objects.layouts.physical,
+            backend.objects.descriptors,
+        );
+        let n = b.ins().iconst(ptr, elements.len() as i64);
+        let zero = b.ins().iconst(ptr, 0);
+        store_physical_value(b, address, data, source);
+        store_physical_value(b, address, length, n);
+        store_physical_value(b, address, capacity, zero);
+        tables.insert(*destination, (address, layout));
+        budget -= physical.size;
+    }
+    Ok(tables)
+}
+
 pub(super) fn factory(
     b: &mut FunctionBuilder<'_>,
     module: &mut PhysicalModule,
@@ -162,6 +246,14 @@ import core.list.List
 func table() -> List<Int> { [2,3,5,7,11,13,17,19] }
 func lookup(values: List<Int>, index: Int) -> Int { values[index] }
 func main() -> Int {
+    let i = 0
+    let sum = 0
+    while i < 8 {
+        let local = [2,3,5,7,11,13,17,19]
+        sum = sum + local[i]
+        i = i + 1
+    }
+    assert(sum == 77)
     let changed = table()
     let original = table()
     changed[3] = 31
