@@ -32,6 +32,9 @@ fn arithmetic(
     }
 }
 
+mod paired;
+use paired::PairedMap;
+
 pub(super) fn emit(
     b: &mut FunctionBuilder<'_>,
     f: &NativeFunction,
@@ -336,6 +339,61 @@ pub(super) fn emit(
             hoisted.insert(destination, b.ins().load(types::F64, flags, ptr, 0));
         }
         b.ins().jump(fast, &[values[&iv].into()]);
+    } else if let Some(map) = PairedMap::recognize(f, &body.instructions[1..], iv)
+        && back
+            .iter()
+            .enumerate()
+            .all(|(j, v)| j == ip || (!local.contains(v) && *v != iv && stable(*v)))
+        && owners
+            .get(&map.stores[0].1)
+            .copied()
+            .unwrap_or((map.stores[0].1, false))
+            == owners
+                .get(&map.stores[1].1)
+                .copied()
+                .unwrap_or((map.stores[1].1, false))
+    {
+        let check = b.create_block();
+        b.ins().brif(ok, check, &[], slow, &[]);
+        b.switch_to_block(check);
+        let address_range = |b: &mut FunctionBuilder<'_>, obj, i| {
+            let data = storage[&owners.get(&obj).copied().unwrap_or((obj, false))].1;
+            let (a, z) = ranges[&i];
+            let mut address = |index| {
+                let bytes = b.ins().imul_imm_u(index, 8);
+                b.ins().iadd(data, bytes)
+            };
+            (address(a), address(z))
+        };
+        let input_ranges = map
+            .loads
+            .iter()
+            .map(|&(_, obj, i)| address_range(b, obj, i))
+            .collect::<Vec<_>>();
+        let outputs = [0, 1].map(|j| {
+            let (_, obj, i, _) = map.stores[j];
+            address_range(b, obj, i)
+        });
+        let next = map.emit(
+            b,
+            &input_ranges,
+            outputs,
+            (values[&iv], values[&end]),
+            state,
+            fast,
+        );
+        let args = back
+            .iter()
+            .enumerate()
+            .map(|(j, p)| {
+                if j == ip {
+                    next.into()
+                } else {
+                    values[p].into()
+                }
+            })
+            .collect::<Vec<_>>();
+        b.ins().jump(blocks[target.0 as usize], &args);
     } else {
         b.ins().brif(ok, fast, &[values[&iv].into()], slow, &[]);
     }
