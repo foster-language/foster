@@ -47,6 +47,7 @@ mod call_regions;
 mod callable_cleanup;
 mod callable_specialization;
 mod check_elimination;
+mod affine_window;
 mod count_window;
 mod fixed_window;
 mod function_summaries;

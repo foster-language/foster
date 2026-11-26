@@ -256,6 +256,13 @@ pub(super) fn lower_native_ir(
                 builder.ins().stack_store(pointer_type, lowered, slot, 0);
             }
         }
+        if backend.fixed_windows
+            && pointer_type == types::I64
+            && referenced_homes.is_empty()
+            && homes.is_empty()
+        {
+            super::affine_window::emit(builder, prepared, index, &blocks, &values, backend);
+        }
         let window =
             (backend.fixed_windows && pointer_type == types::I64 && referenced_homes.is_empty())
                 .then(|| super::strided_window::plan(prepared, index, backend.ir.physical_layouts))
