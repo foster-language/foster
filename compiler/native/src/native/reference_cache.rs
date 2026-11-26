@@ -56,6 +56,22 @@ impl Facts {
     }
 }
 
+pub(super) fn mutable_load(
+    builder: &mut FunctionBuilder<'_>,
+    ty: ClifType,
+    object: ClifValue,
+    offset: u32,
+) -> ClifValue {
+    let value = builder
+        .ins()
+        .load(ty, MemFlagsData::trusted(), object, offset as i32);
+    let ValueDef::Result(inst, _) = builder.func.dfg.value_def(value) else {
+        unreachable!()
+    };
+    builder.reference_facts.loads.insert(inst);
+    value
+}
+
 pub(super) fn immutable_load(
     builder: &mut FunctionBuilder<'_>,
     ty: ClifType,
@@ -1002,6 +1018,44 @@ mod tests {
                 .finish(settings::Flags::new(settings::builder()))
                 .unwrap();
             cranelift_codegen::verify_function(&function, isa.as_ref()).unwrap();
+        }
+    }
+
+    #[test]
+    fn indexed_access_observes_storage_changes_across_calls() {
+        let source = r#"
+import core.list.List
+func grow(a: &List<Int>) {
+    for i in 0.range(128) { a.push(i) }
+    a[0] = 9
+}
+func peek(a: &List<Int>, i: Int) -> Int { a[i] }
+func empty(a: &List<Int>) { a.clear() }
+func main() -> Int {
+    let a = [3]
+    let first = a[0]
+    let second = peek(a,0)
+    grow(a)
+    assert(first == 3 && second == 3 && a[0] == 9 && a[128] == 127)
+    END
+}
+"#;
+        let tmp = TemporaryDirectory::create().unwrap();
+        for (ending, success) in [("0", true), ("empty(a)\n    a[0]", false)] {
+            let c = crate::compile(&source.replace("END", ending)).unwrap();
+            let run = |optimize| {
+                let exe = tmp
+                    .path
+                    .join(format!("header-{optimize}{}", std::env::consts::EXE_SUFFIX));
+                build_executable(&c, &exe, CompileOptions { optimize }).unwrap();
+                Command::new(exe).output().unwrap()
+            };
+            let baseline = run(false);
+            let optimized = run(true);
+            assert_eq!(optimized.status.success(), success);
+            assert_eq!(optimized.status, baseline.status);
+            assert_eq!(optimized.stdout, baseline.stdout);
+            assert_eq!(optimized.stderr, baseline.stderr);
         }
     }
 

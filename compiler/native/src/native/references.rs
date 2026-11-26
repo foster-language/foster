@@ -67,14 +67,7 @@ pub(super) fn lower(
     let value = if load.is_some() {
         // Deliberately mutable memory: calls, reentry and aliasing stores must
         // remain barriers. Do not mark a load readonly or invariant.
-        let value = builder
-            .ins()
-            .load(ty, MemFlagsData::trusted(), arguments[0], 0);
-        if let cranelift_codegen::ir::ValueDef::Result(inst, _) = builder.func.dfg.value_def(value)
-        {
-            builder.reference_facts.loads.insert(inst);
-        }
-        value
+        super::reference_cache::mutable_load(builder, ty, arguments[0], 0)
     } else {
         // Retains, replacement and release actions still belong to the caller.
         let inst = builder

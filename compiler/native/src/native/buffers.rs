@@ -163,9 +163,7 @@ pub(super) fn native_buffer_element_address(
 ) -> Result<(ClifValue, ValueLayout), FosterError> {
     let (data_offset, length_offset, _, element) = native_buffer_layout(layout, objects)?;
     let word = module.target_config().pointer_type();
-    let length = builder
-        .ins()
-        .load(word, MemFlagsData::trusted(), object, length_offset as i32);
+    let length = super::reference_cache::mutable_load(builder, word, object, length_offset);
     let outside = builder
         .ins()
         .icmp(IntCC::UnsignedGreaterThanOrEqual, index, length);
@@ -177,9 +175,7 @@ pub(super) fn native_buffer_element_address(
         index,
         length,
     )?;
-    let data = builder
-        .ins()
-        .load(word, MemFlagsData::trusted(), object, data_offset as i32);
+    let data = super::reference_cache::mutable_load(builder, word, object, data_offset);
     let offset = builder.ins().imul_imm_u(index, i64::from(element.size));
     Ok((builder.ins().iadd(data, offset), element))
 }
