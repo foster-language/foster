@@ -128,8 +128,8 @@ impl Bytes {
     /// Concatenates two immutable byte sequences.
     pub func concat(other: &Bytes) -> Bytes {
         let output = self.list()
-        for octet in other {
-            output.push(octet)
+        for i in 0.range(other.length()) {
+            output.push(other[i])
         }
         Bytes.from(move output)
     }

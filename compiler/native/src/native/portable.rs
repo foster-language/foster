@@ -25,6 +25,22 @@ fn local_table_read(f: &ir::Function, table: ir::Value) -> bool {
     })
 }
 
+pub(super) fn byte_element_address(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    object: ClifValue,
+    index: ClifValue,
+    data_offset: u32,
+    length_offset: u32,
+) -> Result<ClifValue, FosterError> {
+    let word = module.target_config().pointer_type();
+    let length = super::reference_cache::immutable_load(builder, word, object, length_offset);
+    let outside = builder.ins().icmp(IntCC::UnsignedGreaterThanOrEqual, index, length);
+    fail_if(builder, module, outside, abi::failure::INDEX_OUT_OF_BOUNDS, index, length)?;
+    let data = super::reference_cache::immutable_load(builder, word, object, data_offset);
+    Ok(builder.ins().iadd(data, index))
+}
+
 pub(super) fn pooled_table(
     builder: &mut FunctionBuilder<'_>,
     module: &mut PhysicalModule,
@@ -488,33 +504,9 @@ pub(super) fn lower_portable_native(
                     data_offset,
                     length_offset,
                 } => {
-                    let word = module.target_config().pointer_type();
-                    let length = super::reference_cache::immutable_load(
-                        builder,
-                        word,
-                        get(object),
-                        length_offset,
-                    );
-                    let outside =
-                        builder
-                            .ins()
-                            .icmp(IntCC::UnsignedGreaterThanOrEqual, get(index), length);
-                    fail_if(
-                        builder,
-                        module,
-                        outside,
-                        abi::failure::INDEX_OUT_OF_BOUNDS,
-                        get(index),
-                        length,
-                    )?;
-                    let data = super::reference_cache::immutable_load(
-                        builder,
-                        word,
-                        get(object),
-                        data_offset,
-                    );
+                    let address = byte_element_address(builder, module, get(object), get(index), data_offset, length_offset)?;
                     (
-                        builder.ins().iadd(data, get(index)),
+                        address,
                         ValueLayout {
                             size: 1,
                             align: 1,

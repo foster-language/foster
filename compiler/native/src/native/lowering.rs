@@ -1568,6 +1568,14 @@ pub(super) fn lower_native_instruction(
                             value_offset as i32,
                         );
                     }
+                    if let PhysicalKind::Bytes { data_offset, length_offset } =
+                        backend.ir.physical_layouts.get(buffer_layout).kind
+                    {
+                        let address = super::portable::byte_element_address(
+                            builder, module, storage, get(index), data_offset, length_offset,
+                        )?;
+                        return Ok(vec![builder.ins().load(types::I8, MemFlagsData::trusted(), address, 0)]);
+                    }
                     let (address, element) = super::native_buffer_element_address(
                         builder,
                         module,

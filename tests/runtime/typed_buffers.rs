@@ -42,6 +42,7 @@ fn named_buffer_view_groups_preserve_owner_lifetimes() {
 fn buffer_ownership_and_element_types_are_checked() {
     for body in [
         "let b = buffer::integers(4, 0)\nlet v = b.view(0, 4)\nlet moved = move b\nv.read(0)",
+        "let b = buffer::integers(4, 0)\nlet v = b.view(0, 4)\nlet xs = b.into_list()\nv.read(0)",
         "let b = buffer::integers(4, 0)\nb.write(0, 1.5)\n0",
         "let b = buffer::integers(4, 0)\nb.copy()\n0",
         "let b = buffer::integers(4, 0)\nb.storage.clear()\n0",
@@ -103,4 +104,84 @@ fn borrowed_buffer_reads_do_not_create_owned_backing_temporaries() {
         !ir.contains("field: \"storage\", by_reference: false"),
         "owned backing temporary remains: {ir}"
     );
+}
+
+#[test]
+fn byte_field_reads_borrow_the_record_storage() {
+    let c = foster::compile(
+        r#"
+import core.bytes.Bytes
+import core.byte
+type Packet { payload: Bytes }
+func octet(packet: &Packet, index: Int) -> Byte { packet.payload[index] }
+func main() -> Int {
+    let packet = Packet { payload: Bytes.from([Byte.unchecked(7)]) }
+    octet(packet,0).int()
+}
+"#,
+    )
+    .unwrap();
+    let ir = foster::native::emit_ir(&c).unwrap();
+    assert!(ir.contains(".payload["), "{ir}");
+}
+
+#[test]
+fn last_use_buffer_argument_transfers_its_owner_to_a_direct_helper() {
+    let compilation = foster::compile(
+        r#"
+import core.bytes.Bytes
+import core.byte
+type Packet { payload: Bytes }
+func peek(data: &Bytes, i: Int) -> Int { data[i].int() }
+func inspect(packet: &Packet, i: Int) -> Int { peek(packet.payload,i) }
+func main() -> Int {
+    let packet = Packet { payload: Bytes.from([Byte.unchecked(7)]) }
+    inspect(packet,0)
+}
+"#,
+    )
+    .unwrap();
+    let text = foster::native::emit_ir(&compilation).unwrap();
+    let body = text
+        .split("function inspect(")
+        .nth(1)
+        .unwrap()
+        .split("\n}")
+        .next()
+        .unwrap();
+    assert!(body.contains("MoveOut { by_reference: false"), "{body}");
+}
+
+#[test]
+fn consumed_buffers_become_growable_lists() {
+    let source = r#"
+import core.buffer
+func main() -> Int {
+    let empty = buffer::integers(0, 5).into_list()
+    empty.push(7)
+    let values = buffer::integers(2, 5).into_list()
+    values.push(9)
+    empty[0]+values[1]+values[2]
+}
+"#;
+    let compilation = foster::compile(source).unwrap();
+    let exe = std::env::temp_dir().join(format!(
+        "foster-into-list-{}{}",
+        std::process::id(),
+        std::env::consts::EXE_SUFFIX
+    ));
+    foster::native::build_executable(
+        &compilation,
+        &exe,
+        foster::native::CompileOptions { optimize: true },
+    )
+    .unwrap();
+    let output = std::process::Command::new(&exe).output().unwrap();
+    std::fs::remove_file(exe).unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "21");
 }

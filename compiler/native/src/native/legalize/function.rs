@@ -137,6 +137,12 @@ pub(in crate::native) fn lower_shared_to_native_ir(
         }
     }
 
+    // A one-definition place cannot have a previously escaped address from a
+    // different SSA value. The two-use test below rules out taking its address.
+    let mut place_counts = HashMap::new();
+    for home in shared.values.hints().flatten() {
+        *place_counts.entry(home).or_insert(0usize) += 1;
+    }
     for (block_index, block) in shared.blocks.iter().enumerate() {
         let mut state = HashMap::<PlaceId, ir::Value>::new();
         let mut temporaries = BTreeSet::new();
@@ -180,11 +186,15 @@ pub(in crate::native) fn lower_shared_to_native_ir(
             projections,
             environment,
         );
-        for (instruction, span) in borrowed_reads
-            .iter()
-            .map(|entry| (&entry.instruction, &entry.span))
-        {
-            let lowered = lower_shared_instruction(
+        let mut forwarded = BTreeSet::new();
+        for (position, entry) in borrowed_reads.iter().enumerate() {
+            let instruction = &entry.instruction;
+            let span = &entry.span;
+            if matches!(instruction, ir::Instruction::Portable(ir::PortableInstruction::Drop { value }) if forwarded.remove(value))
+            {
+                continue;
+            }
+            let mut lowered = lower_shared_instruction(
                 instruction,
                 metadata,
                 instance,
@@ -205,6 +215,72 @@ pub(in crate::native) fn lower_shared_to_native_ir(
                     remote_calls: &remote_calls,
                 },
             )?;
+            // The direct ABI normally acquires an owner for each managed borrow.
+            // Transfer a dying, unaddressable byte/scalar-buffer temporary instead.
+            // These layouts have no observable destructor. The ordinary MoveOut
+            // path records the transfer before planning the call's failure cleanup.
+            if let Some(((ir::Instruction::Call { arguments, .. }, _), copies)) =
+                lowered.split_last_mut()
+                && copies.iter().all(|(op, _)| {
+                    matches!(
+                        op,
+                        ir::Instruction::Portable(ir::PortableInstruction::Move { .. })
+                    )
+                })
+            {
+                for (op, consumed) in copies {
+                    let ir::Instruction::Portable(ir::PortableInstruction::Move {
+                        source,
+                        destination,
+                    }) = *op
+                    else {
+                        unreachable!()
+                    };
+                    let NativeType::Object(layout) = values[source.index()] else {
+                        continue;
+                    };
+                    let simple = match environment.physical_layouts.get(layout).kind {
+                        crate::native::PhysicalKind::Bytes { .. } => true,
+                        crate::native::PhysicalKind::Buffer { element, .. } => {
+                            element.pointee.is_none()
+                        }
+                        _ => false,
+                    };
+                    let owned = places.place(source).map_or_else(
+                        || temporaries.contains(&source),
+                        |home| {
+                            state.get(&home) == Some(&source)
+                                && !places.borrowed().contains(&home)
+                                && !reference_homes.contains_key(&home)
+                                && place_counts.get(&home.storage_hint()) == Some(&1)
+                        },
+                    );
+                    let dropped_after_call = borrowed_reads[position + 1..]
+                        .iter()
+                        .map_while(|entry| match &entry.instruction {
+                            ir::Instruction::Portable(ir::PortableInstruction::Drop { value }) => {
+                                Some(*value)
+                            }
+                            _ => None,
+                        })
+                        .any(|value| value == source);
+                    if simple
+                        && owned
+                        && values[source.index()] == values[destination.index()]
+                        && uses.get(&source) == Some(&2)
+                        && arguments.contains(&destination)
+                        && dropped_after_call
+                    {
+                        *op = ir::Instruction::Portable(ir::PortableInstruction::MoveOut {
+                            destination,
+                            source,
+                            by_reference: false,
+                        });
+                        consumed.push(source);
+                        forwarded.insert(source);
+                    }
+                }
+            }
             for (instruction, consumed) in lowered {
                 if let ir::Instruction::Portable(ir::PortableInstruction::Drop { value }) =
                     &instruction
@@ -998,8 +1074,11 @@ fn borrow_scalar_field_reads(
                 NativeType::Int | NativeType::Float | NativeType::Byte
             )
             && let NativeType::Object(layout) = values[storage.index()]
-            && matches!(environment.physical_layouts.get(layout).kind,
-                crate::native::PhysicalKind::Buffer { element, .. } if element.pointee.is_none())
+            && match environment.physical_layouts.get(layout).kind {
+                crate::native::PhysicalKind::Bytes { .. } => values[destination.index()] == NativeType::Byte,
+                crate::native::PhysicalKind::Buffer { element, .. } => element.pointee.is_none(),
+                _ => false,
+            }
             && let Ok(NativeType::Object(owner)) =
                 crate::native::dereference_native_type(values[object.index()], environment)
             && matches!(

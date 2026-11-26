@@ -36,6 +36,9 @@ pub type Buffer<T> {
 }
 
 impl Buffer<T> {
+    /// Transfers the backing allocation to a growable list.
+    pub func into_list() -> List<T> [consume self] { move self.storage }
+
     /// Returns the number of initialized elements.
     pub func length() -> Int {
         self.storage.length()
