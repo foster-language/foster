@@ -201,7 +201,26 @@ pub(super) fn emit(
     let (Some(step), Some(state)) = (step, b.failure_state) else {
         return;
     };
-    if buffers.len() < 2
+    // A repeated invariant read can move across the loop's stores only if
+    // every written interval excludes its address. Index ranges also cover
+    // disjoint subranges of a single list.
+    let mut reads = Vec::new();
+    let mut writes = Vec::new();
+    for e in &body.instructions[1..] {
+        match e.instruction {
+            I::Portable(P::Index {
+                object,
+                index,
+                destination,
+                ..
+            }) if !varying.contains(&index) => {
+                reads.push((object, index, destination));
+            }
+            I::Portable(P::StoreIndex { object, index, .. }) => writes.push((object, index)),
+            _ => {}
+        }
+    }
+    if (buffers.len() < 2 && (reads.is_empty() || writes.is_empty()))
         || back
             .iter()
             .any(|&v| !local.contains(&v) && v != iv && !stable(v))
@@ -279,11 +298,57 @@ pub(super) fn emit(
         }
     }
     let index = b.append_block_param(fast, types::I64);
-    b.ins().brif(ok, fast, &[values[&iv].into()], slow, &[]);
+    let mut hoisted = HashMap::new();
+    if !reads.is_empty() && !writes.is_empty() {
+        let address = |b: &mut FunctionBuilder<'_>, object, i| {
+            let key = owners.get(&object).copied().unwrap_or((object, false));
+            let offset = b.ins().imul_imm_u(i, 8);
+            b.ins().iadd(storage[&key].1, offset)
+        };
+        let mut addresses = Vec::new();
+        for (object, i, destination) in reads {
+            let ptr = address(b, object, endpoints(&ranges, i).0);
+            for &(out, j) in &writes {
+                // The header already proves iv < end. A read at the split
+                // point belongs to the upper range on the same backing list.
+                let root = |v| owners.get(&v).copied().unwrap_or((v, false));
+                if root(object) == root(out) && i == end && j == iv {
+                    continue;
+                }
+                let (a, z) = endpoints(&ranges, j);
+                let first = address(b, out, a);
+                let last = address(b, out, z);
+                // Within valid f64 storage, element addresses are aligned
+                // and ordered. Either stride direction is possible.
+                let lo = b.ins().umin(first, last);
+                let hi = b.ins().umax(first, last);
+                let below = b.ins().icmp(IntCC::UnsignedLessThan, ptr, lo);
+                let above = b.ins().icmp(IntCC::UnsignedGreaterThan, ptr, hi);
+                let disjoint = b.ins().bor(below, above);
+                ok = b.ins().band(ok, disjoint);
+            }
+            addresses.push((destination, ptr));
+        }
+        let preload = b.create_block();
+        b.ins().brif(ok, preload, &[], slow, &[]);
+        b.switch_to_block(preload);
+        for (destination, ptr) in addresses {
+            hoisted.insert(destination, b.ins().load(types::F64, flags, ptr, 0));
+        }
+        b.ins().jump(fast, &[values[&iv].into()]);
+    } else {
+        b.ins().brif(ok, fast, &[values[&iv].into()], slow, &[]);
+    }
     b.switch_to_block(fast);
     let mut v = values.clone();
     v.insert(iv, index);
     for e in &body.instructions[1..] {
+        if let I::Portable(P::Index { destination, .. }) = e.instruction
+            && let Some(&value) = hoisted.get(&destination)
+        {
+            v.insert(destination, value);
+            continue;
+        }
         match e.instruction {
             I::Constant { destination, .. } => {
                 v.insert(destination, ranges[&destination].0);
@@ -353,6 +418,48 @@ pub(super) fn emit(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn invariant_read_tracks_overlapping_writes_in_either_direction() {
+        let src = r#"
+import core.list.List
+func fill(input: &List<Float>, output: &List<Float>, start: Int, stride: Int) {
+    for i in 0.range(3) {
+        output[start+i*stride] = input[0]+input[0]
+    }
+}
+func fill_lower(a: &List<Float>, split: Int) {
+    for i in 0.range(split) {
+        a[i] = a[split]+a[split]
+    }
+}
+func main() -> Int {
+    let a = [1.0,0.0,0.0,0.0]
+    fill(a,a,3,-1)
+    assert(a[0] == 1.0 && a[1] == 2.0 && a[3] == 2.0)
+    fill(a,a,0,1)
+    assert(a[0] == 2.0 && a[1] == 4.0 && a[2] == 4.0)
+    let b = [5.0]
+    fill(b,a,2,-1)
+    assert(a[0] == 10.0 && a[1] == 10.0 && a[2] == 10.0)
+    fill_lower(a,3)
+    assert(a[0] == 4.0 && a[2] == 4.0 && a[3] == 2.0)
+    0
+}
+"#;
+        let c = crate::compile(src).unwrap();
+        let tmp = TemporaryDirectory::create().unwrap();
+        let exe = tmp
+            .path
+            .join(format!("disjoint{}", std::env::consts::EXE_SUFFIX));
+        build_executable(&c, &exe, CompileOptions { optimize: true }).unwrap();
+        let output = Command::new(exe).output().unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
 
     #[test]
     fn affine_stores_preserve_alias_order_and_checked_failures() {
