@@ -2,6 +2,7 @@
 #[cfg(test)]
 mod evidence;
 mod instructions;
+mod previous_bindings;
 mod program;
 use self::instructions::portable_instruction;
 use crate::codegen::LowerError;
@@ -172,6 +173,12 @@ pub(super) fn seal_function_with_evidence(
             break;
         }
     }
+    let availability = previous_bindings::analyze(
+        &function.instructions,
+        usize::from(function.captures) + usize::from(function.parameter_count()),
+        usize::from(function.registers),
+        &leaders,
+    );
     let liveness = crate::codegen::storage::analysis::liveness_with_write_bindings(
         function,
         &origins,
@@ -196,12 +203,24 @@ pub(super) fn seal_function_with_evidence(
     let parameters = externals[capture_count..].to_vec();
     let mut parameter_registers: Vec<Vec<Slot>> = Vec::new();
     let mut block_parameters: Vec<Vec<Value>> = Vec::new();
-    for leader in &leaders {
+    let mut unavailable_registers = Vec::new();
+    for (block, leader) in leaders.iter().enumerate() {
         let mut registers = liveness.live_in[*leader]
             .iter()
             .copied()
             .collect::<Vec<_>>();
         registers.sort_unstable_by_key(|register| register.0);
+        let mut unavailable = Vec::new();
+        registers.retain(|register| {
+            let available = availability
+                .as_ref()
+                .is_none_or(|facts| facts.contains(block, *register));
+            if !available {
+                unavailable.push(*register);
+            }
+            available
+        });
+        unavailable_registers.push(unavailable);
         let values = registers
             .iter()
             .map(|register| {
@@ -212,6 +231,16 @@ pub(super) fn seal_function_with_evidence(
         block_parameters.push(values);
     }
     let mut entry_seeds = Vec::new();
+    let mut unavailable_seeds = HashMap::new();
+    for registers in &unavailable_registers {
+        for register in registers {
+            unavailable_seeds.entry(*register).or_insert_with(|| {
+                let seed = values.allocate(hints[usize::from(register.0)], None);
+                entry_seeds.push(seed);
+                seed
+            });
+        }
+    }
     let entry_arguments = parameter_registers[0]
         .iter()
         .map(|register| {
@@ -239,6 +268,9 @@ pub(super) fn seal_function_with_evidence(
             .copied()
             .unwrap_or(function.instructions.len());
         let mut state = vec![None; usize::from(function.registers)];
+        for register in &unavailable_registers[block_index] {
+            state[usize::from(register.0)] = Some(unavailable_seeds[register]);
+        }
         for (register, value) in parameter_registers[block_index]
             .iter()
             .zip(&block_parameters[block_index])
@@ -344,7 +376,11 @@ pub(super) fn seal_function_with_evidence(
                     break;
                 }
                 storage::Instruction::Drop { register } => {
-                    if let Some(value) = state[usize::from(register.0)] {
+                    // A proven-empty home uses a shared sentinel. Dropping that
+                    // sentinel would clear it for subsequent edges and loops.
+                    if let Some(value) = state[usize::from(register.0)]
+                        && unavailable_seeds.get(register) != Some(&value)
+                    {
                         instructions.push(ir::Instruction::Portable(
                             ir::PortableInstruction::Drop { value },
                         ));

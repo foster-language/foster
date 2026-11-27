@@ -330,31 +330,33 @@ fn native_lowering_uses_shared_places_independently_of_allocation_hints() {
                     format!("{lowered:?}")
                 };
                 let expected = lower(body);
-                let mut changed = body.clone();
-                let mut values = changed.values.into_builder();
-                for index in 0..body.values.len() {
-                    values.set_storage_hint(body.values.value(index).unwrap(), Some(u16::MAX));
-                }
-                changed.values = values.finish();
-                for entry in changed
-                    .blocks
-                    .iter_mut()
-                    .flat_map(|block| &mut block.instructions)
-                {
-                    if let ir::Instruction::Portable(
-                        ir::PortableInstruction::MakeFieldReference { pointee_type, .. }
-                        | ir::PortableInstruction::MakeReference { pointee_type, .. },
-                    ) = &mut entry.instruction
-                    {
-                        *pointee_type = ExecutableType::Unknown;
+                for hint in [None, Some(u16::MAX)] {
+                    let mut changed = body.clone();
+                    let mut values = changed.values.into_builder();
+                    for index in 0..body.values.len() {
+                        values.set_storage_hint(body.values.value(index).unwrap(), hint);
                     }
+                    changed.values = values.finish();
+                    for entry in changed
+                        .blocks
+                        .iter_mut()
+                        .flat_map(|block| &mut block.instructions)
+                    {
+                        if let ir::Instruction::Portable(
+                            ir::PortableInstruction::MakeFieldReference { pointee_type, .. }
+                            | ir::PortableInstruction::MakeReference { pointee_type, .. },
+                        ) = &mut entry.instruction
+                        {
+                            *pointee_type = ExecutableType::Unknown;
+                        }
+                    }
+                    assert_eq!(
+                        lower(&changed),
+                        expected,
+                        "{} optimize={optimize}",
+                        body.name
+                    );
                 }
-                assert_eq!(
-                    lower(&changed),
-                    expected,
-                    "{} optimize={optimize}",
-                    body.name
-                );
             }
         }
     }

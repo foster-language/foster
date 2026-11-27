@@ -1,0 +1,1198 @@
+{
+  "measurement_date_local": "2026-11-26",
+  "cpu": "AMD Ryzen 5 4500 6-Core Processor              ",
+  "platform": "win32 10.0.26300 x64",
+  "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+  "node": "v24.18.0",
+  "base_revision": "cb440ceb9611ee822baeef249970afddb42501de",
+  "compiler_hashes": {
+    "before": "a971e92637866f02fe312cd9cbaf39b4a203da81272e3a5639af4b360dca7ba8",
+    "after": "3e5f648f9b0ea2459a98e73785938d4c27301c719bdb6c385968857696f1ad99"
+  },
+  "driver_source_sha256": "3f2b329c2c26368afdfc103c7229129ab416d63419579c3acfa47e58946f3f11",
+  "baseline_note": "The preserved before.exe SHA-256 matches the original uniqueness report. It includes the preexisting native edits and predates uniqueness and the storage-hint/SSA fixes. The original baseline source archive and patch remain unchanged.",
+  "method": {
+    "batches": 3,
+    "build_samples_per_variant_per_workload": 9,
+    "runtime_samples_per_variant_per_workload": 27,
+    "warmups_per_variant_per_batch": 2,
+    "iterations": 2000000,
+    "summary": "Median of pooled samples. Each batch alternates variants for three build pairs and nine execution pairs, with untimed build/cache warmup and two execution warmups. All batch artifacts are built before its runtime samples. Every result is checked. No other builds or tests overlap timing. Native runtime cache is warm; compiler processes are fresh.",
+    "compile_boundary": "Driver process startup, source checking, optimization, native emission and linking; excludes Rust compiler rebuild, CLI/project resolution and cold runtime-cache compilation.",
+    "runtime_boundary": "Native process startup, workload execution, printing and cleanup."
+  },
+  "source_sha256": {
+    "tools/profiling/uniqueness_compiler.rs": "3f2b329c2c26368afdfc103c7229129ab416d63419579c3acfa47e58946f3f11",
+    "benchmarks/harnesses/uniqueness.cjs": "afb3117f1b5b4906a31c888802cee47395785564bfe492b581e8236ae3627e99",
+    "compiler/native/src/native/uniqueness.rs": "0e360657b47738a50ebe2e0ea21aa76c2230ab253376237b521574428abf0b59",
+    "compiler/native/src/native/rc_elision.rs": "c8cfd136a20b8e51a87a61dbf46220beec18b0729116d7b3174ee45d32f119c0",
+    "compiler/native/src/native/lowering.rs": "a11a5c68b589f8c8ba115ed1a15ca9f3b803968f05217514e53cf92fd9ac8675",
+    "compiler/native/src/native/physical.rs": "ee7adf67c6a15023bd947b4e79046fa3f63d2094e47f629c09993308a48c5c12",
+    "compiler/native/src/native/legalize/function.rs": "0557b9c395ba63c51faa48a482c586d5735e5ae474e33ac7499c348ec051d657",
+    "compiler/src/codegen/sealing.rs": "69f5073819c41b9e1fe5de221a235cb93fa10843300f9da952382c5863e8ae98",
+    "compiler/src/codegen/sealing/previous_bindings.rs": "89d4939e4ecf02c01a822c815436ab058e02257e6f152743bda27baf24dc9ad1",
+    "Cargo.lock": "fe6aff74c59b225ea08776180e01e885a2427974668735537b3aa0ba62aeec26"
+  },
+  "cases": [
+    {
+      "name": "record_unique",
+      "source_sha256": "7e6f4d07de701c80ce27d1d34d75149002d516ca4174342864c72b72aca8154f",
+      "expected": "2000007000000",
+      "variants": {
+        "before": {
+          "buildMs": [
+            494.8079,
+            490.13610000000017,
+            488.9931999999999,
+            478.8065999999999,
+            486.40430000000015,
+            478.06190000000015,
+            475.82220000000007,
+            478.45759999999973,
+            487.68600000000015
+          ],
+          "runtimeMs": [
+            206.20500000000175,
+            205.1873999999989,
+            204.9860000000008,
+            205.03629999999976,
+            205.1252999999997,
+            205.67759999999907,
+            206.40530000000217,
+            205.22130000000107,
+            205.63300000000163,
+            206.13890000000174,
+            206.4377999999997,
+            204.72599999999875,
+            205.08120000000054,
+            207.3711000000003,
+            206.22499999999854,
+            205.28670000000056,
+            206.3198999999986,
+            209.72760000000198,
+            205.98379999999815,
+            204.30230000000302,
+            206.65710000000036,
+            204.90099999999802,
+            203.4764000000032,
+            204.10559999999896,
+            204.23909999999887,
+            204.3607000000011,
+            204.10289999999804
+          ],
+          "executable_bytes": 764416,
+          "buildMs_median": 486.40430000000015,
+          "buildMs_range": [
+            475.82220000000007,
+            494.8079
+          ],
+          "runtimeMs_median": 205.22130000000107,
+          "runtimeMs_range": [
+            203.4764000000032,
+            209.72760000000198
+          ]
+        },
+        "after": {
+          "buildMs": [
+            477.28740000000016,
+            481.66949999999997,
+            493.02710000000025,
+            475.27350000000024,
+            471.3667999999998,
+            473.4648000000002,
+            480.0322000000001,
+            475.1367,
+            474.78110000000015
+          ],
+          "runtimeMs": [
+            196.3156999999992,
+            195.45560000000114,
+            195.5838999999978,
+            198.61439999999857,
+            196.2469999999994,
+            197.41500000000087,
+            194.72759999999835,
+            195.74069999999847,
+            196.5084999999999,
+            196.6828999999998,
+            195.49949999999808,
+            194.4964,
+            196.93079999999827,
+            196.1244000000006,
+            194.9419999999991,
+            194.6771000000008,
+            194.22479999999996,
+            196.04160000000047,
+            196.59790000000066,
+            195.30069999999978,
+            195.58989999999903,
+            194.50810000000274,
+            196.65859999999884,
+            194.94510000000082,
+            195.71759999999995,
+            195.25580000000264,
+            195.65850000000137
+          ],
+          "executable_bytes": 762880,
+          "buildMs_median": 475.27350000000024,
+          "buildMs_range": [
+            471.3667999999998,
+            493.02710000000025
+          ],
+          "runtimeMs_median": 195.65850000000137,
+          "runtimeMs_range": [
+            194.22479999999996,
+            198.61439999999857
+          ]
+        }
+      },
+      "runtime_time_reduction_percent": 4.659750230604542,
+      "runtime_speedup": 1.0488749530431831,
+      "compile_time_change_percent": -2.2883843748914057
+    },
+    {
+      "name": "record_unique_result",
+      "source_sha256": "7cceeb2eba47aefb0726e9f82a18d1301edfe2efc45d7bdb453ae7bab0f55d64",
+      "expected": "2000007000000",
+      "variants": {
+        "before": {
+          "buildMs": [
+            476.9956000000002,
+            478.5702999999994,
+            480.8139999999994,
+            481.8170999999993,
+            480.1165000000001,
+            474.59699999999975,
+            476.58879999999954,
+            476.5799999999999,
+            480.3711000000003
+          ],
+          "runtimeMs": [
+            208.79669999999896,
+            207.78029999999853,
+            208.81500000000233,
+            207.86059999999998,
+            209.20260000000053,
+            208.18169999999736,
+            210.3824999999997,
+            206.42989999999918,
+            208.10280000000057,
+            206.6735000000008,
+            207.65169999999853,
+            207.65060000000085,
+            211.51150000000052,
+            208.25920000000042,
+            207.25,
+            207.66049999999814,
+            207.13839999999982,
+            206.7355000000025,
+            208.3148000000001,
+            208.19859999999971,
+            208.16570000000138,
+            207.33230000000185,
+            208.4313000000002,
+            209.07560000000012,
+            209.3774999999987,
+            208.72010000000228,
+            207.03039999999964
+          ],
+          "executable_bytes": 764416,
+          "buildMs_median": 478.5702999999994,
+          "buildMs_range": [
+            474.59699999999975,
+            481.8170999999993
+          ],
+          "runtimeMs_median": 208.16570000000138,
+          "runtimeMs_range": [
+            206.42989999999918,
+            211.51150000000052
+          ]
+        },
+        "after": {
+          "buildMs": [
+            485.4439999999995,
+            477.5574000000006,
+            471.09319999999934,
+            476.40120000000024,
+            476.8296999999993,
+            484.1216000000004,
+            486.8088000000007,
+            470.9907999999996,
+            495.8635000000004
+          ],
+          "runtimeMs": [
+            188.8698000000004,
+            189.66600000000108,
+            190.0018999999993,
+            194.6389999999992,
+            188.15789999999834,
+            189.3791999999994,
+            191.9916000000012,
+            189.67239999999947,
+            189.6916999999994,
+            187.95349999999962,
+            188.86499999999796,
+            189.4565999999977,
+            188.6826000000001,
+            188.55650000000242,
+            188.02960000000166,
+            188.2512999999999,
+            187.80679999999847,
+            189.1261999999988,
+            189.6942999999992,
+            187.7976000000017,
+            190.69660000000295,
+            186.95699999999852,
+            189.20899999999892,
+            188.83640000000014,
+            191.89230000000316,
+            187.70780000000013,
+            188.85580000000118
+          ],
+          "executable_bytes": 763904,
+          "buildMs_median": 477.5574000000006,
+          "buildMs_range": [
+            470.9907999999996,
+            495.8635000000004
+          ],
+          "runtimeMs_median": 188.8698000000004,
+          "runtimeMs_range": [
+            186.95699999999852,
+            194.6389999999992
+          ]
+        }
+      },
+      "runtime_time_reduction_percent": 9.26949060291914,
+      "runtime_speedup": 1.1021650893896269,
+      "compile_time_change_percent": -0.21165124538626845
+    },
+    {
+      "name": "record_reuse",
+      "source_sha256": "e01eab2b1ea0d2799a51c23b41a7358264cf4e2cc55534ac9ef0c38f1a643731",
+      "expected": "2000001000000",
+      "variants": {
+        "before": {
+          "buildMs": [
+            487.3793000000005,
+            478.3636999999999,
+            473.27260000000024,
+            477.503200000001,
+            482.8886000000002,
+            478.15189999999893,
+            482.34569999999985,
+            480.52230000000054,
+            487.4367999999995
+          ],
+          "runtimeMs": [
+            18.16110000000117,
+            17.394899999999325,
+            17.434399999998277,
+            17.491699999998673,
+            18.159199999998236,
+            17.911299999999756,
+            17.428499999998166,
+            17.922699999999168,
+            17.6124000000018,
+            17.164099999998143,
+            17.98530000000028,
+            17.34639999999854,
+            17.300500000001193,
+            17.622599999998783,
+            17.532200000001467,
+            17.72950000000128,
+            17.868600000001607,
+            17.18500000000131,
+            19.717299999996612,
+            18.215400000000955,
+            17.608399999997346,
+            18.274199999999837,
+            18.173500000000786,
+            19.520199999999022,
+            18.662899999999354,
+            17.741000000001804,
+            17.45220000000336
+          ],
+          "executable_bytes": 761344,
+          "buildMs_median": 480.52230000000054,
+          "buildMs_range": [
+            473.27260000000024,
+            487.4367999999995
+          ],
+          "runtimeMs_median": 17.72950000000128,
+          "runtimeMs_range": [
+            17.164099999998143,
+            19.717299999996612
+          ]
+        },
+        "after": {
+          "buildMs": [
+            509.1275999999998,
+            472.28969999999936,
+            480.6881000000012,
+            482.34320000000116,
+            480.90770000000157,
+            495.1305000000011,
+            479.7034999999996,
+            485.3095000000012,
+            484.332699999999
+          ],
+          "runtimeMs": [
+            17.54449999999997,
+            18.610100000001694,
+            17.400000000001455,
+            17.55319999999847,
+            18.273999999997613,
+            18.292099999998754,
+            17.995999999999185,
+            17.280000000002474,
+            17.0612000000001,
+            18.157799999997223,
+            17.354999999999563,
+            18.47070000000167,
+            17.647499999999127,
+            17.718199999999342,
+            18.00890000000072,
+            18.13000000000102,
+            17.158500000001368,
+            17.435899999996764,
+            19.14510000000155,
+            17.830699999998615,
+            17.740300000001298,
+            17.65009999999893,
+            19.514500000001135,
+            20.316900000001624,
+            18.862199999999575,
+            18.954099999999016,
+            17.665000000000873
+          ],
+          "executable_bytes": 761344,
+          "buildMs_median": 482.34320000000116,
+          "buildMs_range": [
+            472.28969999999936,
+            509.1275999999998
+          ],
+          "runtimeMs_median": 17.830699999998615,
+          "runtimeMs_range": [
+            17.0612000000001,
+            20.316900000001624
+          ]
+        }
+      },
+      "runtime_time_reduction_percent": -0.5708000789493628,
+      "runtime_speedup": 0.9943243955651017,
+      "compile_time_change_percent": 0.37894183058739817
+    },
+    {
+      "name": "scalar",
+      "source_sha256": "e16c2cb85e9e2b739747f608da18a2f82224cc886c118c1ce747620f1b55a048",
+      "expected": "1999999000000",
+      "variants": {
+        "before": {
+          "buildMs": [
+            491.6303000000007,
+            587.6131999999998,
+            486.6396999999979,
+            470.91299999999865,
+            479.7342000000008,
+            477.41560000000027,
+            495.9814000000006,
+            493.7353999999996,
+            481.5510000000013
+          ],
+          "runtimeMs": [
+            17.485000000000582,
+            16.900000000001455,
+            18.05529999999999,
+            16.936900000000605,
+            17.404599999998027,
+            16.73649999999907,
+            17.06879999999728,
+            16.638599999998405,
+            17.13669999999911,
+            16.559399999998277,
+            17.130999999997584,
+            16.634000000001834,
+            17.571899999999005,
+            17.465399999997317,
+            17.6108000000022,
+            16.552299999999377,
+            17.29820000000109,
+            16.550999999999476,
+            17.435199999999895,
+            17.46860000000015,
+            16.95720000000074,
+            17.534600000002683,
+            17.4320000000007,
+            17.315699999999197,
+            16.728399999999965,
+            17.427499999997963,
+            16.61750000000029
+          ],
+          "executable_bytes": 761344,
+          "buildMs_median": 486.6396999999979,
+          "buildMs_range": [
+            470.91299999999865,
+            587.6131999999998
+          ],
+          "runtimeMs_median": 17.13669999999911,
+          "runtimeMs_range": [
+            16.550999999999476,
+            18.05529999999999
+          ]
+        },
+        "after": {
+          "buildMs": [
+            501.70360000000073,
+            485.96349999999984,
+            480.7537999999986,
+            482.09549999999945,
+            475.4865000000009,
+            470.78850000000057,
+            498.71749999999884,
+            470.46169999999984,
+            483.9394000000011
+          ],
+          "runtimeMs": [
+            17.243999999998778,
+            17.623100000000704,
+            16.652399999999034,
+            17.942399999999907,
+            16.864199999999983,
+            17.280899999997928,
+            16.76299999999901,
+            16.95020000000295,
+            16.814800000000105,
+            17.208599999998114,
+            16.816600000001927,
+            17.424800000000687,
+            17.100299999998242,
+            18.18959999999788,
+            17.330799999999726,
+            17.51680000000124,
+            16.446900000002643,
+            17.0541000000012,
+            18.156300000002375,
+            16.92030000000159,
+            18.267700000000332,
+            17.123499999997875,
+            18.751000000000204,
+            16.808899999999994,
+            17.738499999999476,
+            16.639200000001438,
+            17.202499999999418
+          ],
+          "executable_bytes": 761344,
+          "buildMs_median": 482.09549999999945,
+          "buildMs_range": [
+            470.46169999999984,
+            501.70360000000073
+          ],
+          "runtimeMs_median": 17.202499999999418,
+          "runtimeMs_range": [
+            16.446900000002643,
+            18.751000000000204
+          ]
+        }
+      },
+      "runtime_time_reduction_percent": -0.3839712430065978,
+      "runtime_speedup": 0.996174974567632,
+      "compile_time_change_percent": -0.9337914683077542
+    }
+  ],
+  "batches": [
+    {
+      "date": "2026-11-27T03:19:36.447Z",
+      "cpu": "AMD Ryzen 5 4500 6-Core Processor              ",
+      "platform": "win32 10.0.26300 x64",
+      "compilerPaths": {
+        "before": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\before.exe",
+        "after": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\after-final.exe"
+      },
+      "driverSourceHash": "3f2b329c2c26368afdfc103c7229129ab416d63419579c3acfa47e58946f3f11",
+      "compilerHashes": {
+        "before": "a971e92637866f02fe312cd9cbaf39b4a203da81272e3a5639af4b360dca7ba8",
+        "after": "3e5f648f9b0ea2459a98e73785938d4c27301c719bdb6c385968857696f1ad99"
+      },
+      "note": "Release compilers, optimized native executables. All artifacts built before runtime timing. Three alternating build pairs after cache warmup; nine alternating execution pairs after two warmups. Timings include process startup, printing, and cleanup. Every result checked.",
+      "cases": [
+        {
+          "name": "record_unique",
+          "count": 2000000,
+          "expected": "2000007000000",
+          "sourceHash": "7e6f4d07de701c80ce27d1d34d75149002d516ca4174342864c72b72aca8154f",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-1\\record_unique-before.exe",
+              "executableBytes": 764416,
+              "buildMs": [
+                494.8079,
+                490.13610000000017,
+                488.9931999999999
+              ],
+              "runtimeMs": [
+                206.20500000000175,
+                205.1873999999989,
+                204.9860000000008,
+                205.03629999999976,
+                205.1252999999997,
+                205.67759999999907,
+                206.40530000000217,
+                205.22130000000107,
+                205.63300000000163
+              ],
+              "medianBuildMs": 490.13610000000017,
+              "medianRuntimeMs": 205.22130000000107
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-1\\record_unique-after.exe",
+              "executableBytes": 762880,
+              "buildMs": [
+                477.28740000000016,
+                481.66949999999997,
+                493.02710000000025
+              ],
+              "runtimeMs": [
+                196.3156999999992,
+                195.45560000000114,
+                195.5838999999978,
+                198.61439999999857,
+                196.2469999999994,
+                197.41500000000087,
+                194.72759999999835,
+                195.74069999999847,
+                196.5084999999999
+              ],
+              "medianBuildMs": 481.66949999999997,
+              "medianRuntimeMs": 196.2469999999994
+            }
+          },
+          "speedup": 1.0457296162489196
+        },
+        {
+          "name": "record_unique_result",
+          "count": 2000000,
+          "expected": "2000007000000",
+          "sourceHash": "7cceeb2eba47aefb0726e9f82a18d1301edfe2efc45d7bdb453ae7bab0f55d64",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-1\\record_unique_result-before.exe",
+              "executableBytes": 764416,
+              "buildMs": [
+                476.9956000000002,
+                478.5702999999994,
+                480.8139999999994
+              ],
+              "runtimeMs": [
+                208.79669999999896,
+                207.78029999999853,
+                208.81500000000233,
+                207.86059999999998,
+                209.20260000000053,
+                208.18169999999736,
+                210.3824999999997,
+                206.42989999999918,
+                208.10280000000057
+              ],
+              "medianBuildMs": 478.5702999999994,
+              "medianRuntimeMs": 208.18169999999736
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-1\\record_unique_result-after.exe",
+              "executableBytes": 763904,
+              "buildMs": [
+                485.4439999999995,
+                477.5574000000006,
+                471.09319999999934
+              ],
+              "runtimeMs": [
+                188.8698000000004,
+                189.66600000000108,
+                190.0018999999993,
+                194.6389999999992,
+                188.15789999999834,
+                189.3791999999994,
+                191.9916000000012,
+                189.67239999999947,
+                189.6916999999994
+              ],
+              "medianBuildMs": 477.5574000000006,
+              "medianRuntimeMs": 189.67239999999947
+            }
+          },
+          "speedup": 1.0975856265856179
+        },
+        {
+          "name": "record_reuse",
+          "count": 2000000,
+          "expected": "2000001000000",
+          "sourceHash": "e01eab2b1ea0d2799a51c23b41a7358264cf4e2cc55534ac9ef0c38f1a643731",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-1\\record_reuse-before.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                487.3793000000005,
+                478.3636999999999,
+                473.27260000000024
+              ],
+              "runtimeMs": [
+                18.16110000000117,
+                17.394899999999325,
+                17.434399999998277,
+                17.491699999998673,
+                18.159199999998236,
+                17.911299999999756,
+                17.428499999998166,
+                17.922699999999168,
+                17.6124000000018
+              ],
+              "medianBuildMs": 478.3636999999999,
+              "medianRuntimeMs": 17.6124000000018
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-1\\record_reuse-after.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                509.1275999999998,
+                472.28969999999936,
+                480.6881000000012
+              ],
+              "runtimeMs": [
+                17.54449999999997,
+                18.610100000001694,
+                17.400000000001455,
+                17.55319999999847,
+                18.273999999997613,
+                18.292099999998754,
+                17.995999999999185,
+                17.280000000002474,
+                17.0612000000001
+              ],
+              "medianBuildMs": 480.6881000000012,
+              "medianRuntimeMs": 17.55319999999847
+            }
+          },
+          "speedup": 1.003372604425594
+        },
+        {
+          "name": "scalar",
+          "count": 2000000,
+          "expected": "1999999000000",
+          "sourceHash": "e16c2cb85e9e2b739747f608da18a2f82224cc886c118c1ce747620f1b55a048",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-1\\scalar-before.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                491.6303000000007,
+                587.6131999999998,
+                486.6396999999979
+              ],
+              "runtimeMs": [
+                17.485000000000582,
+                16.900000000001455,
+                18.05529999999999,
+                16.936900000000605,
+                17.404599999998027,
+                16.73649999999907,
+                17.06879999999728,
+                16.638599999998405,
+                17.13669999999911
+              ],
+              "medianBuildMs": 491.6303000000007,
+              "medianRuntimeMs": 17.06879999999728
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-1\\scalar-after.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                501.70360000000073,
+                485.96349999999984,
+                480.7537999999986
+              ],
+              "runtimeMs": [
+                17.243999999998778,
+                17.623100000000704,
+                16.652399999999034,
+                17.942399999999907,
+                16.864199999999983,
+                17.280899999997928,
+                16.76299999999901,
+                16.95020000000295,
+                16.814800000000105
+              ],
+              "medianBuildMs": 485.96349999999984,
+              "medianRuntimeMs": 16.95020000000295
+            }
+          },
+          "speedup": 1.0069969675870674
+        }
+      ]
+    },
+    {
+      "date": "2026-11-27T03:20:03.028Z",
+      "cpu": "AMD Ryzen 5 4500 6-Core Processor              ",
+      "platform": "win32 10.0.26300 x64",
+      "compilerPaths": {
+        "before": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\before.exe",
+        "after": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\after-final.exe"
+      },
+      "driverSourceHash": "3f2b329c2c26368afdfc103c7229129ab416d63419579c3acfa47e58946f3f11",
+      "compilerHashes": {
+        "before": "a971e92637866f02fe312cd9cbaf39b4a203da81272e3a5639af4b360dca7ba8",
+        "after": "3e5f648f9b0ea2459a98e73785938d4c27301c719bdb6c385968857696f1ad99"
+      },
+      "note": "Release compilers, optimized native executables. All artifacts built before runtime timing. Three alternating build pairs after cache warmup; nine alternating execution pairs after two warmups. Timings include process startup, printing, and cleanup. Every result checked.",
+      "cases": [
+        {
+          "name": "record_unique",
+          "count": 2000000,
+          "expected": "2000007000000",
+          "sourceHash": "7e6f4d07de701c80ce27d1d34d75149002d516ca4174342864c72b72aca8154f",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-2\\record_unique-before.exe",
+              "executableBytes": 764416,
+              "buildMs": [
+                478.8065999999999,
+                486.40430000000015,
+                478.06190000000015
+              ],
+              "runtimeMs": [
+                206.13890000000174,
+                206.4377999999997,
+                204.72599999999875,
+                205.08120000000054,
+                207.3711000000003,
+                206.22499999999854,
+                205.28670000000056,
+                206.3198999999986,
+                209.72760000000198
+              ],
+              "medianBuildMs": 478.8065999999999,
+              "medianRuntimeMs": 206.22499999999854
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-2\\record_unique-after.exe",
+              "executableBytes": 762880,
+              "buildMs": [
+                475.27350000000024,
+                471.3667999999998,
+                473.4648000000002
+              ],
+              "runtimeMs": [
+                196.6828999999998,
+                195.49949999999808,
+                194.4964,
+                196.93079999999827,
+                196.1244000000006,
+                194.9419999999991,
+                194.6771000000008,
+                194.22479999999996,
+                196.04160000000047
+              ],
+              "medianBuildMs": 473.4648000000002,
+              "medianRuntimeMs": 195.49949999999808
+            }
+          },
+          "speedup": 1.0548620328952276
+        },
+        {
+          "name": "record_unique_result",
+          "count": 2000000,
+          "expected": "2000007000000",
+          "sourceHash": "7cceeb2eba47aefb0726e9f82a18d1301edfe2efc45d7bdb453ae7bab0f55d64",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-2\\record_unique_result-before.exe",
+              "executableBytes": 764416,
+              "buildMs": [
+                481.8170999999993,
+                480.1165000000001,
+                474.59699999999975
+              ],
+              "runtimeMs": [
+                206.6735000000008,
+                207.65169999999853,
+                207.65060000000085,
+                211.51150000000052,
+                208.25920000000042,
+                207.25,
+                207.66049999999814,
+                207.13839999999982,
+                206.7355000000025
+              ],
+              "medianBuildMs": 480.1165000000001,
+              "medianRuntimeMs": 207.65060000000085
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-2\\record_unique_result-after.exe",
+              "executableBytes": 763904,
+              "buildMs": [
+                476.40120000000024,
+                476.8296999999993,
+                484.1216000000004
+              ],
+              "runtimeMs": [
+                187.95349999999962,
+                188.86499999999796,
+                189.4565999999977,
+                188.6826000000001,
+                188.55650000000242,
+                188.02960000000166,
+                188.2512999999999,
+                187.80679999999847,
+                189.1261999999988
+              ],
+              "medianBuildMs": 476.8296999999993,
+              "medianRuntimeMs": 188.55650000000242
+            }
+          },
+          "speedup": 1.1012646076905235
+        },
+        {
+          "name": "record_reuse",
+          "count": 2000000,
+          "expected": "2000001000000",
+          "sourceHash": "e01eab2b1ea0d2799a51c23b41a7358264cf4e2cc55534ac9ef0c38f1a643731",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-2\\record_reuse-before.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                477.503200000001,
+                482.8886000000002,
+                478.15189999999893
+              ],
+              "runtimeMs": [
+                17.164099999998143,
+                17.98530000000028,
+                17.34639999999854,
+                17.300500000001193,
+                17.622599999998783,
+                17.532200000001467,
+                17.72950000000128,
+                17.868600000001607,
+                17.18500000000131
+              ],
+              "medianBuildMs": 478.15189999999893,
+              "medianRuntimeMs": 17.532200000001467
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-2\\record_reuse-after.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                482.34320000000116,
+                480.90770000000157,
+                495.1305000000011
+              ],
+              "runtimeMs": [
+                18.157799999997223,
+                17.354999999999563,
+                18.47070000000167,
+                17.647499999999127,
+                17.718199999999342,
+                18.00890000000072,
+                18.13000000000102,
+                17.158500000001368,
+                17.435899999996764
+              ],
+              "medianBuildMs": 482.34320000000116,
+              "medianRuntimeMs": 17.718199999999342
+            }
+          },
+          "speedup": 0.9895023196488423
+        },
+        {
+          "name": "scalar",
+          "count": 2000000,
+          "expected": "1999999000000",
+          "sourceHash": "e16c2cb85e9e2b739747f608da18a2f82224cc886c118c1ce747620f1b55a048",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-2\\scalar-before.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                470.91299999999865,
+                479.7342000000008,
+                477.41560000000027
+              ],
+              "runtimeMs": [
+                16.559399999998277,
+                17.130999999997584,
+                16.634000000001834,
+                17.571899999999005,
+                17.465399999997317,
+                17.6108000000022,
+                16.552299999999377,
+                17.29820000000109,
+                16.550999999999476
+              ],
+              "medianBuildMs": 477.41560000000027,
+              "medianRuntimeMs": 17.130999999997584
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-2\\scalar-after.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                482.09549999999945,
+                475.4865000000009,
+                470.78850000000057
+              ],
+              "runtimeMs": [
+                17.208599999998114,
+                16.816600000001927,
+                17.424800000000687,
+                17.100299999998242,
+                18.18959999999788,
+                17.330799999999726,
+                17.51680000000124,
+                16.446900000002643,
+                17.0541000000012
+              ],
+              "medianBuildMs": 475.4865000000009,
+              "medianRuntimeMs": 17.208599999998114
+            }
+          },
+          "speedup": 0.9954906267796022
+        }
+      ]
+    },
+    {
+      "date": "2026-11-27T03:20:29.104Z",
+      "cpu": "AMD Ryzen 5 4500 6-Core Processor              ",
+      "platform": "win32 10.0.26300 x64",
+      "compilerPaths": {
+        "before": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\before.exe",
+        "after": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\after-final.exe"
+      },
+      "driverSourceHash": "3f2b329c2c26368afdfc103c7229129ab416d63419579c3acfa47e58946f3f11",
+      "compilerHashes": {
+        "before": "a971e92637866f02fe312cd9cbaf39b4a203da81272e3a5639af4b360dca7ba8",
+        "after": "3e5f648f9b0ea2459a98e73785938d4c27301c719bdb6c385968857696f1ad99"
+      },
+      "note": "Release compilers, optimized native executables. All artifacts built before runtime timing. Three alternating build pairs after cache warmup; nine alternating execution pairs after two warmups. Timings include process startup, printing, and cleanup. Every result checked.",
+      "cases": [
+        {
+          "name": "record_unique",
+          "count": 2000000,
+          "expected": "2000007000000",
+          "sourceHash": "7e6f4d07de701c80ce27d1d34d75149002d516ca4174342864c72b72aca8154f",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-3\\record_unique-before.exe",
+              "executableBytes": 764416,
+              "buildMs": [
+                475.82220000000007,
+                478.45759999999973,
+                487.68600000000015
+              ],
+              "runtimeMs": [
+                205.98379999999815,
+                204.30230000000302,
+                206.65710000000036,
+                204.90099999999802,
+                203.4764000000032,
+                204.10559999999896,
+                204.23909999999887,
+                204.3607000000011,
+                204.10289999999804
+              ],
+              "medianBuildMs": 478.45759999999973,
+              "medianRuntimeMs": 204.30230000000302
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-3\\record_unique-after.exe",
+              "executableBytes": 762880,
+              "buildMs": [
+                480.0322000000001,
+                475.1367,
+                474.78110000000015
+              ],
+              "runtimeMs": [
+                196.59790000000066,
+                195.30069999999978,
+                195.58989999999903,
+                194.50810000000274,
+                196.65859999999884,
+                194.94510000000082,
+                195.71759999999995,
+                195.25580000000264,
+                195.65850000000137
+              ],
+              "medianBuildMs": 475.1367,
+              "medianRuntimeMs": 195.58989999999903
+            }
+          },
+          "speedup": 1.0445442223755113
+        },
+        {
+          "name": "record_unique_result",
+          "count": 2000000,
+          "expected": "2000007000000",
+          "sourceHash": "7cceeb2eba47aefb0726e9f82a18d1301edfe2efc45d7bdb453ae7bab0f55d64",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-3\\record_unique_result-before.exe",
+              "executableBytes": 764416,
+              "buildMs": [
+                476.58879999999954,
+                476.5799999999999,
+                480.3711000000003
+              ],
+              "runtimeMs": [
+                208.3148000000001,
+                208.19859999999971,
+                208.16570000000138,
+                207.33230000000185,
+                208.4313000000002,
+                209.07560000000012,
+                209.3774999999987,
+                208.72010000000228,
+                207.03039999999964
+              ],
+              "medianBuildMs": 476.58879999999954,
+              "medianRuntimeMs": 208.3148000000001
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-3\\record_unique_result-after.exe",
+              "executableBytes": 763904,
+              "buildMs": [
+                486.8088000000007,
+                470.9907999999996,
+                495.8635000000004
+              ],
+              "runtimeMs": [
+                189.6942999999992,
+                187.7976000000017,
+                190.69660000000295,
+                186.95699999999852,
+                189.20899999999892,
+                188.83640000000014,
+                191.89230000000316,
+                187.70780000000013,
+                188.85580000000118
+              ],
+              "medianBuildMs": 486.8088000000007,
+              "medianRuntimeMs": 188.85580000000118
+            }
+          },
+          "speedup": 1.1030362848268298
+        },
+        {
+          "name": "record_reuse",
+          "count": 2000000,
+          "expected": "2000001000000",
+          "sourceHash": "e01eab2b1ea0d2799a51c23b41a7358264cf4e2cc55534ac9ef0c38f1a643731",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-3\\record_reuse-before.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                482.34569999999985,
+                480.52230000000054,
+                487.4367999999995
+              ],
+              "runtimeMs": [
+                19.717299999996612,
+                18.215400000000955,
+                17.608399999997346,
+                18.274199999999837,
+                18.173500000000786,
+                19.520199999999022,
+                18.662899999999354,
+                17.741000000001804,
+                17.45220000000336
+              ],
+              "medianBuildMs": 482.34569999999985,
+              "medianRuntimeMs": 18.215400000000955
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-3\\record_reuse-after.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                479.7034999999996,
+                485.3095000000012,
+                484.332699999999
+              ],
+              "runtimeMs": [
+                19.14510000000155,
+                17.830699999998615,
+                17.740300000001298,
+                17.65009999999893,
+                19.514500000001135,
+                20.316900000001624,
+                18.862199999999575,
+                18.954099999999016,
+                17.665000000000873
+              ],
+              "medianBuildMs": 484.332699999999,
+              "medianRuntimeMs": 18.862199999999575
+            }
+          },
+          "speedup": 0.9657091961701904
+        },
+        {
+          "name": "scalar",
+          "count": 2000000,
+          "expected": "1999999000000",
+          "sourceHash": "e16c2cb85e9e2b739747f608da18a2f82224cc886c118c1ce747620f1b55a048",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-3\\scalar-before.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                495.9814000000006,
+                493.7353999999996,
+                481.5510000000013
+              ],
+              "runtimeMs": [
+                17.435199999999895,
+                17.46860000000015,
+                16.95720000000074,
+                17.534600000002683,
+                17.4320000000007,
+                17.315699999999197,
+                16.728399999999965,
+                17.427499999997963,
+                16.61750000000029
+              ],
+              "medianBuildMs": 493.7353999999996,
+              "medianRuntimeMs": 17.427499999997963
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\final-paired\\run-3\\scalar-after.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                498.71749999999884,
+                470.46169999999984,
+                483.9394000000011
+              ],
+              "runtimeMs": [
+                18.156300000002375,
+                16.92030000000159,
+                18.267700000000332,
+                17.123499999997875,
+                18.751000000000204,
+                16.808899999999994,
+                17.738499999999476,
+                16.639200000001438,
+                17.202499999999418
+              ],
+              "medianBuildMs": 483.9394000000011,
+              "medianRuntimeMs": 17.202499999999418
+            }
+          },
+          "speedup": 1.0130794942594712
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Four microbenchmarks on one Windows host; not an application-wide speedup.",
+    "Final pipeline includes uniqueness plus storage-hint and SSA availability fixes; this is not a pass-only ablation.",
+    "Build-time ranges overlap; small median differences do not establish a general compiler-throughput improvement."
+  ],
+  "baseline_source_archive_sha256": "10c48ff3a34a15625aaf40c64e155c798783b10a757ede19f98cc0accdda1bd3",
+  "baseline_patch_sha256": "ca0461d5fd76e9ea426da7046ffd7a8efcca560fc48bbb9b1b58185aa60d2666"
+}

@@ -19,6 +19,9 @@ pub(super) struct Writes {
 }
 
 impl Writes {
+    pub(super) fn known(&self) -> bool {
+        !self.unknown
+    }
     fn insert(&mut self, write: Write) {
         if self.unknown {
             return;
@@ -221,6 +224,18 @@ fn solve(nodes: &HashMap<FuncId, Node>) -> HashMap<FuncId, Writes> {
 }
 
 pub(super) fn analyze(module: &PhysicalModule) -> HashMap<FuncId, Writes> {
+    analyze_kind(module, false, false)
+}
+
+pub(super) fn analyze_shapes(module: &PhysicalModule) -> HashMap<FuncId, Writes> {
+    analyze_kind(module, true, false)
+}
+
+pub(super) fn analyze_guarded_shapes(module: &PhysicalModule) -> HashMap<FuncId, Writes> {
+    analyze_kind(module, true, true)
+}
+
+fn analyze_kind(module: &PhysicalModule, shapes: bool, guarded: bool) -> HashMap<FuncId, Writes> {
     use super::memory_effects::Effect;
     let defined = module
         .functions
@@ -237,6 +252,14 @@ pub(super) fn analyze(module: &PhysicalModule) -> HashMap<FuncId, Writes> {
             for inst in f.layout.block_insts(block) {
                 let effect = facts.and_then(|f| f.memory.effect(inst));
                 if matches!(effect, Some(Effect::ReferenceCount | Effect::Observation)) {
+                    continue;
+                }
+                if shapes && facts.is_some_and(|facts| facts.memory.element_writes.contains(&inst))
+                {
+                    continue;
+                }
+                if guarded && facts.is_some_and(|facts| facts.references.poll_calls.contains(&inst))
+                {
                     continue;
                 }
                 let op = f.dfg.insts[inst].opcode();
@@ -275,7 +298,22 @@ pub(super) fn analyze(module: &PhysicalModule) -> HashMap<FuncId, Writes> {
                         node.local.top()
                     }
                 } else if super::memory_effects::unknown_barrier(f, inst) {
-                    node.local.top();
+                    // Native ABI homes are explicit frame stores, but are not
+                    // language ValueWrite operations. They cannot touch an
+                    // incoming caller's storage, including caller result regions.
+                    let private_frame = if shapes {
+                        if let InstructionData::Store { args, offset, .. } = f.dfg.insts[inst] {
+                            matches!(origins.get(args[1]), Some(Origin { root: Root::Frame(capacity), offset: base })
+                                if within_frame(capacity, base, i64::from(i32::from(offset)), f.dfg.value_type(args[0]).bytes()))
+                        } else {
+                            false
+                        }
+                    } else {
+                        false
+                    };
+                    if !private_frame {
+                        node.local.top();
+                    }
                 }
             }
         }
@@ -289,6 +327,64 @@ pub(super) fn record(
     summaries: &HashMap<FuncId, Writes>,
     facts: &mut super::memory_effects::Facts,
 ) {
+    record_kind(function, summaries, facts, false, None)
+}
+
+pub(super) fn record_shapes(
+    function: &Function,
+    summaries: &HashMap<FuncId, Writes>,
+    facts: &mut super::memory_effects::Facts,
+) {
+    record_kind(function, summaries, facts, true, None)
+}
+
+pub(super) fn record_guarded_shapes(
+    function: &Function,
+    summaries: &HashMap<FuncId, Writes>,
+    guards: &HashMap<FuncId, (usize, super::FunctionSummary)>,
+    facts: &mut super::memory_effects::Facts,
+) {
+    record_kind(function, summaries, facts, true, Some(guards))
+}
+
+pub(super) fn frame_writes(function: &Function) -> HashSet<cranelift_codegen::ir::Inst> {
+    let origins = Origins::new(function);
+    function
+        .layout
+        .blocks()
+        .flat_map(|b| function.layout.block_insts(b))
+        .filter(|inst| {
+            let InstructionData::Store { args, offset, .. } = function.dfg.insts[*inst] else {
+                return false;
+            };
+            let Some(Origin {
+                root: Root::Frame(capacity),
+                offset: base,
+            }) = origins.get(args[1])
+            else {
+                return false;
+            };
+            // Collection headers may themselves use caller-owned stack regions.
+            // Only word-sized temporary slots are categorically separate from
+            // a complete header; larger writes need the ordinary alias proof.
+            capacity <= 8
+                && within_frame(
+                    capacity,
+                    base,
+                    i64::from(i32::from(offset)),
+                    function.dfg.value_type(args[0]).bytes(),
+                )
+        })
+        .collect()
+}
+
+fn record_kind(
+    function: &Function,
+    summaries: &HashMap<FuncId, Writes>,
+    facts: &mut super::memory_effects::Facts,
+    shapes: bool,
+    guards: Option<&HashMap<FuncId, (usize, super::FunctionSummary)>>,
+) {
     let origins = Origins::new(function);
     for block in function.layout.blocks() {
         for inst in function.layout.block_insts(block) {
@@ -299,6 +395,20 @@ pub(super) fn record(
                 continue;
             };
             let args = function.dfg.inst_args(inst);
+            let guard_state = if let Some(guards) = guards {
+                let Some((index, summary)) = guards.get(&callee) else {
+                    continue;
+                };
+                if summary.destruction || summary.reentry || summary.scheduling {
+                    continue;
+                }
+                let Some(state) = args.get(*index) else {
+                    continue;
+                };
+                Some(*state)
+            } else {
+                None
+            };
             let writes = summary
                 .writes
                 .iter()
@@ -332,7 +442,13 @@ pub(super) fn record(
                 })
                 .collect::<Option<Vec<_>>>();
             if let Some(writes) = writes {
-                facts.call_writes.insert(inst, writes);
+                if let Some(state) = guard_state {
+                    facts.guarded_shape_calls.insert(inst, (state, writes));
+                } else if shapes {
+                    facts.shape_call_writes.insert(inst, writes);
+                } else {
+                    facts.call_writes.insert(inst, writes);
+                }
             }
         }
     }

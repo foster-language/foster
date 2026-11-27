@@ -1,0 +1,39 @@
+import core.string.String
+
+type Item {
+    value: Int, text: String
+}
+
+impl Item {
+    func deinit() -> () {
+        assert(self.value == 42)
+        println(self.text)
+    }
+}
+
+func make() -> Item {
+    Item {
+        value: 20, text: "returned"
+    }
+}
+
+func replace(item: &Item) -> () {
+    item.value = 42
+}
+
+func main() -> Int {
+    let item = Item {
+        value: 20, text: "moved"
+    }
+    item.value = 21
+    let next = move item
+    next.value = 42
+    let returned = make()
+    returned.value = 21
+    returned.value = 42
+    let borrowed = Item {
+        value: 20, text: "borrowed"
+    }
+    replace(borrowed)
+    next.value
+}

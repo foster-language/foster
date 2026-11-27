@@ -53,6 +53,13 @@ pub(super) enum Effect {
 pub(super) struct Facts {
     instructions: HashMap<Inst, Effect>,
     pub call_writes: HashMap<Inst, Vec<CallWrite>>,
+    /// Checked element stores target backing data, never collection headers.
+    pub element_writes: HashSet<Inst>,
+    pub shared_state: Option<ClifValue>,
+    pub unit_result: bool,
+    pub shape_tokens: HashMap<Inst, cranelift_codegen::ir::FuncRef>,
+    pub guarded_shape_calls: HashMap<Inst, (ClifValue, Vec<CallWrite>)>,
+    pub shape_call_writes: HashMap<Inst, Vec<CallWrite>>,
     /// Compiler-authored stores of the immutable callable release slot.
     pub callable_constructors: HashMap<Inst, (LayoutId, FuncId)>,
     /// Only environment release dispatch; invocation and opaque releases are excluded.
@@ -69,6 +76,14 @@ pub(super) struct CallWrite {
 impl Facts {
     pub(super) fn retain_live_cfg(&mut self, function: &Function) {
         self.instructions
+            .retain(|inst, _| function.layout.inst_block(*inst).is_some());
+        self.shape_tokens
+            .retain(|inst, _| function.layout.inst_block(*inst).is_some());
+        self.guarded_shape_calls
+            .retain(|inst, _| function.layout.inst_block(*inst).is_some());
+        self.element_writes
+            .retain(|inst| function.layout.inst_block(*inst).is_some());
+        self.shape_call_writes
             .retain(|inst, _| function.layout.inst_block(*inst).is_some());
         self.call_writes
             .retain(|inst, _| function.layout.inst_block(*inst).is_some());
@@ -95,21 +110,56 @@ impl Facts {
         ty: ClifType,
         canonical: impl Fn(ClifValue) -> ClifValue,
     ) -> bool {
-        let Some(writes) = self.call_writes.get(&inst) else {
+        self.disjoint_call_kind(function, inst, base, offset, ty, canonical, false)
+    }
+
+    pub(super) fn disjoint_shape_call(
+        &self,
+        function: &Function,
+        inst: Inst,
+        base: ClifValue,
+        offset: i32,
+        ty: ClifType,
+        canonical: impl Fn(ClifValue) -> ClifValue,
+    ) -> bool {
+        self.disjoint_call_kind(function, inst, base, offset, ty, canonical, true)
+    }
+
+    fn disjoint_call_kind(
+        &self,
+        function: &Function,
+        inst: Inst,
+        base: ClifValue,
+        offset: i32,
+        ty: ClifType,
+        canonical: impl Fn(ClifValue) -> ClifValue,
+        shape: bool,
+    ) -> bool {
+        let calls = if shape {
+            &self.shape_call_writes
+        } else {
+            &self.call_writes
+        };
+        let Some(writes) = calls.get(&inst) else {
             return false;
         };
-        writes.iter().all(|write| {
-            let other = canonical(write.base);
-            if canonical(base) == other {
-                let Some(end) = write.offset.checked_add(i64::from(write.bytes)) else {
-                    return false;
-                };
-                i64::from(offset) + i64::from(ty.bytes()) <= write.offset
-                    || end <= i64::from(offset)
-            } else {
-                disjoint_roots(function, canonical(base), other)
-            }
-        })
+        call_writes_disjoint(function, writes, base, offset, ty, canonical)
+    }
+
+    pub(super) fn guarded_shape_disjoint(
+        &self,
+        function: &Function,
+        inst: Inst,
+        base: ClifValue,
+        offset: i32,
+        ty: ClifType,
+        canonical: impl Fn(ClifValue) -> ClifValue,
+    ) -> bool {
+        self.guarded_shape_calls
+            .get(&inst)
+            .is_some_and(|(_, writes)| {
+                call_writes_disjoint(function, writes, base, offset, ty, canonical)
+            })
     }
 
     pub(super) fn invalidates_failure(&self, function: &Function, inst: Inst) -> bool {
@@ -119,6 +169,27 @@ impl Facts {
             None => unknown_barrier(function, inst),
         }
     }
+}
+
+fn call_writes_disjoint(
+    function: &Function,
+    writes: &[CallWrite],
+    base: ClifValue,
+    offset: i32,
+    ty: ClifType,
+    canonical: impl Fn(ClifValue) -> ClifValue,
+) -> bool {
+    writes.iter().all(|write| {
+        let other = canonical(write.base);
+        if canonical(base) == other {
+            let Some(end) = write.offset.checked_add(i64::from(write.bytes)) else {
+                return false;
+            };
+            i64::from(offset) + i64::from(ty.bytes()) <= write.offset || end <= i64::from(offset)
+        } else {
+            disjoint_roots(function, canonical(base), other)
+        }
+    })
 }
 
 pub(super) fn unknown_barrier(function: &Function, inst: Inst) -> bool {

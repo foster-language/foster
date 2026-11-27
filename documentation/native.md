@@ -507,9 +507,43 @@ result graph is dead. Public native entries and erased callable ABIs are unchang
 this optimization does not change language storage groups or the VM representation.
 
 Cranelift performs machine-specific optimization after native representation and ABI lowering.
+Optimized native lowering also proves block-local physical uniqueness for fresh records
+and successful owned copy-on-write results. Proven ownership transfers preserve that
+fact; scalar field reads and writes do not publish the record. Subsequent copy-on-write
+sites can forward the original pointer without loading its reference count or emitting
+a detach path. Retained aliases, calls using the record, captures, borrows, managed
+field accesses and unclassified uses discard the fact. Incoming values start unknown,
+facts do not cross CFG edges, and address-taken or mutable-parameter homes are excluded.
+This is a physical ownership proof, not an inference from distinct source groups.
+
+Copy/drop counter-pair elimination can cross at most 31 intervening reviewed scalar
+instructions. Constants, scalar identity moves, Boolean negation and scalar comparisons
+are eligible; memory accesses, checked arithmetic, calls, polls and drops are barriers.
+The source must have only the copy and drop as explicit uses and neither binding may
+be address-taken. The existing ownership and failure plans remain authoritative; the
+elided drop still observes failure at its original boundary. Final releases, user
+destructors and cancellation points are not removed or moved.
+
 Native primitive reference reads and writes lower to ordinary typed memory
 operations against their original slots. They remain mutable accesses across
 aliasing stores and calls; retains, replacement and cleanup stay explicit.
+Collection header and binding loads carry separate shape facts. Verified primitive
+element writes preserve those facts, including writes through an alias; element
+values still reload. Pointer-element replacement, overlapping header writes,
+reshape operations, unknown calls, and callbacks invalidate the affected proofs.
+The analysis substitutes actual argument storage into bounded physical write
+summaries; distinct parameter names alone never establish disjointness.
+
+Small direct leaf mutators returning unit can use a private native variant that
+reports whether entry polling took its slow path. When no other operation can
+destroy storage, reenter, or schedule, a clear token preserves a previously
+successful check for the same collection and index. The old length must already
+remain live across the call. A slow token executes the original header load and
+bounds check at their original site. Cancellation and failure checks remain in
+place, and source unit results remain `()`. Public and callable ABIs are unchanged.
+Selection is bounded to four call sites per caller and four small variants per
+module. Calls with callbacks or reshape effects keep the ordinary path.
+
 Borrowed primitive scalars keep their caller's storage when the function may
 mutate or reshape any incoming group, including a callback's captures. A read-only
 parameter can alias that group, so its later reads must observe those writes.

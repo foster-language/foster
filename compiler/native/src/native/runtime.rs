@@ -1126,6 +1126,91 @@ check_reclamation();
     }
 
     #[test]
+    fn uniqueness_preserves_moves_borrowed_mutation_and_destructor_order() {
+        let source = include_str!("../../../../tests/fixtures/programs/native_uniqueness.fos");
+        let compilation = crate::compile(source).unwrap();
+        for optimize in [false, true] {
+            assert_eq!(
+                vm::run_with_options(&compilation, vm::CompileOptions { optimize }).unwrap(),
+                vm::Value::Integer(42)
+            );
+        }
+        check_compilation_allocations(&compilation, "borrowed\nreturned\nmoved\n42", "uniqueness");
+    }
+
+    #[test]
+    fn uniqueness_preserves_failure_and_cancellation_cleanup() {
+        let program = r#"
+type Item { value: Int, text: String }
+impl Item { func deinit() -> () { assert(self.value >= 0) } }
+func main() -> Int {
+    let index = 0
+    while index < 4 {
+        let item = Item { value: 20, text: "owned" }
+        item.value = 21
+        let next = move item
+        next.value = 42
+        assert(true)
+        index = index + 1
+    }
+    42
+}
+"#;
+        let temporary = TemporaryDirectory::create().unwrap();
+        for fail in [false, true] {
+            let program = program.replace(
+                "assert(true)",
+                if fail {
+                    "assert(false)"
+                } else {
+                    "assert(true)"
+                },
+            );
+            let compilation = crate::compile(&program).unwrap();
+            for optimize in [false, true] {
+                let options = CompileOptions { optimize };
+                let artifact = prepare_with_options(&compilation, options)
+                    .unwrap()
+                    .compile_object(options)
+                    .unwrap();
+                let source = track_allocations(entry_source(artifact.result, artifact.accepts_arguments, &artifact.runtime_strings, artifact.releases_result))
+                    .replace("fn main() {", "static PROBES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nstatic LIMIT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\nfn cancel() -> bool { PROBES.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= LIMIT.load(std::sync::atomic::Ordering::SeqCst) }\nfn main() {")
+                    .replace("let value = unsafe { foster_native_entry() };", &format!(r#"
+let outcome = embedded_execution(|| false, || unsafe {{ foster_native_entry() }});
+if {fail} {{ assert!(outcome.unwrap_err().contains("assertion")); }} else {{ assert_eq!(outcome, Ok(42)); }}
+check_reclamation();
+if !{fail} {{
+    let mut cancelled = 0;
+    for limit in (0..32).chain(std::iter::once(usize::MAX)) {{
+        PROBES.store(0, std::sync::atomic::Ordering::SeqCst);
+        LIMIT.store(limit, std::sync::atomic::Ordering::SeqCst);
+        match embedded_execution(cancel, || unsafe {{ foster_native_entry() }}) {{
+            Ok(value) => assert_eq!(value, 42),
+            Err(message) => {{ assert_eq!(message, "execution cancelled"); cancelled += 1; }}
+        }}
+        check_reclamation();
+    }}
+    assert!(cancelled > 2);
+}}
+let value = 42;
+"#));
+                let executable = temporary.path.join(format!(
+                    "uniqueness-cleanup-{fail}-{optimize}{}",
+                    std::env::consts::EXE_SUFFIX
+                ));
+                link_source(artifact, &executable, options, &source, None).unwrap();
+                let output = Command::new(executable).output().unwrap();
+                assert!(
+                    output.status.success(),
+                    "fail={fail} optimize={optimize}: {}",
+                    String::from_utf8_lossy(&output.stderr)
+                );
+                assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "42");
+            }
+        }
+    }
+
+    #[test]
     fn inlined_borrowed_methods_preserve_native_storage_and_cleanup() {
         check_contract_result_allocations(
             r#"
@@ -1272,7 +1357,11 @@ func main() -> Int {
         }
     }
 
-    fn check_compilation_allocations(compilation: &Compilation, expected: &str, label: &str) {
+    pub(super) fn check_compilation_allocations(
+        compilation: &Compilation,
+        expected: &str,
+        label: &str,
+    ) {
         let prepared = prepare(compilation).unwrap();
         let temporary = TemporaryDirectory::create().unwrap();
         for optimize in [false, true] {
@@ -2017,3 +2106,7 @@ mod bulk_copy_test;
 #[cfg(test)]
 #[path = "references_test.rs"]
 mod references_test;
+
+#[cfg(test)]
+#[path = "collection_shape_test.rs"]
+mod collection_shape_test;

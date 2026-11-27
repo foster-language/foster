@@ -151,3 +151,58 @@ assert_eq!(READS.load(std::sync::atomic::Ordering::Relaxed), 0);
         assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "1000");
     }
 }
+
+#[test]
+fn descending_search_observes_cancellation_mid_scan() {
+    let list = (0..256)
+        .map(|n| n.to_string())
+        .collect::<Vec<_>>()
+        .join(",");
+    let c = crate::compile(&format!(
+        r#"
+import core.list.List
+func search(v: &List<Int>, row: Int, i: Int, limit: Int) -> Int {{
+    let cursor = i
+    while v[row+cursor] > limit {{ cursor = cursor-1 }}
+    cursor
+}}
+func main() -> Int {{ let v = [{list}]
+    search(v,0,255,2)
+}}"#
+    ))
+    .unwrap();
+    let options = CompileOptions { optimize: true };
+    let obj = prepare_with_options(&c, options)
+        .unwrap()
+        .compile_object(options)
+        .unwrap();
+    let source = entry_source(
+        obj.result,
+        obj.accepts_arguments,
+        &obj.runtime_strings,
+        obj.releases_result,
+    )
+    .replace(
+        "fn main() {",
+        r#"
+static CHECKS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+fn main() {
+    let result=embedded_execution(
+        || CHECKS.fetch_add(1,std::sync::atomic::Ordering::SeqCst) >= 32,
+        || unsafe { foster_native_entry() });
+    assert_eq!(result, Err("execution cancelled".into()));
+    assert_eq!(unsafe { foster_native_entry() }, 2);
+"#,
+    );
+    let tmp = TemporaryDirectory::create().unwrap();
+    let exe = tmp
+        .path
+        .join(format!("row-cancel{}", std::env::consts::EXE_SUFFIX));
+    link_source(obj, &exe, options, &source, None).unwrap();
+    let output = Command::new(exe).output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}

@@ -12,6 +12,7 @@ pub(super) enum RewriteOrder {
     PruneBeforeReferences,
     NoNewMerges,
     NoReclamationReuse,
+    NoShapeReuse,
 }
 
 #[cfg(test)]
@@ -177,79 +178,127 @@ pub(super) fn run(module: &mut PhysicalModule) -> Result<(), FosterError> {
         .map(|f| f.id)
         .collect::<HashSet<_>>();
     let callable_targets = module.callable_cleanup.targets(module);
-    let mut nodes = HashMap::new();
-    for function in &module.functions {
-        let mut node = Node::default();
-        // Destruction itself is an effect even for a destructor with no user body.
-        node.local.destruction = module.destructor_functions.contains(&function.id);
-        let facts = module.analysis_facts.get(&function.id);
-        for block in function.body.layout.blocks() {
-            for inst in function.body.layout.block_insts(block) {
-                let opcode = function.body.dfg.insts[inst].opcode();
-                let effect = facts.and_then(|f| f.memory.effect(inst));
-                let local = match effect {
-                    Some(Effect::ReferenceCount | Effect::Observation) => {
-                        FunctionSummary::default()
+    let has_shapes = module
+        .analysis_facts
+        .values()
+        .any(|f| !f.references.shape.is_empty());
+    let mut summary_kinds = Vec::new();
+    for ignore_polls in [false, true]
+        .into_iter()
+        .take(if has_shapes { 2 } else { 1 })
+    {
+        let mut nodes = HashMap::new();
+        for function in &module.functions {
+            let mut node = Node::default();
+            // Destruction itself is an effect even for a destructor with no user body.
+            node.local.destruction = module.destructor_functions.contains(&function.id);
+            let facts = module.analysis_facts.get(&function.id);
+            for block in function.body.layout.blocks() {
+                for inst in function.body.layout.block_insts(block) {
+                    if ignore_polls
+                        && facts.is_some_and(|f| f.references.poll_calls.contains(&inst))
+                    {
+                        continue;
                     }
-                    Some(Effect::ValueWrite) => FunctionSummary {
-                        mutation: true,
-                        ..Default::default()
-                    },
-                    Some(Effect::Call(s)) => s,
-                    None if opcode.is_call() => {
-                        if let Some(targets) = facts
-                            .and_then(|f| f.memory.callable_releases.get(&inst))
-                            .and_then(|layout| callable_targets.get(layout))
-                        {
-                            node.calls.extend(targets);
+                    let opcode = function.body.dfg.insts[inst].opcode();
+                    let effect = facts.and_then(|f| f.memory.effect(inst));
+                    let local = match effect {
+                        Some(Effect::ReferenceCount | Effect::Observation) => {
                             FunctionSummary::default()
-                        } else if let Some(callee) = target(&function.body, inst) {
-                            if defined.contains(&callee) {
-                                node.calls.insert(callee);
+                        }
+                        Some(Effect::ValueWrite) => FunctionSummary {
+                            mutation: true,
+                            ..Default::default()
+                        },
+                        Some(Effect::Call(s)) => s,
+                        None if opcode.is_call() => {
+                            if let Some(targets) = facts
+                                .and_then(|f| f.memory.callable_releases.get(&inst))
+                                .and_then(|layout| callable_targets.get(layout))
+                            {
+                                node.calls.extend(targets);
                                 FunctionSummary::default()
+                            } else if let Some(callee) = target(&function.body, inst) {
+                                if defined.contains(&callee) {
+                                    node.calls.insert(callee);
+                                    FunctionSummary::default()
+                                } else {
+                                    imported(
+                                        module
+                                            .declarations()
+                                            .get_function_decl(callee)
+                                            .name
+                                            .as_deref()
+                                            .unwrap_or(""),
+                                    )
+                                }
                             } else {
-                                imported(
-                                    module
-                                        .declarations()
-                                        .get_function_decl(callee)
-                                        .name
-                                        .as_deref()
-                                        .unwrap_or(""),
-                                )
+                                FunctionSummary::UNKNOWN
                             }
-                        } else {
+                        }
+                        None if matches!(
+                            opcode,
+                            Opcode::AtomicLoad
+                                | Opcode::AtomicRmw
+                                | Opcode::AtomicCas
+                                | Opcode::AtomicStore
+                                | Opcode::Fence
+                        ) =>
+                        {
                             FunctionSummary::UNKNOWN
                         }
-                    }
-                    None if matches!(
-                        opcode,
-                        Opcode::AtomicLoad
-                            | Opcode::AtomicRmw
-                            | Opcode::AtomicCas
-                            | Opcode::AtomicStore
-                            | Opcode::Fence
-                    ) =>
-                    {
-                        FunctionSummary::UNKNOWN
-                    }
-                    // Unknown addresses may include internal failure state.
-                    None if opcode.can_store() => FunctionSummary {
-                        mutation: true,
-                        failure: true,
-                        ..Default::default()
-                    },
-                    None => FunctionSummary::default(),
-                };
-                node.local = node.local.union(local);
+                        // Unknown addresses may include internal failure state.
+                        None if opcode.can_store() => FunctionSummary {
+                            mutation: true,
+                            failure: true,
+                            ..Default::default()
+                        },
+                        None => FunctionSummary::default(),
+                    };
+                    node.local = node.local.union(local);
+                }
             }
+            nodes.insert(function.id, node);
         }
-        nodes.insert(function.id, node);
+        summary_kinds.push(solve(&nodes));
     }
-    let summaries = solve(&nodes);
+    let summaries = &summary_kinds[0];
+    let guards = if has_shapes {
+        module
+            .functions
+            .iter()
+            .filter_map(|f| {
+                let state = module.analysis_facts.get(&f.id)?.memory.shared_state?;
+                let index = f
+                    .body
+                    .dfg
+                    .block_params(f.body.layout.entry_block()?)
+                    .iter()
+                    .position(|v| *v == state)?;
+                Some((f.id, (index, summary_kinds[1][&f.id])))
+            })
+            .collect::<HashMap<_, _>>()
+    } else {
+        HashMap::new()
+    };
     // Compute footprints from the same completed, pre-rewrite call graph.
     let writes = super::storage_effects::analyze(module);
+    let shape_writes = if has_shapes {
+        super::storage_effects::analyze_shapes(module)
+    } else {
+        HashMap::new()
+    };
+    let guarded_writes = if has_shapes {
+        super::storage_effects::analyze_guarded_shapes(module)
+    } else {
+        HashMap::new()
+    };
+    super::shape_variants::prepare(module, &guards, &guarded_writes, summaries)?;
     for function in &mut module.functions {
-        function.summary = summaries[&function.id];
+        function.summary = summaries
+            .get(&function.id)
+            .copied()
+            .unwrap_or(function.summary);
         let Some(facts) = module.analysis_facts.get_mut(&function.id) else {
             continue;
         };
@@ -294,6 +343,13 @@ pub(super) fn run(module: &mut PhysicalModule) -> Result<(), FosterError> {
             }
         }
         super::storage_effects::record(&function.body, &writes, &mut facts.memory);
+        super::storage_effects::record_shapes(&function.body, &shape_writes, &mut facts.memory);
+        super::storage_effects::record_guarded_shapes(
+            &function.body,
+            &guarded_writes,
+            &guards,
+            &mut facts.memory,
+        );
         rewrite_function(
             &mut function.body,
             facts,
@@ -334,6 +390,18 @@ fn diagnostic_rewrites(
     prune_cfg: bool,
 ) -> Result<(), FosterError> {
     let (references, failures, mut order) = REWRITES.get();
+    if order == RewriteOrder::NoShapeReuse {
+        facts.memory.shape_call_writes.clear();
+        facts.memory.guarded_shape_calls.clear();
+        facts.memory.shape_tokens.clear();
+        if references {
+            super::reference_cache::refine(body, &mut facts.references, &facts.memory);
+        }
+        if failures {
+            super::check_elimination::failures(body, &facts.checks, &facts.memory);
+        }
+        return Ok(());
+    }
     if !prune_cfg {
         order = RewriteOrder::ReferenceFirst;
     }

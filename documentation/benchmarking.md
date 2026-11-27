@@ -192,6 +192,13 @@ live-in/live-out rows directly and computes newly incoming slots with a bitwise 
 operand, definition, and field-load interference edges, and pinned colors are unchanged.
 Differential unit checks compare compact rows with independent set liveness and compare
 the complete allocation graph with the former set-based construction.
+With `FOSTER_COMPILER_PROFILE=1`, embedded-tool builds announce check, bytecode and
+encoding stages before reporting their completed phase timings.
+SSA sealing uses a may-initialized analysis to avoid passing unavailable temporary
+homes as block arguments. It preserves values arriving on any reachable path,
+including loop-carried references, and retains conservative parameters for
+unreachable blocks or layouts exceeding its 24 MiB dense-analysis budget.
+Empty sentinels preserve joins with unavailable paths and are never dropped as owners.
 A subsequent isolated before/after C-bridge regeneration sample measured register allocation
 at 13.31 versus 7.16 seconds (46% less), and total regeneration at 66.25 versus
 58.75 seconds, with byte-identical output. This pair excludes Rust compilation;

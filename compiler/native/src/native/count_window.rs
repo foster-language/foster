@@ -202,10 +202,26 @@ pub(super) fn emit(
     ok = b.ins().band(ok, nonempty);
     let fast = b.create_block();
     let data = b.ins().load(types::I64, flags, obj, data_offset as i32);
-    let args = body
+    // An unchanged parameter is dominated by its entry value. A changing
+    // parameter is needed only if this iteration reads it, including on exit.
+    let mut read: HashSet<_> = back.iter().copied().collect();
+    for inst in &body.instructions {
+        read.extend(inst.operands());
+    }
+    read.extend([iv, end]);
+    let carried: Vec<_> = body
         .parameters
         .iter()
-        .map(|p| {
+        .copied()
+        .zip(inputs)
+        .filter_map(|(p, input)| {
+            let incoming = back[pos(*input)?];
+            (incoming != p && read.contains(&p)).then_some((p, incoming))
+        })
+        .collect();
+    let args = carried
+        .iter()
+        .map(|(p, _)| {
             let ty = b.func.dfg.value_type(values[p]);
             b.append_block_param(fast, ty);
             values[p].into()
@@ -215,12 +231,9 @@ pub(super) fn emit(
     b.switch_to_block(fast);
     b.set_cleanup(Vec::new());
     let mut v = values.clone();
-    v.extend(
-        body.parameters
-            .iter()
-            .copied()
-            .zip(b.block_params(fast).to_vec()),
-    );
+    for ((p, _), &param) in carried.iter().zip(b.block_params(fast)) {
+        v.insert(*p, param);
+    }
     for e in &body.instructions[1..] {
         match e.instruction {
             I::RuntimeCall { destination, .. } | I::Portable(P::Move { destination, .. }) => {
@@ -263,17 +276,70 @@ pub(super) fn emit(
             _ => unreachable!(),
         }
     }
-    let next = inputs
+    let next = carried
         .iter()
-        .map(|x| pos(*x).map_or_else(|| v[x], |p| v[&back[p]]).into())
+        .map(|(_, incoming)| v[incoming].into())
         .collect::<Vec<_>>();
     let head = back.iter().map(|x| v[x].into()).collect::<Vec<_>>();
     let more = b.ins().icmp(IntCC::SignedLessThan, v[&back[ip]], v[&end]);
     let pending = poll_flags(b);
     let clear = b.ins().icmp_imm_s(IntCC::Equal, pending, 0);
     let repeat = b.ins().band(more, clear);
-    b.ins()
-        .brif(repeat, fast, &next, blocks[target.0 as usize], &head);
+    let resume = b.create_block();
+    b.ins().brif(repeat, fast, &next, resume, &[]);
+    b.switch_to_block(resume);
+    b.ins().jump(blocks[target.0 as usize], &head);
     b.switch_to_block(slow);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn counted_recurrence_preserves_live_values_and_first_overflow() {
+        let source = r#"
+import core.list.List
+func row(v: &List<Int>, end: Int) -> Int {
+    let old = v[0]
+    let previous = 0
+    for i in 1.range(end) {
+        let current = v[i]
+        v[i-1] = previous
+        previous = current-old-previous
+        old = current
+    }
+    previous
+}
+func main() -> Int {
+    let v = [0,3,9,LAST]
+    let last = row(v,4)
+    assert(v[0] == 0 && v[1] == 3 && v[2] == 3)
+    last
+}
+"#;
+        let tmp = TemporaryDirectory::create().unwrap();
+        for (last, success) in [("18", true), ("(-9223372036854775807 - 1)", false)] {
+            let c = crate::compile(&source.replace("LAST", last)).unwrap();
+            let run = |optimize| {
+                let exe = tmp
+                    .path
+                    .join(format!("row-{optimize}{}", std::env::consts::EXE_SUFFIX));
+                build_executable(&c, &exe, CompileOptions { optimize }).unwrap();
+                Command::new(exe).output().unwrap()
+            };
+            let baseline = run(false);
+            let optimized = run(true);
+            assert_eq!(optimized.status.success(), success);
+            assert_eq!(optimized.status, baseline.status);
+            assert_eq!(optimized.stdout, baseline.stdout);
+            assert_eq!(optimized.stderr, baseline.stderr);
+            if success {
+                assert_eq!(String::from_utf8_lossy(&optimized.stdout).trim(), "6");
+            } else {
+                assert!(String::from_utf8_lossy(&optimized.stderr).contains("overflow"));
+            }
+        }
+    }
 }

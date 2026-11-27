@@ -1,9 +1,9 @@
 //! Native byte and element buffer allocation, copying, and growth.
 use super::{
     ClifValue, FosterError, FunctionBuilder, InstBuilder, IntCC, LayoutId, MemFlagsData, Module,
-    NativeType, ObjectRuntime, PhysicalModule, ValueLayout, abi, fail_if, ir, native_buffer_layout,
-    native_bytes_layout, native_error, physical_cranelift_type, runtime_call, store_physical_value,
-    types,
+    NativeType, ObjectRuntime, PhysicalModule, ScalarKind, ValueLayout, abi, fail_if, ir,
+    native_buffer_layout, native_bytes_layout, native_error, physical_cranelift_type, runtime_call,
+    store_physical_value, types,
 };
 
 fn allocate_byte_data(
@@ -163,7 +163,7 @@ pub(super) fn native_buffer_element_address(
 ) -> Result<(ClifValue, ValueLayout), FosterError> {
     let (data_offset, length_offset, _, element) = native_buffer_layout(layout, objects)?;
     let word = module.target_config().pointer_type();
-    let length = super::reference_cache::mutable_load(builder, word, object, length_offset);
+    let length = super::reference_cache::shape_load(builder, word, object, length_offset);
     let outside = builder
         .ins()
         .icmp(IntCC::UnsignedGreaterThanOrEqual, index, length);
@@ -175,7 +175,7 @@ pub(super) fn native_buffer_element_address(
         index,
         length,
     )?;
-    let data = super::reference_cache::mutable_load(builder, word, object, data_offset);
+    let data = super::reference_cache::shape_load(builder, word, object, data_offset);
     let offset = builder.ins().imul_imm_u(index, i64::from(element.size));
     Ok((builder.ins().iadd(data, offset), element))
 }
@@ -664,4 +664,24 @@ pub(super) fn filled_native_buffer(
     builder.ins().jump(header, &[next.into()]);
     builder.switch_to_block(done);
     Ok(object)
+}
+
+/// The checked index addresses a separately allocated data area, never a header.
+pub(super) fn store_element(
+    builder: &mut FunctionBuilder<'_>,
+    address: ClifValue,
+    value: ClifValue,
+    element: ValueLayout,
+) {
+    let inst = builder
+        .ins()
+        .store(MemFlagsData::trusted(), value, address, 0);
+    builder
+        .memory_effects
+        .record(inst, super::memory_effects::Effect::ValueWrite);
+    // Pointer elements can themselves be collection bindings. Never exclude
+    // those writes from the shape/handle footprint.
+    if element.kind != ScalarKind::Pointer && element.pointee.is_none() {
+        builder.memory_effects.element_writes.insert(inst);
+    }
 }

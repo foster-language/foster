@@ -29,6 +29,8 @@ here. Its package tests cover scanning independently of the production Rust lexe
 | Borrowed method inlining | [Paired runtime/build measurements](results/method-inlining.md) |
 | Temporary record scalar replacement | [Escape analysis, allocation census, and timings](results/record-scalar-replacement.md) |
 | Record scalar replacement across control flow | [Branch/loop/join correctness and paired timings](results/record-cfg-scalar-replacement.md) |
+| Native record uniqueness | [Final compiler runtime and build-time comparison](results/uniqueness-final-2026-11-26.md), [original proofs and paired timings](results/uniqueness-2026-11-26.md), [storage-hint and embedded-build validation](results/uniqueness-validation-2026-11-26.md) |
+| Collection-shape proofs | [Preservation across calls, safety tests, and paired benchmarks](results/collection-shape-2026-11-27.md) |
 | Caller-provided native result storage | [Fresh owned records, preservation tests, and paired benchmarks](results/native-result-storage.md) |
 | Managed caller-provided result storage | [Managed cleanup, locality boundaries, allocation census, and Taker/Java control comparison](results/managed-result-storage.md) |
 | Local inline aggregate fields | [Contiguous parent/child storage, boundary tests, and paired benchmarks](results/native-inline-aggregates.md) |

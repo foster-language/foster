@@ -1,0 +1,21 @@
+import core.list.List
+func bump(items: &List<Int>) -> () [mut items$items] {
+    items[0] = items[0] + 1
+}
+func scan(items: &List<Int>) -> Int {
+    let before = items[0]
+    let size = items.length()
+    bump(items)
+    before + items[0] + size
+}
+
+func main() -> Int {
+    let items = [0, 1, 2, 3]
+    let index = 0
+    let total = 0
+    while index < 100000 {
+        total = total + scan(items)
+        index = index + 1
+    }
+    total
+}

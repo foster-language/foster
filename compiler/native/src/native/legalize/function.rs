@@ -140,7 +140,9 @@ pub(in crate::native) fn lower_shared_to_native_ir(
     // A one-definition place cannot have a previously escaped address from a
     // different SSA value. The two-use test below rules out taking its address.
     let mut place_counts = HashMap::new();
-    for home in shared.values.hints().flatten() {
+    for home in (0..shared.values.len())
+        .filter_map(|index| places.place(shared.values.value(index).unwrap()))
+    {
         *place_counts.entry(home).or_insert(0usize) += 1;
     }
     for (block_index, block) in shared.blocks.iter().enumerate() {
@@ -252,7 +254,7 @@ pub(in crate::native) fn lower_shared_to_native_ir(
                             state.get(&home) == Some(&source)
                                 && !places.borrowed().contains(&home)
                                 && !reference_homes.contains_key(&home)
-                                && place_counts.get(&home.storage_hint()) == Some(&1)
+                                && place_counts.get(&home) == Some(&1)
                         },
                     );
                     let dropped_after_call = borrowed_reads[position + 1..]

@@ -40,6 +40,7 @@ use crate::types::{Type, TypeId};
 use crate::vm;
 
 pub mod abi;
+mod affine_window;
 mod buffers;
 mod bulk_copy;
 mod c_arguments;
@@ -47,12 +48,12 @@ mod call_regions;
 mod callable_cleanup;
 mod callable_specialization;
 mod check_elimination;
-mod affine_window;
 mod count_window;
 mod fixed_window;
 mod function_summaries;
 mod loop_versioning;
 mod physical_cfg;
+mod row_search;
 mod strided_window;
 mod table_borrows;
 pub use function_summaries::FunctionSummary;
@@ -61,7 +62,9 @@ mod rc_elision;
 mod reference_cache;
 mod reference_liveness;
 mod references;
+mod shape_variants;
 mod storage_effects;
+mod uniqueness;
 use buffers::{
     allocate_native_buffer, allocate_native_buffer_dynamic, allocate_native_byte_buffer,
     allocate_native_bytes, append_native_buffer, clone_native_buffer, copy_native_bytes,
@@ -98,6 +101,7 @@ use machine::{
 };
 mod operations;
 mod optimization;
+mod overflow_branch;
 mod polling;
 use operations::{
     fail_if, lower_binary, lower_native_terminator, propagate_native_failure, runtime_call,
@@ -212,6 +216,7 @@ struct NativeIrEnvironment<'a> {
 
 /// Shared immutable state for lowering one module's functions to Cranelift.
 struct NativeBackend<'a> {
+    ownership_optimization: bool,
     fixed_windows: bool,
     bulk_copies: bool,
     call_regions: &'a call_regions::Analysis,

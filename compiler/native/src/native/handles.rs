@@ -23,12 +23,16 @@ pub(super) fn native_reference_receiver(
             pointee,
             None,
         )?;
-        value = builder.ins().load(
-            cranelift_type(ty, module.target_config().pointer_type()),
-            MemFlagsData::trusted(),
-            value,
-            0,
-        );
+        let word = cranelift_type(ty, module.target_config().pointer_type());
+        value = if matches!(ty, NativeType::Object(id)
+            if matches!(backend.ir.physical_layouts.get(id).kind, PhysicalKind::Buffer { .. }))
+        {
+            // Typed collection bindings cannot be overwritten by primitive
+            // element writes. Pointer-element replacement remains a barrier.
+            super::reference_cache::shape_handle_load(builder, word, value, 0)
+        } else {
+            builder.ins().load(word, MemFlagsData::trusted(), value, 0)
+        };
     }
     Ok((value, ty))
 }

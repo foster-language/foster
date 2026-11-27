@@ -19,7 +19,17 @@ pub(super) fn lower_native_ir(
     version: Option<&super::loop_versioning::Version>,
 ) -> Result<(), FosterError> {
     let function = &prepared.ir;
-    let rc = super::rc_elision::plan(prepared);
+    builder.memory_effects.unit_result = function.signature.result == NativeType::Unit;
+    let rc = if backend.ownership_optimization {
+        super::rc_elision::extended_plan(prepared)
+    } else {
+        super::rc_elision::plan(prepared)
+    };
+    let uniqueness = if backend.ownership_optimization {
+        super::uniqueness::plan(prepared, backend.ir.layouts, &rc)
+    } else {
+        super::uniqueness::Plan::default()
+    };
     let snapshot_values = prepared
         .scalar_snapshots
         .values()
@@ -451,7 +461,15 @@ pub(super) fn lower_native_ir(
             let specialized = fast
                 .as_ref()
                 .and_then(|path| path.lower(builder, &instruction.instruction, &values));
-            let result = if let Some(result) = specialized {
+            let result = if uniqueness.copies.contains(&(index, instruction_index)) {
+                let ir::Instruction::Portable(ir::PortableInstruction::CopyOnWrite {
+                    source, ..
+                }) = instruction.instruction
+                else {
+                    unreachable!("uniqueness proof must name a copy-on-write site")
+                };
+                Some(values[&source])
+            } else if let Some(result) = specialized {
                 result
             } else if let ir::Instruction::Portable(ir::PortableInstruction::MakeList {
                 destination,
@@ -584,6 +602,14 @@ pub(super) fn lower_native_ir(
                 );
                 values.insert(operand, loaded);
             }
+        }
+        if backend.fixed_windows
+            && pointer_type == types::I64
+            && homes.is_empty()
+            && referenced_homes.is_empty()
+            && super::row_search::emit(builder, prepared, index, &blocks, &values, backend)
+        {
+            continue;
         }
         lower_native_terminator(builder, &block.terminator, &blocks, &values);
     }
@@ -1577,13 +1603,25 @@ pub(super) fn lower_native_instruction(
                             value_offset as i32,
                         );
                     }
-                    if let PhysicalKind::Bytes { data_offset, length_offset } =
-                        backend.ir.physical_layouts.get(buffer_layout).kind
+                    if let PhysicalKind::Bytes {
+                        data_offset,
+                        length_offset,
+                    } = backend.ir.physical_layouts.get(buffer_layout).kind
                     {
                         let address = super::portable::byte_element_address(
-                            builder, module, storage, get(index), data_offset, length_offset,
+                            builder,
+                            module,
+                            storage,
+                            get(index),
+                            data_offset,
+                            length_offset,
                         )?;
-                        return Ok(vec![builder.ins().load(types::I8, MemFlagsData::trusted(), address, 0)]);
+                        return Ok(vec![builder.ins().load(
+                            types::I8,
+                            MemFlagsData::trusted(),
+                            address,
+                            0,
+                        )]);
                     }
                     let (address, element) = super::native_buffer_element_address(
                         builder,
@@ -1830,7 +1868,21 @@ pub(super) fn lower_native_instruction(
                 return Ok(Some(result));
             }
             let arguments = arguments.iter().map(get).collect::<Vec<_>>();
-            runtime_call(builder, module, helper, signature, &arguments)?
+            let value = runtime_call(builder, module, helper, signature, &arguments)?;
+            if *helper == abi::REF_LOAD_PTR
+                && matches!(signature.result, NativeType::Object(id)
+                if matches!(backend.ir.physical_layouts.get(id).kind, PhysicalKind::Buffer { .. }))
+            {
+                // This typed binding holds a collection pointer, not an element.
+                let cranelift_codegen::ir::ValueDef::Result(inst, _) =
+                    builder.func.dfg.value_def(value)
+                else {
+                    unreachable!()
+                };
+                builder.reference_facts.shape.insert(inst);
+                builder.reference_facts.handles.insert(inst);
+            }
+            value
         }
         ir::Instruction::Assert { condition, message } => {
             let condition = get(condition);

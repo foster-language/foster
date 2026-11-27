@@ -1,7 +1,8 @@
 # Rust profiling examples
 
-These development tools are registered as explicit Cargo examples in the root
-manifest. They are separate from the reader-facing Foster programs in `examples/`.
+The Cargo examples here are registered explicitly in the root manifest. Standalone
+diagnostics below link against matching built compiler libraries. Both are separate
+from the reader-facing Foster programs in `examples/`.
 
 ```text
 cargo run --release --example profile_compiler --features compiler-profile -- benchmarks/fibonacci.fos
@@ -11,6 +12,34 @@ cargo run --release --example measure_backends -- benchmarks/scalar_cse.fos targ
 Set `FOSTER_COMPILER_PROFILE=1` for phase reports from `profile_compiler`. Run
 `measure_backends` alone on a quiet machine. See [benchmarking](../../documentation/benchmarking.md)
 for the measured boundaries and [research](../../research/README.md) for saved findings.
+
+For paired uniqueness measurements, build `cargo build --release -p foster-compiler`
+on each source version and link `uniqueness_compiler.rs` against that build's
+`libfoster_compiler-*.rlib` with `rustc --edition=2024 -O`, `--extern foster_compiler=...`
+and `-L dependency=target/release/deps`. Freeze the first driver before rebuilding
+the libraries for the second. These drivers use the ordinary optimized native-build
+API without building the CLI's embedded tools. Run:
+
+```text
+node benchmarks/harnesses/uniqueness.cjs BEFORE_DRIVER AFTER_DRIVER OUTPUT_DIRECTORY
+```
+
+The harness checks every result, records source/compiler hashes and executable sizes,
+and alternates build and execution samples. It covers fresh managed records, unknown
+returned records that become unique after checked mutation, and reused-record/scalar
+controls. Compilation and execution measurements must run without overlapping builds
+or tests. Native timings include process startup, output and cleanup.
+
+The same frozen compiler drivers support collection-shape measurements:
+
+```text
+node benchmarks/harnesses/collection_shape.cjs BEFORE_DRIVER AFTER_DRIVER OUTPUT_DIRECTORY
+```
+
+This harness covers direct element updates, aliased arguments, a length whose
+lifetime should not be extended, reshape barriers, and a scalar control. Structural
+native tests independently verify which positive and negative cases select the
+private checked-index protocol. Preserve the baseline driver before rebuilding.
 
 ## Windows native instruction-pointer sampling
 

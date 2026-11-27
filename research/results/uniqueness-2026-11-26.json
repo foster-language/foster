@@ -1,0 +1,289 @@
+{
+  "date": "2026-11-26T23:49:07.869Z",
+  "cpu": "AMD Ryzen 5 4500 6-Core Processor              ",
+  "platform": "win32 10.0.26300 x64",
+  "compilerPaths": {
+    "before": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\before.exe",
+    "after": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\after.exe"
+  },
+  "driverSourceHash": "3f2b329c2c26368afdfc103c7229129ab416d63419579c3acfa47e58946f3f11",
+  "compilerHashes": {
+    "before": "a971e92637866f02fe312cd9cbaf39b4a203da81272e3a5639af4b360dca7ba8",
+    "after": "bdfa83e27f3174f6bc1d4788672742d59690304303ecc957678492860d3e9964"
+  },
+  "note": "Release compilers, optimized native executables. All artifacts built before runtime timing. Three alternating build pairs after cache warmup; nine alternating execution pairs after two warmups. Timings include process startup, printing, and cleanup. Every result checked.",
+  "cases": [
+    {
+      "name": "record_unique",
+      "count": 2000000,
+      "expected": "2000007000000",
+      "sourceHash": "7e6f4d07de701c80ce27d1d34d75149002d516ca4174342864c72b72aca8154f",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\paired\\record_unique-before.exe",
+          "executableBytes": 764416,
+          "buildMs": [
+            502.2519999999997,
+            498.60530000000017,
+            480.645
+          ],
+          "runtimeMs": [
+            205.9236000000019,
+            206.6908000000003,
+            204.46229999999923,
+            205.5526000000027,
+            205.12089999999807,
+            205.76080000000002,
+            204.52150000000256,
+            205.8966999999975,
+            204.15829999999914
+          ],
+          "medianBuildMs": 498.60530000000017,
+          "medianRuntimeMs": 205.5526000000027
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\paired\\record_unique-after.exe",
+          "executableBytes": 763392,
+          "buildMs": [
+            474.4726999999998,
+            496.25260000000026,
+            482.2389999999996
+          ],
+          "runtimeMs": [
+            193.18510000000242,
+            193.15460000000166,
+            193.50090000000273,
+            192.6166000000012,
+            193.78519999999844,
+            193.55109999999695,
+            194.12289999999848,
+            192.7642999999989,
+            192.77939999999944
+          ],
+          "medianBuildMs": 482.2389999999996,
+          "medianRuntimeMs": 193.18510000000242
+        }
+      },
+      "speedup": 1.064018912431653
+    },
+    {
+      "name": "record_unique_result",
+      "count": 2000000,
+      "expected": "2000007000000",
+      "sourceHash": "7cceeb2eba47aefb0726e9f82a18d1301edfe2efc45d7bdb453ae7bab0f55d64",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\paired\\record_unique_result-before.exe",
+          "executableBytes": 764416,
+          "buildMs": [
+            498.2970000000005,
+            477.9542000000001,
+            473.6400999999996
+          ],
+          "runtimeMs": [
+            207.53450000000157,
+            208.642399999997,
+            206.33490000000165,
+            207.14150000000154,
+            207.77969999999914,
+            207.59969999999885,
+            208.07690000000002,
+            207.42199999999866,
+            252.38390000000072
+          ],
+          "medianBuildMs": 477.9542000000001,
+          "medianRuntimeMs": 207.59969999999885
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\paired\\record_unique_result-after.exe",
+          "executableBytes": 763904,
+          "buildMs": [
+            471.2997000000005,
+            479.28139999999985,
+            471.97160000000076
+          ],
+          "runtimeMs": [
+            195.4594999999972,
+            194.92309999999998,
+            195.44420000000173,
+            194.04069999999774,
+            195.13259999999718,
+            195.17429999999877,
+            195.22649999999703,
+            194.06750000000102,
+            194.99540000000343
+          ],
+          "medianBuildMs": 471.97160000000076,
+          "medianRuntimeMs": 195.13259999999718
+        }
+      },
+      "speedup": 1.0638904006813923
+    },
+    {
+      "name": "record_reuse",
+      "count": 2000000,
+      "expected": "2000001000000",
+      "sourceHash": "e01eab2b1ea0d2799a51c23b41a7358264cf4e2cc55534ac9ef0c38f1a643731",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\paired\\record_reuse-before.exe",
+          "executableBytes": 761344,
+          "buildMs": [
+            471.0672000000013,
+            486.53000000000065,
+            477.6959999999999
+          ],
+          "runtimeMs": [
+            17.13000000000102,
+            19.30919999999969,
+            17.15860000000248,
+            18.410800000001473,
+            17.913400000001275,
+            18.059400000001915,
+            17.413799999998446,
+            17.926500000001397,
+            17.344199999999546
+          ],
+          "medianBuildMs": 477.6959999999999,
+          "medianRuntimeMs": 17.913400000001275
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\paired\\record_reuse-after.exe",
+          "executableBytes": 761344,
+          "buildMs": [
+            485.128200000001,
+            478.2654999999995,
+            472.02449999999953
+          ],
+          "runtimeMs": [
+            18.63000000000102,
+            17.10319999999774,
+            17.81369999999879,
+            17.541299999997136,
+            18.187000000001717,
+            18.461699999999837,
+            17.930899999999383,
+            17.197700000000623,
+            18.01180000000022
+          ],
+          "medianBuildMs": 478.2654999999995,
+          "medianRuntimeMs": 17.930899999999383
+        }
+      },
+      "speedup": 0.9990240311418775
+    },
+    {
+      "name": "scalar",
+      "count": 2000000,
+      "expected": "1999999000000",
+      "sourceHash": "e16c2cb85e9e2b739747f608da18a2f82224cc886c118c1ce747620f1b55a048",
+      "variants": {
+        "before": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\paired\\scalar-before.exe",
+          "executableBytes": 761344,
+          "buildMs": [
+            469.59410000000025,
+            473.5617000000002,
+            484.1715000000004
+          ],
+          "runtimeMs": [
+            16.964100000001054,
+            18.063500000000204,
+            17.28989999999976,
+            17.595499999999447,
+            16.91319999999905,
+            17.291300000000774,
+            16.68739999999889,
+            17.34560000000056,
+            18.559900000000198
+          ],
+          "medianBuildMs": 473.5617000000002,
+          "medianRuntimeMs": 17.291300000000774
+        },
+        "after": {
+          "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\uniqueness\\paired\\scalar-after.exe",
+          "executableBytes": 761344,
+          "buildMs": [
+            468.7463000000007,
+            466.3631999999998,
+            470.2990000000009
+          ],
+          "runtimeMs": [
+            17.418499999999767,
+            16.811499999999796,
+            17.978699999999662,
+            16.968300000000454,
+            17.523999999997613,
+            17.15480000000025,
+            17.36710000000312,
+            17.29449999999997,
+            17.723400000002584
+          ],
+          "medianBuildMs": 468.7463000000007,
+          "medianRuntimeMs": 17.36710000000312
+        }
+      },
+      "speedup": 0.9956354256034495
+    }
+  ],
+  "validation": {
+    "baselineSourceArchiveSha256": "10c48ff3a34a15625aaf40c64e155c798783b10a757ede19f98cc0accdda1bd3",
+    "baselinePatchSha256": "ca0461d5fd76e9ea426da7046ffd7a8efcca560fc48bbb9b1b58185aa60d2666",
+    "baselineSources": {
+      "compiler/native/src/native.rs": "614308b04c0bde8d9db9b5214a6870ca1f2429b39feaf561a74ef3be53b39afe",
+      "compiler/native/src/native/lowering.rs": "6da99121767e0cdfad34ba30a6a9b8efad0704b308f74bff2747ee6726a87e9d",
+      "compiler/native/src/native/physical.rs": "77ee3d3cde4e63c658aa78249bf5ef0bc493476d5d63861a7524091886c267b2",
+      "compiler/native/src/native/rc_elision.rs": "e086d514b92ff88e7a91842452be2acd63d7783bc53428df8a17e93b64abdd4e",
+      "compiler/native/src/native/overflow_branch.rs": "e97d1ec53d46f8d0a1c22615adbc9ba2ca3afee9ed4077130935b62c8f8c2566",
+      "compiler/native/src/native/row_search.rs": "ee2dcbdc233cb3f593fae491dd63c0e4f639b8841368b01a41df207b563bd587",
+      "compiler/native/src/native/count_window.rs": "9fdb0ab98b48a6e80b41745dbd77951f329a65669352e8ae68f4d1d10ca74d99",
+      "compiler/native/src/native/emission.rs": "fce171e9a582d4351b502cfb53fa13a834998937dc7ecc8fa9e32ad9177231d7",
+      "compiler/native/src/native/operations.rs": "7bddd7675e29ebbb451a718b5b57ec0303468403259692410c05316bd27582c1",
+      "compiler/native/src/native/inline_poll_test.rs": "b7616117cd68adca26ffce7473b6acc4153597028dc9c5cacfeda970ac238994",
+      "Cargo.lock": "fe6aff74c59b225ea08776180e01e885a2427974668735537b3aa0ba62aeec26",
+      "compiler/native/Cargo.toml": "679cedec0398bd6e5a1e7b2c8db69cb851bf8f22ae8a84c07e54364968c47242"
+    },
+    "driverSourceSha256": "3f2b329c2c26368afdfc103c7229129ab416d63419579c3acfa47e58946f3f11",
+    "note": "Baseline source is HEAD archive plus the initial working-tree diff and both preexisting untracked native modules. The before driver was linked against release compiler libraries built before the uniqueness edits. Both drivers call the same optimized compiler-library API; CLI startup and project resolution are excluded.",
+    "preexistingFailure": {
+      "test": "native::boundary_tests::native_lowering_uses_shared_places_independently_of_allocation_hints",
+      "failure": "assertion left == right failed: grapheme_end optimize=false",
+      "baselineLogSha256": "96f4dd7e122f210fceadab12bd1ce160e306ecadbff9295187a18d3594f10071",
+      "afterLogSha256": "043bb30311434f5edb2d329b70ddff62bddffd8263e64dacdf5eec523305b82f",
+      "baselineNativeTests": "rustc --test against the preserved native source snapshot, using exactly the dependencies recorded in the current native unit-test Cargo fingerprint; the new pass is absent."
+    },
+    "targetedTests": {
+      "result": "18 passed; 0 failed",
+      "logSha256": "854d074d49245663ac5566e99561d7c1866df820ac5952e57de8b85a39c7eda2",
+      "filters": [
+        "uniqueness",
+        "rc_elision",
+        "ownership_ir",
+        "entry_poll_cancellation"
+      ],
+      "note": "Final source passed both the direct native harness and the ordinary Cargo invocation. The log fingerprint is for the direct harness.",
+      "cargoCommand": "cargo test -p foster-compiler-native --lib -- uniqueness rc_elision ownership_ir entry_poll_cancellation --test-threads=2",
+      "cargoResult": "18 passed; 0 failed; finished in 32.53s"
+    },
+    "finalSources": {
+      "compiler\\native\\src\\native\\uniqueness.rs": "0e360657b47738a50ebe2e0ea21aa76c2230ab253376237b521574428abf0b59",
+      "compiler\\native\\src\\native\\rc_elision.rs": "c8cfd136a20b8e51a87a61dbf46220beec18b0729116d7b3174ee45d32f119c0",
+      "compiler\\native\\src\\native\\lowering.rs": "a11a5c68b589f8c8ba115ed1a15ca9f3b803968f05217514e53cf92fd9ac8675",
+      "compiler\\native\\src\\native\\physical.rs": "ee7adf67c6a15023bd947b4e79046fa3f63d2094e47f629c09993308a48c5c12",
+      "compiler\\native\\src\\native.rs": "c14388a0d41c3925aaf6c176f5fc75afbbb93281e51907de94c67c3e72ca9082"
+    },
+    "documentationCargoCheck": {
+      "command": "cargo test --test agent_documentation",
+      "result": "Interrupted after more than 10 minutes in the embedded C bridge build, before the tests ran. The initial baseline CLI build also stalled at the same embedded build; native compiler libraries and focused tests build normally."
+    },
+    "guideExamples": {
+      "examples": 31,
+      "optimizationModes": [
+        false,
+        true
+      ],
+      "result": "All returned 42 through current core and VM libraries, using the same fenced examples as agent_documentation.rs."
+    }
+  },
+  "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+}

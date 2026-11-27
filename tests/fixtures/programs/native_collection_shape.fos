@@ -1,0 +1,58 @@
+import core.list.List
+
+func bump(items: &List<Int>, index: Int) -> () [mut items$items] {
+    items[index] = items[index] + 1
+}
+
+func aliases(left: &List<Int>, right: &List<Int>) -> Int {
+    let size = left.length()
+    let first = left[0]
+    bump(right, 0)
+    assert(left.length() == size)
+    left[0] - first
+}
+
+func grow(items: &List<Int>) -> () [reshape items$items] {
+    for index in 0.range(128) {
+        items.push(index)
+    }
+}
+
+func through(action: &func() -> () [reshape $captures], items: &List<Int>) -> Int {
+    let size = items.length()
+    action()
+    assert(items.length() == size + 1)
+    items[items.length() - 1]
+}
+
+func replace(items: &List<Int>) -> () [reshape items] {
+    items = [30, 40, 50]
+}
+
+func replace_child(items: &List<List<Int>>) -> () [reshape items$items] {
+    items[0] = [7, 8, 9]
+}
+
+func main() -> Int {
+    let items = [3]
+    assert(aliases(items, items) == 1)
+    let other = [10]
+    assert(aliases(items, other) == 0)
+    assert(items[0] == 4 && other[0] == 11)
+    let before = items[0]
+    grow(items)
+    assert(items.length() == 129 && items[128] == 127)
+    assert(items[0] == before)
+    let callback = [& items] () -> {
+        items.push(99)
+    }
+    assert(through(callback, items) == 99)
+    assert(items.length() == 130)
+    replace(items)
+    assert(items.length() == 3 && items[0] == 30 && items[2] == 50)
+    let nested = [[1]]
+    assert(nested[0].length() == 1)
+    replace_child(nested)
+    assert(nested[0].length() == 3 && nested[0][2] == 9)
+    42
+}

@@ -1,0 +1,82 @@
+{
+  "date": "2026-11-26",
+  "purpose": "Storage-hint and embedded C bridge validation follow-up",
+  "benchmark_samples_changed": false,
+  "ssa_values": {
+    "Contract.validate": {
+      "before": 428151,
+      "after": 97892
+    },
+    "Contract.c_extended": {
+      "before": 433982,
+      "after": 39202
+    }
+  },
+  "embedded_c_bridge": {
+    "cargo_build_seconds": {
+      "check": 94.437,
+      "bytecode": 51.951,
+      "encode_write": 11.361,
+      "total": 157.748
+    },
+    "release_diagnostic_seconds": 227.8953609,
+    "release_diagnostic_bytes": 3761672,
+    "timing_limit": "Runs overlapped Rust builds and validation; these establish completion, not an isolated speedup."
+  },
+  "validation": {
+    "core": {
+      "passed": 329,
+      "ignored": 1,
+      "note": "Junction test passed separately outside sandbox."
+    },
+    "bytecode": {
+      "passed": 56
+    },
+    "agent_documentation": {
+      "passed": 2,
+      "guide_programs": 31,
+      "optimization_modes": [
+        false,
+        true
+      ]
+    },
+    "foster_package": {
+      "passed_per_mode": 59,
+      "optimization_modes": [
+        false,
+        true
+      ]
+    },
+    "uniqueness_fixture": {
+      "check": "passed",
+      "format_check": "passed"
+    },
+    "c_bridge": {
+      "passed": 32,
+      "targets": {
+        "c_borrowed_buffers": 2,
+        "c_callbacks": 2,
+        "c_header_tool": 7,
+        "c_integration": 7,
+        "c_pointer_contracts": 14
+      },
+      "header_integration_pointer_test_threads": 1
+    },
+    "rust_format_check": "passed",
+    "git_diff_check": "passed",
+    "native": {
+      "passed": 216,
+      "ignored": 5,
+      "failed": 0,
+      "seconds": 1000.42
+    }
+  },
+  "base_revision": "cb440ceb9611ee822baeef249970afddb42501de",
+  "fix_source_sha256": {
+    "compiler/src/codegen/sealing.rs": "69f5073819c41b9e1fe5de221a235cb93fa10843300f9da952382c5863e8ae98",
+    "compiler/src/codegen/sealing/previous_bindings.rs": "89d4939e4ecf02c01a822c815436ab058e02257e6f152743bda27baf24dc9ad1",
+    "compiler/native/src/native/legalize/function.rs": "0557b9c395ba63c51faa48a482c586d5735e5ae474e33ac7499c348ec051d657",
+    "compiler/native/src/native/boundary_tests.rs": "84ec972a63a7c72d2006a8fa14d6b3e5628da3b81fdd077605c5e57d29370f7f",
+    "tools/embedded/build.rs": "a824aadcbde2f1938c1ec0a209eefeb30dc5b34535e4c994e5f1a83f00ec6c35"
+  }
+}

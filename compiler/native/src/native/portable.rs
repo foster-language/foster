@@ -35,8 +35,17 @@ pub(super) fn byte_element_address(
 ) -> Result<ClifValue, FosterError> {
     let word = module.target_config().pointer_type();
     let length = super::reference_cache::immutable_load(builder, word, object, length_offset);
-    let outside = builder.ins().icmp(IntCC::UnsignedGreaterThanOrEqual, index, length);
-    fail_if(builder, module, outside, abi::failure::INDEX_OUT_OF_BOUNDS, index, length)?;
+    let outside = builder
+        .ins()
+        .icmp(IntCC::UnsignedGreaterThanOrEqual, index, length);
+    fail_if(
+        builder,
+        module,
+        outside,
+        abi::failure::INDEX_OUT_OF_BOUNDS,
+        index,
+        length,
+    )?;
     let data = super::reference_cache::immutable_load(builder, word, object, data_offset);
     Ok(builder.ins().iadd(data, index))
 }
@@ -504,7 +513,14 @@ pub(super) fn lower_portable_native(
                     data_offset,
                     length_offset,
                 } => {
-                    let address = byte_element_address(builder, module, get(object), get(index), data_offset, length_offset)?;
+                    let address = byte_element_address(
+                        builder,
+                        module,
+                        get(object),
+                        get(index),
+                        data_offset,
+                        length_offset,
+                    )?;
                     (
                         address,
                         ValueLayout {
@@ -574,7 +590,7 @@ pub(super) fn lower_portable_native(
                 objects.release(builder, module, old, pointee)?;
                 objects.retain(builder, get(source), pointee);
             }
-            store_physical_value(builder, address, 0, get(source));
+            super::buffers::store_element(builder, address, get(source), element);
             Ok(None)
         }
         ir::PortableInstruction::Append {

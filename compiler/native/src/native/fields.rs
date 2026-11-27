@@ -131,11 +131,11 @@ fn lower_native_field_static(
             "length" => length_offset,
             "capacity" => capacity_offset,
             "empty?" => {
-                let length = builder.ins().load(
+                let length = super::reference_cache::shape_load(
+                    builder,
                     module.target_config().pointer_type(),
-                    MemFlagsData::trusted(),
                     receiver,
-                    length_offset as i32,
+                    length_offset,
                 );
                 return Ok(builder.ins().icmp_imm_s(IntCC::Equal, length, 0));
             }
@@ -145,11 +145,11 @@ fn lower_native_field_static(
                 )));
             }
         };
-        return Ok(builder.ins().load(
+        return Ok(super::reference_cache::shape_load(
+            builder,
             module.target_config().pointer_type(),
-            MemFlagsData::trusted(),
             receiver,
-            offset as i32,
+            offset,
         ));
     }
     if matches!(
@@ -160,12 +160,7 @@ fn lower_native_field_static(
     ) {
         let (data_offset, length_offset, _, element) = native_buffer_layout(layout, objects)?;
         let word = module.target_config().pointer_type();
-        let length = builder.ins().load(
-            word,
-            MemFlagsData::trusted(),
-            receiver,
-            length_offset as i32,
-        );
+        let length = super::reference_cache::shape_load(builder, word, receiver, length_offset);
         let result = match field {
             "empty?" => builder.ins().icmp_imm_s(IntCC::Equal, length, 0),
             "length" => length,
@@ -180,10 +175,7 @@ fn lower_native_field_static(
                     index,
                     length,
                 )?;
-                let data =
-                    builder
-                        .ins()
-                        .load(word, MemFlagsData::trusted(), receiver, data_offset as i32);
+                let data = super::reference_cache::shape_load(builder, word, receiver, data_offset);
                 let value = builder.ins().load(
                     physical_cranelift_type(element.kind, word),
                     MemFlagsData::trusted(),

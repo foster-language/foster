@@ -158,6 +158,8 @@ pub(super) fn lower_binary(
     }
     let result = match operator {
         BinaryOp::Add | BinaryOp::Subtract | BinaryOp::Multiply => {
+            let loc = builder.srcloc();
+            builder.set_srcloc(super::overflow_branch::check_location());
             let pair = match operator {
                 BinaryOp::Add => builder.ins().sadd_overflow(left, right),
                 BinaryOp::Subtract => builder.ins().ssub_overflow(left, right),
@@ -174,6 +176,7 @@ pub(super) fn lower_binary(
                 detail,
                 limit,
             )?;
+            builder.set_srcloc(loc);
             pair.0
         }
         BinaryOp::Divide => {

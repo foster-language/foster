@@ -120,6 +120,9 @@ impl<'a> NativeBuilder<'a> {
 
     pub fn finish(mut self, module: &mut PhysicalModule, id: FuncId) {
         self.reference_facts.disable_merges = module.disable_poll_registers;
+        if self.context_is_shared {
+            self.memory_effects.shared_state = self.failure_state;
+        }
         let facts = self.finalize(module.target_config());
         assert!(module.analysis_facts.insert(id, facts).is_none());
     }

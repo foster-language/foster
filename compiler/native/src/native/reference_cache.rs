@@ -1,6 +1,7 @@
 //! SSA caches for explicit reference accesses and immutable Bytes header reads.
 //! Mutable slots use write-through stores and explicit native memory effects.
 //! Unknown calls, overlapping writes and reentry remain barriers.
+mod shape_calls;
 use super::*;
 use cranelift_codegen::{
     dominator_tree::DominatorTree,
@@ -13,9 +14,12 @@ pub(super) struct Facts {
     pub loads: HashSet<Inst>,
     pub stores: HashSet<Inst>,
     pub immutable: HashSet<Inst>,
+    pub shape: HashSet<Inst>,
+    pub handles: HashSet<Inst>,
     pub polls: Vec<PollJoin>,
     pub poll_calls: HashSet<Inst>,
     seeds: HashMap<ClifBlock, Cache>,
+    verified_seeds: HashMap<ClifBlock, Cache>,
     stack_prepared: bool,
     pub disable_merges: bool,
     #[cfg(test)]
@@ -37,6 +41,8 @@ impl Facts {
             &mut self.loads,
             &mut self.stores,
             &mut self.immutable,
+            &mut self.shape,
+            &mut self.handles,
             &mut self.poll_calls,
         ] {
             set.retain(|inst| function.layout.inst_block(*inst).is_some());
@@ -49,6 +55,10 @@ impl Facts {
         let live = |v| super::physical_cfg::live_value(function, v);
         self.stable_borrows.retain(|v, _| live(*v));
         self.private_homes.retain(|v| live(*v));
+        self.verified_seeds.retain(|block, cache| {
+            cache.retain(|slot, value| live(slot.base) && live(*value));
+            function.layout.is_block_inserted(*block)
+        });
         self.seeds.retain(|block, cache| {
             cache.retain(|slot, value| live(slot.base) && live(*value));
             function.layout.is_block_inserted(*block)
@@ -69,6 +79,35 @@ pub(super) fn mutable_load(
         unreachable!()
     };
     builder.reference_facts.loads.insert(inst);
+    value
+}
+
+/// Only private, owned collection headers qualify; element values remain mutable.
+pub(super) fn shape_load(
+    builder: &mut FunctionBuilder<'_>,
+    ty: ClifType,
+    object: ClifValue,
+    offset: u32,
+) -> ClifValue {
+    let value = mutable_load(builder, ty, object, offset);
+    let ValueDef::Result(inst, _) = builder.func.dfg.value_def(value) else {
+        unreachable!()
+    };
+    builder.reference_facts.shape.insert(inst);
+    value
+}
+
+pub(super) fn shape_handle_load(
+    builder: &mut FunctionBuilder<'_>,
+    ty: ClifType,
+    object: ClifValue,
+    offset: u32,
+) -> ClifValue {
+    let value = shape_load(builder, ty, object, offset);
+    let ValueDef::Result(inst, _) = builder.func.dfg.value_def(value) else {
+        unreachable!()
+    };
+    builder.reference_facts.handles.insert(inst);
     value
 }
 
@@ -101,6 +140,7 @@ struct Available {
     outgoing: HashMap<ClifBlock, Cache>,
     replacements: HashMap<Inst, ClifValue>,
     canonical: HashMap<ClifValue, ClifValue>,
+    before_calls: HashMap<Inst, Cache>,
 }
 
 fn available(
@@ -172,6 +212,48 @@ fn available(
             .flatten()
             .unwrap_or(v)
     };
+    let shape_slots = facts
+        .shape
+        .iter()
+        .filter_map(|inst| {
+            if function.layout.inst_block(*inst).is_none() {
+                return None;
+            }
+            let InstructionData::Load { arg, offset, .. } = function.dfg.insts[*inst] else {
+                return None;
+            };
+            Some(Slot {
+                base: canonical(arg),
+                offset: offset.into(),
+                ty: function.dfg.value_type(function.dfg.first_result(*inst)),
+                immutable: false,
+            })
+        })
+        .collect::<HashSet<_>>();
+    let header_slots = facts
+        .shape
+        .difference(&facts.handles)
+        .filter_map(|inst| {
+            if function.layout.inst_block(*inst).is_none() {
+                return None;
+            }
+            let InstructionData::Load { arg, offset, .. } = function.dfg.insts[*inst] else {
+                return None;
+            };
+            Some(Slot {
+                base: canonical(arg),
+                offset: offset.into(),
+                ty: function.dfg.value_type(function.dfg.first_result(*inst)),
+                immutable: false,
+            })
+        })
+        .collect::<HashSet<_>>();
+    let frame_writes = if shape_slots.is_empty() {
+        HashSet::new()
+    } else {
+        super::storage_effects::frame_writes(function)
+    };
+    let mut before_calls = HashMap::new();
     let cfg = ControlFlowGraph::with_function(function);
     let dom = DominatorTree::with_function(function, &cfg);
     let dominates = |value, inst| match function.dfg.value_def(value) {
@@ -235,9 +317,23 @@ fn available(
                     cache.retain(|slot, _| slot.base != *parameter);
                 }
             }
+            if let Some(seeds) = facts.verified_seeds.get(block) {
+                for (slot, value) in seeds {
+                    cache.insert(
+                        Slot {
+                            base: canonical(slot.base),
+                            ..*slot
+                        },
+                        *value,
+                    );
+                }
+            }
             for inst in function.layout.block_insts(*block) {
                 for result in function.dfg.inst_results(inst) {
                     cache.retain(|slot, _| slot.base != *result);
+                }
+                if effects.shape_tokens.contains_key(&inst) {
+                    before_calls.insert(inst, cache.clone());
                 }
                 match effects.effect(inst) {
                     Some(
@@ -247,6 +343,9 @@ fn available(
                     Some(super::memory_effects::Effect::ValueWrite) => {
                         cache.retain(|slot, _| {
                             slot.immutable
+                                || (shape_slots.contains(slot)
+                                    && effects.element_writes.contains(&inst))
+                                || (header_slots.contains(slot) && frame_writes.contains(&inst))
                                 || private_write_is_disjoint(function, inst, slot, facts, canonical)
                                 || super::memory_effects::disjoint_write(
                                     function,
@@ -273,14 +372,17 @@ fn available(
                                     || (!summary.destruction
                                         && !summary.reentry
                                         && !summary.scheduling
-                                        && effects.disjoint_call(function, inst, slot.base,
-                                            slot.offset, slot.ty, canonical))
+                                        && (effects.disjoint_call(function, inst, slot.base,
+                                            slot.offset, slot.ty, canonical)
+                                            || (shape_slots.contains(slot) && effects.disjoint_shape_call(
+                                                function, inst, slot.base, slot.offset, slot.ty, canonical))))
                             });
                         }
                     }
                     None if super::memory_effects::unknown_barrier(function, inst) => {
                         cache.retain(|slot, _| {
                             slot.immutable
+                                || (header_slots.contains(slot) && frame_writes.contains(&inst))
                                 || (!facts.poll_calls.contains(&inst)
                                     && private_write_is_disjoint(
                                         function, inst, slot, facts, canonical,
@@ -337,6 +439,7 @@ fn available(
     }
     Some(Available {
         outgoing,
+        before_calls,
         replacements,
         canonical: function.dfg.values().map(|v| (v, canonical(v))).collect(),
     })
@@ -381,26 +484,49 @@ pub(super) fn refine(
         prepare_stack_homes(function, facts);
         facts.stack_prepared = true;
     }
-    let Some(values) = available(function, facts, effects) else {
-        return;
-    };
-    // Resolve replacements before detaching definitions. Repair reads are on
-    // successful resumed edges; stores retain their original positions.
-    let instructions = function
-        .layout
-        .blocks()
-        .flat_map(|b| function.layout.block_insts(b))
-        .collect::<Vec<_>>();
-    for inst in instructions {
-        if let Some(value) = values.replacements.get(&inst) {
-            let result = function.dfg.first_result(inst);
-            let value = function.dfg.resolve_aliases(*value);
-            if result == value {
-                continue;
+    refine_loads(function, facts, effects);
+    if !effects.shape_tokens.is_empty() {
+        shape_calls::run(function, facts, effects);
+        refine_loads(function, facts, effects);
+    }
+}
+
+fn refine_loads(
+    function: &mut Function,
+    facts: &mut Facts,
+    effects: &super::memory_effects::Facts,
+) {
+    // One dereference canonicalization can expose its header base. A second
+    // bounded refinement reuses that proof without constructing new cache phis.
+    for pass in 0..2 {
+        let Some(values) = available(function, facts, effects) else {
+            break;
+        };
+        let shape_replacement = values
+            .replacements
+            .keys()
+            .any(|inst| facts.shape.contains(inst));
+        // Resolve replacements before detaching definitions. Repair reads are on
+        // successful resumed edges; stores retain their original positions.
+        let instructions = function
+            .layout
+            .blocks()
+            .flat_map(|b| function.layout.block_insts(b))
+            .collect::<Vec<_>>();
+        for inst in instructions {
+            if let Some(value) = values.replacements.get(&inst) {
+                let result = function.dfg.first_result(inst);
+                let value = function.dfg.resolve_aliases(*value);
+                if result == value {
+                    continue;
+                }
+                function.dfg.clear_results(inst);
+                function.dfg.change_to_alias(result, value);
+                function.layout.remove_inst(inst);
             }
-            function.dfg.clear_results(inst);
-            function.dfg.change_to_alias(result, value);
-            function.layout.remove_inst(inst);
+        }
+        if pass == 1 || !shape_replacement {
+            break;
         }
     }
 }
@@ -1245,5 +1371,77 @@ func main() -> Int {
         assert_ne!(resolved[3], resolved[4]);
         assert_eq!(resolved[2], resolved[5]);
         assert_eq!(resolved[6], input);
+    }
+    #[test]
+    fn collection_shape_cache_requires_exact_header_and_call_proofs() {
+        use super::super::memory_effects::{CallWrite, Effect, Facts as Effects};
+        for case in 0..11 {
+            let mut function = Function::new();
+            function.signature = ClifSignature::new(CallConv::SystemV);
+            function.signature.params = vec![AbiParam::new(types::I64); 2];
+            function.signature.returns.push(AbiParam::new(types::I64));
+            let mut frontend = FunctionBuilderContext::new();
+            let mut facts = Facts::default();
+            let mut effects = Effects::default();
+            let (first, second);
+            {
+                let mut b = cranelift_frontend::FunctionBuilder::new(&mut function, &mut frontend);
+                let entry = b.create_block();
+                b.append_block_params_for_function_params(entry);
+                b.switch_to_block(entry);
+                let p = b.block_params(entry).to_vec();
+                first = b.ins().load(types::I64, MemFlagsData::trusted(), p[0], 0);
+                let ValueDef::Result(first_inst, _) = b.func.dfg.value_def(first) else {
+                    unreachable!()
+                };
+                facts.loads.insert(first_inst);
+                if case != 1 {
+                    facts.shape.insert(first_inst);
+                }
+                let signature = b.import_signature(ClifSignature::new(CallConv::SystemV));
+                let call = b.ins().call_indirect(signature, p[1], &[]);
+                let mut summary = FunctionSummary::default();
+                summary.mutation = true;
+                summary.reentry = case == 6;
+                summary.destruction = case == 7;
+                summary.scheduling = case == 8;
+                summary.failure = case == 10;
+                if case != 5 {
+                    effects.record(call, Effect::Call(summary));
+                }
+                if case != 9 {
+                    let writes = match case {
+                        2..=4 => vec![CallWrite {
+                            base: if case == 4 { p[1] } else { p[0] },
+                            offset: if case == 2 { 0 } else { 8 },
+                            bytes: 8,
+                        }],
+                        _ => vec![],
+                    };
+                    effects.shape_call_writes.insert(call, writes);
+                }
+                second = b.ins().load(types::I64, MemFlagsData::trusted(), p[0], 0);
+                let ValueDef::Result(second_inst, _) = b.func.dfg.value_def(second) else {
+                    unreachable!()
+                };
+                facts.loads.insert(second_inst);
+                if case != 1 {
+                    facts.shape.insert(second_inst);
+                }
+                b.ins().return_(&[second]);
+                b.seal_all_blocks();
+                let isa = cranelift_native::builder()
+                    .unwrap()
+                    .finish(settings::Flags::new(settings::builder()))
+                    .unwrap();
+                b.finalize(isa.frontend_config());
+            }
+            run(&mut function, &mut facts, &effects);
+            assert_eq!(
+                function.dfg.resolve_aliases(first) == function.dfg.resolve_aliases(second),
+                matches!(case, 0 | 3 | 10),
+                "case {case}"
+            );
+        }
     }
 }

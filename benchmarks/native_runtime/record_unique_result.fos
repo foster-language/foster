@@ -1,0 +1,24 @@
+type Item {
+    value: Int, text: String
+}
+
+func make(value: Int) -> Item {
+    Item {
+        value, text: "owned"
+    }
+}
+
+func main() -> Int {
+    let index = 0
+    let total = 0
+    while index < 100000 {
+        let item = make(index)
+        item.value = item.value + 1
+        item.value = item.value + 1
+        item.value = item.value + 1
+        item.value = item.value + 1
+        total = total + item.value
+        index = index + 1
+    }
+    total
+}

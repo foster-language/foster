@@ -1,0 +1,17 @@
+import core.list.List
+func replace(items: &List<Int>, value: Int) -> () [reshape items$items] {
+    items.clear()
+    items.push(value)
+}
+func main() -> Int {
+    let items = [0]
+    let index = 0
+    let total = 0
+    while index < 100000 {
+        let size = items.length()
+        replace(items, index)
+        total = total + items[0] + items.length() + size
+        index = index + 1
+    }
+    total
+}

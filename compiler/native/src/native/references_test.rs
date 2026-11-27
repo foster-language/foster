@@ -40,7 +40,9 @@ fn scalar_prefix_and_byte_slice_reject_split_scalars_and_clean_up() {
             ),
         );
         let temp = TemporaryDirectory::create().unwrap();
-        let exe = temp.path.join(format!("scalar-bounds{}", std::env::consts::EXE_SUFFIX));
+        let exe = temp
+            .path
+            .join(format!("scalar-bounds{}", std::env::consts::EXE_SUFFIX));
         link_source(artifact, &exe, options, &source, None).unwrap();
         let output = Command::new(exe).output().unwrap();
         assert!(

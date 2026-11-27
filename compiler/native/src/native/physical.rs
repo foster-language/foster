@@ -180,7 +180,7 @@ pub(super) fn lower(
     prepared: &NativeProgram<'_>,
     options: CompileOptions,
 ) -> Result<PhysicalProgram, FosterError> {
-    lower_impl(prepared, options, true, true, true, true, true, true)
+    lower_impl(prepared, options, true, true, true, true, true, true, true)
 }
 
 #[cfg(test)]
@@ -188,7 +188,9 @@ pub(super) fn without_managed_results(
     prepared: &NativeProgram<'_>,
     options: CompileOptions,
 ) -> Result<PhysicalProgram, FosterError> {
-    lower_impl(prepared, options, false, true, true, false, true, true)
+    lower_impl(
+        prepared, options, false, true, true, false, true, true, true,
+    )
 }
 
 #[cfg(test)]
@@ -196,7 +198,9 @@ pub(super) fn without_scope_arenas(
     prepared: &NativeProgram<'_>,
     options: CompileOptions,
 ) -> Result<PhysicalProgram, FosterError> {
-    lower_impl(prepared, options, true, false, true, false, true, true)
+    lower_impl(
+        prepared, options, true, false, true, false, true, true, true,
+    )
 }
 
 #[cfg(test)]
@@ -204,7 +208,9 @@ pub(super) fn without_callable_specialization(
     prepared: &NativeProgram<'_>,
     options: CompileOptions,
 ) -> Result<PhysicalProgram, FosterError> {
-    lower_impl(prepared, options, true, true, false, false, true, true)
+    lower_impl(
+        prepared, options, true, true, false, false, true, true, true,
+    )
 }
 
 #[cfg(test)]
@@ -212,7 +218,7 @@ pub(super) fn without_call_regions(
     prepared: &NativeProgram<'_>,
     options: CompileOptions,
 ) -> Result<PhysicalProgram, FosterError> {
-    lower_impl(prepared, options, true, true, true, false, true, true)
+    lower_impl(prepared, options, true, true, true, false, true, true, true)
 }
 
 #[cfg(test)]
@@ -220,7 +226,7 @@ pub(super) fn without_bulk_copies(
     prepared: &NativeProgram<'_>,
     options: CompileOptions,
 ) -> Result<PhysicalProgram, FosterError> {
-    lower_impl(prepared, options, true, true, true, true, false, true)
+    lower_impl(prepared, options, true, true, true, true, false, true, true)
 }
 
 #[cfg(test)]
@@ -228,7 +234,15 @@ pub(super) fn without_poll_registers(
     prepared: &NativeProgram<'_>,
     options: CompileOptions,
 ) -> Result<PhysicalProgram, FosterError> {
-    lower_impl(prepared, options, true, true, true, true, true, false)
+    lower_impl(prepared, options, true, true, true, true, true, false, true)
+}
+
+#[cfg(test)]
+pub(super) fn without_uniqueness(
+    prepared: &NativeProgram<'_>,
+    options: CompileOptions,
+) -> Result<PhysicalProgram, FosterError> {
+    lower_impl(prepared, options, true, true, true, true, true, true, false)
 }
 
 fn lower_impl(
@@ -240,6 +254,7 @@ fn lower_impl(
     regions: bool,
     bulk_copies: bool,
     poll_registers: bool,
+    ownership_optimization: bool,
 ) -> Result<PhysicalProgram, FosterError> {
     let compilation = prepared.compilation;
     let program = &prepared.program;
@@ -254,6 +269,11 @@ fn lower_impl(
         .find(|instance| instance.key.function == main && instance.key.substitutions.is_empty())
         .expect("main specialization is reachable");
     let mut flag_builder = settings::builder();
+    if options.optimize && cfg!(target_arch = "x86_64") {
+        flag_builder
+            .enable("machine_code_cfg_info")
+            .map_err(|e| native_error(e.to_string()))?;
+    }
     flag_builder
         .set("is_pic", "true")
         .map_err(|error| native_error(format!("cannot configure Cranelift PIC: {error}")))?;
@@ -504,6 +524,7 @@ fn lower_impl(
     )?;
 
     let backend = NativeBackend {
+        ownership_optimization: options.optimize && ownership_optimization,
         fixed_windows: options.optimize,
         bulk_copies: options.optimize && bulk_copies,
         call_regions: &call_regions,
