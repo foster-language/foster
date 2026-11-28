@@ -285,8 +285,19 @@ pub(super) fn lower_native_ir(
         let start = window.as_ref().map_or(end, |plan| plan.start);
         let mut fast = None;
         let mut join = None;
+        let mut checked_loop = None;
         // Emit the ordinary prefix once, then both versions of the eligible suffix.
         for position in 0..end + (end - start) {
+            if position == 1
+                && backend.fixed_windows
+                && window.is_none()
+                && pointer_type == types::I64
+                && homes.is_empty()
+                && referenced_homes.is_empty()
+            {
+                checked_loop =
+                    super::checked_record_loop::enter(builder, prepared, index, &mut values, backend);
+            }
             if position == start
                 && let Some(plan) = &window
             {
@@ -461,7 +472,16 @@ pub(super) fn lower_native_ir(
             let specialized = fast
                 .as_ref()
                 .and_then(|path| path.lower(builder, &instruction.instruction, &values));
-            let result = if uniqueness.copies.contains(&(index, instruction_index)) {
+            let cached = checked_loop.as_ref().and_then(|plan| {
+                instruction
+                    .destinations()
+                    .first()
+                    .and_then(|value| plan.bindings.get(value))
+                    .copied()
+            });
+            let result = if let Some(value) = cached {
+                Some(value)
+            } else if uniqueness.copies.contains(&(index, instruction_index)) {
                 let ir::Instruction::Portable(ir::PortableInstruction::CopyOnWrite {
                     source, ..
                 }) = instruction.instruction
@@ -610,6 +630,9 @@ pub(super) fn lower_native_ir(
             && super::row_search::emit(builder, prepared, index, &blocks, &values, backend)
         {
             continue;
+        }
+        if let Some(plan) = checked_loop {
+            plan.finish(builder, &values);
         }
         lower_native_terminator(builder, &block.terminator, &blocks, &values);
     }

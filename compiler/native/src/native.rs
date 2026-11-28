@@ -41,6 +41,7 @@ use crate::vm;
 
 pub mod abi;
 mod affine_window;
+mod checked_record_loop;
 mod buffers;
 mod bulk_copy;
 mod c_arguments;

@@ -67,6 +67,7 @@ pub(super) struct NativeBuilder<'a> {
     pub region_layouts: HashSet<LayoutId>,
     pub check_facts: super::check_elimination::FailureFacts,
     pub reference_facts: super::reference_cache::Facts,
+    pub loop_headers: HashMap<ClifValue, (ClifValue, ClifValue)>,
     pub memory_effects: super::memory_effects::Facts,
 }
 
@@ -114,6 +115,7 @@ impl<'a> NativeBuilder<'a> {
             region_layouts: HashSet::new(),
             check_facts: Default::default(),
             reference_facts: Default::default(),
+            loop_headers: Default::default(),
             memory_effects: Default::default(),
         }
     }

@@ -30,6 +30,12 @@ pub(super) fn native_reference_receiver(
             // Typed collection bindings cannot be overwritten by primitive
             // element writes. Pointer-element replacement remains a barrier.
             super::reference_cache::shape_handle_load(builder, word, value, 0)
+        } else if matches!(ty, NativeType::Object(id)
+            if matches!(backend.ir.layouts.get(id).kind, LayoutKind::Record { .. }))
+        {
+            // Repeated field accesses borrow the same record slot until a
+            // potentially aliasing write or reentry invalidates its contents.
+            super::reference_cache::mutable_load(builder, word, value, 0)
         } else {
             builder.ins().load(word, MemFlagsData::trusted(), value, 0)
         };
