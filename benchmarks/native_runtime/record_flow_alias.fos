@@ -1,0 +1,18 @@
+type Item {
+    value: Int, text: String
+}
+func main() -> Int {
+    let index = 0
+    let total = 0
+    while index < 100000 {
+        let item = Item {
+            value: index, text: "owned"
+        }
+        let snapshot = & item
+        item.value = item.value + 1
+        assert(snapshot.value == index + 1)
+        total = total + item.value
+        index = index + 1
+    }
+    total
+}

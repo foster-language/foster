@@ -1,0 +1,895 @@
+{
+  "runId": "ff4b9f0a46ae",
+  "nativePath": "/home/jason/.cargo/bin:/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin:/home/jason/.cache/foster-cross-20261129/tools/koka/bin:/home/jason/.cache/foster-cross-20261129:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "cpu": "AMD Ryzen 5 4500 6-Core Processor",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "iterations": 20000000,
+  "arguments": {
+    "source": "/home/jason/.cache/foster-cross-20261129/src",
+    "work": "/home/jason/.cache/foster-cross-20261129/out-native",
+    "foster": "/home/jason/.cache/foster-cross-20261129/foster-native",
+    "swift": "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+    "koka": "/home/jason/.cache/foster-cross-20261129/tools/koka/bin/koka",
+    "rust": "/home/jason/.cargo/bin/rustc",
+    "prepare_only": true,
+    "measure_only": false
+  },
+  "versions": {
+    "fosterBuildRust": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "rust": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "swift": "Swift version 6.4.3 (swift-6.4.3-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+    "koka": "Koka 3.2.9, 05:27:08 Sep 18 2026 (ghc release version)\nversion: 3.2.9\nbin    : /home/jason/.cache/foster-cross-20261129/tools/koka/bin\nlib    : /home/jason/.cache/foster-cross-20261129/tools/koka/lib/koka/v3.2.9\nshare  : /home/jason/.cache/foster-cross-20261129/tools/koka/share/koka/v3.2.9\noutput : .koka/v3.2.9-ubuntu/gcc-debug-746058\ncc     : /usr/bin/gcc\nflags  : 746058\nCopyright 2019-2024, Microsoft Research, Daan Leijen, and others.\nThis program is free software; see the source for copying conditions.\nThis program is distributed in the hope that it will be useful,\nbut without any warranty; without even the implied warranty\nof merchantability or fitness for a particular purpose.",
+    "gcc": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0\nCopyright (C) 2021 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+  },
+  "sources": {
+    "/home/jason/.cache/foster-cross-20261129/src/scalar.fos": "531ffa4abf40b614ddedf21b000bc90b81928847519cd785035709abf31131a9",
+    "/home/jason/.cache/foster-cross-20261129/src/scalar.rs": "c15f0dfa45d31ea13ffbd6f5bfe6200a0ce1f67e7cd468381589a6a90e23f5db",
+    "/home/jason/.cache/foster-cross-20261129/src/scalar.swift": "0d3c444f59f742f2926095db0d0183018d202250c698587d993f95f570d8f434",
+    "/home/jason/.cache/foster-cross-20261129/src/scalar.kk": "786f2a457cafc304d47bff06cac9ae0e35647da6b0589c3afcf2fac056d3394d",
+    "/home/jason/.cache/foster-cross-20261129/src/borrow_branch.fos": "332eed996ad03faba369647e6c06e7be38ed6e67128eef5994f9159157806cb9",
+    "/home/jason/.cache/foster-cross-20261129/src/borrow_branch.rs": "e88074691c0ad4e890874e248dea8311587d50203ac93223dcb42e36a9705688",
+    "/home/jason/.cache/foster-cross-20261129/src/borrow_branch.swift": "8fb598782127ee1edd7744d9c915592ae32fa1da3144f9fdae4d9195de9d3361",
+    "/home/jason/.cache/foster-cross-20261129/src/borrow-branch.kk": "f4034385fced8ddf3e7558e2c96598b19b837aadf61cc3b191b245484f223096",
+    "/home/jason/.cache/foster-cross-20261129/src/owned_update.fos": "fa1501096532a4497c13c364fec0e7824922ff924bc3e11e8e2973a465efbd0a",
+    "/home/jason/.cache/foster-cross-20261129/src/owned_update.rs": "590c3516f162dc7f22c26e4bd6ead3d6431f230c80c01ea5f452a4cf5c4ed57d",
+    "/home/jason/.cache/foster-cross-20261129/src/owned_update.swift": "1f4cd0a9a3c5cf6f8fe5023f1f245f8bd4ba7d1650142805389d5e90320861ed",
+    "/home/jason/.cache/foster-cross-20261129/src/owned-update.kk": "222b09070edca54cf2f0fb486d034c3548660ad0b602dae747048362450cc7e2",
+    "/home/jason/.cache/foster-cross-20261129/src/vector_update.fos": "e45d827e4bf4a22941ffa5d23c19ccc67ac6b5f83c433d56feb880443d4b189a",
+    "/home/jason/.cache/foster-cross-20261129/src/vector_update.rs": "60f55f3f2990413d6684a017a59887291799510166c16bd5826203084ad805a5",
+    "/home/jason/.cache/foster-cross-20261129/src/vector_update.swift": "7236e2dab5b63591a51a3a1a57f718094573354095edccf19c8352220823963e",
+    "/home/jason/.cache/foster-cross-20261129/src/vector-update.kk": "667880a9fd5c8bfe199cfbf104c51e28836dba49087050d21694807adf00f9a0"
+  },
+  "cases": {
+    "scalar": {
+      "foster": {
+        "warmBuildMs": 3504.541621,
+        "buildMs": [
+          2801.170655,
+          2764.320917,
+          2769.332928,
+          2757.307311,
+          2777.296908
+        ],
+        "runtimeMs": [
+          89.069241,
+          89.943171,
+          89.586129,
+          87.280828,
+          88.404839,
+          88.125661,
+          87.811634,
+          90.695811,
+          88.572869,
+          88.168687,
+          88.035061,
+          91.509966
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/foster-native",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/out-native/sources/foster/scalar-runf988ea95bae6-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/out-native/scalar-foster"
+        ],
+        "executableSha256": "87f9b6dbaed5482f2b58dcb3732e549c4ee3153f80d516f90464f4e31aa6ecf2",
+        "medianBuildMs": 2769.332928,
+        "medianRuntimeMs": 88.488854,
+        "fosterRuntimeRatio": 1.0,
+        "fosterBuildRatio": 1.0
+      },
+      "rust": {
+        "warmBuildMs": 113.229026,
+        "buildMs": [
+          103.549724,
+          100.932721,
+          101.417235,
+          105.1597,
+          99.645558
+        ],
+        "runtimeMs": [
+          75.156196,
+          75.198094,
+          77.379866,
+          74.93988,
+          74.488928,
+          75.348332,
+          74.707839,
+          74.94657,
+          74.759346,
+          75.860838,
+          74.778216,
+          75.050132
+        ],
+        "command": [
+          "/home/jason/.cargo/bin/rustc",
+          "--crate-name",
+          "cross_bench",
+          "--edition=2024",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "overflow-checks=yes",
+          "/home/jason/.cache/foster-cross-20261129/out-native/sources/rust/scalar-runf988ea95bae6-sample4.rs",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/out-native/scalar-rust"
+        ],
+        "executableSha256": "f205611845f42c85dba34335b6c240ed41020b5f2583bc12fce1fdb4ab3ec42b",
+        "medianBuildMs": 101.417235,
+        "medianRuntimeMs": 74.998351,
+        "fosterRuntimeRatio": 1.1798773282361903,
+        "fosterBuildRatio": 27.306334352341587
+      },
+      "swift": {
+        "warmBuildMs": 702.644593,
+        "buildMs": [
+          371.099583,
+          367.49297,
+          368.593348,
+          372.437283,
+          369.900072
+        ],
+        "runtimeMs": [
+          77.386979,
+          76.895106,
+          77.003829,
+          77.149914,
+          76.973215,
+          77.092081,
+          77.17,
+          77.629447,
+          76.71236,
+          76.751593,
+          77.100729,
+          77.168328
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+          "-O",
+          "-whole-module-optimization",
+          "/home/jason/.cache/foster-cross-20261129/out-native/sources/swift/scalar-runf988ea95bae6-sample4.swift",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/out-native/scalar-swift"
+        ],
+        "executableSha256": "d52147c499d7781959b74f497975ecd7f2aa6114194fe4bba04bb36c2b0cedd5",
+        "medianBuildMs": 369.900072,
+        "medianRuntimeMs": 77.096405,
+        "fosterRuntimeRatio": 1.147768874566849,
+        "fosterBuildRatio": 7.486705566253579
+      },
+      "koka": {
+        "warmBuildMs": 7871.588818,
+        "buildMs": [
+          1586.474322,
+          1626.681444,
+          1646.551686,
+          1540.298312,
+          1574.753509
+        ],
+        "runtimeMs": [
+          115.554143,
+          116.108662,
+          115.301235,
+          115.124196,
+          115.240157,
+          115.351696,
+          115.592692,
+          115.225603,
+          115.551388,
+          115.53536,
+          116.327474,
+          116.158686
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/koka/bin/koka",
+          "-O2",
+          "--no-debug",
+          "--cc=gcc",
+          "--builddir=/home/jason/.cache/foster-cross-20261129/out-native/koka-cache",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/out-native/scalar-koka",
+          "scalar-runf988ea95bae6-sample4.kk"
+        ],
+        "executableSha256": "04efe5463b3b92ecc0da4817a53f54fa4b85d035e70706578034c1d3f4fd9b85",
+        "medianBuildMs": 1586.474322,
+        "medianRuntimeMs": 115.543374,
+        "fosterRuntimeRatio": 0.7658496626556881,
+        "fosterBuildRatio": 1.7455895059863438
+      }
+    },
+    "borrow_branch": {
+      "foster": {
+        "warmBuildMs": 2891.108086,
+        "buildMs": [
+          2815.917949,
+          2821.075061,
+          2856.333077,
+          2795.964014,
+          2770.164103
+        ],
+        "runtimeMs": [
+          220.54595,
+          226.337207,
+          224.57173,
+          224.03038,
+          225.086273,
+          221.98673,
+          224.861937,
+          224.843023,
+          221.62194,
+          226.401877,
+          222.056157,
+          227.23679
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/foster-native",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/out-native/sources/foster/borrow-branch-runf988ea95bae6-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/out-native/borrow_branch-foster"
+        ],
+        "executableSha256": "f76638ae383667cff929119bc5c6b80f0eb14c1911aa0c5691f0ba435936150d",
+        "medianBuildMs": 2815.917949,
+        "medianRuntimeMs": 224.7073765,
+        "fosterRuntimeRatio": 1.0,
+        "fosterBuildRatio": 1.0
+      },
+      "rust": {
+        "warmBuildMs": 117.907192,
+        "buildMs": [
+          115.048459,
+          113.806558,
+          108.558858,
+          111.556669,
+          109.870234
+        ],
+        "runtimeMs": [
+          130.166921,
+          127.779746,
+          129.806258,
+          131.237209,
+          131.934131,
+          128.045809,
+          133.283549,
+          128.673598,
+          129.791078,
+          128.684869,
+          131.081018,
+          130.672079
+        ],
+        "command": [
+          "/home/jason/.cargo/bin/rustc",
+          "--crate-name",
+          "cross_bench",
+          "--edition=2024",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "overflow-checks=yes",
+          "/home/jason/.cache/foster-cross-20261129/out-native/sources/rust/borrow-branch-runf988ea95bae6-sample4.rs",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/out-native/borrow_branch-rust"
+        ],
+        "executableSha256": "eea156d8767ab297d2609152a9cae7a5d1851a988ce99f0fe0c436e298f9c0c5",
+        "medianBuildMs": 111.556669,
+        "medianRuntimeMs": 129.9865895,
+        "fosterRuntimeRatio": 1.7286966091221279,
+        "fosterBuildRatio": 25.242040428797672
+      },
+      "swift": {
+        "warmBuildMs": 395.436921,
+        "buildMs": [
+          389.490788,
+          384.926114,
+          394.862638,
+          386.632353,
+          381.819574
+        ],
+        "runtimeMs": [
+          79.319713,
+          79.604458,
+          79.856453,
+          80.33167,
+          80.30861,
+          79.596623,
+          79.394613,
+          79.658474,
+          80.059388,
+          81.624638,
+          82.493714,
+          80.216361
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+          "-O",
+          "-whole-module-optimization",
+          "/home/jason/.cache/foster-cross-20261129/out-native/sources/swift/borrow-branch-runf988ea95bae6-sample4.swift",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/out-native/borrow_branch-swift"
+        ],
+        "executableSha256": "b2b51e3c08dfdfd46d62a1ac4124e10ac210e44211d71af626724589c4178adb",
+        "medianBuildMs": 386.632353,
+        "medianRuntimeMs": 79.9579205,
+        "fosterRuntimeRatio": 2.8103204172249576,
+        "fosterBuildRatio": 7.283192746676324
+      },
+      "koka": {
+        "warmBuildMs": 1590.144417,
+        "buildMs": [
+          1629.462927,
+          1613.080997,
+          1746.183758,
+          1634.311002,
+          1592.987111
+        ],
+        "runtimeMs": [
+          321.450431,
+          324.902699,
+          326.773442,
+          324.997948,
+          323.552451,
+          322.336673,
+          325.290776,
+          325.181567,
+          323.464744,
+          324.284562,
+          326.122708,
+          323.840263
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/koka/bin/koka",
+          "-O2",
+          "--no-debug",
+          "--cc=gcc",
+          "--builddir=/home/jason/.cache/foster-cross-20261129/out-native/koka-cache",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/out-native/borrow_branch-koka",
+          "borrow-branch-runf988ea95bae6-sample4.kk"
+        ],
+        "executableSha256": "b30b82f57dd31b678a45fead5d88730acb51bd948a6c5badf5d5c16963d1bd30",
+        "medianBuildMs": 1629.462927,
+        "medianRuntimeMs": 324.5936305,
+        "fosterRuntimeRatio": 0.692272907986098,
+        "fosterBuildRatio": 1.7281264288622873
+      }
+    },
+    "owned_update": {
+      "foster": {
+        "warmBuildMs": 2853.247276,
+        "buildMs": [
+          2782.774348,
+          2820.259386,
+          2848.554668,
+          2791.360547,
+          2783.720949
+        ],
+        "runtimeMs": [
+          136.532395,
+          136.503404,
+          136.189766,
+          136.28745,
+          136.615052,
+          138.016466,
+          135.615002,
+          135.602936,
+          140.261017,
+          137.830969,
+          139.080863,
+          137.54777
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/foster-native",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/out-native/sources/foster/owned-update-runf988ea95bae6-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/out-native/owned_update-foster"
+        ],
+        "executableSha256": "b449246d2828f88a70aeb638605504ff9fc9390e4dbe84830b318485dc8235ee",
+        "medianBuildMs": 2791.360547,
+        "medianRuntimeMs": 136.5737235,
+        "fosterRuntimeRatio": 1.0,
+        "fosterBuildRatio": 1.0
+      },
+      "rust": {
+        "warmBuildMs": 111.833486,
+        "buildMs": [
+          107.06407,
+          109.924095,
+          111.112044,
+          110.76952,
+          111.852202
+        ],
+        "runtimeMs": [
+          75.562569,
+          76.03468,
+          76.059187,
+          76.445643,
+          75.827934,
+          75.973138,
+          75.565031,
+          75.763057,
+          77.327009,
+          77.248499,
+          77.017015,
+          77.189898
+        ],
+        "command": [
+          "/home/jason/.cargo/bin/rustc",
+          "--crate-name",
+          "cross_bench",
+          "--edition=2024",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "overflow-checks=yes",
+          "/home/jason/.cache/foster-cross-20261129/out-native/sources/rust/owned-update-runf988ea95bae6-sample4.rs",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/out-native/owned_update-rust"
+        ],
+        "executableSha256": "e99a5b226f128fc93d86d7bcc0d031ad443a33c6bbc4bbc5adcf70143e7260e6",
+        "medianBuildMs": 110.76952,
+        "medianRuntimeMs": 76.0469335,
+        "fosterRuntimeRatio": 1.7959136182657518,
+        "fosterBuildRatio": 25.199716916711385
+      },
+      "swift": {
+        "warmBuildMs": 378.934094,
+        "buildMs": [
+          378.404192,
+          381.428873,
+          380.148305,
+          375.879746,
+          378.777783
+        ],
+        "runtimeMs": [
+          78.279482,
+          77.516412,
+          78.758759,
+          77.75393,
+          77.477894,
+          80.487893,
+          77.241456,
+          77.5525,
+          81.954442,
+          79.050447,
+          78.696746,
+          78.615012
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+          "-O",
+          "-whole-module-optimization",
+          "/home/jason/.cache/foster-cross-20261129/out-native/sources/swift/owned-update-runf988ea95bae6-sample4.swift",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/out-native/owned_update-swift"
+        ],
+        "executableSha256": "eb7ecc6d4d044756585643168f06e3a0408958c68d14a56721c801818e836652",
+        "medianBuildMs": 378.777783,
+        "medianRuntimeMs": 78.447247,
+        "fosterRuntimeRatio": 1.7409626050994498,
+        "fosterBuildRatio": 7.369388259500955
+      },
+      "koka": {
+        "warmBuildMs": 1678.07795,
+        "buildMs": [
+          1597.727908,
+          1682.930996,
+          1631.944356,
+          1609.933841,
+          1610.168639
+        ],
+        "runtimeMs": [
+          161.822077,
+          161.059169,
+          160.991559,
+          167.408851,
+          162.015761,
+          162.980027,
+          164.146087,
+          160.601453,
+          166.29418,
+          164.340204,
+          165.681165,
+          163.658236
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/koka/bin/koka",
+          "-O2",
+          "--no-debug",
+          "--cc=gcc",
+          "--builddir=/home/jason/.cache/foster-cross-20261129/out-native/koka-cache",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/out-native/owned_update-koka",
+          "owned-update-runf988ea95bae6-sample4.kk"
+        ],
+        "executableSha256": "65bb18d665173fe736f9bf8b45e9cd551265eb502f210802370e706c168613a4",
+        "medianBuildMs": 1610.168639,
+        "medianRuntimeMs": 163.3191315,
+        "fosterRuntimeRatio": 0.8362383650074701,
+        "fosterBuildRatio": 1.7335827312681875
+      }
+    },
+    "vector_update": {
+      "foster": {
+        "warmBuildMs": 2728.886226,
+        "buildMs": [
+          2787.543317,
+          2745.997984,
+          2795.912284,
+          2916.042634,
+          2782.316065
+        ],
+        "runtimeMs": [
+          139.299302,
+          139.361225,
+          135.384604,
+          142.743111,
+          145.24729,
+          144.310036,
+          138.538853,
+          136.120378,
+          140.740319,
+          143.98891,
+          142.68467,
+          134.995608
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/foster-native",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/out-native/sources/foster/vector-update-runf988ea95bae6-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/out-native/vector_update-foster"
+        ],
+        "executableSha256": "f9300e26442ed8d4d3af96740e92be03a87f7d62b6bd1bc9a553b215238995e5",
+        "medianBuildMs": 2787.543317,
+        "medianRuntimeMs": 140.050772,
+        "fosterRuntimeRatio": 1.0,
+        "fosterBuildRatio": 1.0
+      },
+      "rust": {
+        "warmBuildMs": 142.151651,
+        "buildMs": [
+          136.924932,
+          139.747438,
+          138.579459,
+          142.470062,
+          138.56442
+        ],
+        "runtimeMs": [
+          95.56905,
+          97.511861,
+          96.090118,
+          94.727332,
+          98.132879,
+          95.051401,
+          96.102809,
+          94.905165,
+          95.739057,
+          94.622377,
+          94.914372,
+          98.324921
+        ],
+        "command": [
+          "/home/jason/.cargo/bin/rustc",
+          "--crate-name",
+          "cross_bench",
+          "--edition=2024",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "overflow-checks=yes",
+          "/home/jason/.cache/foster-cross-20261129/out-native/sources/rust/vector-update-runf988ea95bae6-sample4.rs",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/out-native/vector_update-rust"
+        ],
+        "executableSha256": "110259972302197f0929d08e440c59423f2869680068dfda8f0b2d824b697dec",
+        "medianBuildMs": 138.579459,
+        "medianRuntimeMs": 95.6540535,
+        "fosterRuntimeRatio": 1.4641383911660366,
+        "fosterBuildRatio": 20.115126275676975
+      },
+      "swift": {
+        "warmBuildMs": 482.209819,
+        "buildMs": [
+          462.729883,
+          469.45672,
+          476.372717,
+          465.184403,
+          461.949891
+        ],
+        "runtimeMs": [
+          98.304262,
+          97.443059,
+          97.05052,
+          97.678168,
+          96.897173,
+          97.561641,
+          99.543197,
+          97.076108,
+          97.539846,
+          97.557074,
+          97.917318,
+          97.088612
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+          "-O",
+          "-whole-module-optimization",
+          "/home/jason/.cache/foster-cross-20261129/out-native/sources/swift/vector-update-runf988ea95bae6-sample4.swift",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/out-native/vector_update-swift"
+        ],
+        "executableSha256": "079659c6777e35e64e22107a63ec6edcc7bb030275f731fb35244fad130924d3",
+        "medianBuildMs": 465.184403,
+        "medianRuntimeMs": 97.54846,
+        "fosterRuntimeRatio": 1.4357045923636311,
+        "fosterBuildRatio": 5.992340454716407
+      },
+      "koka": {
+        "warmBuildMs": 1954.100238,
+        "buildMs": [
+          1963.315918,
+          1913.933015,
+          1935.280508,
+          1975.993826,
+          1945.139598
+        ],
+        "runtimeMs": [
+          1336.077899,
+          1324.077214,
+          1325.802051,
+          1314.675901,
+          1210.13479,
+          1321.843667,
+          1181.408075,
+          1106.486138,
+          1293.248955,
+          1180.251311,
+          1169.163089,
+          1108.488562
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/koka/bin/koka",
+          "-O2",
+          "--no-debug",
+          "--cc=gcc",
+          "--builddir=/home/jason/.cache/foster-cross-20261129/out-native/koka-cache",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/out-native/vector_update-koka",
+          "vector-update-runf988ea95bae6-sample4.kk"
+        ],
+        "executableSha256": "8e852d15d041b3018295a21e50524df8ba59c57a1f4079fb45ac9f344a15d1ce",
+        "medianBuildMs": 1945.139598,
+        "medianRuntimeMs": 1251.6918725,
+        "fosterRuntimeRatio": 0.11188917582430015,
+        "fosterBuildRatio": 1.4330813684869523
+      }
+    }
+  },
+  "fosterDriverSha256": "6c02a2eaa0de0d6b0589647afd40fd645097b3a61980998f1612353aaf03b93d",
+  "expected": {
+    "0": {
+      "scalar": "21475501130970856",
+      "owned_update": "21475501130970856",
+      "borrow_branch": "829998230",
+      "vector_update": "21476610735171695"
+    },
+    "1": {
+      "scalar": "21478711802705435",
+      "owned_update": "21478711802705435",
+      "borrow_branch": "849997949",
+      "vector_update": "21474523238957425"
+    },
+    "3": {
+      "scalar": "21475995603256608",
+      "owned_update": "21475995603256608",
+      "borrow_branch": "890003630",
+      "vector_update": "21474138618677309"
+    }
+  },
+  "measurementRunId": "f988ea95bae6",
+  "date": "2026-11-29",
+  "fosterSourceHead": "37645179fa5c50b3ae9058ba533490a123b104ff",
+  "preservedStartingFiles": {
+    "benchmarks/harnesses/borrowed_callees.cjs": "82b5191935e17f620743a0a8b1d7f46c7232a004c9322a99facfa18fb40b376f",
+    "benchmarks/harnesses/index_ranges.cjs": "26a20ea0d30ed8b4dd6bb649e67b1ea35b0bb697539b19bdeae025a599a33125",
+    "benchmarks/harnesses/unique_callees.cjs": "4662f02b38108348b18e5e17946a984d62d8d6cb1d1c24cf0d8c288489cbcf55",
+    "benchmarks/harnesses/uniqueness_flow.cjs": "8e962f7acf8fc853e097977ad1c76fce312709874e8882a45eb1eee46e417c80",
+    "benchmarks/native_runtime/borrow_branch.fos": "402953ab24beefe618fc043035125e0f1a36cf42707e7f273157b492ab5276a8",
+    "benchmarks/native_runtime/borrow_call.fos": "7eda8938169982bf5182ea357c3c87b07c85b73c38829d937e10b445e42bd714",
+    "benchmarks/native_runtime/borrow_callback.fos": "7f24a889a82fc66543519f7a268d0a123f7d4911485c13bbaa1ef41f51b6e3e0",
+    "benchmarks/native_runtime/range_alias.fos": "3935242710887cb2c471fd3b2b5265caa84c28d38b4ec8a1639918d3578d6e3f",
+    "benchmarks/native_runtime/range_constant.fos": "4c5d37f35c8abeb87d63a99b5a12d0f400f2017c0fff39963cc7e3f1e1662084",
+    "benchmarks/native_runtime/range_guarded.fos": "ac43b97ea85d2ddde155a435083abc7f31f007a33bdc496226a1c45029157f07",
+    "benchmarks/native_runtime/record_flow_alias.fos": "853a845d5f1398c3a1c1ae25f511f47dfe6e81938b1c3e7626684f0b7b3744eb",
+    "benchmarks/native_runtime/record_flow_branch.fos": "3de93960038ec6e943e49ab593049089fac416c49b7f87169c2ed7e133a181db",
+    "benchmarks/native_runtime/record_flow_call.fos": "f4f28c69b6a719f49114750d9e3608548a33c41542d0fb058cc1ab12fa78fe5c",
+    "benchmarks/native_runtime/record_flow_call_reuse.fos": "bdc54764cf0fed9eecc5c00e3596146ce57f448b26f38420a31ed4c10e367947",
+    "benchmarks/native_runtime/record_flow_loop.fos": "8d56f24cd58468756253e6cea0b759ba7878478898e201e5328a2b1d6d10920d",
+    "benchmarks/native_runtime/record_unique_call.fos": "08f725a9ebd5bc6e1daca84c0e31279c5e50711ed8cb418618c91686902d906d",
+    "benchmarks/native_runtime/record_unique_call_alloc.fos": "a70c23bb3c4d1c562463818a67ab24a3936521279e91ea5327e8798aa674b4f3",
+    "compiler/native/src/native/borrowed_callees.rs": "3f5479bc5728089b809e442b21d653346818d14f4c5f7855108c90ac4ec53e45",
+    "compiler/native/src/native/borrowed_callees_test.rs": "3ab7c0bf561eb727a2f28322739f4c90ed3693d10a56d9c7c408e0ca44f13686",
+    "compiler/native/src/native/index_ranges_test.rs": "c41de7f5c0da7eb3c01fa58c52eb2e62d268b3a878a4f56b674bf9a3bfe3cd46",
+    "compiler/native/src/native/owned_forwarding.rs": "70cb62b96f53b9a264cf6bc74b75610cd0a44a33082cce1e4a80977d52910641",
+    "compiler/native/src/native/owned_forwarding_test.rs": "d71fe06ea3ae3e3fbd8324f560953a722a04c39e90440b71332268104bf5eacb",
+    "compiler/native/src/native/reference_cache/index_ranges.rs": "2cd29263ec2731a586f1aee43b18e352d5f38747b46647d2384166213969b54e",
+    "compiler/native/src/native/stored_scalar.rs": "7f47554b7070cde0a0070c6589d524f023c66c4b83083bf92cc5fbdd38f5edf3",
+    "compiler/native/src/native/unique_callees.rs": "a0a12e197aace10767a6aab2668de0b15b954d6e30b5fffa8a1255ed8ae2bd33",
+    "compiler/native/src/native/unique_callees_test.rs": "6ad2ee2e2c873ab4190a738ca6a5d58f316a8b7d4fb404bdd75fb44d30b5dd59",
+    "research/results/borrowed-callees-2026-11-28.json": "f6fbb1c0f6eba9d5bd28bfeabeef1dc78b66f7ff18af42a9a752c93d25c7319c",
+    "research/results/borrowed-callees-2026-11-28.md": "c6b93fdd72458b559af2a3ec628fba8d5ceed3088f89a604e3033f9da3904d2e",
+    "research/results/forwarding-fix-2026-11-27.json": "eb68d93b4df4a9f8aed831da4b229727d97d7edcccde170cf58cc6e16abee6ef",
+    "research/results/forwarding-fix-2026-11-27.md": "1222438949df58b2909bb1821e4d81e2c2c309583584a7ec3535beede789cce4",
+    "research/results/index-ranges-2026-11-28.json": "67a889238cefc9fa87dcc09ca599fbf391aaa05a752c8dddd0b8fc7804b72d4d",
+    "research/results/index-ranges-2026-11-28.md": "5643e3982d21b532ad5a019301664a3c26ded4e615944c83dda47dd0cb4466fa",
+    "research/results/unique-callees-2026-11-28.json": "474589236eeb7defc909811171fa6400a1e167f3d136c5b64c3276dced72bdfa",
+    "research/results/unique-callees-2026-11-28.md": "797cefd117ecab9eb30b32aee10e8577ccc90e46463709e441d25a09efbbfa7f",
+    "research/results/uniqueness-flow-2026-11-27.json": "c3c06aba8fb9a77512d229fa86015c7f098b019dd9779504f91daeec24355b32",
+    "research/results/uniqueness-flow-2026-11-27.md": "992a095abbc78bf54d03705353e2d03c65b8e4313c72faf4ed2a3efefeca74f3",
+    "tests/fixtures/programs/native_borrowed_callees.fos": "781a39678e0772ec0c48279a9568f55a566a3b829223cc411ed16110fb356eb9",
+    "tests/fixtures/programs/native_index_ranges.fos": "143cbe446a6209e5de07f7692602d14a4f25a1124ce5afc854bb9e39b387d90f",
+    "tests/fixtures/programs/native_unique_callees.fos": "8df4399c9b4c87336f7b2af41df934a8db45b847920d0835fa203cbf3da1a856",
+    "tests/fixtures/programs/native_uniqueness_flow.fos": "b44f4721c221ad79e8083ba5b3efc4980e6cc4b34d24b9aac59be5eaff9be255",
+    "compiler/native/src/native.rs": "760a1856aecffa84cb8fba870e3ed8e3b8486844ce9f022ff941a74bcc7a4c1c",
+    "compiler/native/src/native/collection_shape_test.rs": "39a6b4bab843adb1445bcde02950219dd397fed3875890b96f247f964c39f674",
+    "compiler/native/src/native/lowering.rs": "d90e6737d844dfa25103a437fea8bfd26b7252969acbdbead78efacc32744a3f",
+    "compiler/native/src/native/physical.rs": "81ad2028fc500c6182ae2cb8117ecbe8318cb0250aaab571ca934533ac70d41a",
+    "compiler/native/src/native/reference_cache.rs": "def97337d1230cda5e6ea313b5b6f3d128466432a8cd513ee5b6f5dcc48905b6",
+    "compiler/native/src/native/reference_cache/shape_calls.rs": "3139a4e3f49c787db7fb410b74fa36eb30228f4f9971b6c664ae53e27d201264",
+    "compiler/native/src/native/runtime.rs": "cc0cc7818537b5277a7f3b9401ee367b53e1eadd648cb5f275d974cf94417487",
+    "compiler/native/src/native/thunks.rs": "ea6c45cc5e8ba0d2afbd12e7c9a03124f2331613db2cea1bbff2601442d26746",
+    "compiler/native/src/native/uniqueness.rs": "bee96cc51ef685f6e04b168fca77b55449a488943c9a974626b5f673e5c746fd",
+    "documentation/native.md": "2802efbcaed994aa4fcb9ec3be6cd775495b1a459a2d503fc04874e861e2873d",
+    "research/README.md": "7d1fd165f92e4614b112c0834f6296bf965b98d573aa1df0293db9864c3fcd80",
+    "tools/profiling/README.md": "38e3c701316d0d5025c1d14b4854451a4109856890db1b1ba0644c8b6c0cb07d"
+  },
+  "protocol": {
+    "buildSamples": 5,
+    "runtimeSamples": 12,
+    "runtimeWarmups": 2,
+    "validationArgumentCounts": [
+      0,
+      1,
+      3
+    ],
+    "freshEntryModulesWithUniqueRunIds": true,
+    "nativeLinuxFilesystem": true,
+    "nativeSourceCheckoutForFoster": true,
+    "nativeOnlyPath": true,
+    "buildsBeforeRuntimeTiming": true,
+    "timingIncludes": "subprocess startup, compilation and linking for build; process startup, output and cleanup for runtime",
+    "coldSetupExcluded": true,
+    "runtimeCacheWarm": true,
+    "measurementMode": "--measure-only after --prepare-only"
+  },
+  "sourceFiles": {
+    "benchmarks/cross_language/borrow-branch.kk": "f4034385fced8ddf3e7558e2c96598b19b837aadf61cc3b191b245484f223096",
+    "benchmarks/cross_language/borrow_branch.fos": "332eed996ad03faba369647e6c06e7be38ed6e67128eef5994f9159157806cb9",
+    "benchmarks/cross_language/borrow_branch.rs": "e88074691c0ad4e890874e248dea8311587d50203ac93223dcb42e36a9705688",
+    "benchmarks/cross_language/borrow_branch.swift": "8fb598782127ee1edd7744d9c915592ae32fa1da3144f9fdae4d9195de9d3361",
+    "benchmarks/cross_language/owned-update.kk": "222b09070edca54cf2f0fb486d034c3548660ad0b602dae747048362450cc7e2",
+    "benchmarks/cross_language/owned_update.fos": "fa1501096532a4497c13c364fec0e7824922ff924bc3e11e8e2973a465efbd0a",
+    "benchmarks/cross_language/owned_update.rs": "590c3516f162dc7f22c26e4bd6ead3d6431f230c80c01ea5f452a4cf5c4ed57d",
+    "benchmarks/cross_language/owned_update.swift": "1f4cd0a9a3c5cf6f8fe5023f1f245f8bd4ba7d1650142805389d5e90320861ed",
+    "benchmarks/cross_language/scalar.fos": "531ffa4abf40b614ddedf21b000bc90b81928847519cd785035709abf31131a9",
+    "benchmarks/cross_language/scalar.kk": "786f2a457cafc304d47bff06cac9ae0e35647da6b0589c3afcf2fac056d3394d",
+    "benchmarks/cross_language/scalar.rs": "c15f0dfa45d31ea13ffbd6f5bfe6200a0ce1f67e7cd468381589a6a90e23f5db",
+    "benchmarks/cross_language/scalar.swift": "0d3c444f59f742f2926095db0d0183018d202250c698587d993f95f570d8f434",
+    "benchmarks/cross_language/vector-update.kk": "667880a9fd5c8bfe199cfbf104c51e28836dba49087050d21694807adf00f9a0",
+    "benchmarks/cross_language/vector-while.kk": "cf868c66154d45b53eb42e4c83756a1439ba6bbd87f83808ea9f4c41746e4b8e",
+    "benchmarks/cross_language/vector_update.fos": "e45d827e4bf4a22941ffa5d23c19ccc67ac6b5f83c433d56feb880443d4b189a",
+    "benchmarks/cross_language/vector_update.rs": "60f55f3f2990413d6684a017a59887291799510166c16bd5826203084ad805a5",
+    "benchmarks/cross_language/vector_update.swift": "7236e2dab5b63591a51a3a1a57f718094573354095edccf19c8352220823963e"
+  },
+  "runnerSha256": "20a5cf884bbaf24100a430edad4c5c71e1161398ec4c2e419c6850072ec50528",
+  "validation": {
+    "mainPrograms": 16,
+    "formulationControlPrograms": 1,
+    "argumentCounts": [
+      0,
+      1,
+      3
+    ],
+    "independentReference": "Python bounded integer recurrence and vector model",
+    "documentationTestsPassed": 2,
+    "compilerSourceEdits": 0,
+    "preservedFileCount": 52,
+    "allWorkloadFilesystemAuditsPassed": true,
+    "rustFormattingPassed": true,
+    "fosterCheckAndFormattingPassed": true,
+    "pythonSyntaxPassed": true,
+    "gitDiffCheckPassed": true
+  },
+  "filesystemAudit": {
+    "fileOperations": 4626,
+    "mountedPathOperations": 0,
+    "mountedSyscallMilliseconds": 0,
+    "tracedNotTimed": true,
+    "remainingMountedCalls": []
+  },
+  "discardedSetupAudit": {
+    "fileOperations": 4773,
+    "mountedPathOperations": 243,
+    "mountedSyscallMilliseconds": 418.3230000000001,
+    "tracedNotTimed": true
+  },
+  "kokaVectorFormulationControl": {
+    "implementation": "higher-order while with mutable scalar variables",
+    "source": "benchmarks/cross_language/vector-while.kk",
+    "sourceSha256": "cf868c66154d45b53eb42e4c83756a1439ba6bbd87f83808ea9f4c41746e4b8e",
+    "koka": {
+      "warmBuildMs": 2839.168857,
+      "buildMs": [
+        2655.420747,
+        2667.436007,
+        2664.077804,
+        2632.671722,
+        2621.685836
+      ],
+      "runtimeMs": [
+        1785.095376,
+        1657.327651,
+        1719.520912,
+        1714.630953,
+        1737.019922,
+        1728.962311,
+        1803.721179,
+        1793.097318,
+        1708.542602,
+        1793.459746,
+        1698.454145,
+        1692.414767
+      ],
+      "command": [
+        "/home/jason/.cache/foster-cross-20261129/tools/koka/bin/koka",
+        "-O2",
+        "--no-debug",
+        "--cc=gcc",
+        "--builddir=/home/jason/.cache/foster-cross-20261129/out/koka-cache",
+        "-o",
+        "/home/jason/.cache/foster-cross-20261129/out/vector_update-koka",
+        "vector-update-sample4.kk"
+      ],
+      "executableSha256": "291206aafcb7d263ab43c932cfefa7c87285fb273c419705cde9df314e036a02",
+      "medianBuildMs": 2655.420747,
+      "medianRuntimeMs": 1724.2416115
+    },
+    "note": "Exploratory earlier batch with inherited PATH; not pooled with final results and not a paired effect estimate."
+  },
+  "filesystemAuditsByWorkload": {
+    "scalar": {
+      "fileOperations": 4622,
+      "mountedPathOperations": 0
+    },
+    "borrow_branch": {
+      "fileOperations": 4627,
+      "mountedPathOperations": 0
+    },
+    "owned_update": {
+      "fileOperations": 4627,
+      "mountedPathOperations": 0
+    },
+    "vector_update": {
+      "fileOperations": 4627,
+      "mountedPathOperations": 0
+    }
+  }
+}

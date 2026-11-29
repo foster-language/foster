@@ -1,0 +1,910 @@
+{
+  "runId": "9f044590f897",
+  "nativePath": "/home/jason/.cargo/bin:/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin:/home/jason/.cache/foster-cross-20261129:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "cpu": "AMD Ryzen 5 4500 6-Core Processor",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "iterations": 20000000,
+  "arguments": {
+    "source": "/home/jason/.cache/foster-cross-20261129/src",
+    "work": "/home/jason/.cache/foster-cross-20261129/unique-inline-out",
+    "foster": "/home/jason/.cache/foster-cross-20261129/unique-inline-fixed",
+    "baseline": "/home/jason/.cache/foster-cross-20261129/unique-inline-baseline",
+    "swift": "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+    "rust": "/home/jason/.cargo/bin/rustc",
+    "prepare_only": true,
+    "measure_only": false
+  },
+  "versions": {
+    "fosterBuildRust": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "rust": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "swift": "Swift version 6.4.3 (swift-6.4.3-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+    "gcc": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0\nCopyright (C) 2021 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+  },
+  "sources": {
+    "/home/jason/.cache/foster-cross-20261129/src/scalar.fos": "531ffa4abf40b614ddedf21b000bc90b81928847519cd785035709abf31131a9",
+    "/home/jason/.cache/foster-cross-20261129/src/scalar.rs": "c15f0dfa45d31ea13ffbd6f5bfe6200a0ce1f67e7cd468381589a6a90e23f5db",
+    "/home/jason/.cache/foster-cross-20261129/src/scalar.swift": "0d3c444f59f742f2926095db0d0183018d202250c698587d993f95f570d8f434",
+    "/home/jason/.cache/foster-cross-20261129/src/borrow_branch.fos": "332eed996ad03faba369647e6c06e7be38ed6e67128eef5994f9159157806cb9",
+    "/home/jason/.cache/foster-cross-20261129/src/borrow_branch.rs": "e88074691c0ad4e890874e248dea8311587d50203ac93223dcb42e36a9705688",
+    "/home/jason/.cache/foster-cross-20261129/src/borrow_branch.swift": "8fb598782127ee1edd7744d9c915592ae32fa1da3144f9fdae4d9195de9d3361",
+    "/home/jason/.cache/foster-cross-20261129/src/owned_update.fos": "fa1501096532a4497c13c364fec0e7824922ff924bc3e11e8e2973a465efbd0a",
+    "/home/jason/.cache/foster-cross-20261129/src/owned_update.rs": "590c3516f162dc7f22c26e4bd6ead3d6431f230c80c01ea5f452a4cf5c4ed57d",
+    "/home/jason/.cache/foster-cross-20261129/src/owned_update.swift": "1f4cd0a9a3c5cf6f8fe5023f1f245f8bd4ba7d1650142805389d5e90320861ed",
+    "/home/jason/.cache/foster-cross-20261129/src/vector_update.fos": "e45d827e4bf4a22941ffa5d23c19ccc67ac6b5f83c433d56feb880443d4b189a",
+    "/home/jason/.cache/foster-cross-20261129/src/vector_update.rs": "60f55f3f2990413d6684a017a59887291799510166c16bd5826203084ad805a5",
+    "/home/jason/.cache/foster-cross-20261129/src/vector_update.swift": "7236e2dab5b63591a51a3a1a57f718094573354095edccf19c8352220823963e"
+  },
+  "cases": {
+    "scalar": {
+      "baseline": {
+        "warmBuildMs": 31869.42432,
+        "buildMs": [
+          2765.644863,
+          1918.658887,
+          1921.754695,
+          1850.451155,
+          1827.943143
+        ],
+        "runtimeMs": [
+          88.655339,
+          89.008235,
+          88.198802,
+          88.855702,
+          88.608953,
+          88.934004,
+          89.767629,
+          89.526535,
+          89.683823,
+          89.303885,
+          90.093367,
+          90.060186
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-baseline",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/sources/baseline/scalar-runcd6421728333-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/scalar-baseline"
+        ],
+        "executableSha256": "9606f3f65ddb4017229a252e9102b46fbaace59e0bfe604fb03ec6533d47e4dc",
+        "medianBuildMs": 1918.658887,
+        "medianRuntimeMs": 89.15606,
+        "runtimeQuartilesMs": [
+          88.80561125,
+          89.15606,
+          89.7047745
+        ]
+      },
+      "foster": {
+        "warmBuildMs": 6228.368795,
+        "buildMs": [
+          2153.128066,
+          1909.150241,
+          1917.030111,
+          1873.140451,
+          1933.247687
+        ],
+        "runtimeMs": [
+          88.504789,
+          90.426738,
+          89.410211,
+          90.891303,
+          90.113681,
+          88.994777,
+          88.887845,
+          89.604646,
+          89.239659,
+          88.694592,
+          88.980422,
+          88.784739
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-fixed",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/sources/foster/scalar-runcd6421728333-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/scalar-foster"
+        ],
+        "executableSha256": "9606f3f65ddb4017229a252e9102b46fbaace59e0bfe604fb03ec6533d47e4dc",
+        "medianBuildMs": 1917.030111,
+        "medianRuntimeMs": 89.11721800000001,
+        "runtimeQuartilesMs": [
+          88.8620685,
+          89.11721800000001,
+          89.73190475
+        ]
+      },
+      "rust": {
+        "warmBuildMs": 451.252354,
+        "buildMs": [
+          130.854394,
+          104.336828,
+          103.458262,
+          100.891215,
+          105.662841
+        ],
+        "runtimeMs": [
+          76.058547,
+          76.134465,
+          75.837645,
+          75.470103,
+          75.516996,
+          75.737809,
+          75.834203,
+          75.476454,
+          76.03848,
+          76.694005,
+          75.68001,
+          76.162119
+        ],
+        "command": [
+          "/home/jason/.cargo/bin/rustc",
+          "--crate-name",
+          "cross_bench",
+          "--edition=2024",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "overflow-checks=yes",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/sources/rust/scalar-runcd6421728333-sample4.rs",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/scalar-rust"
+        ],
+        "executableSha256": "8234c1b693b73ae80f1b04ffda4d17452fc9c9d7d8b046f638e498cff0a808a9",
+        "medianBuildMs": 104.336828,
+        "medianRuntimeMs": 75.835924,
+        "runtimeQuartilesMs": [
+          75.6392565,
+          75.835924,
+          76.0775265
+        ]
+      },
+      "swift": {
+        "warmBuildMs": 2640.46263,
+        "buildMs": [
+          1285.959594,
+          374.872751,
+          375.167301,
+          367.396969,
+          370.622533
+        ],
+        "runtimeMs": [
+          77.791071,
+          78.452949,
+          78.035787,
+          77.710235,
+          77.674968,
+          78.292079,
+          78.006434,
+          77.664993,
+          78.249624,
+          79.219999,
+          78.151255,
+          78.19658
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+          "-O",
+          "-whole-module-optimization",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/sources/swift/scalar-runcd6421728333-sample4.swift",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/scalar-swift"
+        ],
+        "executableSha256": "2a6d664c2aa85213c102789838b99b198fd68fda50c5ec2c2c29390db9d5dad3",
+        "medianBuildMs": 374.872751,
+        "medianRuntimeMs": 78.09352100000001,
+        "runtimeQuartilesMs": [
+          77.77086200000001,
+          78.09352100000001,
+          78.26023775
+        ]
+      }
+    },
+    "borrow_branch": {
+      "baseline": {
+        "warmBuildMs": 5931.26913,
+        "buildMs": [
+          1887.063464,
+          2018.66267,
+          2028.37663,
+          1886.605383,
+          1915.947187
+        ],
+        "runtimeMs": [
+          200.240033,
+          202.226702,
+          200.499638,
+          202.221865,
+          203.843676,
+          200.816004,
+          199.056587,
+          200.995121,
+          200.832255,
+          200.883131,
+          214.123001,
+          214.932918
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-baseline",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/sources/baseline/borrow-branch-runcd6421728333-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/borrow_branch-baseline"
+        ],
+        "executableSha256": "1c8eac6dc6ea14fb907f42aa7a1cfabab983fd5dcad4241cbcf0581e6818a282",
+        "medianBuildMs": 1915.947187,
+        "medianRuntimeMs": 200.939126,
+        "runtimeQuartilesMs": [
+          200.7369125,
+          200.939126,
+          202.6309455
+        ]
+      },
+      "foster": {
+        "warmBuildMs": 9116.245081,
+        "buildMs": [
+          1920.473399,
+          1997.905005,
+          1982.230118,
+          1941.036354,
+          1895.525027
+        ],
+        "runtimeMs": [
+          201.665012,
+          200.774854,
+          200.576098,
+          199.453147,
+          201.305266,
+          200.861409,
+          200.192008,
+          200.948228,
+          200.576808,
+          202.929117,
+          213.390185,
+          214.56972
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-fixed",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/sources/foster/borrow-branch-runcd6421728333-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/borrow_branch-foster"
+        ],
+        "executableSha256": "1c8eac6dc6ea14fb907f42aa7a1cfabab983fd5dcad4241cbcf0581e6818a282",
+        "medianBuildMs": 1941.036354,
+        "medianRuntimeMs": 200.9048185,
+        "runtimeQuartilesMs": [
+          200.5766305,
+          200.9048185,
+          201.98103825
+        ]
+      },
+      "rust": {
+        "warmBuildMs": 475.92072,
+        "buildMs": [
+          114.950532,
+          122.135328,
+          111.900654,
+          114.441705,
+          109.534771
+        ],
+        "runtimeMs": [
+          124.501304,
+          125.601529,
+          124.372191,
+          124.575023,
+          124.189964,
+          126.920699,
+          125.953722,
+          124.503873,
+          124.459827,
+          124.715446,
+          134.676908,
+          132.917877
+        ],
+        "command": [
+          "/home/jason/.cargo/bin/rustc",
+          "--crate-name",
+          "cross_bench",
+          "--edition=2024",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "overflow-checks=yes",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/sources/rust/borrow-branch-runcd6421728333-sample4.rs",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/borrow_branch-rust"
+        ],
+        "executableSha256": "1bfd3aa92e88ecb4be4ea8a1d7c1939b024be4d7793dcb2318623b295c330e7b",
+        "medianBuildMs": 114.441705,
+        "medianRuntimeMs": 124.6452345,
+        "runtimeQuartilesMs": [
+          124.49093475000001,
+          124.6452345,
+          126.19546625000001
+        ]
+      },
+      "swift": {
+        "warmBuildMs": 2197.265706,
+        "buildMs": [
+          391.959619,
+          413.737609,
+          401.90626,
+          388.468502,
+          383.017805
+        ],
+        "runtimeMs": [
+          80.704155,
+          81.171534,
+          80.405227,
+          80.583447,
+          81.808532,
+          81.232905,
+          80.334874,
+          80.687021,
+          81.197569,
+          80.884521,
+          81.884202,
+          86.438111
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+          "-O",
+          "-whole-module-optimization",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/sources/swift/borrow-branch-runcd6421728333-sample4.swift",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/borrow_branch-swift"
+        ],
+        "executableSha256": "93f00f084d06b82728919f6df041a53fb73be0f8ce56c954f2d74aa5ba3dde27",
+        "medianBuildMs": 391.959619,
+        "medianRuntimeMs": 81.02802750000001,
+        "runtimeQuartilesMs": [
+          80.66112749999999,
+          81.02802750000001,
+          81.37681175
+        ]
+      }
+    },
+    "owned_update": {
+      "baseline": {
+        "warmBuildMs": 8556.77004,
+        "buildMs": [
+          1891.87542,
+          1873.292336,
+          1905.841393,
+          1933.06035,
+          1894.294406
+        ],
+        "runtimeMs": [
+          149.358294,
+          148.160741,
+          147.273057,
+          147.47454,
+          149.55354,
+          150.126782,
+          147.684943,
+          147.976221,
+          148.070493,
+          136.621148,
+          136.481914,
+          136.543659
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-baseline",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/sources/baseline/owned-update-runcd6421728333-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/owned_update-baseline"
+        ],
+        "executableSha256": "85611af68db0ad23c5cfd2ad6ebd5c5b1f4f0d25dfd653d117c844bef2ce68cc",
+        "medianBuildMs": 1894.294406,
+        "medianRuntimeMs": 147.830582,
+        "runtimeQuartilesMs": [
+          144.61007975,
+          147.830582,
+          148.46012925
+        ]
+      },
+      "foster": {
+        "warmBuildMs": 8200.412774,
+        "buildMs": [
+          1889.158641,
+          1885.5073,
+          1905.907295,
+          1875.028569,
+          1971.463651
+        ],
+        "runtimeMs": [
+          135.928575,
+          136.153385,
+          136.090362,
+          136.054073,
+          136.021506,
+          138.916118,
+          136.741348,
+          136.533842,
+          135.779243,
+          129.192655,
+          125.712113,
+          125.546058
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-fixed",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/sources/foster/owned-update-runcd6421728333-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/owned_update-foster"
+        ],
+        "executableSha256": "388e46d7a081ff32f16cc85f8ca2f9922850135cf4240731df34c0a64d5b4a4d",
+        "medianBuildMs": 1889.158641,
+        "medianRuntimeMs": 136.03778949999997,
+        "runtimeQuartilesMs": [
+          134.132596,
+          136.03778949999997,
+          136.24849925
+        ]
+      },
+      "rust": {
+        "warmBuildMs": 872.282274,
+        "buildMs": [
+          110.501433,
+          110.348585,
+          107.187411,
+          110.48598,
+          110.316149
+        ],
+        "runtimeMs": [
+          84.367856,
+          82.163372,
+          83.284252,
+          82.72393,
+          82.854237,
+          82.229046,
+          83.939961,
+          85.146961,
+          82.414974,
+          75.605628,
+          75.227753,
+          76.356317
+        ],
+        "command": [
+          "/home/jason/.cargo/bin/rustc",
+          "--crate-name",
+          "cross_bench",
+          "--edition=2024",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "overflow-checks=yes",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/sources/rust/owned-update-runcd6421728333-sample4.rs",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/owned_update-rust"
+        ],
+        "executableSha256": "0e0785793f7c1a4b5f343b7141f22e68739dbc4056835bd44cc89b7025464956",
+        "medianBuildMs": 110.348585,
+        "medianRuntimeMs": 82.569452,
+        "runtimeQuartilesMs": [
+          80.71160825,
+          82.569452,
+          83.44817925
+        ]
+      },
+      "swift": {
+        "warmBuildMs": 2728.393699,
+        "buildMs": [
+          381.58917,
+          381.316733,
+          389.600334,
+          384.413228,
+          393.4262
+        ],
+        "runtimeMs": [
+          84.443147,
+          84.068832,
+          83.728701,
+          83.721748,
+          83.83758,
+          83.934617,
+          83.868563,
+          84.678346,
+          83.940651,
+          84.376816,
+          79.634478,
+          82.261558
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+          "-O",
+          "-whole-module-optimization",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/sources/swift/owned-update-runcd6421728333-sample4.swift",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/owned_update-swift"
+        ],
+        "executableSha256": "fb0ab9daf623e36d4ef5c219d58a20684eb5664307167a48d85cf137e9c05bd8",
+        "medianBuildMs": 384.413228,
+        "medianRuntimeMs": 83.90159,
+        "runtimeQuartilesMs": [
+          83.72696275,
+          83.90159,
+          84.14582800000001
+        ]
+      }
+    },
+    "vector_update": {
+      "baseline": {
+        "warmBuildMs": 8085.246066,
+        "buildMs": [
+          1909.566787,
+          1911.693204,
+          2038.549532,
+          1992.801166,
+          1890.761563
+        ],
+        "runtimeMs": [
+          138.201731,
+          145.046901,
+          139.395073,
+          143.483939,
+          144.006012,
+          144.047414,
+          142.066629,
+          140.645196,
+          147.837893,
+          143.020488,
+          140.762273,
+          140.957169
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-baseline",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/sources/baseline/vector-update-runcd6421728333-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/vector_update-baseline"
+        ],
+        "executableSha256": "ea6e279b269bd413c5312d3cf526053826c50f5dc8fa1ce22032034a9d79ffa8",
+        "medianBuildMs": 1911.693204,
+        "medianRuntimeMs": 142.54355850000002,
+        "runtimeQuartilesMs": [
+          140.73300375,
+          142.54355850000002,
+          144.0163625
+        ]
+      },
+      "foster": {
+        "warmBuildMs": 7747.352681,
+        "buildMs": [
+          1918.868083,
+          1913.826099,
+          2012.695831,
+          1944.501287,
+          1901.990778
+        ],
+        "runtimeMs": [
+          140.980821,
+          138.997562,
+          141.475439,
+          141.770104,
+          152.418523,
+          141.158537,
+          149.989299,
+          137.19999,
+          138.672158,
+          147.348496,
+          147.75298,
+          139.745506
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-fixed",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/sources/foster/vector-update-runcd6421728333-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/vector_update-foster"
+        ],
+        "executableSha256": "ea6e279b269bd413c5312d3cf526053826c50f5dc8fa1ce22032034a9d79ffa8",
+        "medianBuildMs": 1918.868083,
+        "medianRuntimeMs": 141.31698799999998,
+        "runtimeQuartilesMs": [
+          139.55852000000002,
+          141.31698799999998,
+          147.44961700000002
+        ]
+      },
+      "rust": {
+        "warmBuildMs": 653.652501,
+        "buildMs": [
+          140.729082,
+          142.244704,
+          150.20991,
+          148.590486,
+          140.802428
+        ],
+        "runtimeMs": [
+          99.984668,
+          99.334015,
+          96.897408,
+          96.988147,
+          96.871271,
+          98.811169,
+          96.241666,
+          97.865005,
+          100.485915,
+          96.32693,
+          97.608998,
+          96.405037
+        ],
+        "command": [
+          "/home/jason/.cargo/bin/rustc",
+          "--crate-name",
+          "cross_bench",
+          "--edition=2024",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "overflow-checks=yes",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/sources/rust/vector-update-runcd6421728333-sample4.rs",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/vector_update-rust"
+        ],
+        "executableSha256": "537b99dfea9851eefd989bd7f8b814819ac5592b3aae43729c51e64e36a608a2",
+        "medianBuildMs": 142.244704,
+        "medianRuntimeMs": 97.2985725,
+        "runtimeQuartilesMs": [
+          96.7547125,
+          97.2985725,
+          98.9418805
+        ]
+      },
+      "swift": {
+        "warmBuildMs": 2399.633256,
+        "buildMs": [
+          501.319348,
+          472.082523,
+          502.266186,
+          503.386704,
+          470.821901
+        ],
+        "runtimeMs": [
+          99.810548,
+          98.982729,
+          101.571753,
+          99.528038,
+          99.307162,
+          100.111037,
+          99.157066,
+          100.679624,
+          100.473745,
+          98.609484,
+          98.773775,
+          98.922976
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+          "-O",
+          "-whole-module-optimization",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/sources/swift/vector-update-runcd6421728333-sample4.swift",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/unique-inline-out/vector_update-swift"
+        ],
+        "executableSha256": "e71db5f2aa96edde5e5bac59efc0f18d12fbb5aafd6e33add071c7b2cbc73ebc",
+        "medianBuildMs": 501.319348,
+        "medianRuntimeMs": 99.4176,
+        "runtimeQuartilesMs": [
+          98.96779075,
+          99.4176,
+          100.201714
+        ]
+      }
+    }
+  },
+  "fosterDriverSha256": "9e1b3947f27934044ec5a39ec33713e98d0b92d0e52634f9786162b53e801c78",
+  "baselineDriverSha256": "cbc72fc8e0c57fe191725c5c56126bad67f5104cf8722d9aad027aa8618372cd",
+  "expected": {
+    "0": {
+      "scalar": "21475501130970856",
+      "owned_update": "21475501130970856",
+      "borrow_branch": "829998230",
+      "vector_update": "21476610735171695"
+    },
+    "1": {
+      "scalar": "21478711802705435",
+      "owned_update": "21478711802705435",
+      "borrow_branch": "849997949",
+      "vector_update": "21474523238957425"
+    },
+    "3": {
+      "scalar": "21475995603256608",
+      "owned_update": "21475995603256608",
+      "borrow_branch": "890003630",
+      "vector_update": "21474138618677309"
+    }
+  },
+  "measurementRunId": "cd6421728333",
+  "comparisons": {
+    "scalar": {
+      "runtimeReductionPercent": 0.043566303849662535,
+      "buildChangePercent": -0.08489137965251858,
+      "sameExecutable": true
+    },
+    "borrow_branch": {
+      "runtimeReductionPercent": 0.017073578791215738,
+      "buildChangePercent": 1.309491575249777,
+      "sameExecutable": true
+    },
+    "owned_update": {
+      "runtimeReductionPercent": 7.977234710474201,
+      "buildChangePercent": -0.271117571995827,
+      "sameExecutable": false
+    },
+    "vector_update": {
+      "runtimeReductionPercent": 0.8604881994720537,
+      "buildChangePercent": 0.3753154002424486,
+      "sameExecutable": true
+    }
+  },
+  "initialSourceSha256": {
+    "benchmarks/cross_language/README.md": "696eba65d4ff93747dc88b321e3ffe5d7f602d40e6826cf2d47235a4ead763ec",
+    "benchmarks/cross_language/borrow-branch.kk": "f4034385fced8ddf3e7558e2c96598b19b837aadf61cc3b191b245484f223096",
+    "benchmarks/cross_language/borrow_branch.fos": "332eed996ad03faba369647e6c06e7be38ed6e67128eef5994f9159157806cb9",
+    "benchmarks/cross_language/borrow_branch.rs": "e88074691c0ad4e890874e248dea8311587d50203ac93223dcb42e36a9705688",
+    "benchmarks/cross_language/borrow_branch.swift": "8fb598782127ee1edd7744d9c915592ae32fa1da3144f9fdae4d9195de9d3361",
+    "benchmarks/cross_language/owned-update.kk": "222b09070edca54cf2f0fb486d034c3548660ad0b602dae747048362450cc7e2",
+    "benchmarks/cross_language/owned_update.fos": "fa1501096532a4497c13c364fec0e7824922ff924bc3e11e8e2973a465efbd0a",
+    "benchmarks/cross_language/owned_update.rs": "590c3516f162dc7f22c26e4bd6ead3d6431f230c80c01ea5f452a4cf5c4ed57d",
+    "benchmarks/cross_language/owned_update.swift": "1f4cd0a9a3c5cf6f8fe5023f1f245f8bd4ba7d1650142805389d5e90320861ed",
+    "benchmarks/cross_language/scalar.fos": "531ffa4abf40b614ddedf21b000bc90b81928847519cd785035709abf31131a9",
+    "benchmarks/cross_language/scalar.kk": "786f2a457cafc304d47bff06cac9ae0e35647da6b0589c3afcf2fac056d3394d",
+    "benchmarks/cross_language/scalar.rs": "c15f0dfa45d31ea13ffbd6f5bfe6200a0ce1f67e7cd468381589a6a90e23f5db",
+    "benchmarks/cross_language/scalar.swift": "0d3c444f59f742f2926095db0d0183018d202250c698587d993f95f570d8f434",
+    "benchmarks/cross_language/vector-update.kk": "667880a9fd5c8bfe199cfbf104c51e28836dba49087050d21694807adf00f9a0",
+    "benchmarks/cross_language/vector-while.kk": "cf868c66154d45b53eb42e4c83756a1439ba6bbd87f83808ea9f4c41746e4b8e",
+    "benchmarks/cross_language/vector_update.fos": "e45d827e4bf4a22941ffa5d23c19ccc67ac6b5f83c433d56feb880443d4b189a",
+    "benchmarks/cross_language/vector_update.rs": "60f55f3f2990413d6684a017a59887291799510166c16bd5826203084ad805a5",
+    "benchmarks/cross_language/vector_update.swift": "7236e2dab5b63591a51a3a1a57f718094573354095edccf19c8352220823963e",
+    "benchmarks/harnesses/borrowed_callees.cjs": "82b5191935e17f620743a0a8b1d7f46c7232a004c9322a99facfa18fb40b376f",
+    "benchmarks/harnesses/cross_language.py": "20a5cf884bbaf24100a430edad4c5c71e1161398ec4c2e419c6850072ec50528",
+    "benchmarks/harnesses/gap_fixes.py": "3c51b475b21341dca2f276d75ee1ad325c4b26cea3b89eb49b777ad82080fb24",
+    "benchmarks/harnesses/index_ranges.cjs": "26a20ea0d30ed8b4dd6bb649e67b1ea35b0bb697539b19bdeae025a599a33125",
+    "benchmarks/harnesses/unique_callees.cjs": "4662f02b38108348b18e5e17946a984d62d8d6cb1d1c24cf0d8c288489cbcf55",
+    "benchmarks/harnesses/uniqueness_flow.cjs": "8e962f7acf8fc853e097977ad1c76fce312709874e8882a45eb1eee46e417c80",
+    "benchmarks/native_runtime/borrow_branch.fos": "402953ab24beefe618fc043035125e0f1a36cf42707e7f273157b492ab5276a8",
+    "benchmarks/native_runtime/borrow_call.fos": "7eda8938169982bf5182ea357c3c87b07c85b73c38829d937e10b445e42bd714",
+    "benchmarks/native_runtime/borrow_callback.fos": "7f24a889a82fc66543519f7a268d0a123f7d4911485c13bbaa1ef41f51b6e3e0",
+    "benchmarks/native_runtime/range_alias.fos": "3935242710887cb2c471fd3b2b5265caa84c28d38b4ec8a1639918d3578d6e3f",
+    "benchmarks/native_runtime/range_constant.fos": "4c5d37f35c8abeb87d63a99b5a12d0f400f2017c0fff39963cc7e3f1e1662084",
+    "benchmarks/native_runtime/range_guarded.fos": "ac43b97ea85d2ddde155a435083abc7f31f007a33bdc496226a1c45029157f07",
+    "benchmarks/native_runtime/record_flow_alias.fos": "853a845d5f1398c3a1c1ae25f511f47dfe6e81938b1c3e7626684f0b7b3744eb",
+    "benchmarks/native_runtime/record_flow_branch.fos": "3de93960038ec6e943e49ab593049089fac416c49b7f87169c2ed7e133a181db",
+    "benchmarks/native_runtime/record_flow_call.fos": "f4f28c69b6a719f49114750d9e3608548a33c41542d0fb058cc1ab12fa78fe5c",
+    "benchmarks/native_runtime/record_flow_call_reuse.fos": "bdc54764cf0fed9eecc5c00e3596146ce57f448b26f38420a31ed4c10e367947",
+    "benchmarks/native_runtime/record_flow_loop.fos": "8d56f24cd58468756253e6cea0b759ba7878478898e201e5328a2b1d6d10920d",
+    "benchmarks/native_runtime/record_unique_call.fos": "08f725a9ebd5bc6e1daca84c0e31279c5e50711ed8cb418618c91686902d906d",
+    "benchmarks/native_runtime/record_unique_call_alloc.fos": "a70c23bb3c4d1c562463818a67ab24a3936521279e91ea5327e8798aa674b4f3",
+    "bytecode/src/codegen/flow/engine.rs": "b60b7046b8942c82e1f526b2a0fb4183973cc582b17fb9f771b9b7a04fbfd247",
+    "compiler/native/src/native.rs": "760a1856aecffa84cb8fba870e3ed8e3b8486844ce9f022ff941a74bcc7a4c1c",
+    "compiler/native/src/native/borrowed_callees.rs": "18fcb0c4e3e1225a3979035ca6c1e3b2fd564bd8bba29e3f06bfc4b035ff37fd",
+    "compiler/native/src/native/borrowed_callees_test.rs": "3ab7c0bf561eb727a2f28322739f4c90ed3693d10a56d9c7c408e0ca44f13686",
+    "compiler/native/src/native/callable_specialization.rs": "0937c55b3e25293c9af1a9324a50c90dc184efad28df47c443785be0e60e47cb",
+    "compiler/native/src/native/collection_shape_test.rs": "39a6b4bab843adb1445bcde02950219dd397fed3875890b96f247f964c39f674",
+    "compiler/native/src/native/index_ranges_test.rs": "c41de7f5c0da7eb3c01fa58c52eb2e62d268b3a878a4f56b674bf9a3bfe3cd46",
+    "compiler/native/src/native/lowering.rs": "689cb82ad950cd1ffc9c566008626e01deab842e9650a41be4d43cd7d1a1144f",
+    "compiler/native/src/native/owned_forwarding.rs": "70cb62b96f53b9a264cf6bc74b75610cd0a44a33082cce1e4a80977d52910641",
+    "compiler/native/src/native/owned_forwarding_test.rs": "d71fe06ea3ae3e3fbd8324f560953a722a04c39e90440b71332268104bf5eacb",
+    "compiler/native/src/native/physical.rs": "81ad2028fc500c6182ae2cb8117ecbe8318cb0250aaab571ca934533ac70d41a",
+    "compiler/native/src/native/reference_cache.rs": "def97337d1230cda5e6ea313b5b6f3d128466432a8cd513ee5b6f5dcc48905b6",
+    "compiler/native/src/native/reference_cache/index_ranges.rs": "2cd29263ec2731a586f1aee43b18e352d5f38747b46647d2384166213969b54e",
+    "compiler/native/src/native/reference_cache/shape_calls.rs": "3139a4e3f49c787db7fb410b74fa36eb30228f4f9971b6c664ae53e27d201264",
+    "compiler/native/src/native/runtime.rs": "cc0cc7818537b5277a7f3b9401ee367b53e1eadd648cb5f275d974cf94417487",
+    "compiler/native/src/native/stored_scalar.rs": "7f47554b7070cde0a0070c6589d524f023c66c4b83083bf92cc5fbdd38f5edf3",
+    "compiler/native/src/native/thunks.rs": "ea6c45cc5e8ba0d2afbd12e7c9a03124f2331613db2cea1bbff2601442d26746",
+    "compiler/native/src/native/unique_callees.rs": "a0a12e197aace10767a6aab2668de0b15b954d6e30b5fffa8a1255ed8ae2bd33",
+    "compiler/native/src/native/unique_callees_test.rs": "6ad2ee2e2c873ab4190a738ca6a5d58f316a8b7d4fb404bdd75fb44d30b5dd59",
+    "compiler/native/src/native/uniqueness.rs": "bee96cc51ef685f6e04b168fca77b55449a488943c9a974626b5f673e5c746fd",
+    "compiler/src/codegen/optimizer.rs": "684788ae528e01cf2fd58757c5328556f6792f5b71268e8ddda0ccdbc6e15585",
+    "compiler/src/codegen/optimizer/inlining.rs": "1dab8b50755afa1aa8b33976178bd56a4c6176dde8839080deb2d744d6a53f23",
+    "compiler/src/codegen/shared.rs": "d2f585c6ab5850cc8d2d00e67077a477535c86308a00ef1e2e0c97f8e55bb1a5",
+    "compiler/src/codegen/shared/method_inlining.rs": "34077d44f1045aca95f198e826fc6f378144b526a92aab2afd46079f260c32f3",
+    "compiler/src/codegen/shared/publication.rs": "b533e4e91268b2e8156c8139f9a550e6118609924296bcc7024879ed2cc9b88f",
+    "compiler/src/codegen/shared/scalar_replacement.rs": "70a6e4ec4a1839d3a3bf25b3b7aadb54ccae0f4fd984ce105ba7e6b717acb756",
+    "compiler/src/compiler/mod.rs": "6b11b678596ef8a55481e1988ef4b3e4fb3c35a9e0bd925cf5b3a8d2c708a4b4",
+    "documentation/native.md": "fd028510ac1468fe74fdbcaab2c9568439470143902da935ad19cff939cc289d",
+    "research/README.md": "f2ddd1e2c4506ed2c4227ff5cd998c0884a7648fdfd510a0b0a61e042d2931de",
+    "research/results/borrowed-callees-2026-11-28.json": "f6fbb1c0f6eba9d5bd28bfeabeef1dc78b66f7ff18af42a9a752c93d25c7319c",
+    "research/results/borrowed-callees-2026-11-28.md": "c6b93fdd72458b559af2a3ec628fba8d5ceed3088f89a604e3033f9da3904d2e",
+    "research/results/cross-language-2026-11-29.json": "310a78c18cbfef6003c0262c20fa12e8f4991da61b8ab25ff661269b63fae5f6",
+    "research/results/cross-language-2026-11-29.md": "191ef867a0171f398176b7136ca7df09d5d943e2c4a5ee90d16843e7e3a69c3e",
+    "research/results/forwarding-fix-2026-11-27.json": "eb68d93b4df4a9f8aed831da4b229727d97d7edcccde170cf58cc6e16abee6ef",
+    "research/results/forwarding-fix-2026-11-27.md": "1222438949df58b2909bb1821e4d81e2c2c309583584a7ec3535beede789cce4",
+    "research/results/gap-fixes-2026-11-29.json": "da0cf369caa7ef00e153958802e4143b9789a9e3cb5d5e2a20225dbf50400634",
+    "research/results/gap-fixes-2026-11-29.md": "81bbad609255e14b65ac05798233803b382dd10871a1f01dbbfb4acc88de8548",
+    "research/results/index-ranges-2026-11-28.json": "67a889238cefc9fa87dcc09ca599fbf391aaa05a752c8dddd0b8fc7804b72d4d",
+    "research/results/index-ranges-2026-11-28.md": "5643e3982d21b532ad5a019301664a3c26ded4e615944c83dda47dd0cb4466fa",
+    "research/results/unique-callees-2026-11-28.json": "474589236eeb7defc909811171fa6400a1e167f3d136c5b64c3276dced72bdfa",
+    "research/results/unique-callees-2026-11-28.md": "797cefd117ecab9eb30b32aee10e8577ccc90e46463709e441d25a09efbbfa7f",
+    "research/results/uniqueness-flow-2026-11-27.json": "c3c06aba8fb9a77512d229fa86015c7f098b019dd9779504f91daeec24355b32",
+    "research/results/uniqueness-flow-2026-11-27.md": "992a095abbc78bf54d03705353e2d03c65b8e4313c72faf4ed2a3efefeca74f3",
+    "tests/fixtures/programs/native_borrowed_callees.fos": "781a39678e0772ec0c48279a9568f55a566a3b829223cc411ed16110fb356eb9",
+    "tests/fixtures/programs/native_index_ranges.fos": "143cbe446a6209e5de07f7692602d14a4f25a1124ce5afc854bb9e39b387d90f",
+    "tests/fixtures/programs/native_unique_callees.fos": "8df4399c9b4c87336f7b2af41df934a8db45b847920d0835fa203cbf3da1a856",
+    "tests/fixtures/programs/native_uniqueness_flow.fos": "b44f4721c221ad79e8083ba5b3efc4980e6cc4b34d24b9aac59be5eaff9be255",
+    "tools/profiling/README.md": "1e8e5426945b66d718d05dc28b51661c6e7e2eace01909278757eb5324d77f76"
+  },
+  "preservation": {
+    "startingFiles": 85,
+    "byteIdentical": 78,
+    "integratedFiles": [
+      "compiler/native/src/native.rs",
+      "compiler/native/src/native/callable_specialization.rs",
+      "compiler/native/src/native/lowering.rs",
+      "compiler/native/src/native/unique_callees.rs",
+      "compiler/native/src/native/unique_callees_test.rs",
+      "documentation/native.md",
+      "research/README.md"
+    ],
+    "head": "37645179fa5c50b3ae9058ba533490a123b104ff"
+  },
+  "releaseBuildInputsSha256": {
+    "compiler/native/src/native.rs": "13149e6cd79a07d463cc6fa0cf13f8dd121b5d852e2c52586a1b135ceea4109c",
+    "compiler/native/src/native/callable_specialization.rs": "c5dac8293a5b789adf3f8051b720727626d3434c54a723c43525a75207efff31",
+    "compiler/native/src/native/lowering.rs": "ad639eea56d575d49c2c0cdbce374991b4aedfc88e349ea6b9085dbd11df3756",
+    "compiler/native/src/native/unique_inlining.rs": "3eb25cd5b37b87a35f3d1dfb2d10417c0cd23393c38cd43e105591bc54610e57",
+    "compiler/native/src/native/unique_callees.rs": "aef8daa9df9afaebdeee1b30d51b5f7a6020e9fe8d0168b34b019817afc69e8b",
+    "compiler/native/src/native/unique_callees_test.rs": "74f083d5e27da7ea095946020a4a3e840c6c5ee42dd0f02d080162cf7efea9ff",
+    "tests/fixtures/programs/native_unique_inlining.fos": "9fd4793d01fcdc9b0eec318918def187ddafd4a10526e1d367405e556e62745e",
+    "tests/fixtures/programs/native_unique_inlining_cleanup.fos": "d6e8d8aa8baddf61a4dd6f4dbab50f71168f8b94615bfe205c00c5ffac21a8ba"
+  },
+  "finalSourceSha256": {
+    "compiler/native/src/native.rs": "13149e6cd79a07d463cc6fa0cf13f8dd121b5d852e2c52586a1b135ceea4109c",
+    "compiler/native/src/native/callable_specialization.rs": "c5dac8293a5b789adf3f8051b720727626d3434c54a723c43525a75207efff31",
+    "compiler/native/src/native/lowering.rs": "ad639eea56d575d49c2c0cdbce374991b4aedfc88e349ea6b9085dbd11df3756",
+    "compiler/native/src/native/unique_inlining.rs": "844447fbdf34d29d889a81c8e68302d27893a7c9617c4b6e915f4fed014d4f5b",
+    "compiler/native/src/native/unique_callees.rs": "aef8daa9df9afaebdeee1b30d51b5f7a6020e9fe8d0168b34b019817afc69e8b",
+    "compiler/native/src/native/unique_callees_test.rs": "4257efd63180abe1be8aad98771286a2dfd3e41d6be39cd63a6ff0be1a5ca6ec",
+    "tests/fixtures/programs/native_unique_inlining.fos": "c3e7a9098885ccef001cbe5a59d934517e3835883959839db558204146639ad6",
+    "tests/fixtures/programs/native_unique_inlining_cleanup.fos": "d6e8d8aa8baddf61a4dd6f4dbab50f71168f8b94615bfe205c00c5ffac21a8ba"
+  },
+  "validation": {
+    "nativePassed": 264,
+    "nativeManualIgnored": 5,
+    "agentDocumentationPassed": 2,
+    "newTestsIncluded": 6,
+    "fixtures": "check, run (42), fmt --check passed for both fixtures",
+    "other": "cargo check native lib; targeted rustfmt; git diff --check passed",
+    "oracle": "All 16 workload/compiler combinations checked with 0, 1 and 3 arguments; every timed output also verified."
+  },
+  "assembly": {
+    "baseline": {
+      "privateCallsInMain": [
+        "foster_unique_1410_0"
+      ]
+    },
+    "fixed": {
+      "privateCallsInMain": []
+    }
+  },
+  "profiles": {
+    "baseline": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 1K of event 'cpu-clock'\n# Event count (approx.): 1138138137\n#\n# Overhead  Shared Object          Symbol                                IPC   [IPC Coverage]\n# ........  .....................  ....................................  ....................\n#\n    61.21%  owned_update-baseline  [.] foster_unique_1410_0              -      -            \n    34.39%  owned_update-baseline  [.] foster_body_1411                  -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "fixed": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 1K of event 'cpu-clock'\n# Event count (approx.): 1063063062\n#\n# Overhead  Shared Object         Symbol                                         IPC   [IPC Coverage]\n# ........  ....................  .............................................  ....................\n#\n    95.01%  owned_update-foster   [.] foster_body_1411                           -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n"
+  }
+}

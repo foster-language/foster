@@ -41,6 +41,39 @@ lifetime should not be extended, reshape barriers, and a scalar control. Structu
 native tests independently verify which positive and negative cases select the
 private checked-index protocol. Preserve the baseline driver before rebuilding.
 
+For uniqueness through control flow and owned calls, use the same driver pair:
+
+```text
+node benchmarks/harnesses/uniqueness_flow.cjs BEFORE_DRIVER AFTER_DRIVER OUTPUT_DIRECTORY
+```
+
+The cases cover a loop-carried record, branch joins, an owned forwarding call,
+borrowed alias storage, and a scalar control. Every output is checked, with the
+same alternating warmed build/run protocol as the other uniqueness harnesses.
+
+`benchmarks/harnesses/unique_callees.cjs` uses the same driver arguments and
+measurement protocol. It adds owned mutating callees with a loop-carried record
+and with a fresh record per iteration, while retaining all six flow/control cases.
+Freeze the current compiler before rebuilding the optimized version, and keep
+correctness tests and compilation outside runtime measurement phases.
+Set `FOSTER_UNIQUE_BENCH_ITERATIONS=20000000` and select the two
+`record_unique_call` cases for longer runs; the other control counts stay fixed.
+
+`benchmarks/harnesses/index_ranges.cjs` uses the same paired protocol, adding
+constant, guarded and aliased index-range cases to the existing collection-shape
+and scalar controls. `FOSTER_RANGE_BENCH_ITERATIONS=20000000` lengthens only the
+three new range cases. Optional trailing case names select a subset. Preserve a
+fresh current-compiler driver before editing compiler sources; do not reuse a
+driver from an earlier optimization or trust artifacts from another checkout.
+
+`benchmarks/harnesses/borrowed_callees.cjs` compares borrowed record reads across
+branches and verified scalar calls, plus callback, uniqueness, index-range and
+scalar controls. It uses the same release-library driver and alternating paired
+protocol. New cases default to 20 million iterations; set
+`FOSTER_BORROW_BENCH_ITERATIONS` to change only those cases. Freeze a fresh driver
+from the current compiler before modifying it. All linking finishes before the
+runtime phase, and every executable's result is checked.
+
 ## Windows native instruction-pointer sampling
 
 `benchmarks/harnesses/native_sample.ps1` samples the main thread of an executable it
@@ -94,3 +127,18 @@ The sampler uses Microsoft's [GetThreadContext](https://learn.microsoft.com/en-u
 and [SymFromAddr](https://learn.microsoft.com/en-us/windows/win32/api/dbghelp/nf-dbghelp-symfromaddr)
 APIs. [Taker profiling results](../../research/results/taker-native-context-profile.md)
 record the sampled hotspots and separate, uninstrumented timing comparison.
+
+### Paired runtime and compiler-gap investigation
+
+`benchmarks/harnesses/gap_fixes.py` compares a frozen Foster compiler-library
+driver, an updated driver, Rust, and Swift on the unchanged cross-language kernels.
+It accepts `--baseline`, `--foster`, `--rust`, `--swift`, `--source`, and `--work`;
+use `--prepare-only` for checksum validation and `--measure-only` after other
+builds and tests finish. Timed inputs, outputs, toolchains, and runtime caches
+belong on the native Linux filesystem. Keep the baseline driver immutable.
+
+`FOSTER_COMPILER_PROFILE=1` exposes `shared.optimization.scheduled` and
+`shared.optimization.deferred` counts alongside inclusive shared-IR phase times.
+Scheduling retains deferred bodies and their verified evidence. Software sampling
+with a kernel-compatible `perf` can distinguish generated caller and private
+callee costs; retain bulk captures under ignored `target/research/` directories.

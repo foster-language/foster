@@ -1,0 +1,64 @@
+type Item {
+    value: Int, text: String
+}
+func bump(item: Item) -> Item {
+    item.value = item.value + 1
+    move item
+}
+func aliased(item: Item) -> Item {
+    let alias = & item
+    item.value = item.value + 1
+    assert(alias.value == item.value)
+    move item
+}
+func captured(item: Item) -> Item {
+    let action = [& item] () -> {
+        item.value = 41
+    }
+    action()
+    item.value = item.value + 1
+    move item
+}
+func invoke(item: Item, action: &func() -> () [mut $captures]) -> Item {
+    item.value = item.value + 1
+    action()
+    move item
+}
+func looped(item: Item, action: &func() -> () [mut $captures]) -> Item {
+    let index = 0
+    while index < 2 {
+        item.value = item.value + 1
+        action()
+        index = index + 1
+    }
+    move item
+}
+func main() -> Int {
+    let item = bump(Item {
+        value: 41, text: "unique"
+    })
+    assert(item.value == 42)
+    let other = aliased(Item {
+        value: 41, text: "alias"
+    })
+    assert(other.value == 42)
+    let callback = captured(Item {
+        value: 0, text: "capture"
+    })
+    assert(callback.value == 42)
+    let state = Item {
+        value: 0, text: "state"
+    }
+    let action = [& state] () -> {
+        state.value = 1
+    }
+    let next = invoke(Item {
+        value: 41, text: "callback"
+    }, action)
+    assert(state.value == 1)
+    let result = looped(Item {
+        value: 40, text: "loop"
+    }, action)
+    assert(result.value == 42)
+    next.value
+}

@@ -298,6 +298,13 @@ program and SSA. Backend transforms consume this boundary and validate their res
 Retaining shared SSA and lowering it to VM bytecode use one sealing routine, including construction
 validation and whole-graph signature checks. VM lowering commits new bodies only after every
 function succeeds; errors preserve the original bodies and constant pool.
+Optimization is scheduled for source-defined functions and their explicit call,
+closure, remote-call, and non-scalar dispatch dependencies. Imported bodies outside
+that set retain their sealed graphs and evidence, so dynamic fallback and library
+exports remain available. `SharedProgram::optimized()` still optimizes all bodies;
+the checked-compilation facade uses dependency scheduling. Flow worklists merge
+incoming evidence immediately and queue each instruction at most once until its
+next transfer; later back-edge changes can schedule it again.
 SSA value allocation uses `ir::ValueBuilder`, which assigns stable IDs and stores each type with
 its optional construction storage home. Finished functions expose an immutable `ValueTable`;
 native specialization resumes a builder to retype existing IDs and allocate temporaries.
@@ -507,13 +514,50 @@ result graph is dead. Public native entries and erased callable ABIs are unchang
 this optimization does not change language storage groups or the VM representation.
 
 Cranelift performs machine-specific optimization after native representation and ABI lowering.
-Optimized native lowering also proves block-local physical uniqueness for fresh records
+Optimized native lowering also proves physical uniqueness for fresh records
 and successful owned copy-on-write results. Proven ownership transfers preserve that
 fact; scalar field reads and writes do not publish the record. Subsequent copy-on-write
 sites can forward the original pointer without loading its reference count or emitting
-a detach path. Retained aliases, calls using the record, captures, borrows, managed
-field accesses and unclassified uses discard the fact. Incoming values start unknown,
-facts do not cross CFG edges, and address-taken or mutable-parameter homes are excluded.
+a detach path. Bounded forward must-analysis transports these facts through owned
+block arguments and intersects them at reachable joins. The explicit entry edge
+starts unknown, so a loop cannot establish its own incoming uniqueness. Retained
+aliases, captures, borrows, managed field accesses and unclassified uses discard
+the fact; address-taken or mutable-parameter homes remain excluded.
+Direct-call summaries describe fresh results and results that preserve a unique
+owned parameter. Conditional proofs require the caller's actual ownership-transfer
+plan. Unknown and indirect calls never supply a result proof. Summary inference
+starts unknown, including recursive components; ordinary entry polls, cleanup,
+failure checks and public ABIs remain unchanged. Borrowed mutators are not given
+an implicit exclusive ABI. Functions beyond 128 blocks or 2048 instructions use
+block-local proofs; incomplete fixed points authorize no new optimization.
+
+Verified owned identity functions can inline their transfer and entry poll at up to
+four direct call sites per body. Verification requires a single consumed record
+parameter, one block, and no observable work beyond its original cancellation
+poll and ownership transfer. Cancellation releases the transferred argument before
+caller-owned values. Polling, failure propagation, cleanup and public ABIs retain
+their original behavior. Scalar record loads immediately following a matching
+store can reuse the stored SSA value when both physical types match exactly and
+neither instruction has ownership actions. This rule excludes managed fields,
+contract views and addressable scalar homes, and never crosses another instruction
+or a control-flow edge.
+
+Direct calls can also select a private body for a caller-proven unique owned
+record argument. A successful proof requires an actual ownership transfer and
+exactly one occurrence of that argument in the call. Selection considers the
+first four parameter positions, requires a consumed parameter, and only emits a
+variant when its entry proof removes additional copy-on-write checks. Aliases,
+captures, publication and addressable homes retain the ordinary proof barriers.
+Unknown and indirect calls continue to use checked entry points.
+
+Specialization is limited to one parameter per callee, 16 callees per native
+module, and bodies with at most 16 blocks and 256 native-IR instructions. A
+selected callee retains its checked bodies and gets a private context body plus
+a matching regional body when regional allocation already applies. Variants are
+appended after existing bodies and use the existing lowering and loop-optimization
+pipeline. Entry polls, context passing, failure propagation, destruction and
+public ABIs are unchanged. Ordinary uniqueness plans are shared between variant
+selection and lowering; recursive call sites need their own proven transfer.
 This is a physical ownership proof, not an inference from distinct source groups.
 
 Copy/drop counter-pair elimination can cross at most 31 intervening reviewed scalar
@@ -534,11 +578,71 @@ reshape operations, unknown calls, and callbacks invalidate the affected proofs.
 The analysis substitutes actual argument storage into bounded physical write
 summaries; distinct parameter names alone never establish disjointness.
 
+At proven-unique consuming call sites, bounded private owned bodies can be
+inlined while retaining their original record identity. The proof permits one
+owned concrete record, scalar other parameters, scalar field reads and writes,
+scalar computation and eligible scalar leaf calls. Every return transfers the
+same owner; each failure site has that owner's exact cleanup, followed by the
+caller's remaining cleanup in its original order. Caller homes are still read
+on the failure edge. Checked arithmetic, original polls, call-completion checks,
+and elided-drop failure observations remain. Existing uniqueness proofs select
+the skipped copy-on-write sites; inlining does not establish uniqueness itself.
+
+Expansion is limited to acyclic bodies with at most 8 blocks and 32 instructions
+and terminators in total, and 16 sites per caller. Captures, address-taken or
+mutable parameter homes, callbacks, managed-field changes, publication, extra
+owners and uncertain provenance keep the existing calls. Loops and larger
+bodies keep their private unique variants. Ordinary context and callable entry
+bodies retain their checked ownership ABI.
+
+Fresh local owned records can keep scalar fields in physical SSA across loops
+and eligible inlined owned updates. This requires two independent proofs:
+reference-count uniqueness at the field access, and a nonescaping record lineage.
+The lineage follows same-layout moves, copy-on-write operations, CFG arguments,
+and validated identity-returning owned callees. Incoming owners, address-taken
+homes, field borrows, captures, publication, managed-field access, layout changes,
+and unknown owned calls reject the affected lineage, even if a later copy-on-write
+operation reestablishes reference-count uniqueness.
+Returning the owner ends the private region; it does not publish an alias during
+the optimized accesses.
+
+Only scalar field loads are replaced. Constructor and update stores remain
+write-through, including initialization flags, so failures and destructors see
+the value at its original publication point. Unrelated calls and scheduling
+cannot reach these private records; passing any private record to a call keeps
+the normal cache barrier, including outlined updaters and destruction. Ordinary
+aliasing writes retain their existing barriers. No new reads or runtime checks
+are introduced, and every original poll and failure path remains.
+
+The lineage proof is bounded to 128 blocks, 2048 instructions and 256 record SSA
+values. Per-site uniqueness snapshots contain at most 16 owners. The existing
+physical cache's 128-merge budget and bounded fixed point limit register growth;
+unsupported cases keep their memory reads and ordinary ownership behavior.
+
+Physical SSA also recognizes an exact signed quotient reconstruction: after
+`q = x / d` succeeds, `q * d` and `x - q * d` cannot overflow. The native backend
+keeps the division and its zero/overflow failure edges, but replaces those two
+checked operations with ordinary arithmetic. Operands must match by SSA identity;
+different dividends, divisors, unsigned divisions, and unrelated arithmetic keep
+their checks. No calls, polls, stores, or cleanup actions move across this rewrite.
+
 Small direct leaf mutators returning unit can use a private native variant that
 reports whether entry polling took its slow path. When no other operation can
 destroy storage, reenter, or schedule, a clear token preserves a previously
-successful check for the same collection and index. The old length must already
-remain live across the call. A slow token executes the original header load and
+successful check for the same collection. The later index may be the same SSA
+value, a contained constant, or a value whose unsigned upper bound is proved by
+dominating guards. Signed order requires a separately proved nonnegative lower
+index. Only single-predecessor guard edges contribute facts; Boolean wrappers and
+verified SSA forwarding are normalized, while reloaded mutable indices stay distinct.
+The implicit caller edge into function entry never establishes a loop-backedge guard.
+Range reasoning is bounded to 128 blocks, 4096 instructions, 64 relation edges,
+and 16 candidate prior checks per site; incomplete proofs retain the check.
+
+The old length must already remain live if its value is reused. When the later
+length load serves only the bounds comparison and its private cold error block,
+the clear path can bypass both without carrying a length or adding a length phi.
+The cold error block must have a unique predecessor. A slow token executes the
+original header load and
 bounds check at their original site. Cancellation and failure checks remain in
 place, and source unit results remain `()`. Public and callable ABIs are unchanged.
 Selection is bounded to four call sites per caller and four small variants per
@@ -592,10 +696,11 @@ stores invalidate it. Poll-flag loads and scheduling opportunities remain in
 place, and no alias-sensitive memory read is declared immutable.
 Explicit reference-load caching keeps available values in SSA and forwards
 write-through scalar stores. Unknown calls and potentially aliasing writes invalidate
-mutable-slot facts; uncertain CFG merges reload storage. Only the private
-immutable Bytes ABI permits retaining data-pointer and length facts across calls
-and writes. These facts never apply to mutable list/builder headers, polling
-state, record fields, or caller reference slots, and no extra read is speculated.
+mutable-slot facts; uncertain CFG merges reload storage. Unconditional cross-call
+header caching is limited to the private immutable Bytes ABI. Mutable list/builder
+headers require the separately verified shape proofs described above. Immutable
+facts never apply to polling state, record fields, or caller reference slots,
+and no extra read is speculated.
 
 Optimized physical preparation prunes proven unreachable control flow before
 transitive effect and storage-write analysis. Range and local failure cleanup
@@ -722,6 +827,24 @@ transfer the existing reference-count token. Elision requires exactly those two
 source uses, unaddressed storage and no replacement/overwrite effects. Nothing
 can call, write, poll or destroy an object between the sites; all later ownership
 and cleanup actions retain their original timing. Other pairs keep normal counts.
+Optimized native calls can also omit a borrowed concrete record snapshot's retain
+and the matching releases inside a private read-only callee body. The caller must
+keep an independent owner alive throughout the call, including failure unwinding.
+The callee proof follows aliases through every incoming CFG edge and accepts
+scalar field reads, branches, scalar computation and verified scalar-only direct
+calls. Its views cannot escape, mutate storage, or enter callbacks. All original
+polls and failure checks remain; private-body cleanup omits only those views, so
+the caller's final release and destructor order stay in place. Ordinary bodies
+keep their ownership ABI. Address-taken or mutable homes, placement-managed
+objects, interface views, managed results, indirect calls and unknown effects
+remain checked. Selection is bounded to 16 private bodies, with at most 16 blocks
+and 256 instructions per read-only body. At admitted call sites, acyclic bodies
+with at most 8 blocks and 32 instructions and terminators in total can be inlined
+into the caller (at most 16 sites per caller). The same surviving-owner proof protects
+the view; every original poll and call-completion or elided-release failure
+boundary remains. Loops and larger bodies keep the private call. This proof does
+not grant uniqueness to the borrowed argument or change the existing copy-on-write analysis.
+
 Borrowed captured callables retain
 their transitive environment effects when selecting scalar storage.
 Optimized preparation removes unused infallible reference reads with one backward

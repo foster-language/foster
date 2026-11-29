@@ -1,0 +1,23 @@
+type Item {
+    value: Int, text: String
+}
+func increment(value: Int) -> Int {
+    value + 1
+}
+func observe(item: &Item) -> Int {
+    increment(item.value)
+}
+func worker(item: Item) -> Int {
+    let index = 0
+    let total = 0
+    while index < 100000 {
+        total = total + observe(item)
+        index = index + 1
+    }
+    total + item.value - 41
+}
+func main() -> Int {
+    worker(Item {
+        value: 41, text: "owned"
+    })
+}

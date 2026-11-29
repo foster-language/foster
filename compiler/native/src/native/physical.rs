@@ -144,6 +144,7 @@ impl PhysicalModule {
         id: FuncId,
         context: &mut cranelift_codegen::Context,
     ) -> Result<(), FosterError> {
+        super::quotient_products::run(&mut context.func);
         super::check_elimination::ranges(&mut context.func);
         if self.prune_cfg {
             super::physical_cfg::run(context, self.inner.isa())?;
@@ -523,7 +524,118 @@ fn lower_impl(
         &in_place_release_thunks,
     )?;
 
+    let uniqueness_summaries = if options.optimize && ownership_optimization {
+        super::uniqueness::summaries(&prepared.functions, prepared.environment().layouts)
+    } else {
+        Default::default()
+    };
+    let owned_forwarders = if options.optimize && ownership_optimization {
+        super::owned_forwarding::analyze(&prepared.functions, prepared.environment().layouts)
+    } else {
+        Default::default()
+    };
+    let unique_analysis = if options.optimize && ownership_optimization {
+        super::unique_callees::analyze(
+            &prepared.functions,
+            prepared.environment().layouts,
+            &uniqueness_summaries,
+        )
+    } else {
+        Default::default()
+    };
+    let mut unique_callees = HashMap::new();
+    {
+        for &(function, parameter) in &unique_analysis.selected {
+            let signature =
+                super::machine::context_signature(&mut module, &function_types[&function]);
+            let id = module
+                .declare_function(
+                    &format!(
+                        "foster_unique_{}_{}",
+                        function.into_raw().into_u32(),
+                        parameter
+                    ),
+                    Linkage::Local,
+                    &signature,
+                )
+                .map_err(|e| native_error(format!("cannot declare unique body: {e}")))?;
+            let regional = if region_ids.contains_key(&function) {
+                let mut signature =
+                    super::machine::context_signature(&mut module, &function_types[&function]);
+                signature
+                    .params
+                    .push(AbiParam::new(module.target_config().pointer_type()));
+                Some(
+                    module
+                        .declare_function(
+                            &format!(
+                                "foster_unique_region_{}_{}",
+                                function.into_raw().into_u32(),
+                                parameter
+                            ),
+                            Linkage::Local,
+                            &signature,
+                        )
+                        .map_err(|e| {
+                            native_error(format!("cannot declare unique regional body: {e}"))
+                        })?,
+                )
+            } else {
+                None
+            };
+            unique_callees.insert(
+                function,
+                super::unique_callees::Variant {
+                    parameter,
+                    body: id,
+                    regional,
+                },
+            );
+        }
+    }
+    let mut borrowed_analysis = if options.optimize && ownership_optimization {
+        super::borrowed_callees::analyze(&prepared.functions, prepared.environment())
+    } else {
+        Default::default()
+    };
+    borrowed_analysis.omit_placed(&result_placements, &inline_aggregates, &scope_arenas);
+    let mut borrowed_variants = HashMap::new();
+    // Stable source order, independent of randomized hash iteration.
+    for f in &prepared.functions {
+        let function = f.instance.ir_function;
+        if let Some(view) = borrowed_analysis.bodies.get(&function) {
+            let signature =
+                super::machine::context_signature(&mut module, &function_types[&function]);
+            let body = module
+                .declare_function(
+                    &format!(
+                        "foster_borrow_{}_{}",
+                        function.into_raw().into_u32(),
+                        view.parameter
+                    ),
+                    Linkage::Local,
+                    &signature,
+                )
+                .map_err(|e| native_error(format!("cannot declare borrowed body: {e}")))?;
+            borrowed_variants.insert(
+                function,
+                super::unique_callees::Variant {
+                    parameter: view.parameter,
+                    body,
+                    regional: None,
+                },
+            );
+        }
+    }
     let backend = NativeBackend {
+        borrowed_analysis: &borrowed_analysis,
+        borrowed_variants: &borrowed_variants,
+        borrowed_entry: None,
+        unique_callees: &unique_callees,
+        unique_entry: None,
+        uniqueness_plans: &unique_analysis.plans,
+        owned_forwarders: &owned_forwarders,
+        uniqueness_summaries: &uniqueness_summaries,
         ownership_optimization: options.optimize && ownership_optimization,
         fixed_windows: options.optimize,
         bulk_copies: options.optimize && bulk_copies,
@@ -580,6 +692,28 @@ fn lower_impl(
                 &backend,
                 Some(fresh_results[&function.instance.ir_function].constructor),
             )?;
+        }
+    }
+    // Keep ordinary function placement stable; unique bodies are private copies
+    // with the same context ABI, polls, ownership plan and failure cleanup.
+    for function in &prepared.functions {
+        if let Some(&variant) = unique_callees.get(&function.instance.ir_function) {
+            let unique_backend = NativeBackend {
+                unique_entry: Some((function.instance.ir_function, variant.parameter)),
+                ..backend
+            };
+            for id in std::iter::once(variant.body).chain(variant.regional) {
+                define_function(&mut module, function, id, &unique_backend, None)?;
+            }
+        }
+    }
+    for function in &prepared.functions {
+        if let Some(variant) = borrowed_variants.get(&function.instance.ir_function) {
+            let borrowed_backend = NativeBackend {
+                borrowed_entry: Some(function.instance.ir_function),
+                ..backend
+            };
+            define_function(&mut module, function, variant.body, &borrowed_backend, None)?;
         }
     }
     define_callable_thunks(&mut module, &backend)?;

@@ -36,12 +36,13 @@ impl RewrittenGraph {
     pub(super) fn optimize(
         &mut self,
         signatures: &HashMap<FunctionId, ir::Signature>,
+        selected: Option<&HashSet<FunctionId>>,
     ) -> Result<HashMap<FunctionId, preservation::Rewrite>, FosterError> {
         let original = self.program.clone();
         let program = crate::compiler::profile::measure("shared.mutable_graph", || {
             Arc::make_mut(&mut self.program)
         });
-        let changes = optimizer::run_shared(program, signatures, &mut self.writes)?;
+        let changes = optimizer::run_shared(program, signatures, &mut self.writes, selected)?;
         // Verify remapping before storage refinement can revise specialization
         // annotations. Fact preservation is checked after rebuilding evidence.
         for (id, rewrite) in &changes.rewrites {
@@ -448,7 +449,7 @@ mod tests {
             .unwrap()
             .0;
         let mut optimized = before.rewritten_graph();
-        optimized.optimize(before.signatures()).unwrap();
+        optimized.optimize(before.signatures(), None).unwrap();
         // Publish only the callee rewrite: callers are invalidated by dependency,
         // rather than by the optimizer's changed-function bookkeeping.
         let mut graph = before.rewritten_graph();

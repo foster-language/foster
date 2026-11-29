@@ -180,7 +180,11 @@ pub(super) fn define_function(
     backend: &NativeBackend<'_>,
     result_constructor: Option<ir::Value>,
 ) -> Result<(), FosterError> {
-    let regional = backend.region_functions.get(&prepared.instance.ir_function) == Some(&native_id);
+    let regional = backend.region_functions.get(&prepared.instance.ir_function) == Some(&native_id)
+        || backend
+            .unique_callees
+            .get(&prepared.instance.ir_function)
+            .is_some_and(|variant| variant.regional == Some(native_id));
     if result_constructor.is_none()
         && backend.callable_specialization
         && super::loop_versioning::define(module, prepared, native_id, backend, regional)?

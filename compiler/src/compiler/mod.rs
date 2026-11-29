@@ -52,7 +52,14 @@ impl Compilation {
                     self.shared_program(false)?
                         .as_ref()
                         .clone()
-                        .optimized()
+                        .optimized_for(
+                            self.hir
+                                .functions
+                                .iter()
+                                .map(|(id, _)| id)
+                                .filter(|id| !self.hir.external_functions.contains_key(id))
+                                .collect(),
+                        )
                         .map(std::sync::Arc::new)
                 })
                 .clone()

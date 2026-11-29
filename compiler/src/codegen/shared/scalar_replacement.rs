@@ -10,7 +10,7 @@ use crate::codegen::{
 };
 use crate::{
     error::FosterError,
-    hir::RecordId,
+    hir::{FunctionId, RecordId},
     types::{DEINIT_SLOT, NominalTypeId},
 };
 use std::collections::{HashMap, HashSet};
@@ -399,7 +399,15 @@ fn analyze(shared: &SharedProgram, id: crate::hir::FunctionId) -> Analysis {
 
 /// Keep eliminated record IDs as unowned Unit placeholders until the ordinary
 /// scalar optimizer compacts them. This leaves all surviving SSA identities stable.
+#[cfg(test)]
 pub(super) fn run(shared: SharedProgram) -> Result<SharedProgram, FosterError> {
+    run_selected(shared, None)
+}
+
+pub(super) fn run_selected(
+    shared: SharedProgram,
+    selected: Option<&HashSet<FunctionId>>,
+) -> Result<SharedProgram, FosterError> {
     let Some(unit) = shared
         .metadata()
         .constants
@@ -412,7 +420,13 @@ pub(super) fn run(shared: SharedProgram) -> Result<SharedProgram, FosterError> {
     let before = &shared;
     let mut graph = shared.rewritten_graph();
     let mut changed = Vec::new();
-    let mut ids = shared.program.bodies.keys().copied().collect::<Vec<_>>();
+    let mut ids = shared
+        .program
+        .bodies
+        .keys()
+        .copied()
+        .filter(|id| selected.is_none_or(|s| s.contains(id)))
+        .collect::<Vec<_>>();
     ids.sort();
     for id in ids {
         let analysis = analyze(before, id);

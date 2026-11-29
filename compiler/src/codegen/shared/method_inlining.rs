@@ -100,13 +100,16 @@ fn eligible(shared: &SharedProgram, id: FunctionId) -> bool {
 
 /// The expansion keeps every caller SSA identity and control-flow edge. Its only
 /// new values are scalar temporaries; the receiver remains the caller's place.
-pub(super) fn run(shared: SharedProgram) -> Result<SharedProgram, FosterError> {
+pub(super) fn run_selected(
+    shared: SharedProgram,
+    selected: Option<&HashSet<FunctionId>>,
+) -> Result<SharedProgram, FosterError> {
     let candidates = shared
         .program
         .bodies
         .keys()
         .copied()
-        .filter(|id| eligible(&shared, *id))
+        .filter(|id| selected.is_none_or(|s| s.contains(id)) && eligible(&shared, *id))
         .collect::<HashSet<_>>();
     if candidates.is_empty() {
         return Ok(shared);
@@ -114,7 +117,13 @@ pub(super) fn run(shared: SharedProgram) -> Result<SharedProgram, FosterError> {
     let before = &shared;
     let mut graph = shared.rewritten_graph();
     let mut changed = Vec::new();
-    let mut ids = shared.program.bodies.keys().copied().collect::<Vec<_>>();
+    let mut ids = shared
+        .program
+        .bodies
+        .keys()
+        .copied()
+        .filter(|id| selected.is_none_or(|s| s.contains(id)))
+        .collect::<Vec<_>>();
     ids.sort();
     for id in ids {
         let original = &before.program.bodies[&id];

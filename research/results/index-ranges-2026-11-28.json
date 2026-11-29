@@ -1,0 +1,1606 @@
+{
+  "measurementDate": "2026-11-28",
+  "baselineHead": "37645179fa5c50b3ae9058ba533490a123b104ff",
+  "baselineNote": "Exact initial checkout including all prior uncommitted changes. Local compiler release packages were freshly rebuilt to avoid reusing the previous isolated-checkout artifacts. Baseline native map confirms the existing private unique callee is present.",
+  "preservedInitialFiles": {
+    "benchmarks/harnesses/unique_callees.cjs": "4662f02b38108348b18e5e17946a984d62d8d6cb1d1c24cf0d8c288489cbcf55",
+    "benchmarks/harnesses/uniqueness_flow.cjs": "8e962f7acf8fc853e097977ad1c76fce312709874e8882a45eb1eee46e417c80",
+    "benchmarks/native_runtime/record_flow_alias.fos": "853a845d5f1398c3a1c1ae25f511f47dfe6e81938b1c3e7626684f0b7b3744eb",
+    "benchmarks/native_runtime/record_flow_branch.fos": "3de93960038ec6e943e49ab593049089fac416c49b7f87169c2ed7e133a181db",
+    "benchmarks/native_runtime/record_flow_call.fos": "f4f28c69b6a719f49114750d9e3608548a33c41542d0fb058cc1ab12fa78fe5c",
+    "benchmarks/native_runtime/record_flow_call_reuse.fos": "bdc54764cf0fed9eecc5c00e3596146ce57f448b26f38420a31ed4c10e367947",
+    "benchmarks/native_runtime/record_flow_loop.fos": "8d56f24cd58468756253e6cea0b759ba7878478898e201e5328a2b1d6d10920d",
+    "benchmarks/native_runtime/record_unique_call.fos": "08f725a9ebd5bc6e1daca84c0e31279c5e50711ed8cb418618c91686902d906d",
+    "benchmarks/native_runtime/record_unique_call_alloc.fos": "a70c23bb3c4d1c562463818a67ab24a3936521279e91ea5327e8798aa674b4f3",
+    "compiler/native/src/native/owned_forwarding.rs": "70cb62b96f53b9a264cf6bc74b75610cd0a44a33082cce1e4a80977d52910641",
+    "compiler/native/src/native/owned_forwarding_test.rs": "d71fe06ea3ae3e3fbd8324f560953a722a04c39e90440b71332268104bf5eacb",
+    "compiler/native/src/native/stored_scalar.rs": "7f47554b7070cde0a0070c6589d524f023c66c4b83083bf92cc5fbdd38f5edf3",
+    "compiler/native/src/native/unique_callees.rs": "a0a12e197aace10767a6aab2668de0b15b954d6e30b5fffa8a1255ed8ae2bd33",
+    "compiler/native/src/native/unique_callees_test.rs": "6ad2ee2e2c873ab4190a738ca6a5d58f316a8b7d4fb404bdd75fb44d30b5dd59",
+    "research/results/forwarding-fix-2026-11-27.json": "eb68d93b4df4a9f8aed831da4b229727d97d7edcccde170cf58cc6e16abee6ef",
+    "research/results/forwarding-fix-2026-11-27.md": "1222438949df58b2909bb1821e4d81e2c2c309583584a7ec3535beede789cce4",
+    "research/results/unique-callees-2026-11-28.json": "474589236eeb7defc909811171fa6400a1e167f3d136c5b64c3276dced72bdfa",
+    "research/results/unique-callees-2026-11-28.md": "797cefd117ecab9eb30b32aee10e8577ccc90e46463709e441d25a09efbbfa7f",
+    "research/results/uniqueness-flow-2026-11-27.json": "c3c06aba8fb9a77512d229fa86015c7f098b019dd9779504f91daeec24355b32",
+    "research/results/uniqueness-flow-2026-11-27.md": "992a095abbc78bf54d03705353e2d03c65b8e4313c72faf4ed2a3efefeca74f3",
+    "tests/fixtures/programs/native_unique_callees.fos": "8df4399c9b4c87336f7b2af41df934a8db45b847920d0835fa203cbf3da1a856",
+    "tests/fixtures/programs/native_uniqueness_flow.fos": "b44f4721c221ad79e8083ba5b3efc4980e6cc4b34d24b9aac59be5eaff9be255",
+    "compiler/native/src/native.rs": "81e70bae51cf5a2536fcc69b2705b34619579e9fd1157faa544f967d1f0c99fe",
+    "compiler/native/src/native/collection_shape_test.rs": "39a6b4bab843adb1445bcde02950219dd397fed3875890b96f247f964c39f674",
+    "compiler/native/src/native/lowering.rs": "5b91c9a20ddb235f17a8d89c291cbb897b03206140f63fc2a3f649ab3ae79dfc",
+    "compiler/native/src/native/physical.rs": "6c6a431a16890bb1e34abf296353333178edbccf64c2810c2d17ed2d7426a2ae",
+    "compiler/native/src/native/runtime.rs": "fae7c41804cfa353d7d330b3c89f025b83d1bc9a9be404adcf9057dff152431c",
+    "compiler/native/src/native/thunks.rs": "ea6c45cc5e8ba0d2afbd12e7c9a03124f2331613db2cea1bbff2601442d26746",
+    "compiler/native/src/native/uniqueness.rs": "bee96cc51ef685f6e04b168fca77b55449a488943c9a974626b5f673e5c746fd",
+    "documentation/native.md": "c4b85db243ef023bc064a88b50ff369da3e377fc9f5b3b55e3d49fee43ce346b",
+    "research/README.md": "0ade30c1bd5d5d1dfd9401b65fa331f1ba2628f6d9ffb83078fcfcb0ed19d893",
+    "tools/profiling/README.md": "aef40ce5042aab589b1c37b14f1a0e0ef7824d5ba232f277e85906099ef9dafb"
+  },
+  "finalCompilerSourceHashes": {
+    "compiler/native/src/native/reference_cache.rs": "def97337d1230cda5e6ea313b5b6f3d128466432a8cd513ee5b6f5dcc48905b6",
+    "compiler/native/src/native/reference_cache/shape_calls.rs": "3139a4e3f49c787db7fb410b74fa36eb30228f4f9971b6c664ae53e27d201264",
+    "compiler/native/src/native/reference_cache/index_ranges.rs": "2cd29263ec2731a586f1aee43b18e352d5f38747b46647d2384166213969b54e",
+    "compiler/native/src/native/runtime.rs": "383f753b19bb742f3b35a59abfe4cc00d4ba6403212bb154a3a8f866dea4359a",
+    "compiler/native/src/native/index_ranges_test.rs": "c41de7f5c0da7eb3c01fa58c52eb2e62d268b3a878a4f56b674bf9a3bfe3cd46"
+  },
+  "harnessHash": "26a20ea0d30ed8b4dd6bb649e67b1ea35b0bb697539b19bdeae025a599a33125",
+  "summary": [
+    {
+      "name": "range_constant",
+      "iterations": 20000000,
+      "sourceHash": "175bce9bb352a311f557700fcc096a831df9e55183066c98a5b46a5dfb4d8edc",
+      "before": {
+        "medianRuntimeMs": 85.13460000001942,
+        "medianBuildMs": 3218.9385,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 1122816
+      },
+      "after": {
+        "medianRuntimeMs": 79.90150000000722,
+        "medianBuildMs": 3226.267899999999,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 1122816
+      },
+      "runtimeReductionPercent": 6.146854510400013,
+      "buildIncreasePercent": 0.2276961799673627,
+      "batchRuntimeReductionPercent": [
+        6.286590351133081,
+        6.115204703772714,
+        6.666257243597995
+      ]
+    },
+    {
+      "name": "range_guarded",
+      "iterations": 20000000,
+      "sourceHash": "cde47c9b0a294ae94af7cc55e9eba24a84c87c9a0a6ca996d7ead5092753cd95",
+      "before": {
+        "medianRuntimeMs": 141.9890000000014,
+        "medianBuildMs": 3207.0362000000023,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 1123328
+      },
+      "after": {
+        "medianRuntimeMs": 134.67089999999735,
+        "medianBuildMs": 3217.5194000000047,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 1123328
+      },
+      "runtimeReductionPercent": 5.153990802107189,
+      "buildIncreasePercent": 0.326881249422839,
+      "batchRuntimeReductionPercent": [
+        5.257842843498828,
+        3.717089255453676,
+        5.249799908814367
+      ]
+    },
+    {
+      "name": "range_alias",
+      "iterations": 20000000,
+      "sourceHash": "777db8c70877262c71b38084487cb2e10c660543a2818571c29140f8ba3007b8",
+      "before": {
+        "medianRuntimeMs": 247.74379999999655,
+        "medianBuildMs": 3224.561400000006,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 1122816
+      },
+      "after": {
+        "medianRuntimeMs": 245.77740000002086,
+        "medianBuildMs": 3232.0369999999966,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 1123328
+      },
+      "runtimeReductionPercent": 0.7937231930630451,
+      "buildIncreasePercent": 0.23183307968615008,
+      "batchRuntimeReductionPercent": [
+        0.9087660718755664,
+        0.8849464648560068,
+        0.8117064512540351
+      ]
+    },
+    {
+      "name": "shape_update",
+      "iterations": 2000000,
+      "sourceHash": "25c1114b1eb7800fbd8f72994298162ec82d2f048299fe18da7a4131bdd51430",
+      "before": {
+        "medianRuntimeMs": 27.629499999980908,
+        "medianBuildMs": 3225.6742999999988,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 1122816
+      },
+      "after": {
+        "medianRuntimeMs": 27.777299999987008,
+        "medianBuildMs": 3230.274999999994,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 1122816
+      },
+      "runtimeReductionPercent": -0.5349354856446942,
+      "buildIncreasePercent": 0.1426275430224111,
+      "batchRuntimeReductionPercent": [
+        1.0599798711617092,
+        -0.8063317883300947,
+        -0.6492069882366502
+      ]
+    },
+    {
+      "name": "shape_alias",
+      "iterations": 2000000,
+      "sourceHash": "a00865f7c60abdb08154c1a9befc5872c75740406e68b410e3f01a7d156e2b7e",
+      "before": {
+        "medianRuntimeMs": 38.66909999999916,
+        "medianBuildMs": 3232.2878000000055,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 1123328
+      },
+      "after": {
+        "medianRuntimeMs": 38.898500000010245,
+        "medianBuildMs": 3235.3366000000096,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 1123328
+      },
+      "runtimeReductionPercent": -0.5932385289833197,
+      "buildIncreasePercent": 0.09432328396017375,
+      "batchRuntimeReductionPercent": [
+        -1.0190208628129804,
+        -1.258523971459713,
+        -0.2866917779395406
+      ]
+    },
+    {
+      "name": "shape_dead_length",
+      "iterations": 2000000,
+      "sourceHash": "839cb92ad846eeb06eef12587d632794aab25fcb7506597f0ee235f3a7175d57",
+      "before": {
+        "medianRuntimeMs": 23.22009999997681,
+        "medianBuildMs": 3239.108600000007,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 1122816
+      },
+      "after": {
+        "medianRuntimeMs": 23.118699999991804,
+        "medianBuildMs": 3248.5311999999976,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 1122816
+      },
+      "runtimeReductionPercent": 0.43669062572989636,
+      "buildIncreasePercent": 0.29090102134861073,
+      "batchRuntimeReductionPercent": [
+        1.771359132473549,
+        1.6971167813642385,
+        -1.0224681377618117
+      ]
+    },
+    {
+      "name": "shape_reshape",
+      "iterations": 2000000,
+      "sourceHash": "4be600a3f33a9f7130fe00aac85302836ab41a90b60a552cba2d0e4afd1b9cb8",
+      "before": {
+        "medianRuntimeMs": 27.67949999999837,
+        "medianBuildMs": 3169.7808000000077,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 1122816
+      },
+      "after": {
+        "medianRuntimeMs": 27.437899999989895,
+        "medianBuildMs": 3173.0457999999926,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 1122816
+      },
+      "runtimeReductionPercent": 0.8728481367383467,
+      "buildIncreasePercent": 0.10300396797107148,
+      "batchRuntimeReductionPercent": [
+        0.23013421484778807,
+        1.563086744324227,
+        0.5410894321260074
+      ]
+    },
+    {
+      "name": "scalar",
+      "iterations": 2000000,
+      "sourceHash": "e16c2cb85e9e2b739747f608da18a2f82224cc886c118c1ce747620f1b55a048",
+      "before": {
+        "medianRuntimeMs": 17.01350000000093,
+        "medianBuildMs": 477.8972000000067,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 761344
+      },
+      "after": {
+        "medianRuntimeMs": 17.09259999997448,
+        "medianBuildMs": 473.9786000000022,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 761344
+      },
+      "runtimeReductionPercent": -0.4649249124139443,
+      "buildIncreasePercent": -0.8199671393773533,
+      "batchRuntimeReductionPercent": [
+        2.3076967057672593,
+        -0.3522656552596315,
+        -9.095567663102177
+      ]
+    }
+  ],
+  "batches": [
+    {
+      "date": "2026-11-28T21:57:09.177Z",
+      "cpu": "AMD Ryzen 5 4500 6-Core Processor              ",
+      "platform": "win32 10.0.26300 x64",
+      "compilerPaths": {
+        "before": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\baseline.exe",
+        "after": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final.exe"
+      },
+      "driverSourceHash": "3f2b329c2c26368afdfc103c7229129ab416d63419579c3acfa47e58946f3f11",
+      "compilerHashes": {
+        "before": "f9ce109d65f70da8a18823869ae2fda2082fad6081a270165cc7f503c86632f3",
+        "after": "cf91d8371053e57d50000eb88a99c512bd116eb965cea5cc0dc2fa9b1c6dcbb1"
+      },
+      "note": "Release compilers, optimized native executables. All artifacts built before runtime timing. Three alternating build pairs after cache warmup; nine alternating execution pairs after two warmups. Timings include process startup, printing, and cleanup. Every result checked.",
+      "cases": [
+        {
+          "name": "range_constant",
+          "count": 20000000,
+          "expected": "200000030000000",
+          "sourceHash": "175bce9bb352a311f557700fcc096a831df9e55183066c98a5b46a5dfb4d8edc",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-1\\range_constant-before.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3252.0588,
+                3209.9258999999984,
+                3271.337800000001
+              ],
+              "runtimeMs": [
+                85.40400000000955,
+                85.25130000000354,
+                87.94750000000931,
+                84.8530000000028,
+                84.488400000002,
+                85.63949999999022,
+                84.22430000000168,
+                85.4828999999736,
+                84.87270000000717
+              ],
+              "medianBuildMs": 3252.0588,
+              "medianRuntimeMs": 85.25130000000354
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-1\\range_constant-after.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3213.378200000001,
+                3222.7916000000023,
+                3236.3005999999987
+              ],
+              "runtimeMs": [
+                80.13959999999497,
+                79.46239999998943,
+                79.25769999998738,
+                80.21809999999823,
+                85.44440000000759,
+                79.8918999999878,
+                82.5801999999967,
+                78.95170000000508,
+                79.34309999999823
+              ],
+              "medianBuildMs": 3222.7916000000023,
+              "medianRuntimeMs": 79.8918999999878
+            }
+          },
+          "speedup": 1.0670831461013766
+        },
+        {
+          "name": "range_guarded",
+          "count": 20000000,
+          "expected": "200000030000000",
+          "sourceHash": "cde47c9b0a294ae94af7cc55e9eba24a84c87c9a0a6ca996d7ead5092753cd95",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-1\\range_guarded-before.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3203.0475000000006,
+                3233.898699999998,
+                3228.854400000004
+              ],
+              "runtimeMs": [
+                141.1085000000021,
+                141.92859999998473,
+                141.4204000000027,
+                141.39869999999064,
+                141.77559999999357,
+                146.23200000001816,
+                141.55259999999544,
+                141.50479999999516,
+                140.74170000001322
+              ],
+              "medianBuildMs": 3228.854400000004,
+              "medianRuntimeMs": 141.50479999999516
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-1\\range_guarded-after.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3238.381000000001,
+                3217.5194000000047,
+                3236.2335999999996
+              ],
+              "runtimeMs": [
+                135.74640000000363,
+                133.72589999999036,
+                133.56589999998687,
+                135.66639999998733,
+                135.800900000002,
+                134.1076999999932,
+                134.06469999998808,
+                133.30160000000615,
+                133.31520000001183
+              ],
+              "medianBuildMs": 3236.2335999999996,
+              "medianRuntimeMs": 134.06469999998808
+            }
+          },
+          "speedup": 1.055496338708159
+        },
+        {
+          "name": "range_alias",
+          "count": 20000000,
+          "expected": "200000030000000",
+          "sourceHash": "777db8c70877262c71b38084487cb2e10c660543a2818571c29140f8ba3007b8",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-1\\range_alias-before.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3228.5065999999933,
+                3214.248999999996,
+                3219.839399999997
+              ],
+              "runtimeMs": [
+                247.2851999999839,
+                247.08709999997518,
+                247.34870000000228,
+                248.39259999999194,
+                248.4079999999958,
+                247.6765000000014,
+                248.76089999999385,
+                248.0105999999796,
+                247.375400000019
+              ],
+              "medianBuildMs": 3219.839399999997,
+              "medianRuntimeMs": 247.6765000000014
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-1\\range_alias-after.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3323.1901,
+                3244.528999999995,
+                3200.6244000000006
+              ],
+              "runtimeMs": [
+                250.6076999999932,
+                245.4256999999925,
+                249.65729999999166,
+                245.12979999999516,
+                249.52900000000955,
+                245.95089999999618,
+                245.2896999999939,
+                245.02210000000196,
+                245.01029999999446
+              ],
+              "medianBuildMs": 3244.528999999995,
+              "medianRuntimeMs": 245.4256999999925
+            }
+          },
+          "speedup": 1.0091710036887294
+        },
+        {
+          "name": "shape_update",
+          "count": 2000000,
+          "expected": "4000008000000",
+          "sourceHash": "25c1114b1eb7800fbd8f72994298162ec82d2f048299fe18da7a4131bdd51430",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-1\\shape_update-before.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3213.0037999999913,
+                3241.0679999999993,
+                3239.309500000003
+              ],
+              "runtimeMs": [
+                27.90570000000298,
+                28.019400000019232,
+                30.25899999999092,
+                27.26579999999376,
+                28.039500000013504,
+                28.174400000018068,
+                33.30989999999292,
+                27.221900000004098,
+                27.362200000003213
+              ],
+              "medianBuildMs": 3239.309500000003,
+              "medianRuntimeMs": 28.019400000019232
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-1\\shape_update-after.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3233.0746999999974,
+                3233.421100000007,
+                3235.1333000000013
+              ],
+              "runtimeMs": [
+                27.722399999998743,
+                27.185599999997066,
+                27.937899999989895,
+                27.406500000011874,
+                32.86590000000433,
+                27.486799999984214,
+                28.304100000008475,
+                27.215100000001257,
+                31.40810000000056
+              ],
+              "medianBuildMs": 3233.421100000007,
+              "medianRuntimeMs": 27.722399999998743
+            }
+          },
+          "speedup": 1.010713358151549
+        },
+        {
+          "name": "shape_alias",
+          "count": 2000000,
+          "expected": "4000016000000",
+          "sourceHash": "a00865f7c60abdb08154c1a9befc5872c75740406e68b410e3f01a7d156e2b7e",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-1\\shape_alias-before.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3235.4686000000074,
+                3232.2878000000055,
+                3219.785300000003
+              ],
+              "runtimeMs": [
+                39.18270000000484,
+                42.26170000000275,
+                42.3067999999912,
+                38.66909999999916,
+                38.32070000001113,
+                41.313500000018394,
+                38.76269999999204,
+                38.62109999998938,
+                38.19030000001658
+              ],
+              "medianBuildMs": 3232.2878000000055,
+              "medianRuntimeMs": 38.76269999999204
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-1\\shape_alias-after.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3207.9036999999953,
+                3255.1613999999972,
+                3220.9198000000033
+              ],
+              "runtimeMs": [
+                39.37069999999949,
+                39.56450000000768,
+                45.45699999999488,
+                38.56599999999162,
+                38.53580000001239,
+                38.87160000001313,
+                39.15769999998156,
+                38.29639999999199,
+                40.382800000021234
+              ],
+              "medianBuildMs": 3220.9198000000033,
+              "medianRuntimeMs": 39.15769999998156
+            }
+          },
+          "speedup": 0.9899125842429533
+        },
+        {
+          "name": "shape_dead_length",
+          "count": 2000000,
+          "expected": "4000008000000",
+          "sourceHash": "839cb92ad846eeb06eef12587d632794aab25fcb7506597f0ee235f3a7175d57",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-1\\shape_dead_length-before.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3297.1016999999993,
+                3231.614899999986,
+                3219.6475999999966
+              ],
+              "runtimeMs": [
+                23.71929999999702,
+                23.535599999973783,
+                23.044800000003306,
+                24.422200000000885,
+                23.22009999997681,
+                23.995999999984633,
+                22.86830000000191,
+                23.73660000000382,
+                22.895000000018626
+              ],
+              "medianBuildMs": 3231.614899999986,
+              "medianRuntimeMs": 23.535599999973783
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-1\\shape_dead_length-after.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3216.3312999999907,
+                3278.569600000017,
+                3264.1547999999893
+              ],
+              "runtimeMs": [
+                23.118699999991804,
+                23.109800000005635,
+                23.65109999998822,
+                23.037599999981467,
+                24.78640000001178,
+                23.110499999980675,
+                24.037099999986822,
+                22.914400000008754,
+                24.731399999989662
+              ],
+              "medianBuildMs": 3264.1547999999893,
+              "medianRuntimeMs": 23.118699999991804
+            }
+          },
+          "speedup": 1.0180330208870796
+        },
+        {
+          "name": "shape_reshape",
+          "count": 2000000,
+          "expected": "2000003000000",
+          "sourceHash": "4be600a3f33a9f7130fe00aac85302836ab41a90b60a552cba2d0e4afd1b9cb8",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-1\\shape_reshape-before.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3162.2665999999736,
+                3157.2093999999925,
+                3180.278100000025
+              ],
+              "runtimeMs": [
+                27.67949999999837,
+                27.786499999987427,
+                27.201800000009825,
+                27.462500000023283,
+                27.419699999998556,
+                30.316900000005262,
+                27.662099999986822,
+                28.65549999999348,
+                29.879200000024866
+              ],
+              "medianBuildMs": 3162.2665999999736,
+              "medianRuntimeMs": 27.67949999999837
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-1\\shape_reshape-after.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3160.5239,
+                3173.0457999999926,
+                3181.6246999999858
+              ],
+              "runtimeMs": [
+                32.28569999997853,
+                27.58629999999539,
+                27.987699999997858,
+                31.016900000016904,
+                27.293399999995017,
+                27.61579999999958,
+                27.771499999973457,
+                26.989300000015646,
+                27.437899999989895
+              ],
+              "medianBuildMs": 3173.0457999999926,
+              "medianRuntimeMs": 27.61579999999958
+            }
+          },
+          "speedup": 1.0023066505405887
+        },
+        {
+          "name": "scalar",
+          "count": 2000000,
+          "expected": "1999999000000",
+          "sourceHash": "e16c2cb85e9e2b739747f608da18a2f82224cc886c118c1ce747620f1b55a048",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-1\\scalar-before.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                488.8125,
+                470.76680000001215,
+                478.5016000000178
+              ],
+              "runtimeMs": [
+                17.16349999999511,
+                17.372299999988172,
+                18.63139999998384,
+                18.972399999998743,
+                17.690100000007078,
+                16.958400000003166,
+                17.761499999993248,
+                17.489299999986542,
+                16.53070000000298
+              ],
+              "medianBuildMs": 478.5016000000178,
+              "medianRuntimeMs": 17.489299999986542
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-1\\scalar-after.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                471.51370000001043,
+                469.95209999999497,
+                474.20550000001094
+              ],
+              "runtimeMs": [
+                22.522500000020955,
+                17.0341999999946,
+                17.242399999988265,
+                17.0857000000251,
+                18.66920000000391,
+                16.77520000000368,
+                16.839199999987613,
+                17.069000000017695,
+                20.979400000011083
+              ],
+              "medianBuildMs": 471.51370000001043,
+              "medianRuntimeMs": 17.0857000000251
+            }
+          },
+          "speedup": 1.0236220933272182
+        }
+      ]
+    },
+    {
+      "date": "2026-11-28T22:00:28.645Z",
+      "cpu": "AMD Ryzen 5 4500 6-Core Processor              ",
+      "platform": "win32 10.0.26300 x64",
+      "compilerPaths": {
+        "before": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\baseline.exe",
+        "after": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final.exe"
+      },
+      "driverSourceHash": "3f2b329c2c26368afdfc103c7229129ab416d63419579c3acfa47e58946f3f11",
+      "compilerHashes": {
+        "before": "f9ce109d65f70da8a18823869ae2fda2082fad6081a270165cc7f503c86632f3",
+        "after": "cf91d8371053e57d50000eb88a99c512bd116eb965cea5cc0dc2fa9b1c6dcbb1"
+      },
+      "note": "Release compilers, optimized native executables. All artifacts built before runtime timing. Three alternating build pairs after cache warmup; nine alternating execution pairs after two warmups. Timings include process startup, printing, and cleanup. Every result checked.",
+      "cases": [
+        {
+          "name": "range_constant",
+          "count": 20000000,
+          "expected": "200000030000000",
+          "sourceHash": "175bce9bb352a311f557700fcc096a831df9e55183066c98a5b46a5dfb4d8edc",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-2\\range_constant-before.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3195.961800000001,
+                3198.7171000000017,
+                3218.9385
+              ],
+              "runtimeMs": [
+                88.56589999998687,
+                84.95999999999185,
+                89.27989999999409,
+                84.16560000000754,
+                85.10589999999502,
+                85.13460000001942,
+                84.37090000000899,
+                84.32610000000568,
+                85.56990000000224
+              ],
+              "medianBuildMs": 3198.7171000000017,
+              "medianRuntimeMs": 85.10589999999502
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-2\\range_constant-after.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3215.7489000000005,
+                3237.176300000001,
+                3226.267899999999
+              ],
+              "runtimeMs": [
+                79.11460000000079,
+                79.90150000000722,
+                79.39280000000144,
+                79.9380999999994,
+                86.9600999999966,
+                79.90669999999227,
+                83.48750000001746,
+                79.05540000001201,
+                79.18510000000242
+              ],
+              "medianBuildMs": 3226.267899999999,
+              "medianRuntimeMs": 79.90150000000722
+            }
+          },
+          "speedup": 1.0651351977120245
+        },
+        {
+          "name": "range_guarded",
+          "count": 20000000,
+          "expected": "200000030000000",
+          "sourceHash": "cde47c9b0a294ae94af7cc55e9eba24a84c87c9a0a6ca996d7ead5092753cd95",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-2\\range_guarded-before.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3228.426599999999,
+                3201.2083000000057,
+                3207.0362000000023
+              ],
+              "runtimeMs": [
+                142.27820000000065,
+                145.9658000000054,
+                141.9890000000014,
+                143.023199999996,
+                146.38920000000508,
+                142.72569999998086,
+                142.23670000000857,
+                145.6658999999927,
+                147.46689999999944
+              ],
+              "medianBuildMs": 3207.0362000000023,
+              "medianRuntimeMs": 143.023199999996
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-2\\range_guarded-after.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3203.3907000000036,
+                3245.8503000000055,
+                3209.573599999996
+              ],
+              "runtimeMs": [
+                139.0442000000039,
+                139.63649999999325,
+                135.5047000000195,
+                134.99049999998533,
+                141.54609999997774,
+                140.8420000000042,
+                137.70689999999013,
+                134.7445000000007,
+                133.34349999998813
+              ],
+              "medianBuildMs": 3209.573599999996,
+              "medianRuntimeMs": 137.70689999999013
+            }
+          },
+          "speedup": 1.0386059086364319
+        },
+        {
+          "name": "range_alias",
+          "count": 20000000,
+          "expected": "200000030000000",
+          "sourceHash": "777db8c70877262c71b38084487cb2e10c660543a2818571c29140f8ba3007b8",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-2\\range_alias-before.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3230.657299999999,
+                3208.3004999999976,
+                3217.1263999999937
+              ],
+              "runtimeMs": [
+                247.74379999999655,
+                248.22380000000703,
+                247.4955000000191,
+                247.59260000000359,
+                248.71989999999641,
+                247.4475000000093,
+                250.81669999999576,
+                247.31910000002244,
+                253.54629999998724
+              ],
+              "medianBuildMs": 3217.1263999999937,
+              "medianRuntimeMs": 247.74379999999655
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-2\\range_alias-after.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3223.2932000000073,
+                3253.0813999999955,
+                3209.4435999999987
+              ],
+              "runtimeMs": [
+                244.9897999999812,
+                249.40709999998217,
+                248.84719999998924,
+                245.36940000002505,
+                250.69510000001173,
+                245.3022999999812,
+                245.55139999999665,
+                245.51579999999376,
+                245.77740000002086
+              ],
+              "medianBuildMs": 3223.2932000000073,
+              "medianRuntimeMs": 245.55139999999665
+            }
+          },
+          "speedup": 1.0089284768891562
+        },
+        {
+          "name": "shape_update",
+          "count": 2000000,
+          "expected": "4000008000000",
+          "sourceHash": "25c1114b1eb7800fbd8f72994298162ec82d2f048299fe18da7a4131bdd51430",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-2\\shape_update-before.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3225.6742999999988,
+                3213.8148000000074,
+                3221.6705999999976
+              ],
+              "runtimeMs": [
+                27.57039999999688,
+                27.520299999974668,
+                33.024399999994785,
+                27.4605000000156,
+                28.15460000000894,
+                27.406500000011874,
+                28.191399999981513,
+                27.79739999998128,
+                27.59409999998752
+              ],
+              "medianBuildMs": 3221.6705999999976,
+              "medianRuntimeMs": 27.59409999998752
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-2\\shape_update-after.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3217.5112999999983,
+                3230.274999999994,
+                3207.2600999999995
+              ],
+              "runtimeMs": [
+                31.636499999993248,
+                27.643100000015693,
+                27.803799999994226,
+                27.816599999991013,
+                31.406199999997625,
+                27.57170000000042,
+                28.683900000003632,
+                28.15700000000652,
+                27.377700000011828
+              ],
+              "medianBuildMs": 3217.5112999999983,
+              "medianRuntimeMs": 27.816599999991013
+            }
+          },
+          "speedup": 0.992001179151889
+        },
+        {
+          "name": "shape_alias",
+          "count": 2000000,
+          "expected": "4000016000000",
+          "sourceHash": "a00865f7c60abdb08154c1a9befc5872c75740406e68b410e3f01a7d156e2b7e",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-2\\shape_alias-before.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3238.9402999999875,
+                3218.862399999998,
+                3238.2632999999914
+              ],
+              "runtimeMs": [
+                40.74790000001667,
+                38.16589999999269,
+                38.319699999992736,
+                38.2951999999932,
+                38.76389999999083,
+                38.35010000001057,
+                41.98389999999199,
+                38.36239999998361,
+                38.50920000000042
+              ],
+              "medianBuildMs": 3238.2632999999914,
+              "medianRuntimeMs": 38.36239999998361
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-2\\shape_alias-after.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3265.49010000001,
+                3216.9574999999895,
+                3235.3366000000096
+              ],
+              "runtimeMs": [
+                38.93839999998454,
+                38.845200000010664,
+                41.71489999999176,
+                41.68080000000191,
+                38.413200000009965,
+                39.73629999998957,
+                38.76189999998314,
+                38.5341999999946,
+                38.137000000017
+              ],
+              "medianBuildMs": 3235.3366000000096,
+              "medianRuntimeMs": 38.845200000010664
+            }
+          },
+          "speedup": 0.9875711799649141
+        },
+        {
+          "name": "shape_dead_length",
+          "count": 2000000,
+          "expected": "4000008000000",
+          "sourceHash": "839cb92ad846eeb06eef12587d632794aab25fcb7506597f0ee235f3a7175d57",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-2\\shape_dead_length-before.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3239.108600000007,
+                3287.277299999987,
+                3247.336899999995
+              ],
+              "runtimeMs": [
+                23.499800000019604,
+                22.450400000001537,
+                22.961100000014994,
+                23.366700000013225,
+                23.72370000000228,
+                24.240400000009686,
+                23.40439999999944,
+                24.141099999978906,
+                22.674700000003213
+              ],
+              "medianBuildMs": 3247.336899999995,
+              "medianRuntimeMs": 23.40439999999944
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-2\\shape_dead_length-after.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3231.297499999986,
+                3222.68339999998,
+                3270.963699999993
+              ],
+              "runtimeMs": [
+                23.00720000002184,
+                22.998700000025565,
+                23.90219999998226,
+                23.021799999987707,
+                22.71710000000894,
+                22.799299999984214,
+                23.564199999993434,
+                22.8466999999946,
+                24.299700000003213
+              ],
+              "medianBuildMs": 3231.297499999986,
+              "medianRuntimeMs": 23.00720000002184
+            }
+          },
+          "speedup": 1.0172641607834603
+        },
+        {
+          "name": "shape_reshape",
+          "count": 2000000,
+          "expected": "2000003000000",
+          "sourceHash": "4be600a3f33a9f7130fe00aac85302836ab41a90b60a552cba2d0e4afd1b9cb8",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-2\\shape_reshape-before.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3166.711100000015,
+                3192.657099999982,
+                3172.682700000005
+              ],
+              "runtimeMs": [
+                28.32039999999688,
+                30.275699999998324,
+                27.727699999988545,
+                27.63399999999092,
+                32.797099999996135,
+                27.668100000009872,
+                27.695200000016484,
+                26.65810000000056,
+                27.24839999998221
+              ],
+              "medianBuildMs": 3172.682700000005,
+              "medianRuntimeMs": 27.695200000016484
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-2\\shape_reshape-after.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3181.1319999999832,
+                3163.3417999999947,
+                3193.66810000001
+              ],
+              "runtimeMs": [
+                27.361899999988964,
+                27.543800000014016,
+                26.950400000001537,
+                27.56919999999809,
+                27.222100000013597,
+                27.262199999997392,
+                32.53500000000349,
+                27.262300000002142,
+                26.98660000000382
+              ],
+              "medianBuildMs": 3181.1319999999832,
+              "medianRuntimeMs": 27.262300000002142
+            }
+          },
+          "speedup": 1.015879071098708
+        },
+        {
+          "name": "scalar",
+          "count": 2000000,
+          "expected": "1999999000000",
+          "sourceHash": "e16c2cb85e9e2b739747f608da18a2f82224cc886c118c1ce747620f1b55a048",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-2\\scalar-before.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                472.91440000000875,
+                473.8194000000076,
+                496.6105000000098
+              ],
+              "runtimeMs": [
+                17.24210000000312,
+                17.190700000006473,
+                17.167199999996228,
+                16.899499999999534,
+                17.21170000001439,
+                16.94000000000233,
+                16.736100000009174,
+                17.03259999997681,
+                16.855100000015227
+              ],
+              "medianBuildMs": 473.8194000000076,
+              "medianRuntimeMs": 17.03259999997681
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-2\\scalar-after.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                465.8718999999983,
+                483.94310000000405,
+                470.61310000001686
+              ],
+              "runtimeMs": [
+                16.979300000006333,
+                19.357400000008056,
+                18.972399999998743,
+                17.09259999997448,
+                16.633700000005774,
+                20.824300000007497,
+                19.44539999999688,
+                16.70350000000326,
+                16.732400000008056
+              ],
+              "medianBuildMs": 470.61310000001686,
+              "medianRuntimeMs": 17.09259999997448
+            }
+          },
+          "speedup": 0.9964897089970068
+        }
+      ]
+    },
+    {
+      "date": "2026-11-28T22:03:47.938Z",
+      "cpu": "AMD Ryzen 5 4500 6-Core Processor              ",
+      "platform": "win32 10.0.26300 x64",
+      "compilerPaths": {
+        "before": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\baseline.exe",
+        "after": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final.exe"
+      },
+      "driverSourceHash": "3f2b329c2c26368afdfc103c7229129ab416d63419579c3acfa47e58946f3f11",
+      "compilerHashes": {
+        "before": "f9ce109d65f70da8a18823869ae2fda2082fad6081a270165cc7f503c86632f3",
+        "after": "cf91d8371053e57d50000eb88a99c512bd116eb965cea5cc0dc2fa9b1c6dcbb1"
+      },
+      "note": "Release compilers, optimized native executables. All artifacts built before runtime timing. Three alternating build pairs after cache warmup; nine alternating execution pairs after two warmups. Timings include process startup, printing, and cleanup. Every result checked.",
+      "cases": [
+        {
+          "name": "range_constant",
+          "count": 20000000,
+          "expected": "200000030000000",
+          "sourceHash": "175bce9bb352a311f557700fcc096a831df9e55183066c98a5b46a5dfb4d8edc",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-3\\range_constant-before.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3221.3170999999993,
+                3258.6908000000003,
+                3213.6876999999986
+              ],
+              "runtimeMs": [
+                86.37000000002445,
+                88.50500000000466,
+                84.32399999999325,
+                88.03699999998207,
+                87.95730000000913,
+                84.84320000000298,
+                84.70630000001984,
+                86.30030000000261,
+                84.75659999999334
+              ],
+              "medianBuildMs": 3221.3170999999993,
+              "medianRuntimeMs": 86.30030000000261
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-3\\range_constant-after.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3232.4401000000016,
+                3221.213999999998,
+                3268.9288000000015
+              ],
+              "runtimeMs": [
+                84.36700000002747,
+                84.51410000000033,
+                80.54730000000563,
+                79.3411999999953,
+                93.58999999999651,
+                79.37369999999646,
+                83.13229999999749,
+                79.51170000000275,
+                79.00430000000051
+              ],
+              "medianBuildMs": 3232.4401000000016,
+              "medianRuntimeMs": 80.54730000000563
+            }
+          },
+          "speedup": 1.071423871439472
+        },
+        {
+          "name": "range_guarded",
+          "count": 20000000,
+          "expected": "200000030000000",
+          "sourceHash": "cde47c9b0a294ae94af7cc55e9eba24a84c87c9a0a6ca996d7ead5092753cd95",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-3\\range_guarded-before.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3206.694000000003,
+                3211.313900000001,
+                3205.6636999999973
+              ],
+              "runtimeMs": [
+                141.68540000001667,
+                142.5228000000061,
+                141.45709999999963,
+                144.49770000000717,
+                140.68189999999595,
+                142.49259999999776,
+                140.50129999997444,
+                145.8733999999822,
+                141.35269999998854
+              ],
+              "medianBuildMs": 3206.694000000003,
+              "medianRuntimeMs": 141.68540000001667
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-3\\range_guarded-after.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3207.9349999999977,
+                3218.6474000000017,
+                3205.6078999999954
+              ],
+              "runtimeMs": [
+                135.62150000000838,
+                134.67089999999735,
+                134.23339999999735,
+                133.9301999999734,
+                134.6152000000002,
+                134.12260000000242,
+                142.09030000001076,
+                134.24720000001253,
+                133.65129999999772
+              ],
+              "medianBuildMs": 3207.9349999999977,
+              "medianRuntimeMs": 134.24720000001253
+            }
+          },
+          "speedup": 1.055406742189062
+        },
+        {
+          "name": "range_alias",
+          "count": 20000000,
+          "expected": "200000030000000",
+          "sourceHash": "777db8c70877262c71b38084487cb2e10c660543a2818571c29140f8ba3007b8",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-3\\range_alias-before.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3224.561400000006,
+                3249.4272999999957,
+                3232.4948000000004
+              ],
+              "runtimeMs": [
+                247.9502999999968,
+                247.46960000001127,
+                247.89749999999185,
+                248.10440000001108,
+                247.2943999999843,
+                247.29380000001402,
+                248.20769999999902,
+                246.92179999998189,
+                252.60700000001816
+              ],
+              "medianBuildMs": 3232.4948000000004,
+              "medianRuntimeMs": 247.89749999999185
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-3\\range_alias-after.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3237.446499999998,
+                3232.0369999999966,
+                3208.554799999998
+              ],
+              "runtimeMs": [
+                245.88529999999446,
+                249.90580000000773,
+                250.43950000000768,
+                245.66539999999804,
+                248.45120000001043,
+                246.69620000000577,
+                245.8652000000002,
+                244.9871999999741,
+                245.50419999999576
+              ],
+              "medianBuildMs": 3232.0369999999966,
+              "medianRuntimeMs": 245.88529999999446
+            }
+          },
+          "speedup": 1.0081834904323173
+        },
+        {
+          "name": "shape_update",
+          "count": 2000000,
+          "expected": "4000008000000",
+          "sourceHash": "25c1114b1eb7800fbd8f72994298162ec82d2f048299fe18da7a4131bdd51430",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-3\\shape_update-before.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3240.5754999999917,
+                3212.8424000000086,
+                3233.2992000000086
+              ],
+              "runtimeMs": [
+                27.572100000019418,
+                27.454200000007404,
+                27.439199999993434,
+                27.629499999980908,
+                27.199800000002142,
+                31.488599999982398,
+                28.013100000011036,
+                27.472000000008848,
+                29.410600000002887
+              ],
+              "medianBuildMs": 3233.2992000000086,
+              "medianRuntimeMs": 27.572100000019418
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-3\\shape_update-after.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3211.260399999999,
+                3241.9667999999947,
+                3208.1226000000024
+              ],
+              "runtimeMs": [
+                29.17720000000554,
+                27.777299999987008,
+                28.230799999990268,
+                30.130000000004657,
+                27.201499999995576,
+                27.55260000002454,
+                27.751100000023143,
+                26.87530000001425,
+                27.326600000000326
+              ],
+              "medianBuildMs": 3211.260399999999,
+              "medianRuntimeMs": 27.751100000023143
+            }
+          },
+          "speedup": 0.9935498052328169
+        },
+        {
+          "name": "shape_alias",
+          "count": 2000000,
+          "expected": "4000016000000",
+          "sourceHash": "a00865f7c60abdb08154c1a9befc5872c75740406e68b410e3f01a7d156e2b7e",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-3\\shape_alias-before.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3219.4849000000104,
+                3214.8391999999876,
+                3241.6348
+              ],
+              "runtimeMs": [
+                40.490700000023935,
+                39.20250000001397,
+                38.45749999998952,
+                38.787300000025425,
+                38.42009999998845,
+                39.72200000000885,
+                39.93309999999474,
+                38.615400000009686,
+                38.213199999998324
+              ],
+              "medianBuildMs": 3219.4849000000104,
+              "medianRuntimeMs": 38.787300000025425
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-3\\shape_alias-after.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3233.879000000001,
+                3252.7954000000027,
+                3252.275900000008
+              ],
+              "runtimeMs": [
+                38.898500000010245,
+                38.413300000014715,
+                40.28560000000289,
+                41.22729999999865,
+                39.014999999984866,
+                38.97640000001411,
+                38.69770000001881,
+                37.94940000001225,
+                38.70140000001993
+              ],
+              "medianBuildMs": 3252.275900000008,
+              "medianRuntimeMs": 38.898500000010245
+            }
+          },
+          "speedup": 0.9971412779416998
+        },
+        {
+          "name": "shape_dead_length",
+          "count": 2000000,
+          "expected": "4000008000000",
+          "sourceHash": "839cb92ad846eeb06eef12587d632794aab25fcb7506597f0ee235f3a7175d57",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-3\\shape_dead_length-before.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3214.432300000015,
+                3240.882799999992,
+                3225.1771999999764
+              ],
+              "runtimeMs": [
+                22.865399999980582,
+                23.04759999999078,
+                22.909599999984493,
+                23.068799999979092,
+                22.897500000020955,
+                23.369000000006054,
+                22.934700000012526,
+                23.455100000021048,
+                22.787000000011176
+              ],
+              "medianBuildMs": 3225.1771999999764,
+              "medianRuntimeMs": 22.934700000012526
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-3\\shape_dead_length-after.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3250.348400000017,
+                3238.541599999997,
+                3248.5311999999976
+              ],
+              "runtimeMs": [
+                23.74340000000666,
+                22.73489999998128,
+                23.1473999999871,
+                22.905999999988126,
+                23.16920000000391,
+                23.503499999991618,
+                24.130100000009406,
+                22.644700000004377,
+                24.10459999999148
+              ],
+              "medianBuildMs": 3248.5311999999976,
+              "medianRuntimeMs": 23.16920000000391
+            }
+          },
+          "speedup": 0.9898788046203
+        },
+        {
+          "name": "shape_reshape",
+          "count": 2000000,
+          "expected": "2000003000000",
+          "sourceHash": "4be600a3f33a9f7130fe00aac85302836ab41a90b60a552cba2d0e4afd1b9cb8",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-3\\shape_reshape-before.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3191.0058000000136,
+                3158.249700000015,
+                3169.7808000000077
+              ],
+              "runtimeMs": [
+                27.29120000000694,
+                27.758399999991525,
+                27.044900000008056,
+                27.573999999993248,
+                27.232400000008056,
+                32.95140000001993,
+                27.27430000001914,
+                27.71779999998398,
+                32.48720000000321
+              ],
+              "medianBuildMs": 3169.7808000000077,
+              "medianRuntimeMs": 27.573999999993248
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-3\\shape_reshape-after.exe",
+              "executableBytes": 1122816,
+              "buildMs": [
+                3169.8445000000065,
+                3167.622399999993,
+                3199.318499999994
+              ],
+              "runtimeMs": [
+                33.5286999999953,
+                27.348200000007637,
+                28.223200000007637,
+                29.502000000007683,
+                27.09560000000056,
+                27.42479999997886,
+                27.269799999980023,
+                27.46040000001085,
+                27.23410000000149
+              ],
+              "medianBuildMs": 3169.8445000000065,
+              "medianRuntimeMs": 27.42479999997886
+            }
+          },
+          "speedup": 1.005440331379427
+        },
+        {
+          "name": "scalar",
+          "count": 2000000,
+          "expected": "1999999000000",
+          "sourceHash": "e16c2cb85e9e2b739747f608da18a2f82224cc886c118c1ce747620f1b55a048",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-3\\scalar-before.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                468.3811000000278,
+                477.8972000000067,
+                492.3712999999989
+              ],
+              "runtimeMs": [
+                16.998099999997066,
+                16.99179999998887,
+                17.01350000000093,
+                16.914600000018254,
+                16.753100000001723,
+                17.086899999994785,
+                16.97750000000815,
+                16.79599999997299,
+                16.660600000002887
+              ],
+              "medianBuildMs": 477.8972000000067,
+              "medianRuntimeMs": 16.97750000000815
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\index-ranges\\final-paired-3\\scalar-after.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                485.3439000000071,
+                473.9786000000022,
+                479.2829999999958
+              ],
+              "runtimeMs": [
+                18.52170000001206,
+                16.85670000000391,
+                16.82259999998496,
+                20.284700000018347,
+                19.12280000001192,
+                16.583699999988312,
+                17.073800000012852,
+                19.13939999998547,
+                18.889300000009825
+              ],
+              "medianBuildMs": 479.2829999999958,
+              "medianRuntimeMs": 18.52170000001206
+            }
+          },
+          "speedup": 0.9166275233913245
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "native": {
+      "passed": 251,
+      "ignored": 5,
+      "failed": 0,
+      "seconds": 770.86
+    },
+    "agentDocumentation": {
+      "passed": 2,
+      "failed": 0,
+      "seconds": 121.2
+    },
+    "targeted": {
+      "passed": 9,
+      "failed": 0,
+      "seconds": 20.43
+    },
+    "fosterSourcesCheckedFormattedAndRun": 4,
+    "nativeFixture": "42",
+    "rustFormatting": "passed",
+    "harnessSyntax": "passed",
+    "diffWhitespace": "passed"
+  },
+  "note": "Only final-paired batches use the final entry-safe compiler; preliminary measurements and interrupted validation are excluded."
+}

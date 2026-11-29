@@ -206,7 +206,19 @@ fn lower_native_field_static(
         .physical
         .record_field(layout, slot.index)
         .ok_or_else(|| native_error("record field has no physical slot"))?;
-    let result = load_physical_value(builder, module, receiver, physical.offset, physical.value);
+    let result = if physical.value.pointee.is_none()
+        && physical.value.kind != super::ScalarKind::Pointer
+        && builder.promoted_records.contains(&receiver)
+    {
+        super::reference_cache::mutable_load(
+            builder,
+            physical_cranelift_type(physical.value.kind, module.target_config().pointer_type()),
+            receiver,
+            physical.offset,
+        )
+    } else {
+        load_physical_value(builder, module, receiver, physical.offset, physical.value)
+    };
     let storage_type = super::dispatch::field_native_type(physical.value);
     if let Some(pointee) = objects.layouts.managed_layout(storage_type) {
         objects.retain(builder, result, pointee);

@@ -1,0 +1,43 @@
+type Item {
+    value: Int, extra: Float, flag: Bool, text: String
+}
+
+func update(item: Item) -> Item {
+    item.value = item.value + 1
+    item.extra = item.extra + 0.5
+    item.flag = !item.flag
+    move item
+}
+func observe(item: &Item, action: &func() -> () [mut $captures]) -> Int {
+    let before = item.value
+    action()
+    before + item.value
+}
+func main() -> Int {
+    let item = Item {
+        value: 40, extra: 1.0, flag: false, text: "owned"
+    }
+    let index = 0
+    while index < 2 {
+        item = update(move item)
+        index = index + 1
+    }
+    assert(item.value == 42 && item.extra == 2.0 && !item.flag)
+    let aliased = Item {
+        value: 40, extra: 0.0, flag: false, text: "alias"
+    }
+    let alias = & aliased.value
+    aliased.value = aliased.value + 1
+    assert(alias == 41)
+    aliased.value = 42
+    assert(alias == 42 && aliased.value == 42)
+    let captured = Item {
+        value: 20, extra: 0.0, flag: false, text: "callback"
+    }
+    let action = [& captured] () -> {
+        captured.value = 22
+    }
+    assert(observe(captured, action) == 42)
+    assert(captured.value == 22)
+    item.value
+}

@@ -1,0 +1,41 @@
+type Item {
+    value: Int, text: String
+}
+func increment(value: Int) -> Int {
+    value + 1
+}
+func observe(item: &Item, flag: Bool) -> Int {
+    branch {
+        flag -> increment(item.value)
+        else -> item.value
+    }
+}
+func invoke(item: &Item, action: &func() -> () [mut $captures]) -> Int {
+    action()
+    item.value
+}
+func worker(item: Item) -> Int {
+    let first = observe(item, true)
+    let second = observe(item, false)
+    assert(first == 42)
+    assert(second == 41)
+    first + item.value - 41
+}
+func main() -> Int {
+    assert(worker(Item {
+        value: 41, text: "branches"
+    }) == 42)
+    let item = Item {
+        value: 40, text: "alias"
+    }
+    let alias = & item
+    assert(observe(item, true) == 41)
+    alias.value = 41
+    assert(observe(item, false) == 41)
+    let action = [& item] () -> {
+        item.value = item.value + 1
+    }
+    assert(invoke(item, action) == 42)
+    assert(alias.value == 42)
+    item.value
+}

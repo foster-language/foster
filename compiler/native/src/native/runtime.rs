@@ -2110,3 +2110,27 @@ mod references_test;
 #[cfg(test)]
 #[path = "collection_shape_test.rs"]
 mod collection_shape_test;
+
+#[cfg(test)]
+#[path = "owned_forwarding_test.rs"]
+mod owned_forwarding_test;
+
+#[cfg(test)]
+#[path = "unique_callees_test.rs"]
+mod unique_callees_test;
+
+#[cfg(test)]
+#[path = "index_ranges_test.rs"]
+mod index_ranges_test;
+
+#[cfg(test)]
+#[path = "borrowed_callees_test.rs"]
+mod borrowed_callees_test;
+
+#[cfg(test)]
+#[path = "quotient_products_runtime_test.rs"]
+mod quotient_products_runtime_test;
+
+#[cfg(test)]
+#[path = "record_promotion_runtime_test.rs"]
+mod record_promotion_runtime_test;

@@ -46,6 +46,24 @@ pub(super) fn inlineable(prepared: &NativeFunction) -> bool {
     {
         return false;
     }
+    bounded_acyclic(body)
+}
+
+/// Code growth is bounded independently of the ownership proof.
+pub(super) fn borrowed_inlineable(prepared: &NativeFunction) -> bool {
+    prepared.mutable_parameter_homes.is_empty()
+        && prepared.ir.blocks.len() <= 8
+        && prepared
+            .ir
+            .blocks
+            .iter()
+            .map(|b| b.instructions.len() + 1)
+            .sum::<usize>()
+            <= 32
+        && bounded_acyclic(&prepared.ir)
+}
+
+fn bounded_acyclic(body: &ir::Function) -> bool {
     // Bounded acyclic regions only. Keep every original poll, including entry.
     fn visit(body: &ir::Function, index: usize, state: &mut [u8]) -> bool {
         if state[index] != 0 {
@@ -81,7 +99,64 @@ pub(super) fn inline(
     arguments: &[ClifValue],
     backend: &NativeBackend<'_>,
 ) -> Result<ClifValue, FosterError> {
+    inline_body(builder, module, prepared, arguments, backend, None, None)
+}
+
+/// The caller's surviving owner and failure path protect the non-owning view.
+/// Only call sites already admitted by borrowed_callees may use this entry.
+pub(super) fn inline_borrowed(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    prepared: &NativeFunction,
+    arguments: &[ClifValue],
+    backend: &NativeBackend<'_>,
+    view: &super::borrowed_callees::View,
+) -> Result<ClifValue, FosterError> {
+    inline_body(
+        builder,
+        module,
+        prepared,
+        arguments,
+        backend,
+        Some(view),
+        None,
+    )
+}
+
+pub(super) fn inline_unique(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    prepared: &NativeFunction,
+    arguments: &[ClifValue],
+    backend: &NativeBackend<'_>,
+    plan: &super::unique_inlining::Plan,
+) -> Result<ClifValue, FosterError> {
+    inline_body(
+        builder,
+        module,
+        prepared,
+        arguments,
+        backend,
+        None,
+        Some(plan),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn inline_body(
+    builder: &mut FunctionBuilder<'_>,
+    module: &mut PhysicalModule,
+    prepared: &NativeFunction,
+    arguments: &[ClifValue],
+    backend: &NativeBackend<'_>,
+    view: Option<&super::borrowed_callees::View>,
+    unique: Option<&super::unique_inlining::Plan>,
+) -> Result<ClifValue, FosterError> {
     let body = &prepared.ir;
+    let caller_cleanup = builder.cleanup().to_vec();
+    let caller_promoted = builder.promoted_records.clone();
+    let caller_constructor = builder.promote_constructor;
+    builder.promote_constructor = false;
     let word = module.target_config().pointer_type();
     let mut values = body
         .captures
@@ -130,22 +205,73 @@ pub(super) fn inline(
             values.insert(*v, lowered);
         }
         for (position, entry) in block.instructions.iter().enumerate() {
-            let result = super::lowering::lower_native_instruction(
-                builder,
-                module,
-                &entry.instruction,
-                NativeLowering {
-                    function: body,
-                    ownership: &prepared.ownership()[index][position],
-                    values: &values,
-                    homes: &homes,
-                    mutable_parameter_homes: &prepared.mutable_parameter_homes,
-                    scalar_snapshots: &prepared.scalar_snapshots,
-                    known_predicate: None,
-                    backend,
-                    inline_aggregates,
-                },
-            )?;
+            builder.promoted_records = caller_promoted.clone();
+            if let Some(plan) = unique
+                && caller_promoted.contains(&values[&plan.root])
+            {
+                builder
+                    .promoted_records
+                    .extend(plan.aliases.iter().filter_map(|v| values.get(v).copied()));
+                builder
+                    .reference_facts
+                    .private_records
+                    .extend(&builder.promoted_records);
+            }
+            let mut effects = unique.map_or_else(
+                || prepared.ownership()[index][position].clone(),
+                |plan| plan.ownership[index][position].clone(),
+            );
+            if unique.is_some() {
+                let mut cleanup = effects
+                    .failure
+                    .releases
+                    .iter()
+                    .map(|r| {
+                        let OwnershipSource::Value(value) = r.source else {
+                            unreachable!()
+                        };
+                        (
+                            super::cleanup::CleanupSource::Value(values[&value]),
+                            backend.release_thunks[&r.layout],
+                        )
+                    })
+                    .collect::<Vec<_>>();
+                cleanup.extend_from_slice(&caller_cleanup);
+                builder.set_cleanup(cleanup);
+            }
+            let release_elided = view.is_some_and(|view| view.release_elided(&effects));
+            if let Some(view) = view {
+                view.apply(&mut effects);
+            }
+            let result = if unique.is_some_and(|plan| plan.copies.contains(&(index, position))) {
+                let ir::Instruction::Portable(Instruction::CopyOnWrite { source, .. }) =
+                    entry.instruction
+                else {
+                    unreachable!()
+                };
+                Some(values[&source])
+            } else {
+                super::lowering::lower_native_instruction(
+                    builder,
+                    module,
+                    &entry.instruction,
+                    NativeLowering {
+                        function: body,
+                        ownership: &effects,
+                        values: &values,
+                        homes: &homes,
+                        mutable_parameter_homes: &prepared.mutable_parameter_homes,
+                        scalar_snapshots: &prepared.scalar_snapshots,
+                        known_predicate: None,
+                        backend,
+                        inline_aggregates,
+                    },
+                )?
+            };
+            if release_elided || unique.is_some_and(|plan| plan.drops.contains(&(index, position)))
+            {
+                propagate_native_failure(builder, module)?;
+            }
             if let Some(result) = result {
                 for v in entry.destinations() {
                     values.insert(v, result);
@@ -159,6 +285,9 @@ pub(super) fn inline(
         }
     }
     builder.switch_to_block(done);
+    builder.set_cleanup(caller_cleanup);
+    builder.promoted_records = caller_promoted;
+    builder.promote_constructor = caller_constructor;
     Ok(builder.block_params(done)[0])
 }
 

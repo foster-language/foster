@@ -1,0 +1,1179 @@
+{
+  "measurementDate": "2026-11-27",
+  "baselineHead": "dac5dd5cd2b41aefe2af1f69ab4fe014cf4c3022",
+  "note": "Final compiler versus preserved pre-flow baseline. Three clean paired batches, no concurrent builds/tests during runtime measurement. Earlier exploratory batches are excluded.",
+  "summary": [
+    {
+      "name": "record_flow_loop",
+      "sourceHash": "3f24be75359a0d69922b2db23e83c4f4b3f9d37da980fbda1c6168ece6f98a30",
+      "before": {
+        "medianRuntimeMs": 20.963400000000547,
+        "medianBuildMs": 484.6690000000001,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 763392
+      },
+      "after": {
+        "medianRuntimeMs": 18.473900000004505,
+        "medianBuildMs": 486.8493000000003,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 762880
+      },
+      "runtimeReductionPercent": 11.875459133518307,
+      "buildIncreasePercent": 0.44985340510743654,
+      "batchRuntimeReductionPercent": [
+        11.84318742573488,
+        12.19326901162059,
+        11.239903166276866
+      ]
+    },
+    {
+      "name": "record_flow_branch",
+      "sourceHash": "7bfba844a5bf71ef25f07d729967307007fc4d2142bbf4fe0fb973b8f72637c8",
+      "before": {
+        "medianRuntimeMs": 210.91509999999835,
+        "medianBuildMs": 3212.7981,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 1124352
+      },
+      "after": {
+        "medianRuntimeMs": 190.98459999999614,
+        "medianBuildMs": 3218.605599999999,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 1123328
+      },
+      "runtimeReductionPercent": 9.449536804146486,
+      "buildIncreasePercent": 0.18076143658074528,
+      "batchRuntimeReductionPercent": [
+        11.837099876851964,
+        10.163459384293505,
+        6.938595915841772
+      ]
+    },
+    {
+      "name": "record_flow_call",
+      "sourceHash": "6f36f779e83d907bcbcf6a1cbf7212f8cb58cbb384357fdbbaba935c8f373369",
+      "before": {
+        "medianRuntimeMs": 195.59580000000278,
+        "medianBuildMs": 487.1739000000016,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 763392
+      },
+      "after": {
+        "medianRuntimeMs": 191.58840000000055,
+        "medianBuildMs": 488.0162999999993,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 763392
+      },
+      "runtimeReductionPercent": 2.048816999139136,
+      "buildIncreasePercent": 0.17291566727972718,
+      "batchRuntimeReductionPercent": [
+        1.0726726143706955,
+        3.05407138276953,
+        2.9397545117195945
+      ]
+    },
+    {
+      "name": "record_flow_call_reuse",
+      "sourceHash": "d73bc931a186db4f382b6d5211b9aed5f8cd2e15c8566fbc6a92d5ce13f68692",
+      "before": {
+        "medianRuntimeMs": 21.488799999999173,
+        "medianBuildMs": 486.8214000000007,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 763904
+      },
+      "after": {
+        "medianRuntimeMs": 18.340400000000955,
+        "medianBuildMs": 485.1621000000014,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 763392
+      },
+      "runtimeReductionPercent": 14.651353263087463,
+      "buildIncreasePercent": -0.340843685178871,
+      "batchRuntimeReductionPercent": [
+        15.480223882338606,
+        14.61067568379394,
+        14.2609173150689
+      ]
+    },
+    {
+      "name": "record_flow_alias",
+      "sourceHash": "646d5688011e13d1f91d3e7a35e33c29ca4663fdfabdc2b6cf9da1fe2b51c66a",
+      "before": {
+        "medianRuntimeMs": 210.39510000000155,
+        "medianBuildMs": 484.3245999999999,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 763904
+      },
+      "after": {
+        "medianRuntimeMs": 210.29939999999624,
+        "medianBuildMs": 484.92839999999705,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 763392
+      },
+      "runtimeReductionPercent": 0.04548585019580331,
+      "buildIncreasePercent": 0.12466845582428387,
+      "batchRuntimeReductionPercent": [
+        0.37944030423757713,
+        0.3974099685585708,
+        -0.5690209862253104
+      ]
+    },
+    {
+      "name": "scalar",
+      "sourceHash": "e16c2cb85e9e2b739747f608da18a2f82224cc886c118c1ce747620f1b55a048",
+      "before": {
+        "medianRuntimeMs": 17.233399999997346,
+        "medianBuildMs": 487.94630000000325,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 761344
+      },
+      "after": {
+        "medianRuntimeMs": 17.236900000003516,
+        "medianBuildMs": 486.97879999999714,
+        "runtimeSamples": 27,
+        "buildSamples": 9,
+        "executableBytes": 761344
+      },
+      "runtimeReductionPercent": -0.020309399225748592,
+      "buildIncreasePercent": -0.19828001565050934,
+      "batchRuntimeReductionPercent": [
+        -0.05813040973079442,
+        0.20076059587746942,
+        1.0251039940014306
+      ]
+    }
+  ],
+  "batches": [
+    {
+      "date": "2026-11-28T00:54:19.262Z",
+      "cpu": "AMD Ryzen 5 4500 6-Core Processor              ",
+      "platform": "win32 10.0.26300 x64",
+      "compilerPaths": {
+        "before": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\baseline.exe",
+        "after": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final.exe"
+      },
+      "driverSourceHash": "3f2b329c2c26368afdfc103c7229129ab416d63419579c3acfa47e58946f3f11",
+      "compilerHashes": {
+        "before": "e19fc18d74f4936966ae2b9a569ff0653bfd405da0fd337cac440b4bedeeacbe",
+        "after": "904d312fa54c15266e8cddcc2a83faf3eae25b7ad1811548f465a95fb154bc96"
+      },
+      "note": "Release compilers, optimized native executables. All artifacts built before runtime timing. Three alternating build pairs after cache warmup; nine alternating execution pairs after two warmups. Timings include process startup, printing, and cleanup. Every result checked.",
+      "cases": [
+        {
+          "name": "record_flow_loop",
+          "count": 2000000,
+          "expected": "2000001000000",
+          "sourceHash": "3f24be75359a0d69922b2db23e83c4f4b3f9d37da980fbda1c6168ece6f98a30",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-1\\record_flow_loop-before.exe",
+              "executableBytes": 763392,
+              "buildMs": [
+                490.49220000000014,
+                480.1115,
+                480.4191999999998
+              ],
+              "runtimeMs": [
+                21.90060000000085,
+                20.99600000000646,
+                20.76369999999588,
+                19.98619999999937,
+                20.70919999999751,
+                20.636599999997998,
+                20.854000000006636,
+                21.621399999996356,
+                20.791700000001583
+              ],
+              "medianBuildMs": 480.4191999999998,
+              "medianRuntimeMs": 20.791700000001583
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-1\\record_flow_loop-after.exe",
+              "executableBytes": 762880,
+              "buildMs": [
+                483.1545000000001,
+                479.44180000000006,
+                489.7850999999996
+              ],
+              "runtimeMs": [
+                18.0625,
+                18.329300000004878,
+                18.473900000004505,
+                18.5141999999978,
+                18.013599999998405,
+                19.069600000002538,
+                18.08389999999781,
+                18.380199999999604,
+                17.79729999999836
+              ],
+              "medianBuildMs": 483.1545000000001,
+              "medianRuntimeMs": 18.329300000004878
+            }
+          },
+          "speedup": 1.1343422825746783
+        },
+        {
+          "name": "record_flow_branch",
+          "count": 2000000,
+          "expected": "2000002000000",
+          "sourceHash": "7bfba844a5bf71ef25f07d729967307007fc4d2142bbf4fe0fb973b8f72637c8",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-1\\record_flow_branch-before.exe",
+              "executableBytes": 1124352,
+              "buildMs": [
+                3206.9239,
+                3205.124,
+                3227.6870000000017
+              ],
+              "runtimeMs": [
+                215.26810000000114,
+                244.04750000000058,
+                230.0650999999998,
+                208.2167999999947,
+                207.67599999999948,
+                218.9103000000032,
+                218.93240000000515,
+                213.12449999999808,
+                211.77290000000357
+              ],
+              "medianBuildMs": 3206.9239,
+              "medianRuntimeMs": 215.26810000000114
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-1\\record_flow_branch-after.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3193.0244999999995,
+                3205.9619999999995,
+                3226.3197
+              ],
+              "runtimeMs": [
+                190.38259999999718,
+                196.15559999999823,
+                189.05450000000565,
+                190.05639999999403,
+                188.88610000000335,
+                188.3932000000059,
+                189.10130000000208,
+                191.24339999999938,
+                189.78659999999945
+              ],
+              "medianBuildMs": 3205.9619999999995,
+              "medianRuntimeMs": 189.78659999999945
+            }
+          },
+          "speedup": 1.1342639575186118
+        },
+        {
+          "name": "record_flow_call",
+          "count": 2000000,
+          "expected": "2000001000000",
+          "sourceHash": "6f36f779e83d907bcbcf6a1cbf7212f8cb58cbb384357fdbbaba935c8f373369",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-1\\record_flow_call-before.exe",
+              "executableBytes": 763392,
+              "buildMs": [
+                494.9691000000021,
+                479.82300000000396,
+                486.6298999999999
+              ],
+              "runtimeMs": [
+                196.0127999999968,
+                193.13120000000345,
+                193.6658000000025,
+                193.0500000000029,
+                193.581299999998,
+                192.5581999999995,
+                195.52679999999964,
+                194.99090000000433,
+                195.82700000000477
+              ],
+              "medianBuildMs": 486.6298999999999,
+              "medianRuntimeMs": 193.6658000000025
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-1\\record_flow_call-after.exe",
+              "executableBytes": 763392,
+              "buildMs": [
+                485.2969000000012,
+                488.56610000000364,
+                490.78800000000047
+              ],
+              "runtimeMs": [
+                195.8478000000032,
+                191.58840000000055,
+                190.44509999999718,
+                193.07190000000264,
+                190.7088999999978,
+                192.5280999999959,
+                194.31400000000576,
+                189.7228000000032,
+                189.11000000000058
+              ],
+              "medianBuildMs": 488.56610000000364,
+              "medianRuntimeMs": 191.58840000000055
+            }
+          },
+          "speedup": 1.010843036426015
+        },
+        {
+          "name": "record_flow_call_reuse",
+          "count": 2000000,
+          "expected": "2000001000000",
+          "sourceHash": "d73bc931a186db4f382b6d5211b9aed5f8cd2e15c8566fbc6a92d5ce13f68692",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-1\\record_flow_call_reuse-before.exe",
+              "executableBytes": 763904,
+              "buildMs": [
+                485.6918000000005,
+                483.25339999999414,
+                486.8214000000007
+              ],
+              "runtimeMs": [
+                22.867900000004738,
+                20.82270000000426,
+                21.457699999999022,
+                21.313600000001315,
+                21.638400000003458,
+                21.230999999999767,
+                21.808199999999488,
+                21.302999999999884,
+                22.2071999999971
+              ],
+              "medianBuildMs": 485.6918000000005,
+              "medianRuntimeMs": 21.457699999999022
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-1\\record_flow_call_reuse-after.exe",
+              "executableBytes": 763392,
+              "buildMs": [
+                485.1621000000014,
+                493.8556000000026,
+                492.84739999999874
+              ],
+              "runtimeMs": [
+                17.792099999998754,
+                18.340400000000955,
+                18.07430000000022,
+                18.82940000000235,
+                18.135999999998603,
+                19.087799999993877,
+                17.971300000004703,
+                18.255400000001828,
+                18.01929999999993
+              ],
+              "medianBuildMs": 492.84739999999874,
+              "medianRuntimeMs": 18.135999999998603
+            }
+          },
+          "speedup": 1.1831550507278714
+        },
+        {
+          "name": "record_flow_alias",
+          "count": 2000000,
+          "expected": "2000001000000",
+          "sourceHash": "646d5688011e13d1f91d3e7a35e33c29ca4663fdfabdc2b6cf9da1fe2b51c66a",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-1\\record_flow_alias-before.exe",
+              "executableBytes": 763904,
+              "buildMs": [
+                489.19399999999587,
+                483.4395000000004,
+                500.275999999998
+              ],
+              "runtimeMs": [
+                209.70569999999861,
+                211.887999999999,
+                211.100400000003,
+                208.95130000000063,
+                218.23790000000008,
+                224.0578999999998,
+                219.79990000000544,
+                210.24309999999969,
+                208.31619999999384
+              ],
+              "medianBuildMs": 489.19399999999587,
+              "medianRuntimeMs": 211.100400000003
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-1\\record_flow_alias-after.exe",
+              "executableBytes": 763392,
+              "buildMs": [
+                483.8292999999976,
+                487.6889999999985,
+                496.4131000000052
+              ],
+              "runtimeMs": [
+                208.49689999999828,
+                210.29939999999624,
+                209.1719000000012,
+                212.56300000000192,
+                217.29499999999825,
+                221.3764999999985,
+                209.15520000000106,
+                211.46689999999944,
+                209.91679999999906
+              ],
+              "medianBuildMs": 487.6889999999985,
+              "medianRuntimeMs": 210.29939999999624
+            }
+          },
+          "speedup": 1.003808855374798
+        },
+        {
+          "name": "scalar",
+          "count": 2000000,
+          "expected": "1999999000000",
+          "sourceHash": "e16c2cb85e9e2b739747f608da18a2f82224cc886c118c1ce747620f1b55a048",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-1\\scalar-before.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                598.0309000000052,
+                487.94630000000325,
+                490.4720000000016
+              ],
+              "runtimeMs": [
+                17.14310000000114,
+                16.778299999998126,
+                17.301600000006147,
+                17.20270000000164,
+                17.457200000004377,
+                16.666299999997136,
+                17.205900000000838,
+                16.72830000000249,
+                17.68119999999908
+              ],
+              "medianBuildMs": 490.4720000000016,
+              "medianRuntimeMs": 17.20270000000164
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-1\\scalar-after.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                550.4861000000019,
+                510.6324999999997,
+                503.91100000000006
+              ],
+              "runtimeMs": [
+                17.236900000003516,
+                18.261100000003353,
+                17.70930000000226,
+                17.05529999999999,
+                17.212699999996403,
+                17.492299999998068,
+                16.897600000003877,
+                17.17199999999866,
+                16.69129999999859
+              ],
+              "medianBuildMs": 510.6324999999997,
+              "medianRuntimeMs": 17.212699999996403
+            }
+          },
+          "speedup": 0.9994190336208286
+        }
+      ]
+    },
+    {
+      "date": "2026-11-28T00:55:27.097Z",
+      "cpu": "AMD Ryzen 5 4500 6-Core Processor              ",
+      "platform": "win32 10.0.26300 x64",
+      "compilerPaths": {
+        "before": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\baseline.exe",
+        "after": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final.exe"
+      },
+      "driverSourceHash": "3f2b329c2c26368afdfc103c7229129ab416d63419579c3acfa47e58946f3f11",
+      "compilerHashes": {
+        "before": "e19fc18d74f4936966ae2b9a569ff0653bfd405da0fd337cac440b4bedeeacbe",
+        "after": "904d312fa54c15266e8cddcc2a83faf3eae25b7ad1811548f465a95fb154bc96"
+      },
+      "note": "Release compilers, optimized native executables. All artifacts built before runtime timing. Three alternating build pairs after cache warmup; nine alternating execution pairs after two warmups. Timings include process startup, printing, and cleanup. Every result checked.",
+      "cases": [
+        {
+          "name": "record_flow_loop",
+          "count": 2000000,
+          "expected": "2000001000000",
+          "sourceHash": "3f24be75359a0d69922b2db23e83c4f4b3f9d37da980fbda1c6168ece6f98a30",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-2\\record_flow_loop-before.exe",
+              "executableBytes": 763392,
+              "buildMs": [
+                496.46090000000004,
+                508.91150000000016,
+                518.1230999999998
+              ],
+              "runtimeMs": [
+                21.349600000001374,
+                20.56069999999454,
+                21.7413000000015,
+                20.391300000002957,
+                21.06079999999929,
+                21.64890000000014,
+                20.963400000000547,
+                21.606299999999464,
+                21.040200000003097
+              ],
+              "medianBuildMs": 508.91150000000016,
+              "medianRuntimeMs": 21.06079999999929
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-2\\record_flow_loop-after.exe",
+              "executableBytes": 762880,
+              "buildMs": [
+                502.0940000000003,
+                484.4774000000002,
+                486.8493000000003
+              ],
+              "runtimeMs": [
+                18.432600000000093,
+                18.531199999997625,
+                19.53639999999723,
+                18.848199999993085,
+                18.49279999999999,
+                19.05619999999908,
+                18.066100000003644,
+                18.29719999999361,
+                18.053399999997055
+              ],
+              "medianBuildMs": 486.8493000000003,
+              "medianRuntimeMs": 18.49279999999999
+            }
+          },
+          "speedup": 1.1388648555112963
+        },
+        {
+          "name": "record_flow_branch",
+          "count": 2000000,
+          "expected": "2000002000000",
+          "sourceHash": "7bfba844a5bf71ef25f07d729967307007fc4d2142bbf4fe0fb973b8f72637c8",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-2\\record_flow_branch-before.exe",
+              "executableBytes": 1124352,
+              "buildMs": [
+                3293.604300000001,
+                3214.031600000002,
+                3219.1360999999997
+              ],
+              "runtimeMs": [
+                211.12890000000334,
+                210.91509999999835,
+                212.64420000000246,
+                208.24259999999776,
+                208.77219999999943,
+                214.33120000000054,
+                213.61989999999787,
+                207.35489999999845,
+                215.30079999999725
+              ],
+              "medianBuildMs": 3219.1360999999997,
+              "medianRuntimeMs": 211.12890000000334
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-2\\record_flow_branch-after.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3259.855800000001,
+                3275.5767000000014,
+                3204.2776999999987
+              ],
+              "runtimeMs": [
+                188.71289999999863,
+                188.08020000000397,
+                187.56550000000425,
+                189.8263999999981,
+                188.7884000000049,
+                196.1385999999984,
+                189.67089999999735,
+                195.28349999999773,
+                190.98459999999614
+              ],
+              "medianBuildMs": 3259.855800000001,
+              "medianRuntimeMs": 189.67089999999735
+            }
+          },
+          "speedup": 1.1131328000236531
+        },
+        {
+          "name": "record_flow_call",
+          "count": 2000000,
+          "expected": "2000001000000",
+          "sourceHash": "6f36f779e83d907bcbcf6a1cbf7212f8cb58cbb384357fdbbaba935c8f373369",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-2\\record_flow_call-before.exe",
+              "executableBytes": 763392,
+              "buildMs": [
+                486.6127000000015,
+                497.3371000000043,
+                487.1739000000016
+              ],
+              "runtimeMs": [
+                195.88179999999556,
+                218.76870000000054,
+                203.5332000000053,
+                241.68189999999595,
+                196.5179999999964,
+                194.59829999999783,
+                197.4632000000056,
+                194.5550000000003,
+                194.88420000000042
+              ],
+              "medianBuildMs": 487.1739000000016,
+              "medianRuntimeMs": 196.5179999999964
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-2\\record_flow_call-after.exe",
+              "executableBytes": 763392,
+              "buildMs": [
+                488.0162999999993,
+                491.16970000000583,
+                478.4904999999999
+              ],
+              "runtimeMs": [
+                190.51620000000548,
+                203.6322,
+                198.63940000000002,
+                193.6414999999979,
+                190.07040000000416,
+                194.3544000000038,
+                189.7600999999995,
+                189.03919999999925,
+                189.77500000000146
+              ],
+              "medianBuildMs": 488.0162999999993,
+              "medianRuntimeMs": 190.51620000000548
+            }
+          },
+          "speedup": 1.0315028328299154
+        },
+        {
+          "name": "record_flow_call_reuse",
+          "count": 2000000,
+          "expected": "2000001000000",
+          "sourceHash": "d73bc931a186db4f382b6d5211b9aed5f8cd2e15c8566fbc6a92d5ce13f68692",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-2\\record_flow_call_reuse-before.exe",
+              "executableBytes": 763904,
+              "buildMs": [
+                487.07470000000467,
+                492.1474999999991,
+                491.15699999999924
+              ],
+              "runtimeMs": [
+                21.191699999995762,
+                21.677300000003015,
+                21.695999999996275,
+                20.88799999999901,
+                21.205999999998312,
+                21.943299999999,
+                21.817599999994854,
+                20.57419999999547,
+                21.96719999999914
+              ],
+              "medianBuildMs": 491.15699999999924,
+              "medianRuntimeMs": 21.677300000003015
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-2\\record_flow_call_reuse-after.exe",
+              "executableBytes": 763392,
+              "buildMs": [
+                495.8443999999945,
+                483.3251999999993,
+                481.7520000000004
+              ],
+              "runtimeMs": [
+                19.068899999998393,
+                18.842400000001362,
+                18.79099999999744,
+                18.51009999999951,
+                18.1788000000015,
+                18.254300000000512,
+                18.028699999995297,
+                17.98960000000079,
+                19.134100000002945
+              ],
+              "medianBuildMs": 483.3251999999993,
+              "medianRuntimeMs": 18.51009999999951
+            }
+          },
+          "speedup": 1.1711065850537592
+        },
+        {
+          "name": "record_flow_alias",
+          "count": 2000000,
+          "expected": "2000001000000",
+          "sourceHash": "646d5688011e13d1f91d3e7a35e33c29ca4663fdfabdc2b6cf9da1fe2b51c66a",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-2\\record_flow_alias-before.exe",
+              "executableBytes": 763904,
+              "buildMs": [
+                482.3513000000021,
+                502.38840000000346,
+                492.4065000000046
+              ],
+              "runtimeMs": [
+                210.13960000000225,
+                208.71910000000207,
+                210.70959999999468,
+                211.88160000000062,
+                213.4687000000049,
+                210.43759999999747,
+                210.13420000000042,
+                210.39510000000155,
+                214.88850000000093
+              ],
+              "medianBuildMs": 492.4065000000046,
+              "medianRuntimeMs": 210.43759999999747
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-2\\record_flow_alias-after.exe",
+              "executableBytes": 763392,
+              "buildMs": [
+                483.3946999999971,
+                482.94119999999384,
+                487.24549999999726
+              ],
+              "runtimeMs": [
+                210.92459999999846,
+                212.49749999999767,
+                209.58299999999872,
+                208.80689999999595,
+                213.95130000000063,
+                211.80359999999928,
+                209.60130000000208,
+                208.18399999999383,
+                208.27790000000095
+              ],
+              "medianBuildMs": 483.3946999999971,
+              "medianRuntimeMs": 209.60130000000208
+            }
+          },
+          "speedup": 1.003989956169143
+        },
+        {
+          "name": "scalar",
+          "count": 2000000,
+          "expected": "1999999000000",
+          "sourceHash": "e16c2cb85e9e2b739747f608da18a2f82224cc886c118c1ce747620f1b55a048",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-2\\scalar-before.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                483.306399999994,
+                482.58640000000014,
+                478.64080000000104
+              ],
+              "runtimeMs": [
+                17.299499999993714,
+                17.43370000000141,
+                17.615599999997357,
+                17.226399999999558,
+                18.40129999999772,
+                16.81199999999808,
+                17.234800000005635,
+                19.29160000000411,
+                19.570599999999104
+              ],
+              "medianBuildMs": 482.58640000000014,
+              "medianRuntimeMs": 17.43370000000141
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-2\\scalar-after.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                486.97879999999714,
+                476.6080000000002,
+                489.49269999999524
+              ],
+              "runtimeMs": [
+                17.1903999999995,
+                17.624400000000605,
+                17.398699999997916,
+                17.758600000001024,
+                16.61960000000545,
+                17.58570000000327,
+                17.300199999997858,
+                17.883600000001024,
+                17.38520000000426
+              ],
+              "medianBuildMs": 486.97879999999714,
+              "medianRuntimeMs": 17.398699999997916
+            }
+          },
+          "speedup": 1.002011644548357
+        }
+      ]
+    },
+    {
+      "date": "2026-11-28T00:56:29.230Z",
+      "cpu": "AMD Ryzen 5 4500 6-Core Processor              ",
+      "platform": "win32 10.0.26300 x64",
+      "compilerPaths": {
+        "before": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\baseline.exe",
+        "after": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final.exe"
+      },
+      "driverSourceHash": "3f2b329c2c26368afdfc103c7229129ab416d63419579c3acfa47e58946f3f11",
+      "compilerHashes": {
+        "before": "e19fc18d74f4936966ae2b9a569ff0653bfd405da0fd337cac440b4bedeeacbe",
+        "after": "904d312fa54c15266e8cddcc2a83faf3eae25b7ad1811548f465a95fb154bc96"
+      },
+      "note": "Release compilers, optimized native executables. All artifacts built before runtime timing. Three alternating build pairs after cache warmup; nine alternating execution pairs after two warmups. Timings include process startup, printing, and cleanup. Every result checked.",
+      "cases": [
+        {
+          "name": "record_flow_loop",
+          "count": 2000000,
+          "expected": "2000001000000",
+          "sourceHash": "3f24be75359a0d69922b2db23e83c4f4b3f9d37da980fbda1c6168ece6f98a30",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-3\\record_flow_loop-before.exe",
+              "executableBytes": 763392,
+              "buildMs": [
+                484.6690000000001,
+                478.9255000000003,
+                482.75250000000005
+              ],
+              "runtimeMs": [
+                21.05000000000291,
+                21.68159999999625,
+                20.341599999999744,
+                21.193399999996473,
+                20.377499999995052,
+                21.67949999999837,
+                20.721799999999348,
+                20.860500000002503,
+                20.38390000000072
+              ],
+              "medianBuildMs": 482.75250000000005,
+              "medianRuntimeMs": 20.860500000002503
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-3\\record_flow_loop-after.exe",
+              "executableBytes": 762880,
+              "buildMs": [
+                492.14059999999995,
+                477.5628999999999,
+                501.18759999999975
+              ],
+              "runtimeMs": [
+                18.515800000001036,
+                19.7528999999995,
+                19.025699999998324,
+                18.128700000001118,
+                18.312200000000303,
+                18.482499999998254,
+                18.61979999999312,
+                17.87960000000021,
+                18.993999999998778
+              ],
+              "medianBuildMs": 492.14059999999995,
+              "medianRuntimeMs": 18.515800000001036
+            }
+          },
+          "speedup": 1.1266323896348704
+        },
+        {
+          "name": "record_flow_branch",
+          "count": 2000000,
+          "expected": "2000002000000",
+          "sourceHash": "7bfba844a5bf71ef25f07d729967307007fc4d2142bbf4fe0fb973b8f72637c8",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-3\\record_flow_branch-before.exe",
+              "executableBytes": 1124352,
+              "buildMs": [
+                3191.758100000001,
+                3212.572899999999,
+                3212.7981
+              ],
+              "runtimeMs": [
+                207.23190000000614,
+                209.80449999999837,
+                207.72729999999865,
+                212.05889999999636,
+                210.20219999999972,
+                209.82470000000467,
+                206.89489999999932,
+                208.86069999999745,
+                208.6972999999998
+              ],
+              "medianBuildMs": 3212.572899999999,
+              "medianRuntimeMs": 208.86069999999745
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-3\\record_flow_branch-after.exe",
+              "executableBytes": 1123328,
+              "buildMs": [
+                3218.605599999999,
+                3213.7197000000015,
+                3238.4870999999985
+              ],
+              "runtimeMs": [
+                194.36869999999908,
+                192.80800000000454,
+                192.623599999999,
+                194.7065999999977,
+                199.34389999999985,
+                192.97320000000036,
+                195.50279999999475,
+                192.9797000000035,
+                194.4507999999987
+              ],
+              "medianBuildMs": 3218.605599999999,
+              "medianRuntimeMs": 194.36869999999908
+            }
+          },
+          "speedup": 1.0745593297686225
+        },
+        {
+          "name": "record_flow_call",
+          "count": 2000000,
+          "expected": "2000001000000",
+          "sourceHash": "6f36f779e83d907bcbcf6a1cbf7212f8cb58cbb384357fdbbaba935c8f373369",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-3\\record_flow_call-before.exe",
+              "executableBytes": 763392,
+              "buildMs": [
+                581.0227000000014,
+                498.1753000000026,
+                479.1998999999996
+              ],
+              "runtimeMs": [
+                200.15389999999752,
+                206.90350000000035,
+                200.86260000000038,
+                199.18669999999838,
+                206.58619999999792,
+                195.51110000000335,
+                195.59580000000278,
+                195.25159999999596,
+                193.12200000000303
+              ],
+              "medianBuildMs": 498.1753000000026,
+              "medianRuntimeMs": 199.18669999999838
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-3\\record_flow_call-after.exe",
+              "executableBytes": 763392,
+              "buildMs": [
+                496.54779999999664,
+                483.3834000000061,
+                481.97499999999854
+              ],
+              "runtimeMs": [
+                191.48210000000108,
+                193.6710000000021,
+                189.73420000000624,
+                194.00449999999546,
+                191.57140000000072,
+                194.11319999999978,
+                189.7534999999989,
+                193.33110000000306,
+                193.49150000000373
+              ],
+              "medianBuildMs": 483.3834000000061,
+              "medianRuntimeMs": 193.33110000000306
+            }
+          },
+          "speedup": 1.0302879360847543
+        },
+        {
+          "name": "record_flow_call_reuse",
+          "count": 2000000,
+          "expected": "2000001000000",
+          "sourceHash": "d73bc931a186db4f382b6d5211b9aed5f8cd2e15c8566fbc6a92d5ce13f68692",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-3\\record_flow_call_reuse-before.exe",
+              "executableBytes": 763904,
+              "buildMs": [
+                495.6857000000018,
+                480.0226000000039,
+                479.2679999999964
+              ],
+              "runtimeMs": [
+                22.21730000000389,
+                20.91240000000107,
+                21.787200000006123,
+                21.1195000000007,
+                21.6304999999993,
+                20.966999999996915,
+                25.243799999996554,
+                21.488799999999173,
+                21.336999999999534
+              ],
+              "medianBuildMs": 480.0226000000039,
+              "medianRuntimeMs": 21.488799999999173
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-3\\record_flow_call_reuse-after.exe",
+              "executableBytes": 763392,
+              "buildMs": [
+                480.15090000000055,
+                480.4008000000031,
+                485.505799999999
+              ],
+              "runtimeMs": [
+                18.33190000000468,
+                18.79139999999461,
+                18.416599999996834,
+                19.080400000006193,
+                17.979699999996228,
+                19.040500000002794,
+                18.424299999998766,
+                18.611299999996845,
+                18.061399999998685
+              ],
+              "medianBuildMs": 480.4008000000031,
+              "medianRuntimeMs": 18.424299999998766
+            }
+          },
+          "speedup": 1.1663292499579692
+        },
+        {
+          "name": "record_flow_alias",
+          "count": 2000000,
+          "expected": "2000001000000",
+          "sourceHash": "646d5688011e13d1f91d3e7a35e33c29ca4663fdfabdc2b6cf9da1fe2b51c66a",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-3\\record_flow_alias-before.exe",
+              "executableBytes": 763904,
+              "buildMs": [
+                484.3245999999999,
+                480.66940000000614,
+                475.3226000000068
+              ],
+              "runtimeMs": [
+                211.46770000000106,
+                209.62320000000182,
+                206.52919999999722,
+                206.6198000000004,
+                212.85849999999482,
+                206.66189999999915,
+                211.10459999999875,
+                209.6247000000003,
+                208.01150000000052
+              ],
+              "medianBuildMs": 480.66940000000614,
+              "medianRuntimeMs": 209.62320000000182
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-3\\record_flow_alias-after.exe",
+              "executableBytes": 763392,
+              "buildMs": [
+                491.6857999999993,
+                482.20390000000043,
+                484.92839999999705
+              ],
+              "runtimeMs": [
+                210.98240000000078,
+                209.45520000000397,
+                212.1704000000027,
+                210.8159999999989,
+                211.30200000000332,
+                216.77219999999943,
+                210.15299999999843,
+                210.05140000000392,
+                209.83229999999458
+              ],
+              "medianBuildMs": 484.92839999999705,
+              "medianRuntimeMs": 210.8159999999989
+            }
+          },
+          "speedup": 0.9943419854280648
+        },
+        {
+          "name": "scalar",
+          "count": 2000000,
+          "expected": "1999999000000",
+          "sourceHash": "e16c2cb85e9e2b739747f608da18a2f82224cc886c118c1ce747620f1b55a048",
+          "variants": {
+            "before": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-3\\scalar-before.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                529.3012000000017,
+                476.26089999999385,
+                494.7422000000006
+              ],
+              "runtimeMs": [
+                17.806799999998475,
+                16.81840000000375,
+                18.42240000000311,
+                16.72060000000056,
+                17.820199999994657,
+                17.18850000000384,
+                17.233399999997346,
+                16.99539999999979,
+                16.89990000000398
+              ],
+              "medianBuildMs": 494.7422000000006,
+              "medianRuntimeMs": 17.18850000000384
+            },
+            "after": {
+              "executable": "C:\\Users\\jason\\git\\foster\\target\\research\\forwarding-fix\\final-paired-3\\scalar-after.exe",
+              "executableBytes": 761344,
+              "buildMs": [
+                486.3738000000012,
+                479.5650000000023,
+                482.2963000000018
+              ],
+              "runtimeMs": [
+                17.09540000000561,
+                17.876499999998487,
+                16.90269999999873,
+                18.21360000000277,
+                16.928600000006554,
+                17.342499999998836,
+                17.012299999994866,
+                16.793999999994412,
+                17.005300000004354
+              ],
+              "medianBuildMs": 482.2963000000018,
+              "medianRuntimeMs": 17.012299999994866
+            }
+          },
+          "speedup": 1.0103572121352802
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "native": {
+      "passed": 235,
+      "ignored": 5,
+      "failed": 0,
+      "seconds": 793.6
+    },
+    "agentDocumentation": {
+      "passed": 2,
+      "failed": 0
+    },
+    "retainedFosterSourcesCheckedFormattedAndRun": 6,
+    "rustFormatting": "passed",
+    "diffWhitespace": "passed"
+  }
+}

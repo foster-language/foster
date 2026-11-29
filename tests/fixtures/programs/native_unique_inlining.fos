@@ -1,0 +1,89 @@
+type Item {
+    value: Int, text: String
+}
+
+func update(extra: Int, item: Item) -> Item {
+    item.value = item.value + extra
+    move item
+}
+func aliased(item: Item) -> Item {
+    let alias = & item
+    item.value = item.value + 1
+    assert(alias.value == item.value)
+    move item
+}
+func callback(item: Item, action: &func() -> () [mut $captures]) -> Item {
+    item.value = item.value + 1
+    action()
+    move item
+}
+func managed(item: Item) -> Item {
+    item.text = "changed"
+    item.value = item.value + 1
+    move item
+}
+func looped(item: Item) -> Item {
+    let index = 0
+    while index < 2 {
+        item.value = item.value + 1
+        index = index + 1
+    }
+    move item
+}
+func wide(item: Item) -> Item {
+    item.value = item.value + 1
+    item.value = item.value + 1
+    item.value = item.value + 1
+    item.value = item.value + 1
+    item.value = item.value + 1
+    item.value = item.value + 1
+    item.value = item.value + 1
+    item.value = item.value + 1
+    item.value = item.value + 1
+    item.value = item.value + 1
+    item.value = item.value + 1
+    item.value = item.value + 1
+    move item
+}
+
+func once(item: Item) -> Item {
+    move item
+}
+
+func indirect(operation: &func(Item) -> Item, item: Item) -> Item {
+    operation(move item)
+}
+func main() -> Int {
+    let first = update(1, Item {
+        value: 41, text: "owned"
+    })
+    assert(first.value == 42)
+    let alias = aliased(Item {
+        value: 41, text: "alias"
+    })
+    assert(alias.value == 42)
+    let state = 0
+    let action = [& state] () -> {
+        state = state + 1
+    }
+    let next = callback(Item {
+        value: 41, text: "callback"
+    }, action)
+    assert(next.value == 42 && state == 1)
+    let changed = managed(Item {
+        value: 41, text: "original"
+    })
+    assert(changed.value == 42 && changed.text == "changed")
+    let cycled = looped(Item {
+        value: 40, text: "loop"
+    })
+    assert(cycled.value == 42)
+    let dispatched = indirect(once, Item {
+        value: 42, text: "indirect"
+    })
+    assert(dispatched.value == 42)
+    let large = wide(Item {
+        value: 30, text: "large"
+    })
+    large.value
+}

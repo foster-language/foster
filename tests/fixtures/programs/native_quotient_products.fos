@@ -1,0 +1,39 @@
+import core.int.*
+
+type Item {
+    value: Int, text: String
+}
+
+func remainder(value: Int, divisor: Int) -> Int {
+    value - value / divisor * divisor
+}
+func observed(item: Item, action: &func() -> () [mut $captures]) -> Item {
+    let alias = & item
+    let value = item.value
+    let quotient = value / 5
+    action()
+    item.value = value - quotient * 5
+    assert(alias.value == item.value)
+    move item
+}
+func main() -> Int {
+    assert(remainder(9223372036854775807, 3) == 1)
+    assert(remainder(-9223372036854775808, 3) == -2)
+    assert(remainder(9223372036854775807, -3) == 1)
+    assert(remainder(-9223372036854775808, -3) == -2)
+    assert(remainder(-9223372036854775808, 1) == 0)
+    assert(remainder(-9223372036854775808, -9223372036854775808) == 0)
+    assert(remainder(9223372036854775807, -9223372036854775808) == 9223372036854775807)
+    assert(remainder(-7, 2) == -1)
+    assert(remainder(7, -2) == 1)
+    assert(remainder(0, -1) == 0)
+    let calls = 0
+    let action = [& calls] () -> {
+        calls = calls + 1
+    }
+    let item = observed(Item {
+        value: 42, text: "owned"
+    }, action)
+    assert(item.value == 2 && calls == 1)
+    42
+}

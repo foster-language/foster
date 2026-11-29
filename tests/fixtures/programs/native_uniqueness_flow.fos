@@ -1,0 +1,41 @@
+type Item {
+    value: Int, text: String
+}
+func forward(item: Item) -> Item {
+    move item
+}
+func through(action: &func() -> () [mut $captures], item: &Item) -> Int {
+    let before = item.value
+    action()
+    before + item.value
+}
+func replace(item: &Item) -> () [reshape item] {
+    item = Item {
+        value: 42, text: "replacement"
+    }
+}
+func main() -> Int {
+    let item = Item {
+        value: 10, text: "owned"
+    }
+    if item.value == 10 {
+        item.value = 11
+    }
+    let index = 0
+    while index < 10 {
+        item.value = item.value + 1
+        index = index + 1
+    }
+    let snapshot = item.value
+    item = forward(move item)
+    let alias = & item
+    item.value = 22
+    assert(snapshot == 21 && alias.value == 22)
+    let action = [& item] () -> {
+        item.value = 30
+    }
+    assert(through(action, item) == 52)
+    assert(snapshot == 21)
+    replace(item)
+    item.value
+}

@@ -1,0 +1,42 @@
+import core.list.List
+func bump(items: &List<Int>) -> () [mut items$items] {
+    items[0] = items[0] + 1
+}
+func guarded(items: &List<Int>, alias: &List<Int>, lower: Int, upper: Int) -> Int {
+    return 0 if lower < 0
+    return 0 if lower > upper
+    let before = items[upper]
+    bump(alias)
+    before + items[lower]
+}
+func constant(items: &List<Int>) -> Int {
+    let before = items[1]
+    bump(items)
+    before + items[0]
+}
+func same(items: &List<Int>) -> Int {
+    let before = items[0]
+    bump(items)
+    before + items[0]
+}
+func invoke(action: &func() -> () [mut $captures]) -> () {
+    action()
+}
+func through(items: &List<Int>) -> Int {
+    let action = [& items] () -> {
+        items[0] = items[0] + 1
+    }
+    let before = items[1]
+    invoke(action)
+    before + items[0]
+}
+func main() -> Int {
+    let items = [20, 21]
+    assert(guarded(items, items, 0, 1) == 42)
+    let other = [20, 21]
+    assert(constant(other) == 42)
+    let repeated = [20, 21]
+    assert(same(repeated) == 41)
+    let callbacks = [20, 21]
+    through(callbacks)
+}

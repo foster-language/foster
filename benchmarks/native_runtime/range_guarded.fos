@@ -1,0 +1,21 @@
+import core.list.List
+func bump(items: &List<Int>) -> () [mut items$items] {
+    items[0] = items[0] + 1
+}
+func probe(items: &List<Int>, lower: Int, upper: Int) -> Int {
+    return 0 if lower < 0
+    return 0 if lower > upper
+    let before = items[upper]
+    bump(items)
+    before + items[lower]
+}
+func main() -> Int {
+    let items = [0,1]
+    let index = 0
+    let total = 0
+    while index < 100000 {
+        total = total + probe(items,0,1)
+        index = index + 1
+    }
+    total
+}

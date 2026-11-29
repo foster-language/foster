@@ -8,7 +8,7 @@ use super::{
     program::Program,
 };
 use crate::{error::FosterError, hir::FunctionId};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 pub mod cleanup;
@@ -139,14 +139,92 @@ impl SharedProgram {
 
     /// All shared semantic passes run here, before either backend lowers SSA.
     pub fn optimized(self) -> Result<Self, FosterError> {
+        self.optimize_selected(None)
+    }
+
+    /// Schedule source bodies and their explicit dependencies. Every other body
+    /// remains sealed and available to dynamic dispatch and library export.
+    pub(crate) fn optimized_for(self, roots: HashSet<FunctionId>) -> Result<Self, FosterError> {
+        let selected = self.optimization_dependencies(roots);
+        for id in self.program.bodies.keys() {
+            crate::compiler::profile::count(if selected.contains(id) {
+                "shared.optimization.scheduled"
+            } else {
+                "shared.optimization.deferred"
+            });
+        }
+        self.optimize_selected(Some(&selected))
+    }
+
+    fn optimization_dependencies(&self, mut selected: HashSet<FunctionId>) -> HashSet<FunctionId> {
+        use ir::{Instruction as I, PortableInstruction as P};
+        let mut pending = selected.iter().copied().collect::<Vec<_>>();
+        while let Some(id) = pending.pop() {
+            let Some(body) = self.program.bodies.get(&id) else {
+                continue;
+            };
+            for entry in body.blocks.iter().flat_map(|b| &b.instructions) {
+                let mut targets = Vec::new();
+                match &entry.instruction {
+                    I::Call { function, .. }
+                    | I::Portable(
+                        P::Call { function, .. }
+                        | P::CallMethod { function, .. }
+                        | P::CallClosure { function, .. }
+                        | P::MakeClosure { function, .. }
+                        | P::RemoteCall { function, .. },
+                    ) => targets.push(*function),
+                    I::Portable(P::CallContractMethod { slot, receiver, .. }) => {
+                        // Scalar Copy uses builtin operations rather than every
+                        // nominal Copy implementation. Other scalar dispatch
+                        // keeps its sealed fallback if a body is needed.
+                        if !matches!(
+                            body.value_type(*receiver),
+                            ir::Type::Unit
+                                | ir::Type::Bool
+                                | ir::Type::Int
+                                | ir::Type::Float
+                                | ir::Type::Byte
+                                | ir::Type::CodePoint
+                        ) {
+                            targets.extend(
+                                self.program
+                                    .metadata
+                                    .dispatch
+                                    .iter()
+                                    .filter(|((_, candidate), _)| candidate == slot)
+                                    .map(|(_, target)| *target),
+                            );
+                        }
+                    }
+                    _ => {}
+                }
+                for target in targets {
+                    if selected.insert(target) {
+                        pending.push(target);
+                    }
+                }
+            }
+        }
+        selected
+    }
+
+    fn optimize_selected(
+        self,
+        selected: Option<&HashSet<FunctionId>>,
+    ) -> Result<Self, FosterError> {
         crate::compiler::profile::measure("shared.optimize", || {
-            scalar_replacement::run(method_inlining::run(self)?)?.optimize_inner()
+            scalar_replacement::run_selected(
+                method_inlining::run_selected(self, selected)?,
+                selected,
+            )?
+            .optimize_inner(selected)
         })
     }
 
-    fn optimize_inner(self) -> Result<Self, FosterError> {
+    fn optimize_inner(self, selected: Option<&HashSet<FunctionId>>) -> Result<Self, FosterError> {
         let mut graph = self.rewritten_graph();
-        let rewrites = graph.optimize(&self.signatures)?;
+        let rewrites = graph.optimize(&self.signatures, selected)?;
         self.publish_rewrite(graph, |before, after| {
             let refinements = preservation::Refinements::between(
                 &before
@@ -199,6 +277,82 @@ impl SharedProgram {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scheduling_keeps_all_bodies_and_untouched_evidence() {
+        let c = crate::compile("func first() -> Int { 20 + 22 }\nfunc second() -> Int { 6 * 7 }\nfunc main() -> Int { first() }").unwrap();
+        let shared = c.shared_program(false).unwrap();
+        let first = *shared
+            .functions()
+            .iter()
+            .find(|(_, f)| f.name == "first")
+            .unwrap()
+            .0;
+        let second = *shared
+            .functions()
+            .iter()
+            .find(|(_, f)| f.name == "second")
+            .unwrap()
+            .0;
+        let selected =
+            shared.optimization_dependencies(HashSet::from([shared.metadata().main.unwrap()]));
+        assert!(selected.contains(&first));
+        assert!(!selected.contains(&second));
+        assert!(selected.len() < shared.functions().len());
+        let after = shared
+            .as_ref()
+            .clone()
+            .optimized_for(HashSet::from([shared.metadata().main.unwrap()]))
+            .unwrap();
+        assert_eq!(shared.functions().len(), after.functions().len());
+        assert!(Arc::ptr_eq(&shared.facts[&second], &after.facts[&second]));
+        assert!(Arc::ptr_eq(&shared.places[&second], &after.places[&second]));
+        assert_eq!(
+            format!("{:?}", shared.functions()[&second]),
+            format!("{:?}", after.functions()[&second])
+        );
+        for (id, body) in after.functions() {
+            body.verify(after.signatures()).unwrap();
+            assert!(after.all_facts().contains_key(id));
+        }
+        assert_eq!(crate::vm::run(&c).unwrap(), crate::vm::Value::Integer(42));
+    }
+
+    #[test]
+    fn scheduling_follows_closures_and_contract_dispatch() {
+        let c = crate::compile(
+            r#"
+interface Value { func get() -> Int [read self] }
+pub type Item { value: Int }
+impl Item { pub func get() -> Int { self.value } }
+func read_value(item: &Value) -> Int { item.get() }
+func hidden() -> Int { 1 }
+func main() -> Int {
+    let item = Item { value: 40 }
+    let action = () -> hidden()
+    read_value(item) + action() + 1
+}
+"#,
+        )
+        .unwrap();
+        let shared = c.shared_program(false).unwrap();
+        let selected =
+            shared.optimization_dependencies(HashSet::from([shared.metadata().main.unwrap()]));
+        for name in ["read_value", "hidden", "get"] {
+            assert!(
+                shared.functions().iter().any(|(id, f)| (f.name == name
+                    || f.name.ends_with(&format!(".{name}")))
+                    && selected.contains(id)),
+                "missing {name}"
+            );
+        }
+        for optimize in [false, true] {
+            assert_eq!(
+                crate::vm::run_with_options(&c, crate::vm::CompileOptions { optimize }).unwrap(),
+                crate::vm::Value::Integer(42)
+            );
+        }
+    }
 
     #[test]
     fn contract_results_retain_original_storage_evidence() {

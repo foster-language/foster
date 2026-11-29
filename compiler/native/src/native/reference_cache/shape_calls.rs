@@ -202,6 +202,7 @@ pub(super) fn run(
                 call,
                 std::slice::from_ref(candidate),
                 &available.replacements,
+                &available.canonical,
             ) {
                 break;
             }
@@ -247,6 +248,7 @@ fn checked_index(
     call: Inst,
     pair: &[(Inst, ClifValue)],
     replacements: &HashMap<Inst, ClifValue>,
+    roots: &HashMap<ClifValue, ClifValue>,
 ) -> bool {
     let Some(&variant) = effects.shape_tokens.get(&call) else {
         return false;
@@ -287,11 +289,17 @@ fn checked_index(
         return false;
     }
     let success = blocks[1].block(&function.dfg.value_lists);
+    let failure = blocks[0].block(&function.dfg.value_lists);
+    if failure == success {
+        return false;
+    }
     let success_args = blocks[1]
         .args(&function.dfg.value_lists)
         .collect::<Vec<_>>();
     let cfg = ControlFlowGraph::with_function(function);
     let dom = DominatorTree::with_function(function, &cfg);
+    let private_failure =
+        Some(failure) != function.layout.entry_block() && cfg.pred_iter(failure).count() == 1;
     let old_dominates = match function
         .dfg
         .value_def(function.dfg.resolve_aliases(old_length))
@@ -339,11 +347,37 @@ fn checked_index(
             }
         }
     }
-    if !already_live {
+    // A range-only fast edge needs no length phi when the slow load is used
+    // only by this comparison and its private cold error message. The latter
+    // remains dominated by the slow load. Keep spill avoidance for live lengths.
+    let range_only = !already_live
+        && super::index_ranges::enabled()
+        && function
+            .layout
+            .blocks()
+            .flat_map(|b| function.layout.block_insts(b))
+            .all(|inst| {
+                inst == compare
+                    || (private_failure && function.layout.inst_block(inst) == Some(failure))
+                    || !function
+                        .dfg
+                        .inst_values(inst)
+                        .any(|v| function.dfg.resolve_aliases(v) == count)
+            })
+        && ![&facts.seeds, &facts.verified_seeds].iter().any(|caches| {
+            caches.values().any(|cache| {
+                cache
+                    .values()
+                    .any(|v| function.dfg.resolve_aliases(*v) == count)
+            })
+        });
+    if !already_live && !range_only {
         return false;
     }
+    let mut ranges = None;
+    let mut range_attempts = 0;
     let mut prior_bounds = false;
-    for block in function.layout.blocks() {
+    'bounds: for block in function.layout.blocks() {
         for inst in function.layout.block_insts(block) {
             let InstructionData::IntCompare {
                 cond: IntCC::UnsignedGreaterThanOrEqual,
@@ -353,9 +387,7 @@ fn checked_index(
             else {
                 continue;
             };
-            if !equal_index(function, args[0], index)
-                || function.dfg.resolve_aliases(args[1]) != function.dfg.resolve_aliases(old_length)
-            {
+            if function.dfg.resolve_aliases(args[1]) != function.dfg.resolve_aliases(old_length) {
                 continue;
             }
             let Some(test) = function.layout.next_inst(inst) else {
@@ -366,13 +398,30 @@ fn checked_index(
             };
             if function.dfg.resolve_aliases(arg) == function.dfg.first_result(inst)
                 && dom.dominates(inst, call, &function.layout)
+                && Some(blocks[1].block(&function.dfg.value_lists)) != function.layout.entry_block()
+                && blocks[0].block(&function.dfg.value_lists)
+                    != blocks[1].block(&function.dfg.value_lists)
                 && dom.dominates(
                     blocks[1].block(&function.dfg.value_lists),
                     call,
                     &function.layout,
                 )
             {
-                prior_bounds = true;
+                let same = equal_index(function, args[0], index);
+                let contained = if !same && super::index_ranges::enabled() && range_attempts < 16 {
+                    range_attempts += 1;
+                    ranges
+                        .get_or_insert_with(|| {
+                            super::index_ranges::Proofs::new(function, &dom, call, roots)
+                        })
+                        .contains(function, index, args[0], roots)
+                } else {
+                    false
+                };
+                prior_bounds |= same || contained;
+                if prior_bounds {
+                    break 'bounds;
+                }
             }
         }
     }
@@ -412,7 +461,7 @@ fn checked_index(
             }
         }
     }
-    let old = [count];
+    let old = if range_only { Vec::new() } else { vec![count] };
     let aliases = function
         .dfg
         .values()
@@ -493,17 +542,20 @@ fn checked_index(
     let before = function.layout.inst_block(length).unwrap();
     let slow = function.dfg.make_block();
     function.layout.split_block(slow, length);
-    let merged = old.map(|v| {
-        let ty = function.dfg.value_type(v);
-        function.dfg.append_block_param(success, ty)
-    });
+    let merged = old
+        .iter()
+        .map(|&v| {
+            let ty = function.dfg.value_type(v);
+            function.dfg.append_block_param(success, ty)
+        })
+        .collect::<Vec<_>>();
     let dfg = &mut function.dfg;
     for &inst in &all {
         for edge in
             dfg.insts[inst].branch_destination_mut(&mut dfg.jump_tables, &mut dfg.exception_tables)
         {
             if edge.block(&dfg.value_lists) == success {
-                for value in old {
+                for &value in &old {
                     edge.append_argument(value, &mut dfg.value_lists);
                 }
             }
@@ -514,17 +566,26 @@ fn checked_index(
             .dfg
             .map_inst_values(inst, |v| aliases.get(&v).map_or(v, |i| merged[*i]));
     }
-    let cached = [old_length];
+    let cached = if range_only {
+        Vec::new()
+    } else {
+        vec![old_length]
+    };
     let mut arguments = success_args
         .into_iter()
         .map(|a| a.map_value(|v| aliases.get(&v).map_or(v, |i| cached[*i])))
         .collect::<Vec<_>>();
-    arguments.extend(cached.map(cranelift_codegen::ir::BlockArg::from));
+    arguments.extend(
+        cached
+            .iter()
+            .copied()
+            .map(cranelift_codegen::ir::BlockArg::from),
+    );
     let mut cursor = FuncCursor::new(function);
     cursor.goto_bottom(before);
     cursor.ins().brif(token, slow, &[], success, &arguments);
     let mut seeds = Cache::new();
-    for ((inst, _), value) in pair.iter().zip(merged) {
+    for ((inst, _), &value) in pair.iter().zip(&merged) {
         let InstructionData::Load { arg, offset, .. } = cursor.func.dfg.insts[*inst] else {
             unreachable!()
         };

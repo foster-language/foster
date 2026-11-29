@@ -25,11 +25,34 @@ pub(super) fn lower_native_ir(
     } else {
         super::rc_elision::plan(prepared)
     };
-    let uniqueness = if backend.ownership_optimization {
-        super::uniqueness::plan(prepared, backend.ir.layouts, &rc)
+    let unique_entry = backend
+        .unique_entry
+        .filter(|(id, _)| *id == prepared.instance.ir_function);
+    let specialized_uniqueness = if let Some((_, parameter)) = unique_entry {
+        super::uniqueness::plan_with_entry(
+            prepared,
+            backend.ir.layouts,
+            &rc,
+            backend.uniqueness_summaries,
+            Some(parameter),
+        )
     } else {
         super::uniqueness::Plan::default()
     };
+    let uniqueness = if unique_entry.is_some() {
+        &specialized_uniqueness
+    } else {
+        backend
+            .uniqueness_plans
+            .get(&prepared.instance.ir_function)
+            .unwrap_or(&specialized_uniqueness)
+    };
+    let mut forwarded_sites = 0;
+    let private_records = super::record_promotion::private_values(prepared, uniqueness, backend);
+    let mut borrowed_inline_sites = 0;
+    let mut unique_inline_sites = 0;
+    let mut stored_scalar_homes = super::optimization::addressable_homes(function);
+    stored_scalar_homes.extend(&prepared.mutable_parameter_homes);
     let snapshot_values = prepared
         .scalar_snapshots
         .values()
@@ -42,6 +65,20 @@ pub(super) fn lower_native_ir(
     let placement = &backend.result_placements[&prepared.instance.ir_function];
     let inline = &backend.inline_aggregates[&prepared.instance.ir_function];
     let arena = &backend.scope_arenas[&prepared.instance.ir_function];
+    let borrowed_view = backend
+        .borrowed_entry
+        .filter(|id| *id == prepared.instance.ir_function)
+        .and_then(|id| backend.borrowed_analysis.bodies.get(&id));
+    let borrowed_calls = if result_constructor.is_none() && borrowed_view.is_none() {
+        backend
+            .borrowed_analysis
+            .callers
+            .get(&prepared.instance.ir_function)
+    } else {
+        None
+    };
+    let borrowed_retains = borrowed_calls.map(|calls| &calls.retains);
+
     // Address-taken locals are memory-backed. A call can replace an aggregate
     // as well as mutate a scalar without producing a new SSA definition.
     let referenced_homes = function
@@ -295,8 +332,13 @@ pub(super) fn lower_native_ir(
                 && homes.is_empty()
                 && referenced_homes.is_empty()
             {
-                checked_loop =
-                    super::checked_record_loop::enter(builder, prepared, index, &mut values, backend);
+                checked_loop = super::checked_record_loop::enter(
+                    builder,
+                    prepared,
+                    index,
+                    &mut values,
+                    backend,
+                );
             }
             if position == start
                 && let Some(plan) = &window
@@ -314,6 +356,27 @@ pub(super) fn lower_native_ir(
                 start + position - end
             };
             let instruction = &block.instructions[instruction_index];
+            builder.promoted_records = uniqueness
+                .records
+                .get(&(index, instruction_index))
+                .into_iter()
+                .flatten()
+                .filter(|v| private_records.contains(v))
+                .filter_map(|v| values.get(v).copied())
+                .collect();
+            builder.reference_facts.private_records.extend(
+                private_records
+                    .iter()
+                    .filter_map(|v| values.get(v).copied()),
+            );
+            builder.promote_constructor = instruction
+                .destinations()
+                .iter()
+                .any(|v| private_records.contains(v))
+                && matches!(
+                    instruction.instruction,
+                    ir::Instruction::Portable(ir::PortableInstruction::MakeRecord { .. })
+                );
             if instruction_index == 1
                 && backend.fixed_windows
                 && pointer_type == types::I64
@@ -355,6 +418,15 @@ pub(super) fn lower_native_ir(
                 placement.omit_trivial_storage(&prepared.ownership()[index][instruction_index]);
             effects = inline.omit_trivial_storage(&effects);
             rc.apply(index, instruction_index, &mut effects);
+            let borrowed_release = borrowed_view.is_some_and(|view| view.release_elided(&effects));
+            if let Some(view) = borrowed_view {
+                view.apply(&mut effects);
+            }
+            if borrowed_retains.is_some_and(|retains| retains.contains(&(index, instruction_index)))
+            {
+                effects.retain_result = None;
+            }
+
             if instruction
                 .destinations()
                 .iter()
@@ -472,6 +544,18 @@ pub(super) fn lower_native_ir(
             let specialized = fast
                 .as_ref()
                 .and_then(|path| path.lower(builder, &instruction.instruction, &values));
+            let stored = (backend.ownership_optimization && window.is_none())
+                .then(|| {
+                    super::stored_scalar::source(
+                        prepared,
+                        index,
+                        instruction_index,
+                        &stored_scalar_homes,
+                        backend,
+                    )
+                })
+                .flatten()
+                .and_then(|source| values.get(&source).copied());
             let cached = checked_loop.as_ref().and_then(|plan| {
                 instruction
                     .destinations()
@@ -479,7 +563,7 @@ pub(super) fn lower_native_ir(
                     .and_then(|value| plan.bindings.get(value))
                     .copied()
             });
-            let result = if let Some(value) = cached {
+            let result = if let Some(value) = cached.or(stored) {
                 Some(value)
             } else if uniqueness.copies.contains(&(index, instruction_index)) {
                 let ir::Instruction::Portable(ir::PortableInstruction::CopyOnWrite {
@@ -524,6 +608,85 @@ pub(super) fn lower_native_ir(
                 let call = builder.ins().call(target, &args);
                 propagate_native_failure(builder, module)?;
                 Some(builder.inst_results(call)[0])
+            } else if let ir::Instruction::Call {
+                function: target,
+                arguments,
+                ..
+            } = &instruction.instruction
+                && forwarded_sites < super::owned_forwarding::MAX_SITES
+                && arguments.len() == 1
+                && effects.transfers.contains(&arguments[0])
+                && let Some(&layout) = backend.owned_forwarders.get(target)
+            {
+                forwarded_sites += 1;
+                Some(super::owned_forwarding::inline(
+                    builder,
+                    module,
+                    values[&arguments[0]],
+                    layout,
+                    backend,
+                )?)
+            } else if let ir::Instruction::Call {
+                function: target,
+                arguments,
+                ..
+            } = &instruction.instruction
+                && let Some(&variant) = backend.unique_callees.get(target)
+                && uniqueness
+                    .calls
+                    .contains(&(index, instruction_index, variant.parameter))
+            {
+                let callee = backend
+                    .prepared_functions
+                    .iter()
+                    .find(|f| f.instance.ir_function == *target)
+                    .unwrap();
+                let plan = (backend.callable_specialization
+                    && unique_inline_sites < super::unique_inlining::MAX_SITES
+                    && effects.transfers.contains(&arguments[variant.parameter]))
+                .then(|| super::unique_inlining::plan(callee, variant.parameter, backend))
+                .flatten();
+                let arguments = arguments.iter().map(|v| values[v]).collect::<Vec<_>>();
+                if let Some(plan) = plan {
+                    unique_inline_sites += 1;
+                    let result = super::callable_specialization::inline_unique(
+                        builder, module, callee, &arguments, backend, &plan,
+                    )?;
+                    propagate_native_failure(builder, module)?;
+                    Some(result)
+                } else {
+                    Some(super::unique_callees::call(
+                        builder, module, variant, arguments,
+                    )?)
+                }
+            } else if let Some((target, copy)) =
+                borrowed_calls.and_then(|calls| calls.targets.get(&(index, instruction_index)))
+                && borrowed_retains.is_some_and(|retains| retains.contains(&(index, *copy)))
+                && let Some(&variant) = backend.borrowed_variants.get(target)
+                && let ir::Instruction::Call { arguments, .. } = &instruction.instruction
+            {
+                let arguments = arguments.iter().map(|v| values[v]).collect::<Vec<_>>();
+                let callee = backend
+                    .prepared_functions
+                    .iter()
+                    .find(|f| f.instance.ir_function == *target)
+                    .unwrap();
+                if backend.callable_specialization
+                    && borrowed_inline_sites < 16
+                    && super::callable_specialization::borrowed_inlineable(callee)
+                {
+                    borrowed_inline_sites += 1;
+                    let view = &backend.borrowed_analysis.bodies[target];
+                    let result = super::callable_specialization::inline_borrowed(
+                        builder, module, callee, &arguments, backend, view,
+                    )?;
+                    propagate_native_failure(builder, module)?;
+                    Some(result)
+                } else {
+                    Some(super::unique_callees::call(
+                        builder, module, variant, arguments,
+                    )?)
+                }
             } else {
                 lower_native_instruction(
                     builder,
@@ -572,7 +735,7 @@ pub(super) fn lower_native_ir(
                     result.expect("value-producing native instruction"),
                 )
             });
-            if rc.release_elided(index, instruction_index) {
+            if rc.release_elided(index, instruction_index) || borrowed_release {
                 // The counter pair cannot destroy anything, but retain the
                 // original drop's failure-observation and cleanup boundary.
                 propagate_native_failure(builder, module)?;

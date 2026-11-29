@@ -258,3 +258,84 @@ func main() -> Int { let items = [42]
 "#;
     assert_bounds_failure(source, "shape-other-index");
 }
+
+#[test]
+fn uniqueness_flow_aliases_callbacks_and_replacement_keep_cleanup() {
+    let c = crate::compile(include_str!(
+        "../../../../tests/fixtures/programs/native_uniqueness_flow.fos"
+    ))
+    .unwrap();
+    for optimize in [false, true] {
+        assert_eq!(
+            crate::vm::run_with_options(&c, crate::vm::CompileOptions { optimize }).unwrap(),
+            crate::vm::Value::Integer(42)
+        );
+    }
+    super::tests::check_compilation_allocations(&c, "42", "uniqueness-flow");
+}
+
+#[test]
+fn uniqueness_flow_polling_keeps_cancellation_and_nested_probe_scopes() {
+    let c = crate::compile(
+        r#"
+type Item { value: Int, text: String }
+func forward(item: Item) -> Item { move item }
+func main() -> Int {
+    let item = Item { value: 0, text: "owned" }
+    while item.value < 42 {
+        item.value = item.value + 1
+        item = forward(move item)
+    }
+    item.value
+}
+"#,
+    )
+    .unwrap();
+    let temporary = TemporaryDirectory::create().unwrap();
+    for optimize in [false, true] {
+        let options = CompileOptions { optimize };
+        let artifact = prepare_with_options(&c, options)
+            .unwrap()
+            .compile_object(options)
+            .unwrap();
+        let rust = entry_source(
+            artifact.result,
+            artifact.accepts_arguments,
+            &artifact.runtime_strings,
+            artifact.releases_result,
+        );
+        let needle = "let value = unsafe { foster_native_entry() };";
+        assert_eq!(rust.matches(needle).count(), 1);
+        let rust = rust.replace(
+            needle,
+            r#"
+static PROBES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+fn nested_probe() -> bool {
+    if PROBES.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0 {
+        assert_eq!(embedded_execution(|| false, || 7_i64), Ok(7));
+    }
+    false
+}
+let value = unsafe { foster_native_entry() };
+assert_eq!(value, 42);
+assert_eq!(embedded_execution(nested_probe, || unsafe { foster_native_entry() }), Ok(42));
+assert!(PROBES.load(std::sync::atomic::Ordering::SeqCst) > 0);
+PROBES.store(0, std::sync::atomic::Ordering::SeqCst);
+assert_eq!(embedded_execution(|| PROBES.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 2,
+    || unsafe { foster_native_entry() }), Err("execution cancelled".into()));
+"#,
+        );
+        let executable = temporary.path.join(format!(
+            "unique-polls-{optimize}{}",
+            std::env::consts::EXE_SUFFIX
+        ));
+        link_source(artifact, &executable, options, &rust, None).unwrap();
+        let output = Command::new(executable).output().unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "42");
+    }
+}

@@ -41,7 +41,6 @@ use crate::vm;
 
 pub mod abi;
 mod affine_window;
-mod checked_record_loop;
 mod buffers;
 mod bulk_copy;
 mod c_arguments;
@@ -49,22 +48,30 @@ mod call_regions;
 mod callable_cleanup;
 mod callable_specialization;
 mod check_elimination;
+mod checked_record_loop;
 mod count_window;
 mod fixed_window;
 mod function_summaries;
 mod loop_versioning;
 mod physical_cfg;
+mod quotient_products;
 mod row_search;
 mod strided_window;
 mod table_borrows;
 pub use function_summaries::FunctionSummary;
+mod borrowed_callees;
 mod memory_effects;
+mod owned_forwarding;
 mod rc_elision;
+mod record_promotion;
 mod reference_cache;
 mod reference_liveness;
 mod references;
 mod shape_variants;
 mod storage_effects;
+mod stored_scalar;
+mod unique_callees;
+mod unique_inlining;
 mod uniqueness;
 use buffers::{
     allocate_native_buffer, allocate_native_buffer_dynamic, allocate_native_byte_buffer,
@@ -217,6 +224,14 @@ struct NativeIrEnvironment<'a> {
 
 /// Shared immutable state for lowering one module's functions to Cranelift.
 struct NativeBackend<'a> {
+    borrowed_analysis: &'a borrowed_callees::Analysis,
+    borrowed_variants: &'a HashMap<FunctionId, unique_callees::Variant>,
+    borrowed_entry: Option<FunctionId>,
+    unique_callees: &'a HashMap<FunctionId, unique_callees::Variant>,
+    unique_entry: Option<(FunctionId, usize)>,
+    uniqueness_plans: &'a HashMap<FunctionId, uniqueness::Plan>,
+    uniqueness_summaries: &'a uniqueness::Summaries,
+    owned_forwarders: &'a HashMap<FunctionId, LayoutId>,
     ownership_optimization: bool,
     fixed_windows: bool,
     bulk_copies: bool,

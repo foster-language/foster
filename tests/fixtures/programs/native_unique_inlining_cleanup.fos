@@ -1,0 +1,34 @@
+type Item {
+    value: Int, name: String
+}
+impl Item {
+    func deinit() -> () {
+        println(self.name)
+        println(self.value)
+    }
+}
+func tick(value: Int) -> Int {
+    value + 1
+}
+func update(item: Item) -> Item {
+    item.value = tick(item.value)
+    let ignored = tick(0)
+    move item
+}
+func worker() -> Int {
+    let guard = Item {
+        value: 0, name: "worker"
+    }
+    let item = Item {
+        value: 41, name: "callee"
+    }
+    let next = update(move item)
+    next.value + guard.value
+}
+func main() -> Int {
+    let outer = Item {
+        value: 0, name: "outer"
+    }
+    let result = worker()
+    result + outer.value
+}

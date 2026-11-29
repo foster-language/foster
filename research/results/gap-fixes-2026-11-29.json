@@ -1,0 +1,3072 @@
+{
+  "runId": "97f174a3f387",
+  "nativePath": "/home/jason/.cargo/bin:/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin:/home/jason/.cache/foster-cross-20261129:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "cpu": "AMD Ryzen 5 4500 6-Core Processor",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "iterations": 20000000,
+  "arguments": {
+    "source": "/home/jason/.cache/foster-cross-20261129/src",
+    "work": "/home/jason/.cache/foster-cross-20261129/gap-out",
+    "foster": "/home/jason/.cache/foster-cross-20261129/gap-fixed",
+    "baseline": "/home/jason/.cache/foster-cross-20261129/foster-native",
+    "swift": "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+    "rust": "/home/jason/.cargo/bin/rustc",
+    "prepare_only": true,
+    "measure_only": false
+  },
+  "versions": {
+    "fosterBuildRust": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "rust": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "swift": "Swift version 6.4.3 (swift-6.4.3-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+    "gcc": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0\nCopyright (C) 2021 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+  },
+  "sources": {
+    "/home/jason/.cache/foster-cross-20261129/src/scalar.fos": "531ffa4abf40b614ddedf21b000bc90b81928847519cd785035709abf31131a9",
+    "/home/jason/.cache/foster-cross-20261129/src/scalar.rs": "c15f0dfa45d31ea13ffbd6f5bfe6200a0ce1f67e7cd468381589a6a90e23f5db",
+    "/home/jason/.cache/foster-cross-20261129/src/scalar.swift": "0d3c444f59f742f2926095db0d0183018d202250c698587d993f95f570d8f434",
+    "/home/jason/.cache/foster-cross-20261129/src/borrow_branch.fos": "332eed996ad03faba369647e6c06e7be38ed6e67128eef5994f9159157806cb9",
+    "/home/jason/.cache/foster-cross-20261129/src/borrow_branch.rs": "e88074691c0ad4e890874e248dea8311587d50203ac93223dcb42e36a9705688",
+    "/home/jason/.cache/foster-cross-20261129/src/borrow_branch.swift": "8fb598782127ee1edd7744d9c915592ae32fa1da3144f9fdae4d9195de9d3361",
+    "/home/jason/.cache/foster-cross-20261129/src/owned_update.fos": "fa1501096532a4497c13c364fec0e7824922ff924bc3e11e8e2973a465efbd0a",
+    "/home/jason/.cache/foster-cross-20261129/src/owned_update.rs": "590c3516f162dc7f22c26e4bd6ead3d6431f230c80c01ea5f452a4cf5c4ed57d",
+    "/home/jason/.cache/foster-cross-20261129/src/owned_update.swift": "1f4cd0a9a3c5cf6f8fe5023f1f245f8bd4ba7d1650142805389d5e90320861ed",
+    "/home/jason/.cache/foster-cross-20261129/src/vector_update.fos": "e45d827e4bf4a22941ffa5d23c19ccc67ac6b5f83c433d56feb880443d4b189a",
+    "/home/jason/.cache/foster-cross-20261129/src/vector_update.rs": "60f55f3f2990413d6684a017a59887291799510166c16bd5826203084ad805a5",
+    "/home/jason/.cache/foster-cross-20261129/src/vector_update.swift": "7236e2dab5b63591a51a3a1a57f718094573354095edccf19c8352220823963e"
+  },
+  "cases": {
+    "scalar": {
+      "baseline": {
+        "warmBuildMs": 3330.657882,
+        "buildMs": [
+          3795.603901,
+          2821.901872,
+          2841.929204,
+          2795.439723,
+          2862.310092
+        ],
+        "runtimeMs": [
+          88.43894,
+          90.595778,
+          88.224638,
+          88.584792,
+          93.537574,
+          88.586465,
+          89.917685,
+          88.480924,
+          91.753925,
+          88.681195,
+          88.7687,
+          88.023429
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/foster-native",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/sources/baseline/scalar-runf417d21efcd3-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/scalar-baseline"
+        ],
+        "executableSha256": "d63d23bd1b2a8993a1d83b82c1ceb15159361d7598a91854e590283ad53bd52b",
+        "medianBuildMs": 2841.929204,
+        "medianRuntimeMs": 88.63383,
+        "runtimeIqrMs": 1.616780250000005,
+        "buildIqrMs": 40.408220000000256
+      },
+      "foster": {
+        "warmBuildMs": 2059.692799,
+        "buildMs": [
+          2331.169661,
+          1980.376791,
+          1882.915114,
+          1905.087542,
+          1875.850351
+        ],
+        "runtimeMs": [
+          89.430644,
+          88.333433,
+          89.603724,
+          88.360494,
+          88.289592,
+          88.660536,
+          88.390631,
+          92.616596,
+          88.565888,
+          88.764865,
+          88.487456,
+          88.927309
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/gap-fixed",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/sources/foster/scalar-runf417d21efcd3-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/scalar-foster"
+        ],
+        "executableSha256": "d63d23bd1b2a8993a1d83b82c1ceb15159361d7598a91854e590283ad53bd52b",
+        "medianBuildMs": 1905.087542,
+        "medianRuntimeMs": 88.613212,
+        "runtimeIqrMs": 0.6700459999999993,
+        "buildIqrMs": 97.46167700000001
+      },
+      "rust": {
+        "warmBuildMs": 114.933723,
+        "buildMs": [
+          130.801275,
+          106.251472,
+          105.129995,
+          104.104991,
+          103.810839
+        ],
+        "runtimeMs": [
+          75.053455,
+          77.984428,
+          75.61383,
+          76.256199,
+          75.416239,
+          75.173599,
+          76.616878,
+          75.748781,
+          75.720755,
+          75.468986,
+          75.406246,
+          75.241772
+        ],
+        "command": [
+          "/home/jason/.cargo/bin/rustc",
+          "--crate-name",
+          "cross_bench",
+          "--edition=2024",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "overflow-checks=yes",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/sources/rust/scalar-runf417d21efcd3-sample4.rs",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/scalar-rust"
+        ],
+        "executableSha256": "5e68ec7d3ff78af4754929dbced6d23fe266f0d50ef923559b153c3aec84e6e9",
+        "medianBuildMs": 105.129995,
+        "medianRuntimeMs": 75.54140799999999,
+        "runtimeIqrMs": 0.5105079999999873,
+        "buildIqrMs": 2.1464810000000085
+      },
+      "swift": {
+        "warmBuildMs": 696.497426,
+        "buildMs": [
+          1210.118419,
+          372.558977,
+          366.484195,
+          371.974477,
+          367.152808
+        ],
+        "runtimeMs": [
+          80.31137,
+          79.321904,
+          81.698209,
+          77.596946,
+          77.396574,
+          80.34407,
+          77.565475,
+          77.703517,
+          77.249349,
+          77.467738,
+          77.521666,
+          78.139836
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+          "-O",
+          "-whole-module-optimization",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/sources/swift/scalar-runf417d21efcd3-sample4.swift",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/scalar-swift"
+        ],
+        "executableSha256": "951850d81335a39f58683edab905d2a6986b71d4226898620f172f332a3db7ba",
+        "medianBuildMs": 371.974477,
+        "medianRuntimeMs": 77.6502315,
+        "runtimeIqrMs": 2.061086500000002,
+        "buildIqrMs": 5.406169000000034
+      },
+      "comparison": {
+        "runtimeReductionPercent": 0.023261998268608863,
+        "buildReductionPercent": 32.96498944032105,
+        "runtimeVersusRust": 1.173041572113668,
+        "runtimeVersusSwift": 1.1411841315630848,
+        "buildVersusRust": 18.121255898471222,
+        "buildVersusSwift": 5.1215544608454415
+      }
+    },
+    "borrow_branch": {
+      "baseline": {
+        "warmBuildMs": 2938.297569,
+        "buildMs": [
+          2736.429359,
+          2753.015346,
+          2819.612571,
+          2828.768931,
+          2873.51179
+        ],
+        "runtimeMs": [
+          222.333878,
+          224.090891,
+          222.590409,
+          223.577451,
+          221.583136,
+          221.030639,
+          230.538903,
+          225.223899,
+          224.640319,
+          226.487018,
+          227.760189,
+          223.236206
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/foster-native",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/sources/baseline/borrow-branch-runf417d21efcd3-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/borrow_branch-baseline"
+        ],
+        "executableSha256": "55bbabe376c2c15839201009465e1f8f21b8402749ef76881c475f236402859f",
+        "medianBuildMs": 2819.612571,
+        "medianRuntimeMs": 223.834171,
+        "runtimeIqrMs": 3.013402500000012,
+        "buildIqrMs": 75.75358499999993
+      },
+      "foster": {
+        "warmBuildMs": 1948.034607,
+        "buildMs": [
+          1849.331656,
+          1856.350978,
+          1882.396735,
+          1879.28639,
+          1904.894718
+        ],
+        "runtimeMs": [
+          197.671522,
+          224.46249,
+          198.08165,
+          197.686364,
+          199.959115,
+          200.900631,
+          198.42186,
+          197.978794,
+          204.744266,
+          200.627813,
+          206.189168,
+          197.426769
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/gap-fixed",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/sources/foster/borrow-branch-runf417d21efcd3-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/borrow_branch-foster"
+        ],
+        "executableSha256": "3db6e3f0ed0d0529226f8fb656d567a504e25630148290c2e2d921f2aa491325",
+        "medianBuildMs": 1879.28639,
+        "medianRuntimeMs": 199.19048750000002,
+        "runtimeIqrMs": 3.9558532500000183,
+        "buildIqrMs": 26.045757000000094
+      },
+      "rust": {
+        "warmBuildMs": 118.681717,
+        "buildMs": [
+          113.658594,
+          111.82515,
+          113.013024,
+          116.15567,
+          113.775206
+        ],
+        "runtimeMs": [
+          129.880413,
+          130.978121,
+          132.282862,
+          130.148768,
+          131.795241,
+          129.336301,
+          129.813541,
+          130.140917,
+          129.480924,
+          131.689082,
+          129.821021,
+          129.584401
+        ],
+        "command": [
+          "/home/jason/.cargo/bin/rustc",
+          "--crate-name",
+          "cross_bench",
+          "--edition=2024",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "overflow-checks=yes",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/sources/rust/borrow-branch-runf417d21efcd3-sample4.rs",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/borrow_branch-rust"
+        ],
+        "executableSha256": "e6bded12002933b266cd0edf91379cf0e90f8fbd2f70edc4611ac24fd9993725",
+        "medianBuildMs": 113.658594,
+        "medianRuntimeMs": 130.01066500000002,
+        "runtimeIqrMs": 1.3996052499999792,
+        "buildIqrMs": 0.7621819999999957
+      },
+      "swift": {
+        "warmBuildMs": 396.234651,
+        "buildMs": [
+          377.888157,
+          389.549579,
+          389.534815,
+          390.124352,
+          377.48474
+        ],
+        "runtimeMs": [
+          80.299378,
+          80.751972,
+          82.172069,
+          80.091449,
+          80.061545,
+          80.143737,
+          79.793848,
+          80.089924,
+          80.089111,
+          80.338512,
+          81.392558,
+          80.038659
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+          "-O",
+          "-whole-module-optimization",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/sources/swift/borrow-branch-runf417d21efcd3-sample4.swift",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/borrow_branch-swift"
+        ],
+        "executableSha256": "dadf6be0e78f763f1dfbb42792d1de2095a674ddb3f9bdb6b274c091b38e2db2",
+        "medianBuildMs": 389.534815,
+        "medianRuntimeMs": 80.117593,
+        "runtimeIqrMs": 0.3596574999999973,
+        "buildIqrMs": 11.661422000000016
+      },
+      "comparison": {
+        "runtimeReductionPercent": 11.009795059396888,
+        "buildReductionPercent": 33.349481793043125,
+        "runtimeVersusRust": 1.5321088273796615,
+        "runtimeVersusSwift": 2.4862265582541903,
+        "buildVersusRust": 16.53448563687142,
+        "buildVersusSwift": 4.82443755380376
+      }
+    },
+    "owned_update": {
+      "baseline": {
+        "warmBuildMs": 2808.033542,
+        "buildMs": [
+          2812.138822,
+          2883.44785,
+          2766.916111,
+          2790.046681,
+          2902.591246
+        ],
+        "runtimeMs": [
+          138.04715,
+          139.701839,
+          136.988785,
+          141.624136,
+          138.360727,
+          143.493133,
+          137.03841,
+          136.857618,
+          138.770124,
+          138.283901,
+          138.558068,
+          136.5194
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/foster-native",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/sources/baseline/owned-update-runf417d21efcd3-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/owned_update-baseline"
+        ],
+        "executableSha256": "4986dd2240287aa2efc9af4cdc252c906f181c6d5dcf6fc61f1edcd2efa48d6b",
+        "medianBuildMs": 2812.138822,
+        "medianRuntimeMs": 138.322314,
+        "runtimeIqrMs": 1.9770489999999938,
+        "buildIqrMs": 93.40116900000021
+      },
+      "foster": {
+        "warmBuildMs": 1917.241431,
+        "buildMs": [
+          1898.577763,
+          1884.156092,
+          1888.896131,
+          1914.564689,
+          1907.007646
+        ],
+        "runtimeMs": [
+          137.127454,
+          137.434042,
+          137.746395,
+          136.865091,
+          137.069978,
+          139.045067,
+          138.427171,
+          137.286253,
+          136.449282,
+          138.629844,
+          136.41427,
+          141.018122
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/gap-fixed",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/sources/foster/owned-update-runf417d21efcd3-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/owned_update-foster"
+        ],
+        "executableSha256": "4986dd2240287aa2efc9af4cdc252c906f181c6d5dcf6fc61f1edcd2efa48d6b",
+        "medianBuildMs": 1898.577763,
+        "medianRuntimeMs": 137.36014749999998,
+        "runtimeIqrMs": 1.4590829999999926,
+        "buildIqrMs": 18.111515000000054
+      },
+      "rust": {
+        "warmBuildMs": 111.555956,
+        "buildMs": [
+          116.071736,
+          111.828211,
+          113.068108,
+          113.276221,
+          111.23022
+        ],
+        "runtimeMs": [
+          76.582159,
+          80.494233,
+          77.344003,
+          76.598012,
+          76.806051,
+          78.930556,
+          78.080036,
+          77.157369,
+          77.095555,
+          77.257677,
+          79.886945,
+          77.12615
+        ],
+        "command": [
+          "/home/jason/.cargo/bin/rustc",
+          "--crate-name",
+          "cross_bench",
+          "--edition=2024",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "overflow-checks=yes",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/sources/rust/owned-update-runf417d21efcd3-sample4.rs",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/owned_update-rust"
+        ],
+        "executableSha256": "1a4c08d2e0ac066d39b558ebef837bb9d8b61c2619e10ff9d19a1f141c237d30",
+        "medianBuildMs": 113.068108,
+        "medianRuntimeMs": 77.20752300000001,
+        "runtimeIqrMs": 1.269486999999998,
+        "buildIqrMs": 1.4480100000000107
+      },
+      "swift": {
+        "warmBuildMs": 396.360751,
+        "buildMs": [
+          398.81152,
+          380.877171,
+          379.629926,
+          379.255332,
+          392.446725
+        ],
+        "runtimeMs": [
+          79.537673,
+          78.356676,
+          79.240829,
+          78.810373,
+          78.462001,
+          79.341231,
+          78.291489,
+          78.041635,
+          78.672583,
+          78.068152,
+          78.127115,
+          79.350839
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+          "-O",
+          "-whole-module-optimization",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/sources/swift/owned-update-runf417d21efcd3-sample4.swift",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/owned_update-swift"
+        ],
+        "executableSha256": "6f15e4a3b97b10a6b69ab7ad528ae77139c14e527e073f4c429231d2c9d12a96",
+        "medianBuildMs": 380.877171,
+        "medianRuntimeMs": 78.56729200000001,
+        "runtimeIqrMs": 1.0155340000000024,
+        "buildIqrMs": 12.816799000000003
+      },
+      "comparison": {
+        "runtimeReductionPercent": 0.6955974579777702,
+        "buildReductionPercent": 32.48634284527508,
+        "runtimeVersusRust": 1.77910315164495,
+        "runtimeVersusSwift": 1.7483121029550053,
+        "buildVersusRust": 16.791452484550287,
+        "buildVersusSwift": 4.984750747899249
+      }
+    },
+    "vector_update": {
+      "baseline": {
+        "warmBuildMs": 2800.952627,
+        "buildMs": [
+          2822.188548,
+          2806.676649,
+          2803.364388,
+          2848.640786,
+          2795.65294
+        ],
+        "runtimeMs": [
+          135.891428,
+          145.798757,
+          136.317069,
+          135.94179,
+          141.860648,
+          137.945853,
+          139.20643,
+          144.614838,
+          141.553307,
+          136.113751,
+          137.056751,
+          135.538487
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/foster-native",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/sources/baseline/vector-update-runf417d21efcd3-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/vector_update-baseline"
+        ],
+        "executableSha256": "789d3141b98d8d3e7d9f964d3b7aca61e9f62e8a424b9d82637f1ae26d3fe46d",
+        "medianBuildMs": 2806.676649,
+        "medianRuntimeMs": 137.501302,
+        "runtimeIqrMs": 5.559381499999972,
+        "buildIqrMs": 18.82416000000012
+      },
+      "foster": {
+        "warmBuildMs": 2011.352145,
+        "buildMs": [
+          1902.789611,
+          1903.61262,
+          1875.765928,
+          1868.276112,
+          1870.055955
+        ],
+        "runtimeMs": [
+          141.079876,
+          135.480678,
+          140.492434,
+          145.031316,
+          140.462058,
+          136.868495,
+          140.250581,
+          136.870019,
+          137.403062,
+          141.290367,
+          134.722819,
+          135.896056
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/gap-fixed",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/sources/foster/vector-update-runf417d21efcd3-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/vector_update-foster"
+        ],
+        "executableSha256": "789d3141b98d8d3e7d9f964d3b7aca61e9f62e8a424b9d82637f1ae26d3fe46d",
+        "medianBuildMs": 1875.765928,
+        "medianRuntimeMs": 138.8268215,
+        "runtimeIqrMs": 4.013909250000012,
+        "buildIqrMs": 32.73365599999988
+      },
+      "rust": {
+        "warmBuildMs": 143.135128,
+        "buildMs": [
+          144.598177,
+          148.024937,
+          140.395552,
+          144.19648,
+          143.809372
+        ],
+        "runtimeMs": [
+          93.458579,
+          94.444666,
+          95.815711,
+          94.584707,
+          96.104501,
+          94.516219,
+          93.733018,
+          95.540236,
+          94.405257,
+          94.134088,
+          95.749083,
+          98.10388
+        ],
+        "command": [
+          "/home/jason/.cargo/bin/rustc",
+          "--crate-name",
+          "cross_bench",
+          "--edition=2024",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "overflow-checks=yes",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/sources/rust/vector-update-runf417d21efcd3-sample4.rs",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/vector_update-rust"
+        ],
+        "executableSha256": "53371268dd65df6895be6bc6f587a45668621cc56af77dd2aa35bd7a9772fb03",
+        "medianBuildMs": 144.19648,
+        "medianRuntimeMs": 94.55046300000001,
+        "runtimeIqrMs": 1.4282752499999845,
+        "buildIqrMs": 0.7888049999999964
+      },
+      "swift": {
+        "warmBuildMs": 494.711649,
+        "buildMs": [
+          486.836872,
+          459.135707,
+          459.310378,
+          452.005823,
+          463.058737
+        ],
+        "runtimeMs": [
+          97.408742,
+          95.490896,
+          99.561175,
+          96.514523,
+          99.225372,
+          96.804244,
+          99.594046,
+          96.504636,
+          97.058681,
+          97.229264,
+          96.651093,
+          97.102096
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+          "-O",
+          "-whole-module-optimization",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/sources/swift/vector-update-runf417d21efcd3-sample4.swift",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/gap-out/vector_update-swift"
+        ],
+        "executableSha256": "80f0c52430cbf8ab772961705f003831980e8c44965934c576f479ad6e6d5d1c",
+        "medianBuildMs": 459.310378,
+        "medianRuntimeMs": 97.0803885,
+        "runtimeIqrMs": 1.245948999999996,
+        "buildIqrMs": 3.923029999999983
+      },
+      "comparison": {
+        "runtimeReductionPercent": -0.9640050535666855,
+        "buildReductionPercent": 33.167722449669334,
+        "runtimeVersusRust": 1.468282831148061,
+        "runtimeVersusSwift": 1.4300192206173545,
+        "buildVersusRust": 13.008403034526223,
+        "buildVersusSwift": 4.0838744732216785
+      }
+    }
+  },
+  "fosterDriverSha256": "cbc72fc8e0c57fe191725c5c56126bad67f5104cf8722d9aad027aa8618372cd",
+  "baselineDriverSha256": "6c02a2eaa0de0d6b0589647afd40fd645097b3a61980998f1612353aaf03b93d",
+  "expected": {
+    "0": {
+      "scalar": "21475501130970856",
+      "owned_update": "21475501130970856",
+      "borrow_branch": "829998230",
+      "vector_update": "21476610735171695"
+    },
+    "1": {
+      "scalar": "21478711802705435",
+      "owned_update": "21478711802705435",
+      "borrow_branch": "849997949",
+      "vector_update": "21474523238957425"
+    },
+    "3": {
+      "scalar": "21475995603256608",
+      "owned_update": "21475995603256608",
+      "borrow_branch": "890003630",
+      "vector_update": "21474138618677309"
+    }
+  },
+  "measurementRunId": "f417d21efcd3",
+  "compilerProfiles": {
+    "scalar": {
+      "baseline": [
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": 0.0,
+            "counters": {
+              "body.checked": 2,
+              "body.empty_checked": 2816,
+              "body.miss.no_session": 2,
+              "effects.derived": 2,
+              "effects.summary_changed": 2,
+              "ownership.iterations": 2,
+              "pipeline.runs": 1,
+              "shared.flow_analysis": 1327,
+              "shared.refinement_flow_analysis": 180,
+              "shared.refinement_function": 1507,
+              "shared.refinement_rounds": 4,
+              "types.iterations": 2,
+              "types.reused_initial": 1
+            },
+            "phases": {
+              "capture.effects": {
+                "calls": 1,
+                "inclusive_ms": 0.001597
+              },
+              "capture.modes": {
+                "calls": 1,
+                "inclusive_ms": 0.00025100000000000003
+              },
+              "closures.validate": {
+                "calls": 1,
+                "inclusive_ms": 0.019251
+              },
+              "effects.validate": {
+                "calls": 2,
+                "inclusive_ms": 1.285114
+              },
+              "hir.lower": {
+                "calls": 1,
+                "inclusive_ms": 12.400855
+              },
+              "ownership.lower": {
+                "calls": 2,
+                "inclusive_ms": 10.285360999999998
+              },
+              "ownership.provenance": {
+                "calls": 2,
+                "inclusive_ms": 3.6639540000000004
+              },
+              "ownership.reborrow": {
+                "calls": 2,
+                "inclusive_ms": 0.909559
+              },
+              "ownership.requirements": {
+                "calls": 1,
+                "inclusive_ms": 1.156116
+              },
+              "ownership.summary": {
+                "calls": 2,
+                "inclusive_ms": 0.266912
+              },
+              "ownership.total": {
+                "calls": 1,
+                "inclusive_ms": 20.008993
+              },
+              "ownership.validate": {
+                "calls": 1,
+                "inclusive_ms": 2.747186
+              },
+              "shared.cleanup": {
+                "calls": 1,
+                "inclusive_ms": 1.698051
+              },
+              "shared.construction": {
+                "calls": 1,
+                "inclusive_ms": 44.910719
+              },
+              "shared.drops": {
+                "calls": 1,
+                "inclusive_ms": 31.999447
+              },
+              "shared.flow": {
+                "calls": 1327,
+                "inclusive_ms": 386.6924079999997
+              },
+              "shared.layouts": {
+                "calls": 1,
+                "inclusive_ms": 4.500229
+              },
+              "shared.refine_flow": {
+                "calls": 180,
+                "inclusive_ms": 34.53690199999997
+              },
+              "shared.refine_storage": {
+                "calls": 1,
+                "inclusive_ms": 69.64559700000001
+              },
+              "shared.seal": {
+                "calls": 1,
+                "inclusive_ms": 828.025878
+              },
+              "shared.seal_function": {
+                "calls": 1327,
+                "inclusive_ms": 92.40896300000013
+              },
+              "shared.verify_construction": {
+                "calls": 1,
+                "inclusive_ms": 136.17304
+              },
+              "shared.verify_ssa": {
+                "calls": 1327,
+                "inclusive_ms": 90.71797799999989
+              },
+              "types.body_check": {
+                "calls": 2818,
+                "inclusive_ms": 2.287245000000004
+              },
+              "types.cache_lookup": {
+                "calls": 2818,
+                "inclusive_ms": 0.145015999999994
+              },
+              "types.cache_store": {
+                "calls": 2818,
+                "inclusive_ms": 0.32714700000000074
+              },
+              "types.capture_modes": {
+                "calls": 1,
+                "inclusive_ms": 0.0007840000000000001
+              },
+              "types.declarations": {
+                "calls": 2,
+                "inclusive_ms": 36.780266000000005
+              },
+              "types.effects": {
+                "calls": 2,
+                "inclusive_ms": 0.287246
+              },
+              "types.effects_validate": {
+                "calls": 1,
+                "inclusive_ms": 0.050571
+              },
+              "types.finish": {
+                "calls": 2,
+                "inclusive_ms": 20.837002000000002
+              },
+              "types.initial": {
+                "calls": 1,
+                "inclusive_ms": 94.693999
+              }
+            },
+            "total_ms": 1185.131112
+          },
+          "operation": "frontend",
+          "outcome": "ok",
+          "schema": 1
+        },
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": null,
+            "counters": {
+              "native.polls.removed": 1,
+              "shared.flow_analysis": 1348,
+              "shared.refinement_function": 2654,
+              "shared.refinement_rounds": 2
+            },
+            "phases": {
+              "native.clone_layouts": {
+                "calls": 1,
+                "inclusive_ms": 0.677414
+              },
+              "native.layouts": {
+                "calls": 1,
+                "inclusive_ms": 0.14238599999999998
+              },
+              "native.lower": {
+                "calls": 1,
+                "inclusive_ms": 0.060849
+              },
+              "native.prepare": {
+                "calls": 1,
+                "inclusive_ms": 967.299166
+              },
+              "native.reachability": {
+                "calls": 1,
+                "inclusive_ms": 0.045305
+              },
+              "native.representations": {
+                "calls": 1,
+                "inclusive_ms": 0.068846
+              },
+              "native.signatures": {
+                "calls": 1,
+                "inclusive_ms": 0.020798999999999998
+              },
+              "shared.cse": {
+                "calls": 1327,
+                "inclusive_ms": 97.92392299999993
+              },
+              "shared.mutable_graph": {
+                "calls": 1,
+                "inclusive_ms": 5.867021
+              },
+              "shared.optimize": {
+                "calls": 1,
+                "inclusive_ms": 962.798375
+              },
+              "shared.rebuild_flow": {
+                "calls": 1348,
+                "inclusive_ms": 362.20154399999984
+              },
+              "shared.refine_storage": {
+                "calls": 2,
+                "inclusive_ms": 12.201270000000001
+              }
+            },
+            "total_ms": 967.301827
+          },
+          "operation": "native.prepare",
+          "outcome": "ok",
+          "schema": 1
+        },
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": null,
+            "counters": {
+              "native.physical_cfg.folded_edges": 9,
+              "native.physical_cfg.removed_blocks": 7
+            },
+            "phases": {
+              "native.emit": {
+                "calls": 1,
+                "inclusive_ms": 36.231257
+              },
+              "native.link": {
+                "calls": 1,
+                "inclusive_ms": 213.496697
+              },
+              "native.linker": {
+                "calls": 1,
+                "inclusive_ms": 192.942486
+              },
+              "native.physical": {
+                "calls": 1,
+                "inclusive_ms": 15.262048
+              },
+              "native.runtime_cache": {
+                "calls": 1,
+                "inclusive_ms": 18.792915999999998
+              }
+            },
+            "total_ms": 264.992854
+          },
+          "operation": "native.build",
+          "outcome": "ok",
+          "schema": 1
+        }
+      ],
+      "fixed": [
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": 0.0,
+            "counters": {
+              "body.checked": 2,
+              "body.empty_checked": 2816,
+              "body.miss.no_session": 2,
+              "effects.derived": 2,
+              "effects.summary_changed": 2,
+              "ownership.iterations": 2,
+              "pipeline.runs": 1,
+              "shared.flow_analysis": 1327,
+              "shared.refinement_flow_analysis": 180,
+              "shared.refinement_function": 1507,
+              "shared.refinement_rounds": 4,
+              "types.iterations": 2,
+              "types.reused_initial": 1
+            },
+            "phases": {
+              "capture.effects": {
+                "calls": 1,
+                "inclusive_ms": 0.006371
+              },
+              "capture.modes": {
+                "calls": 1,
+                "inclusive_ms": 0.000201
+              },
+              "closures.validate": {
+                "calls": 1,
+                "inclusive_ms": 0.016923
+              },
+              "effects.validate": {
+                "calls": 2,
+                "inclusive_ms": 1.295013
+              },
+              "hir.lower": {
+                "calls": 1,
+                "inclusive_ms": 12.929585000000001
+              },
+              "ownership.lower": {
+                "calls": 2,
+                "inclusive_ms": 8.913435999999999
+              },
+              "ownership.provenance": {
+                "calls": 2,
+                "inclusive_ms": 3.5764709999999997
+              },
+              "ownership.reborrow": {
+                "calls": 2,
+                "inclusive_ms": 1.064157
+              },
+              "ownership.requirements": {
+                "calls": 1,
+                "inclusive_ms": 1.1818359999999999
+              },
+              "ownership.summary": {
+                "calls": 2,
+                "inclusive_ms": 0.409898
+              },
+              "ownership.total": {
+                "calls": 1,
+                "inclusive_ms": 19.024555
+              },
+              "ownership.validate": {
+                "calls": 1,
+                "inclusive_ms": 2.9183820000000003
+              },
+              "shared.cleanup": {
+                "calls": 1,
+                "inclusive_ms": 1.588263
+              },
+              "shared.construction": {
+                "calls": 1,
+                "inclusive_ms": 45.699098
+              },
+              "shared.drops": {
+                "calls": 1,
+                "inclusive_ms": 33.228637
+              },
+              "shared.flow": {
+                "calls": 1327,
+                "inclusive_ms": 386.50523800000065
+              },
+              "shared.layouts": {
+                "calls": 1,
+                "inclusive_ms": 4.125814
+              },
+              "shared.refine_flow": {
+                "calls": 180,
+                "inclusive_ms": 34.401164000000016
+              },
+              "shared.refine_storage": {
+                "calls": 1,
+                "inclusive_ms": 67.736973
+              },
+              "shared.seal": {
+                "calls": 1,
+                "inclusive_ms": 807.73798
+              },
+              "shared.seal_function": {
+                "calls": 1327,
+                "inclusive_ms": 90.66504100000012
+              },
+              "shared.verify_construction": {
+                "calls": 1,
+                "inclusive_ms": 131.293321
+              },
+              "shared.verify_ssa": {
+                "calls": 1327,
+                "inclusive_ms": 83.50948699999991
+              },
+              "types.body_check": {
+                "calls": 2818,
+                "inclusive_ms": 2.685127000000002
+              },
+              "types.cache_lookup": {
+                "calls": 2818,
+                "inclusive_ms": 0.1474179999999949
+              },
+              "types.cache_store": {
+                "calls": 2818,
+                "inclusive_ms": 0.3655130000000015
+              },
+              "types.capture_modes": {
+                "calls": 1,
+                "inclusive_ms": 0.001236
+              },
+              "types.declarations": {
+                "calls": 2,
+                "inclusive_ms": 37.138971
+              },
+              "types.effects": {
+                "calls": 2,
+                "inclusive_ms": 0.345359
+              },
+              "types.effects_validate": {
+                "calls": 1,
+                "inclusive_ms": 0.053845
+              },
+              "types.finish": {
+                "calls": 2,
+                "inclusive_ms": 20.218078
+              },
+              "types.initial": {
+                "calls": 1,
+                "inclusive_ms": 95.591126
+              }
+            },
+            "total_ms": 1168.518236
+          },
+          "operation": "frontend",
+          "outcome": "ok",
+          "schema": 1
+        },
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": null,
+            "counters": {
+              "native.polls.removed": 1,
+              "shared.flow_analysis": 1,
+              "shared.optimization.deferred": 1326,
+              "shared.optimization.scheduled": 1,
+              "shared.refinement_function": 1327,
+              "shared.refinement_rounds": 1
+            },
+            "phases": {
+              "native.clone_layouts": {
+                "calls": 1,
+                "inclusive_ms": 0.272494
+              },
+              "native.layouts": {
+                "calls": 1,
+                "inclusive_ms": 0.165008
+              },
+              "native.lower": {
+                "calls": 1,
+                "inclusive_ms": 0.056859
+              },
+              "native.prepare": {
+                "calls": 1,
+                "inclusive_ms": 68.70672
+              },
+              "native.reachability": {
+                "calls": 1,
+                "inclusive_ms": 0.059723
+              },
+              "native.representations": {
+                "calls": 1,
+                "inclusive_ms": 0.069321
+              },
+              "native.signatures": {
+                "calls": 1,
+                "inclusive_ms": 0.019067
+              },
+              "shared.cse": {
+                "calls": 1,
+                "inclusive_ms": 0.038053000000000003
+              },
+              "shared.mutable_graph": {
+                "calls": 1,
+                "inclusive_ms": 6.385364999999999
+              },
+              "shared.optimize": {
+                "calls": 1,
+                "inclusive_ms": 64.366497
+              },
+              "shared.rebuild_flow": {
+                "calls": 1,
+                "inclusive_ms": 0.073001
+              },
+              "shared.refine_storage": {
+                "calls": 1,
+                "inclusive_ms": 5.556617
+              }
+            },
+            "total_ms": 68.709484
+          },
+          "operation": "native.prepare",
+          "outcome": "ok",
+          "schema": 1
+        },
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": null,
+            "counters": {
+              "native.physical_cfg.folded_edges": 9,
+              "native.physical_cfg.removed_blocks": 7
+            },
+            "phases": {
+              "native.emit": {
+                "calls": 1,
+                "inclusive_ms": 39.005064
+              },
+              "native.link": {
+                "calls": 1,
+                "inclusive_ms": 213.466873
+              },
+              "native.linker": {
+                "calls": 1,
+                "inclusive_ms": 193.20626199999998
+              },
+              "native.physical": {
+                "calls": 1,
+                "inclusive_ms": 15.873239000000002
+              },
+              "native.runtime_cache": {
+                "calls": 1,
+                "inclusive_ms": 18.574582999999997
+              }
+            },
+            "total_ms": 268.34847299999996
+          },
+          "operation": "native.build",
+          "outcome": "ok",
+          "schema": 1
+        }
+      ]
+    },
+    "borrow_branch": {
+      "baseline": [
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": 0.0,
+            "counters": {
+              "body.checked": 4,
+              "body.empty_checked": 2816,
+              "body.miss.no_session": 4,
+              "effects.derived": 4,
+              "effects.summary_changed": 4,
+              "ownership.iterations": 2,
+              "pipeline.runs": 1,
+              "shared.flow_analysis": 1328,
+              "shared.refinement_flow_analysis": 180,
+              "shared.refinement_function": 1508,
+              "shared.refinement_rounds": 4,
+              "types.iterations": 2,
+              "types.reused_initial": 1
+            },
+            "phases": {
+              "capture.effects": {
+                "calls": 1,
+                "inclusive_ms": 0.001136
+              },
+              "capture.modes": {
+                "calls": 1,
+                "inclusive_ms": 0.000261
+              },
+              "closures.validate": {
+                "calls": 1,
+                "inclusive_ms": 0.017903000000000002
+              },
+              "effects.validate": {
+                "calls": 2,
+                "inclusive_ms": 1.8670529999999999
+              },
+              "hir.lower": {
+                "calls": 1,
+                "inclusive_ms": 14.292145
+              },
+              "ownership.lower": {
+                "calls": 2,
+                "inclusive_ms": 10.035136999999999
+              },
+              "ownership.provenance": {
+                "calls": 2,
+                "inclusive_ms": 3.3353740000000003
+              },
+              "ownership.reborrow": {
+                "calls": 2,
+                "inclusive_ms": 0.813058
+              },
+              "ownership.requirements": {
+                "calls": 1,
+                "inclusive_ms": 1.168772
+              },
+              "ownership.summary": {
+                "calls": 2,
+                "inclusive_ms": 0.37029999999999996
+              },
+              "ownership.total": {
+                "calls": 1,
+                "inclusive_ms": 20.436903
+              },
+              "ownership.validate": {
+                "calls": 1,
+                "inclusive_ms": 3.084819
+              },
+              "shared.cleanup": {
+                "calls": 1,
+                "inclusive_ms": 1.604816
+              },
+              "shared.construction": {
+                "calls": 1,
+                "inclusive_ms": 46.929474
+              },
+              "shared.drops": {
+                "calls": 1,
+                "inclusive_ms": 36.915351
+              },
+              "shared.flow": {
+                "calls": 1328,
+                "inclusive_ms": 390.90866600000055
+              },
+              "shared.layouts": {
+                "calls": 1,
+                "inclusive_ms": 4.1558209999999995
+              },
+              "shared.refine_flow": {
+                "calls": 180,
+                "inclusive_ms": 34.52010499999999
+              },
+              "shared.refine_storage": {
+                "calls": 1,
+                "inclusive_ms": 69.724557
+              },
+              "shared.seal": {
+                "calls": 1,
+                "inclusive_ms": 826.8928599999999
+              },
+              "shared.seal_function": {
+                "calls": 1328,
+                "inclusive_ms": 99.00301800000017
+              },
+              "shared.verify_construction": {
+                "calls": 1,
+                "inclusive_ms": 138.225017
+              },
+              "shared.verify_ssa": {
+                "calls": 1328,
+                "inclusive_ms": 79.60920400000009
+              },
+              "types.body_check": {
+                "calls": 2820,
+                "inclusive_ms": 2.240811000000002
+              },
+              "types.cache_lookup": {
+                "calls": 2820,
+                "inclusive_ms": 0.1434799999999942
+              },
+              "types.cache_store": {
+                "calls": 2820,
+                "inclusive_ms": 0.32783200000000007
+              },
+              "types.capture_modes": {
+                "calls": 1,
+                "inclusive_ms": 0.001739
+              },
+              "types.declarations": {
+                "calls": 2,
+                "inclusive_ms": 37.673426
+              },
+              "types.effects": {
+                "calls": 2,
+                "inclusive_ms": 0.279718
+              },
+              "types.effects_validate": {
+                "calls": 1,
+                "inclusive_ms": 0.082681
+              },
+              "types.finish": {
+                "calls": 2,
+                "inclusive_ms": 20.752554000000003
+              },
+              "types.initial": {
+                "calls": 1,
+                "inclusive_ms": 95.762263
+              }
+            },
+            "total_ms": 1194.300892
+          },
+          "operation": "frontend",
+          "outcome": "ok",
+          "schema": 1
+        },
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": null,
+            "counters": {
+              "native.views.call": 1,
+              "shared.flow_analysis": 1349,
+              "shared.refinement_function": 2656,
+              "shared.refinement_rounds": 2
+            },
+            "phases": {
+              "native.clone_layouts": {
+                "calls": 1,
+                "inclusive_ms": 0.629964
+              },
+              "native.layouts": {
+                "calls": 1,
+                "inclusive_ms": 0.182683
+              },
+              "native.lower": {
+                "calls": 2,
+                "inclusive_ms": 0.112754
+              },
+              "native.prepare": {
+                "calls": 1,
+                "inclusive_ms": 971.62629
+              },
+              "native.reachability": {
+                "calls": 1,
+                "inclusive_ms": 0.048050999999999996
+              },
+              "native.representations": {
+                "calls": 1,
+                "inclusive_ms": 0.106228
+              },
+              "native.signatures": {
+                "calls": 1,
+                "inclusive_ms": 0.030476
+              },
+              "shared.cse": {
+                "calls": 1328,
+                "inclusive_ms": 98.60429000000002
+              },
+              "shared.mutable_graph": {
+                "calls": 1,
+                "inclusive_ms": 6.282763
+              },
+              "shared.optimize": {
+                "calls": 1,
+                "inclusive_ms": 967.046186
+              },
+              "shared.rebuild_flow": {
+                "calls": 1349,
+                "inclusive_ms": 348.90099799999984
+              },
+              "shared.refine_storage": {
+                "calls": 2,
+                "inclusive_ms": 11.61375
+              }
+            },
+            "total_ms": 971.627275
+          },
+          "operation": "native.prepare",
+          "outcome": "ok",
+          "schema": 1
+        },
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": null,
+            "counters": {
+              "native.physical_cfg.folded_edges": 23,
+              "native.physical_cfg.removed_blocks": 12
+            },
+            "phases": {
+              "native.emit": {
+                "calls": 1,
+                "inclusive_ms": 38.530968
+              },
+              "native.link": {
+                "calls": 1,
+                "inclusive_ms": 236.20632999999998
+              },
+              "native.linker": {
+                "calls": 1,
+                "inclusive_ms": 214.050413
+              },
+              "native.physical": {
+                "calls": 1,
+                "inclusive_ms": 17.173927
+              },
+              "native.runtime_cache": {
+                "calls": 1,
+                "inclusive_ms": 19.631315
+              }
+            },
+            "total_ms": 291.913928
+          },
+          "operation": "native.build",
+          "outcome": "ok",
+          "schema": 1
+        }
+      ],
+      "fixed": [
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": 0.0,
+            "counters": {
+              "body.checked": 4,
+              "body.empty_checked": 2816,
+              "body.miss.no_session": 4,
+              "effects.derived": 4,
+              "effects.summary_changed": 4,
+              "ownership.iterations": 2,
+              "pipeline.runs": 1,
+              "shared.flow_analysis": 1328,
+              "shared.refinement_flow_analysis": 180,
+              "shared.refinement_function": 1508,
+              "shared.refinement_rounds": 4,
+              "types.iterations": 2,
+              "types.reused_initial": 1
+            },
+            "phases": {
+              "capture.effects": {
+                "calls": 1,
+                "inclusive_ms": 0.001991
+              },
+              "capture.modes": {
+                "calls": 1,
+                "inclusive_ms": 0.000221
+              },
+              "closures.validate": {
+                "calls": 1,
+                "inclusive_ms": 0.025438
+              },
+              "effects.validate": {
+                "calls": 2,
+                "inclusive_ms": 1.6389580000000001
+              },
+              "hir.lower": {
+                "calls": 1,
+                "inclusive_ms": 12.418394
+              },
+              "ownership.lower": {
+                "calls": 2,
+                "inclusive_ms": 8.566379000000001
+              },
+              "ownership.provenance": {
+                "calls": 2,
+                "inclusive_ms": 3.2016299999999998
+              },
+              "ownership.reborrow": {
+                "calls": 2,
+                "inclusive_ms": 0.697631
+              },
+              "ownership.requirements": {
+                "calls": 1,
+                "inclusive_ms": 1.097887
+              },
+              "ownership.summary": {
+                "calls": 2,
+                "inclusive_ms": 0.177736
+              },
+              "ownership.total": {
+                "calls": 1,
+                "inclusive_ms": 18.051219
+              },
+              "ownership.validate": {
+                "calls": 1,
+                "inclusive_ms": 3.241759
+              },
+              "shared.cleanup": {
+                "calls": 1,
+                "inclusive_ms": 1.9191989999999999
+              },
+              "shared.construction": {
+                "calls": 1,
+                "inclusive_ms": 44.897659
+              },
+              "shared.drops": {
+                "calls": 1,
+                "inclusive_ms": 31.887188
+              },
+              "shared.flow": {
+                "calls": 1328,
+                "inclusive_ms": 401.12597100000033
+              },
+              "shared.layouts": {
+                "calls": 1,
+                "inclusive_ms": 4.259991
+              },
+              "shared.refine_flow": {
+                "calls": 180,
+                "inclusive_ms": 34.37481400000002
+              },
+              "shared.refine_storage": {
+                "calls": 1,
+                "inclusive_ms": 69.448814
+              },
+              "shared.seal": {
+                "calls": 1,
+                "inclusive_ms": 831.498439
+              },
+              "shared.seal_function": {
+                "calls": 1328,
+                "inclusive_ms": 92.7750729999999
+              },
+              "shared.verify_construction": {
+                "calls": 1,
+                "inclusive_ms": 132.612272
+              },
+              "shared.verify_ssa": {
+                "calls": 1328,
+                "inclusive_ms": 86.74222200000003
+              },
+              "types.body_check": {
+                "calls": 2820,
+                "inclusive_ms": 2.225104000000003
+              },
+              "types.cache_lookup": {
+                "calls": 2820,
+                "inclusive_ms": 0.14600299999999444
+              },
+              "types.cache_store": {
+                "calls": 2820,
+                "inclusive_ms": 0.3666190000000017
+              },
+              "types.capture_modes": {
+                "calls": 1,
+                "inclusive_ms": 0.0014980000000000002
+              },
+              "types.declarations": {
+                "calls": 2,
+                "inclusive_ms": 37.258078999999995
+              },
+              "types.effects": {
+                "calls": 2,
+                "inclusive_ms": 0.26174200000000003
+              },
+              "types.effects_validate": {
+                "calls": 1,
+                "inclusive_ms": 0.052676
+              },
+              "types.finish": {
+                "calls": 2,
+                "inclusive_ms": 19.380554
+              },
+              "types.initial": {
+                "calls": 1,
+                "inclusive_ms": 93.726889
+              }
+            },
+            "total_ms": 1184.8692720000001
+          },
+          "operation": "frontend",
+          "outcome": "ok",
+          "schema": 1
+        },
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": null,
+            "counters": {
+              "native.views.call": 1,
+              "shared.flow_analysis": 21,
+              "shared.optimization.deferred": 1307,
+              "shared.optimization.scheduled": 21,
+              "shared.refinement_function": 1328,
+              "shared.refinement_rounds": 1
+            },
+            "phases": {
+              "native.clone_layouts": {
+                "calls": 1,
+                "inclusive_ms": 0.155683
+              },
+              "native.layouts": {
+                "calls": 1,
+                "inclusive_ms": 0.167629
+              },
+              "native.lower": {
+                "calls": 2,
+                "inclusive_ms": 0.108649
+              },
+              "native.prepare": {
+                "calls": 1,
+                "inclusive_ms": 70.318698
+              },
+              "native.reachability": {
+                "calls": 1,
+                "inclusive_ms": 0.049045000000000005
+              },
+              "native.representations": {
+                "calls": 1,
+                "inclusive_ms": 0.097316
+              },
+              "native.signatures": {
+                "calls": 1,
+                "inclusive_ms": 0.026006
+              },
+              "shared.cse": {
+                "calls": 21,
+                "inclusive_ms": 0.20075400000000002
+              },
+              "shared.mutable_graph": {
+                "calls": 1,
+                "inclusive_ms": 6.5484089999999995
+              },
+              "shared.optimize": {
+                "calls": 1,
+                "inclusive_ms": 65.766409
+              },
+              "shared.rebuild_flow": {
+                "calls": 21,
+                "inclusive_ms": 1.500882
+              },
+              "shared.refine_storage": {
+                "calls": 1,
+                "inclusive_ms": 6.212022999999999
+              }
+            },
+            "total_ms": 70.32247899999999
+          },
+          "operation": "native.prepare",
+          "outcome": "ok",
+          "schema": 1
+        },
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": null,
+            "counters": {
+              "native.physical_cfg.folded_edges": 31,
+              "native.physical_cfg.removed_blocks": 13
+            },
+            "phases": {
+              "native.emit": {
+                "calls": 1,
+                "inclusive_ms": 41.064506
+              },
+              "native.link": {
+                "calls": 1,
+                "inclusive_ms": 215.900269
+              },
+              "native.linker": {
+                "calls": 1,
+                "inclusive_ms": 195.98658899999998
+              },
+              "native.physical": {
+                "calls": 1,
+                "inclusive_ms": 16.309910000000002
+              },
+              "native.runtime_cache": {
+                "calls": 1,
+                "inclusive_ms": 18.394837
+              }
+            },
+            "total_ms": 273.276948
+          },
+          "operation": "native.build",
+          "outcome": "ok",
+          "schema": 1
+        }
+      ]
+    },
+    "owned_update": {
+      "baseline": [
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": 0.0,
+            "counters": {
+              "body.checked": 4,
+              "body.empty_checked": 2816,
+              "body.miss.no_session": 4,
+              "effects.derived": 4,
+              "effects.summary_changed": 4,
+              "ownership.iterations": 2,
+              "pipeline.runs": 1,
+              "shared.flow_analysis": 1328,
+              "shared.refinement_flow_analysis": 180,
+              "shared.refinement_function": 1508,
+              "shared.refinement_rounds": 4,
+              "types.iterations": 2,
+              "types.reused_initial": 1
+            },
+            "phases": {
+              "capture.effects": {
+                "calls": 1,
+                "inclusive_ms": 0.001377
+              },
+              "capture.modes": {
+                "calls": 1,
+                "inclusive_ms": 0.000211
+              },
+              "closures.validate": {
+                "calls": 1,
+                "inclusive_ms": 0.025953
+              },
+              "effects.validate": {
+                "calls": 2,
+                "inclusive_ms": 1.331001
+              },
+              "hir.lower": {
+                "calls": 1,
+                "inclusive_ms": 13.491164
+              },
+              "ownership.lower": {
+                "calls": 2,
+                "inclusive_ms": 9.750807
+              },
+              "ownership.provenance": {
+                "calls": 2,
+                "inclusive_ms": 3.3604200000000004
+              },
+              "ownership.reborrow": {
+                "calls": 2,
+                "inclusive_ms": 0.865213
+              },
+              "ownership.requirements": {
+                "calls": 1,
+                "inclusive_ms": 1.217911
+              },
+              "ownership.summary": {
+                "calls": 2,
+                "inclusive_ms": 0.204559
+              },
+              "ownership.total": {
+                "calls": 1,
+                "inclusive_ms": 19.946042000000002
+              },
+              "ownership.validate": {
+                "calls": 1,
+                "inclusive_ms": 3.629168
+              },
+              "shared.cleanup": {
+                "calls": 1,
+                "inclusive_ms": 1.703106
+              },
+              "shared.construction": {
+                "calls": 1,
+                "inclusive_ms": 45.401497
+              },
+              "shared.drops": {
+                "calls": 1,
+                "inclusive_ms": 31.828211000000003
+              },
+              "shared.flow": {
+                "calls": 1328,
+                "inclusive_ms": 397.1104239999994
+              },
+              "shared.layouts": {
+                "calls": 1,
+                "inclusive_ms": 3.802691
+              },
+              "shared.refine_flow": {
+                "calls": 180,
+                "inclusive_ms": 33.75095699999999
+              },
+              "shared.refine_storage": {
+                "calls": 1,
+                "inclusive_ms": 68.195582
+              },
+              "shared.seal": {
+                "calls": 1,
+                "inclusive_ms": 827.2441160000001
+              },
+              "shared.seal_function": {
+                "calls": 1328,
+                "inclusive_ms": 93.77716699999995
+              },
+              "shared.verify_construction": {
+                "calls": 1,
+                "inclusive_ms": 133.37578299999998
+              },
+              "shared.verify_ssa": {
+                "calls": 1328,
+                "inclusive_ms": 85.63431100000003
+              },
+              "types.body_check": {
+                "calls": 2820,
+                "inclusive_ms": 2.5098830000000105
+              },
+              "types.cache_lookup": {
+                "calls": 2820,
+                "inclusive_ms": 0.15557999999999517
+              },
+              "types.cache_store": {
+                "calls": 2820,
+                "inclusive_ms": 0.34721700000000255
+              },
+              "types.capture_modes": {
+                "calls": 1,
+                "inclusive_ms": 0.001699
+              },
+              "types.declarations": {
+                "calls": 2,
+                "inclusive_ms": 37.151752
+              },
+              "types.effects": {
+                "calls": 2,
+                "inclusive_ms": 0.37290100000000004
+              },
+              "types.effects_validate": {
+                "calls": 1,
+                "inclusive_ms": 0.051564000000000006
+              },
+              "types.finish": {
+                "calls": 2,
+                "inclusive_ms": 20.182131
+              },
+              "types.initial": {
+                "calls": 1,
+                "inclusive_ms": 94.972288
+              }
+            },
+            "total_ms": 1184.1418159999998
+          },
+          "operation": "frontend",
+          "outcome": "ok",
+          "schema": 1
+        },
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": null,
+            "counters": {
+              "shared.flow_analysis": 1349,
+              "shared.refinement_function": 2656,
+              "shared.refinement_rounds": 2
+            },
+            "phases": {
+              "native.clone_layouts": {
+                "calls": 1,
+                "inclusive_ms": 0.559279
+              },
+              "native.layouts": {
+                "calls": 1,
+                "inclusive_ms": 0.132546
+              },
+              "native.lower": {
+                "calls": 2,
+                "inclusive_ms": 0.13621500000000003
+              },
+              "native.prepare": {
+                "calls": 1,
+                "inclusive_ms": 959.696981
+              },
+              "native.reachability": {
+                "calls": 1,
+                "inclusive_ms": 0.040160999999999995
+              },
+              "native.representations": {
+                "calls": 1,
+                "inclusive_ms": 0.08931
+              },
+              "native.signatures": {
+                "calls": 1,
+                "inclusive_ms": 0.028589999999999997
+              },
+              "shared.cse": {
+                "calls": 1328,
+                "inclusive_ms": 97.54371399999995
+              },
+              "shared.mutable_graph": {
+                "calls": 1,
+                "inclusive_ms": 6.611885
+              },
+              "shared.optimize": {
+                "calls": 1,
+                "inclusive_ms": 955.439842
+              },
+              "shared.rebuild_flow": {
+                "calls": 1349,
+                "inclusive_ms": 350.10716999999994
+              },
+              "shared.refine_storage": {
+                "calls": 2,
+                "inclusive_ms": 11.696031
+              }
+            },
+            "total_ms": 959.697634
+          },
+          "operation": "native.prepare",
+          "outcome": "ok",
+          "schema": 1
+        },
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": null,
+            "counters": {
+              "native.physical_cfg.folded_edges": 15,
+              "native.physical_cfg.removed_blocks": 11
+            },
+            "phases": {
+              "native.emit": {
+                "calls": 1,
+                "inclusive_ms": 40.33766
+              },
+              "native.link": {
+                "calls": 1,
+                "inclusive_ms": 224.756923
+              },
+              "native.linker": {
+                "calls": 1,
+                "inclusive_ms": 203.048492
+              },
+              "native.physical": {
+                "calls": 1,
+                "inclusive_ms": 16.555909
+              },
+              "native.runtime_cache": {
+                "calls": 1,
+                "inclusive_ms": 19.992112
+              }
+            },
+            "total_ms": 281.65304499999996
+          },
+          "operation": "native.build",
+          "outcome": "ok",
+          "schema": 1
+        }
+      ],
+      "fixed": [
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": 0.0,
+            "counters": {
+              "body.checked": 4,
+              "body.empty_checked": 2816,
+              "body.miss.no_session": 4,
+              "effects.derived": 4,
+              "effects.summary_changed": 4,
+              "ownership.iterations": 2,
+              "pipeline.runs": 1,
+              "shared.flow_analysis": 1328,
+              "shared.refinement_flow_analysis": 180,
+              "shared.refinement_function": 1508,
+              "shared.refinement_rounds": 4,
+              "types.iterations": 2,
+              "types.reused_initial": 1
+            },
+            "phases": {
+              "capture.effects": {
+                "calls": 1,
+                "inclusive_ms": 0.0014169999999999999
+              },
+              "capture.modes": {
+                "calls": 1,
+                "inclusive_ms": 0.000201
+              },
+              "closures.validate": {
+                "calls": 1,
+                "inclusive_ms": 0.018567999999999998
+              },
+              "effects.validate": {
+                "calls": 2,
+                "inclusive_ms": 1.3739439999999998
+              },
+              "hir.lower": {
+                "calls": 1,
+                "inclusive_ms": 13.179409
+              },
+              "ownership.lower": {
+                "calls": 2,
+                "inclusive_ms": 9.244764
+              },
+              "ownership.provenance": {
+                "calls": 2,
+                "inclusive_ms": 3.2013629999999997
+              },
+              "ownership.reborrow": {
+                "calls": 2,
+                "inclusive_ms": 0.683457
+              },
+              "ownership.requirements": {
+                "calls": 1,
+                "inclusive_ms": 0.9739
+              },
+              "ownership.summary": {
+                "calls": 2,
+                "inclusive_ms": 0.18478099999999997
+              },
+              "ownership.total": {
+                "calls": 1,
+                "inclusive_ms": 18.138654
+              },
+              "ownership.validate": {
+                "calls": 1,
+                "inclusive_ms": 2.667328
+              },
+              "shared.cleanup": {
+                "calls": 1,
+                "inclusive_ms": 1.63953
+              },
+              "shared.construction": {
+                "calls": 1,
+                "inclusive_ms": 45.584141
+              },
+              "shared.drops": {
+                "calls": 1,
+                "inclusive_ms": 31.853654000000002
+              },
+              "shared.flow": {
+                "calls": 1328,
+                "inclusive_ms": 422.80333000000013
+              },
+              "shared.layouts": {
+                "calls": 1,
+                "inclusive_ms": 4.095981999999999
+              },
+              "shared.refine_flow": {
+                "calls": 180,
+                "inclusive_ms": 45.65169599999997
+              },
+              "shared.refine_storage": {
+                "calls": 1,
+                "inclusive_ms": 82.53485
+              },
+              "shared.seal": {
+                "calls": 1,
+                "inclusive_ms": 866.110276
+              },
+              "shared.seal_function": {
+                "calls": 1328,
+                "inclusive_ms": 90.72471299999997
+              },
+              "shared.verify_construction": {
+                "calls": 1,
+                "inclusive_ms": 131.53753500000002
+              },
+              "shared.verify_ssa": {
+                "calls": 1328,
+                "inclusive_ms": 86.82528000000003
+              },
+              "types.body_check": {
+                "calls": 2820,
+                "inclusive_ms": 2.2699179999999965
+              },
+              "types.cache_lookup": {
+                "calls": 2820,
+                "inclusive_ms": 0.16857699999999318
+              },
+              "types.cache_store": {
+                "calls": 2820,
+                "inclusive_ms": 0.337937000000002
+              },
+              "types.capture_modes": {
+                "calls": 1,
+                "inclusive_ms": 0.000744
+              },
+              "types.declarations": {
+                "calls": 2,
+                "inclusive_ms": 37.516949
+              },
+              "types.effects": {
+                "calls": 2,
+                "inclusive_ms": 0.307422
+              },
+              "types.effects_validate": {
+                "calls": 1,
+                "inclusive_ms": 0.053092
+              },
+              "types.finish": {
+                "calls": 2,
+                "inclusive_ms": 19.921508
+              },
+              "types.initial": {
+                "calls": 1,
+                "inclusive_ms": 95.25224899999999
+              }
+            },
+            "total_ms": 1224.486945
+          },
+          "operation": "frontend",
+          "outcome": "ok",
+          "schema": 1
+        },
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": null,
+            "counters": {
+              "shared.flow_analysis": 2,
+              "shared.optimization.deferred": 1326,
+              "shared.optimization.scheduled": 2,
+              "shared.refinement_function": 1328,
+              "shared.refinement_rounds": 1
+            },
+            "phases": {
+              "native.clone_layouts": {
+                "calls": 1,
+                "inclusive_ms": 0.169166
+              },
+              "native.layouts": {
+                "calls": 1,
+                "inclusive_ms": 0.11458299999999999
+              },
+              "native.lower": {
+                "calls": 2,
+                "inclusive_ms": 0.088645
+              },
+              "native.prepare": {
+                "calls": 1,
+                "inclusive_ms": 69.404499
+              },
+              "native.reachability": {
+                "calls": 1,
+                "inclusive_ms": 0.049314000000000004
+              },
+              "native.representations": {
+                "calls": 1,
+                "inclusive_ms": 0.104178
+              },
+              "native.signatures": {
+                "calls": 1,
+                "inclusive_ms": 0.022742000000000002
+              },
+              "shared.cse": {
+                "calls": 2,
+                "inclusive_ms": 0.051787
+              },
+              "shared.mutable_graph": {
+                "calls": 1,
+                "inclusive_ms": 7.623804
+              },
+              "shared.optimize": {
+                "calls": 1,
+                "inclusive_ms": 64.636256
+              },
+              "shared.rebuild_flow": {
+                "calls": 2,
+                "inclusive_ms": 0.111568
+              },
+              "shared.refine_storage": {
+                "calls": 1,
+                "inclusive_ms": 5.9987520000000005
+              }
+            },
+            "total_ms": 69.407596
+          },
+          "operation": "native.prepare",
+          "outcome": "ok",
+          "schema": 1
+        },
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": null,
+            "counters": {
+              "native.physical_cfg.folded_edges": 15,
+              "native.physical_cfg.removed_blocks": 11
+            },
+            "phases": {
+              "native.emit": {
+                "calls": 1,
+                "inclusive_ms": 45.27133
+              },
+              "native.link": {
+                "calls": 1,
+                "inclusive_ms": 234.073003
+              },
+              "native.linker": {
+                "calls": 1,
+                "inclusive_ms": 213.990996
+              },
+              "native.physical": {
+                "calls": 1,
+                "inclusive_ms": 15.703437000000001
+              },
+              "native.runtime_cache": {
+                "calls": 1,
+                "inclusive_ms": 18.316706
+              }
+            },
+            "total_ms": 295.050387
+          },
+          "operation": "native.build",
+          "outcome": "ok",
+          "schema": 1
+        }
+      ]
+    },
+    "vector_update": {
+      "baseline": [
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": 0.0,
+            "counters": {
+              "body.checked": 2,
+              "body.empty_checked": 2816,
+              "body.miss.no_session": 2,
+              "effects.derived": 2,
+              "effects.summary_changed": 2,
+              "ownership.iterations": 2,
+              "pipeline.runs": 1,
+              "shared.flow_analysis": 1327,
+              "shared.refinement_flow_analysis": 180,
+              "shared.refinement_function": 1507,
+              "shared.refinement_rounds": 4,
+              "types.iterations": 2,
+              "types.reused_initial": 1
+            },
+            "phases": {
+              "capture.effects": {
+                "calls": 1,
+                "inclusive_ms": 0.001502
+              },
+              "capture.modes": {
+                "calls": 1,
+                "inclusive_ms": 0.000314
+              },
+              "closures.validate": {
+                "calls": 1,
+                "inclusive_ms": 0.016533
+              },
+              "effects.validate": {
+                "calls": 2,
+                "inclusive_ms": 1.8354709999999999
+              },
+              "hir.lower": {
+                "calls": 1,
+                "inclusive_ms": 17.514565
+              },
+              "ownership.lower": {
+                "calls": 2,
+                "inclusive_ms": 9.24812
+              },
+              "ownership.provenance": {
+                "calls": 2,
+                "inclusive_ms": 3.441901
+              },
+              "ownership.reborrow": {
+                "calls": 2,
+                "inclusive_ms": 0.9560520000000001
+              },
+              "ownership.requirements": {
+                "calls": 1,
+                "inclusive_ms": 1.234545
+              },
+              "ownership.summary": {
+                "calls": 2,
+                "inclusive_ms": 0.27809
+              },
+              "ownership.total": {
+                "calls": 1,
+                "inclusive_ms": 19.079654
+              },
+              "ownership.validate": {
+                "calls": 1,
+                "inclusive_ms": 2.9877749999999996
+              },
+              "shared.cleanup": {
+                "calls": 1,
+                "inclusive_ms": 1.62371
+              },
+              "shared.construction": {
+                "calls": 1,
+                "inclusive_ms": 43.211065
+              },
+              "shared.drops": {
+                "calls": 1,
+                "inclusive_ms": 30.284011
+              },
+              "shared.flow": {
+                "calls": 1327,
+                "inclusive_ms": 393.96488200000096
+              },
+              "shared.layouts": {
+                "calls": 1,
+                "inclusive_ms": 3.7003359999999996
+              },
+              "shared.refine_flow": {
+                "calls": 180,
+                "inclusive_ms": 33.422163000000005
+              },
+              "shared.refine_storage": {
+                "calls": 1,
+                "inclusive_ms": 68.829583
+              },
+              "shared.seal": {
+                "calls": 1,
+                "inclusive_ms": 824.250653
+              },
+              "shared.seal_function": {
+                "calls": 1327,
+                "inclusive_ms": 92.08260700000005
+              },
+              "shared.verify_construction": {
+                "calls": 1,
+                "inclusive_ms": 135.748291
+              },
+              "shared.verify_ssa": {
+                "calls": 1327,
+                "inclusive_ms": 85.15049199999991
+              },
+              "types.body_check": {
+                "calls": 2818,
+                "inclusive_ms": 2.5172489999999903
+              },
+              "types.cache_lookup": {
+                "calls": 2818,
+                "inclusive_ms": 0.14818199999999315
+              },
+              "types.cache_store": {
+                "calls": 2818,
+                "inclusive_ms": 0.32691499999999923
+              },
+              "types.capture_modes": {
+                "calls": 1,
+                "inclusive_ms": 0.0013939999999999998
+              },
+              "types.declarations": {
+                "calls": 2,
+                "inclusive_ms": 42.401498000000004
+              },
+              "types.effects": {
+                "calls": 2,
+                "inclusive_ms": 0.42985700000000004
+              },
+              "types.effects_validate": {
+                "calls": 1,
+                "inclusive_ms": 0.050747
+              },
+              "types.finish": {
+                "calls": 2,
+                "inclusive_ms": 22.024516
+              },
+              "types.initial": {
+                "calls": 1,
+                "inclusive_ms": 111.540352
+              }
+            },
+            "total_ms": 1193.955211
+          },
+          "operation": "frontend",
+          "outcome": "ok",
+          "schema": 1
+        },
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": null,
+            "counters": {
+              "shared.flow_analysis": 1348,
+              "shared.refinement_function": 2654,
+              "shared.refinement_rounds": 2
+            },
+            "phases": {
+              "native.clone_layouts": {
+                "calls": 1,
+                "inclusive_ms": 0.5805600000000001
+              },
+              "native.layouts": {
+                "calls": 1,
+                "inclusive_ms": 0.128732
+              },
+              "native.lower": {
+                "calls": 1,
+                "inclusive_ms": 0.186158
+              },
+              "native.prepare": {
+                "calls": 1,
+                "inclusive_ms": 948.0876000000001
+              },
+              "native.reachability": {
+                "calls": 1,
+                "inclusive_ms": 0.04376
+              },
+              "native.representations": {
+                "calls": 1,
+                "inclusive_ms": 0.10409800000000001
+              },
+              "native.signatures": {
+                "calls": 1,
+                "inclusive_ms": 0.029315
+              },
+              "shared.cse": {
+                "calls": 1327,
+                "inclusive_ms": 96.29013999999994
+              },
+              "shared.mutable_graph": {
+                "calls": 1,
+                "inclusive_ms": 5.949682
+              },
+              "shared.optimize": {
+                "calls": 1,
+                "inclusive_ms": 943.5703570000001
+              },
+              "shared.rebuild_flow": {
+                "calls": 1348,
+                "inclusive_ms": 345.58534099999946
+              },
+              "shared.refine_storage": {
+                "calls": 2,
+                "inclusive_ms": 12.002212
+              }
+            },
+            "total_ms": 948.0902490000001
+          },
+          "operation": "native.prepare",
+          "outcome": "ok",
+          "schema": 1
+        },
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": null,
+            "counters": {
+              "native.physical_cfg.folded_edges": 18,
+              "native.physical_cfg.removed_blocks": 16
+            },
+            "phases": {
+              "native.emit": {
+                "calls": 1,
+                "inclusive_ms": 40.434619999999995
+              },
+              "native.link": {
+                "calls": 1,
+                "inclusive_ms": 217.730862
+              },
+              "native.linker": {
+                "calls": 1,
+                "inclusive_ms": 198.23423300000002
+              },
+              "native.physical": {
+                "calls": 1,
+                "inclusive_ms": 17.296962
+              },
+              "native.runtime_cache": {
+                "calls": 1,
+                "inclusive_ms": 17.642478999999998
+              }
+            },
+            "total_ms": 275.465139
+          },
+          "operation": "native.build",
+          "outcome": "ok",
+          "schema": 1
+        }
+      ],
+      "fixed": [
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": 0.0,
+            "counters": {
+              "body.checked": 2,
+              "body.empty_checked": 2816,
+              "body.miss.no_session": 2,
+              "effects.derived": 2,
+              "effects.summary_changed": 2,
+              "ownership.iterations": 2,
+              "pipeline.runs": 1,
+              "shared.flow_analysis": 1327,
+              "shared.refinement_flow_analysis": 180,
+              "shared.refinement_function": 1507,
+              "shared.refinement_rounds": 4,
+              "types.iterations": 2,
+              "types.reused_initial": 1
+            },
+            "phases": {
+              "capture.effects": {
+                "calls": 1,
+                "inclusive_ms": 0.001811
+              },
+              "capture.modes": {
+                "calls": 1,
+                "inclusive_ms": 0.000237
+              },
+              "closures.validate": {
+                "calls": 1,
+                "inclusive_ms": 0.016488
+              },
+              "effects.validate": {
+                "calls": 2,
+                "inclusive_ms": 1.5217550000000002
+              },
+              "hir.lower": {
+                "calls": 1,
+                "inclusive_ms": 13.663417
+              },
+              "ownership.lower": {
+                "calls": 2,
+                "inclusive_ms": 8.860603000000001
+              },
+              "ownership.provenance": {
+                "calls": 2,
+                "inclusive_ms": 3.819905
+              },
+              "ownership.reborrow": {
+                "calls": 2,
+                "inclusive_ms": 1.014032
+              },
+              "ownership.requirements": {
+                "calls": 1,
+                "inclusive_ms": 1.054687
+              },
+              "ownership.summary": {
+                "calls": 2,
+                "inclusive_ms": 0.286922
+              },
+              "ownership.total": {
+                "calls": 1,
+                "inclusive_ms": 18.820843
+              },
+              "ownership.validate": {
+                "calls": 1,
+                "inclusive_ms": 2.6643830000000004
+              },
+              "shared.cleanup": {
+                "calls": 1,
+                "inclusive_ms": 1.6444940000000001
+              },
+              "shared.construction": {
+                "calls": 1,
+                "inclusive_ms": 46.649726
+              },
+              "shared.drops": {
+                "calls": 1,
+                "inclusive_ms": 31.28052
+              },
+              "shared.flow": {
+                "calls": 1327,
+                "inclusive_ms": 389.1748149999998
+              },
+              "shared.layouts": {
+                "calls": 1,
+                "inclusive_ms": 3.969985
+              },
+              "shared.refine_flow": {
+                "calls": 180,
+                "inclusive_ms": 33.44785799999999
+              },
+              "shared.refine_storage": {
+                "calls": 1,
+                "inclusive_ms": 68.48889399999999
+              },
+              "shared.seal": {
+                "calls": 1,
+                "inclusive_ms": 813.7004479999999
+              },
+              "shared.seal_function": {
+                "calls": 1327,
+                "inclusive_ms": 92.03478599999995
+              },
+              "shared.verify_construction": {
+                "calls": 1,
+                "inclusive_ms": 131.419945
+              },
+              "shared.verify_ssa": {
+                "calls": 1327,
+                "inclusive_ms": 86.11559000000001
+              },
+              "types.body_check": {
+                "calls": 2818,
+                "inclusive_ms": 2.3876760000000083
+              },
+              "types.cache_lookup": {
+                "calls": 2818,
+                "inclusive_ms": 0.16448599999999333
+              },
+              "types.cache_store": {
+                "calls": 2818,
+                "inclusive_ms": 0.345900000000003
+              },
+              "types.capture_modes": {
+                "calls": 1,
+                "inclusive_ms": 0.001514
+              },
+              "types.declarations": {
+                "calls": 2,
+                "inclusive_ms": 37.262219
+              },
+              "types.effects": {
+                "calls": 2,
+                "inclusive_ms": 0.311237
+              },
+              "types.effects_validate": {
+                "calls": 1,
+                "inclusive_ms": 0.054431
+              },
+              "types.finish": {
+                "calls": 2,
+                "inclusive_ms": 19.207442999999998
+              },
+              "types.initial": {
+                "calls": 1,
+                "inclusive_ms": 94.09761499999999
+              }
+            },
+            "total_ms": 1168.644329
+          },
+          "operation": "frontend",
+          "outcome": "ok",
+          "schema": 1
+        },
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": null,
+            "counters": {
+              "shared.flow_analysis": 1,
+              "shared.optimization.deferred": 1326,
+              "shared.optimization.scheduled": 1,
+              "shared.refinement_function": 1327,
+              "shared.refinement_rounds": 1
+            },
+            "phases": {
+              "native.clone_layouts": {
+                "calls": 1,
+                "inclusive_ms": 0.16176100000000002
+              },
+              "native.layouts": {
+                "calls": 1,
+                "inclusive_ms": 0.113272
+              },
+              "native.lower": {
+                "calls": 1,
+                "inclusive_ms": 0.143139
+              },
+              "native.prepare": {
+                "calls": 1,
+                "inclusive_ms": 64.943388
+              },
+              "native.reachability": {
+                "calls": 1,
+                "inclusive_ms": 0.047221
+              },
+              "native.representations": {
+                "calls": 1,
+                "inclusive_ms": 0.098685
+              },
+              "native.signatures": {
+                "calls": 1,
+                "inclusive_ms": 0.021815
+              },
+              "shared.cse": {
+                "calls": 1,
+                "inclusive_ms": 0.106172
+              },
+              "shared.mutable_graph": {
+                "calls": 1,
+                "inclusive_ms": 6.263178
+              },
+              "shared.optimize": {
+                "calls": 1,
+                "inclusive_ms": 60.445392
+              },
+              "shared.rebuild_flow": {
+                "calls": 1,
+                "inclusive_ms": 0.273813
+              },
+              "shared.refine_storage": {
+                "calls": 1,
+                "inclusive_ms": 5.982305
+              }
+            },
+            "total_ms": 64.946451
+          },
+          "operation": "native.prepare",
+          "outcome": "ok",
+          "schema": 1
+        },
+        {
+          "allocation_tracking": false,
+          "analysis": {
+            "body_hit_rate": null,
+            "counters": {
+              "native.physical_cfg.folded_edges": 18,
+              "native.physical_cfg.removed_blocks": 16
+            },
+            "phases": {
+              "native.emit": {
+                "calls": 1,
+                "inclusive_ms": 37.383531999999995
+              },
+              "native.link": {
+                "calls": 1,
+                "inclusive_ms": 213.250616
+              },
+              "native.linker": {
+                "calls": 1,
+                "inclusive_ms": 191.852577
+              },
+              "native.physical": {
+                "calls": 1,
+                "inclusive_ms": 16.010303
+              },
+              "native.runtime_cache": {
+                "calls": 1,
+                "inclusive_ms": 18.473914
+              }
+            },
+            "total_ms": 266.646772
+          },
+          "operation": "native.build",
+          "outcome": "ok",
+          "schema": 1
+        }
+      ]
+    }
+  },
+  "compilerBuildSourceAudit": {
+    "bytecode/src/codegen/flow/engine.rs": {
+      "buildInputSha256": "b60b7046b8942c82e1f526b2a0fb4183973cc582b17fb9f771b9b7a04fbfd247",
+      "workspaceSha256": "b60b7046b8942c82e1f526b2a0fb4183973cc582b17fb9f771b9b7a04fbfd247",
+      "identical": true
+    },
+    "compiler/src/codegen/shared.rs": {
+      "buildInputSha256": "9465736b6a6da23146f6e518069a89812a023e296b3a049df887b86ac7e8d019",
+      "workspaceSha256": "d2f585c6ab5850cc8d2d00e67077a477535c86308a00ef1e2e0c97f8e55bb1a5",
+      "identical": false,
+      "productionEquivalent": true
+    },
+    "compiler/src/codegen/shared/method_inlining.rs": {
+      "buildInputSha256": "34077d44f1045aca95f198e826fc6f378144b526a92aab2afd46079f260c32f3",
+      "workspaceSha256": "34077d44f1045aca95f198e826fc6f378144b526a92aab2afd46079f260c32f3",
+      "identical": true
+    },
+    "compiler/src/codegen/shared/scalar_replacement.rs": {
+      "buildInputSha256": "70a6e4ec4a1839d3a3bf25b3b7aadb54ccae0f4fd984ce105ba7e6b717acb756",
+      "workspaceSha256": "70a6e4ec4a1839d3a3bf25b3b7aadb54ccae0f4fd984ce105ba7e6b717acb756",
+      "identical": true
+    },
+    "compiler/src/codegen/shared/publication.rs": {
+      "buildInputSha256": "b533e4e91268b2e8156c8139f9a550e6118609924296bcc7024879ed2cc9b88f",
+      "workspaceSha256": "b533e4e91268b2e8156c8139f9a550e6118609924296bcc7024879ed2cc9b88f",
+      "identical": true
+    },
+    "compiler/src/codegen/optimizer.rs": {
+      "buildInputSha256": "684788ae528e01cf2fd58757c5328556f6792f5b71268e8ddda0ccdbc6e15585",
+      "workspaceSha256": "684788ae528e01cf2fd58757c5328556f6792f5b71268e8ddda0ccdbc6e15585",
+      "identical": true
+    },
+    "compiler/src/codegen/optimizer/inlining.rs": {
+      "buildInputSha256": "1dab8b50755afa1aa8b33976178bd56a4c6176dde8839080deb2d744d6a53f23",
+      "workspaceSha256": "1dab8b50755afa1aa8b33976178bd56a4c6176dde8839080deb2d744d6a53f23",
+      "identical": true
+    },
+    "compiler/src/compiler/mod.rs": {
+      "buildInputSha256": "6b11b678596ef8a55481e1988ef4b3e4fb3c35a9e0bd925cf5b3a8d2c708a4b4",
+      "workspaceSha256": "6b11b678596ef8a55481e1988ef4b3e4fb3c35a9e0bd925cf5b3a8d2c708a4b4",
+      "identical": true
+    },
+    "compiler/native/src/native/callable_specialization.rs": {
+      "buildInputSha256": "0937c55b3e25293c9af1a9324a50c90dc184efad28df47c443785be0e60e47cb",
+      "workspaceSha256": "0937c55b3e25293c9af1a9324a50c90dc184efad28df47c443785be0e60e47cb",
+      "identical": true
+    },
+    "compiler/native/src/native/lowering.rs": {
+      "buildInputSha256": "689cb82ad950cd1ffc9c566008626e01deab842e9650a41be4d43cd7d1a1144f",
+      "workspaceSha256": "689cb82ad950cd1ffc9c566008626e01deab842e9650a41be4d43cd7d1a1144f",
+      "identical": true
+    },
+    "compiler/native/src/native/borrowed_callees.rs": {
+      "buildInputSha256": "18fcb0c4e3e1225a3979035ca6c1e3b2fd564bd8bba29e3f06bfc4b035ff37fd",
+      "workspaceSha256": "18fcb0c4e3e1225a3979035ca6c1e3b2fd564bd8bba29e3f06bfc4b035ff37fd",
+      "identical": true
+    }
+  },
+  "runtimeProfiles": {
+    "borrow_branch-baseline-perf": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 1K of event 'cpu-clock'\n# Event count (approx.): 1838838837\n#\n# Overhead  Shared Object           Symbol                                IPC   [IPC Coverage]\n# ........  ......................  ....................................  ....................\n#\n    64.29%  borrow_branch-baseline  [.] foster_body_1411                  -      -            \n    32.72%  borrow_branch-baseline  [.] foster_borrow_1410_0              -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "borrow_branch-foster-perf": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 1K of event 'cpu-clock'\n# Event count (approx.): 1615615614\n#\n# Overhead  Shared Object         Symbol                                     IPC   [IPC Coverage]\n# ........  ....................  .........................................  ....................\n#\n    97.65%  borrow_branch-foster  [.] foster_body_1411                       -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "borrow_branch-rust-perf": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 1K of event 'cpu-clock'\n# Event count (approx.): 1068068067\n#\n# Overhead  Shared Object       Symbol                                IPC   [IPC Coverage]\n# ........  ..................  ....................................  ....................\n#\n    97.38%  borrow_branch-rust  [.] cross_bench::main                 -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "borrow_branch-swift-perf": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 663  of event 'cpu-clock'\n# Event count (approx.): 663663663\n#\n# Overhead  Shared Object         Symbol                                                 IPC   [IPC Coverage]\n# ........  ....................  .....................................................  ....................\n#\n    92.31%  borrow_branch-swift   [.] $s4main3runs5Int64VyF                              -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "owned_update-baseline-perf": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 1K of event 'cpu-clock'\n# Event count (approx.): 1142142141\n#\n# Overhead  Shared Object          Symbol                           IPC   [IPC Coverage]\n# ........  .....................  ...............................  ....................\n#\n    62.75%  owned_update-baseline  [.] foster_unique_1410_0         -      -            \n    34.36%  owned_update-baseline  [.] foster_body_1411             -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "owned_update-foster-perf": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 1K of event 'cpu-clock'\n# Event count (approx.): 1123123122\n#\n# Overhead  Shared Object         Symbol                                IPC   [IPC Coverage]\n# ........  ....................  ....................................  ....................\n#\n    61.59%  owned_update-foster   [.] foster_unique_1410_0              -      -            \n    34.76%  owned_update-foster   [.] foster_body_1411                  -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "owned_update-rust-perf": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 638  of event 'cpu-clock'\n# Event count (approx.): 638638638\n#\n# Overhead  Shared Object      Symbol                           IPC   [IPC Coverage]\n# ........  .................  ...............................  ....................\n#\n    95.77%  owned_update-rust  [.] cross_bench::main            -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "owned_update-swift-perf": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 644  of event 'cpu-clock'\n# Event count (approx.): 644644644\n#\n# Overhead  Shared Object         Symbol                                                                       IPC   [IPC Coverage]\n# ........  ....................  ...........................................................................  ....................\n#\n    92.70%  owned_update-swift    [.] main                                                                     -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "scalar-baseline-perf": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 736  of event 'cpu-clock'\n# Event count (approx.): 736736736\n#\n# Overhead  Shared Object         Symbol                                IPC   [IPC Coverage]\n# ........  ....................  ....................................  ....................\n#\n    93.75%  scalar-baseline       [.] foster_body_1409                  -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "scalar-foster-perf": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 739  of event 'cpu-clock'\n# Event count (approx.): 739739739\n#\n# Overhead  Shared Object         Symbol                                IPC   [IPC Coverage]\n# ........  ....................  ....................................  ....................\n#\n    94.18%  scalar-foster         [.] foster_body_1409                  -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "scalar-rust-perf": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 623  of event 'cpu-clock'\n# Event count (approx.): 623623623\n#\n# Overhead  Shared Object      Symbol                                IPC   [IPC Coverage]\n# ........  .................  ....................................  ....................\n#\n    95.18%  scalar-rust        [.] cross_bench::main                 -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "scalar-swift-perf": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 656  of event 'cpu-clock'\n# Event count (approx.): 656656656\n#\n# Overhead  Shared Object         Symbol                            IPC   [IPC Coverage]\n# ........  ....................  ................................  ....................\n#\n    89.79%  scalar-swift          [.] main                          -      -            \n     2.29%  [kernel.kallsyms]     [k] clear_page_rep                -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "vector_update-baseline-perf": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 1K of event 'cpu-clock'\n# Event count (approx.): 1169169168\n#\n# Overhead  Shared Object           Symbol                                                        IPC   [IPC Coverage]\n# ........  ......................  ............................................................  ....................\n#\n    96.75%  vector_update-baseline  [.] foster_body_1409                                          -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "vector_update-foster-perf": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 1K of event 'cpu-clock'\n# Event count (approx.): 1151151150\n#\n# Overhead  Shared Object         Symbol                                IPC   [IPC Coverage]\n# ........  ....................  ....................................  ....................\n#\n    96.52%  vector_update-foster  [.] foster_body_1409                  -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "vector_update-rust-perf": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 782  of event 'cpu-clock'\n# Event count (approx.): 782782782\n#\n# Overhead  Shared Object         Symbol                           IPC   [IPC Coverage]\n# ........  ....................  ...............................  ....................\n#\n    96.55%  vector_update-rust    [.] cross_bench::main            -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "vector_update-swift-perf": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 806  of event 'cpu-clock'\n# Event count (approx.): 806806806\n#\n# Overhead  Shared Object         Symbol                                IPC   [IPC Coverage]\n# ........  ....................  ....................................  ....................\n#\n    93.67%  vector_update-swift   [.] $s4main3runs5Int64VyF             -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n"
+  },
+  "initialFileSha256": {
+    "benchmarks/cross_language/README.md": "696eba65d4ff93747dc88b321e3ffe5d7f602d40e6826cf2d47235a4ead763ec",
+    "benchmarks/cross_language/borrow-branch.kk": "f4034385fced8ddf3e7558e2c96598b19b837aadf61cc3b191b245484f223096",
+    "benchmarks/cross_language/borrow_branch.fos": "332eed996ad03faba369647e6c06e7be38ed6e67128eef5994f9159157806cb9",
+    "benchmarks/cross_language/borrow_branch.rs": "e88074691c0ad4e890874e248dea8311587d50203ac93223dcb42e36a9705688",
+    "benchmarks/cross_language/borrow_branch.swift": "8fb598782127ee1edd7744d9c915592ae32fa1da3144f9fdae4d9195de9d3361",
+    "benchmarks/cross_language/owned-update.kk": "222b09070edca54cf2f0fb486d034c3548660ad0b602dae747048362450cc7e2",
+    "benchmarks/cross_language/owned_update.fos": "fa1501096532a4497c13c364fec0e7824922ff924bc3e11e8e2973a465efbd0a",
+    "benchmarks/cross_language/owned_update.rs": "590c3516f162dc7f22c26e4bd6ead3d6431f230c80c01ea5f452a4cf5c4ed57d",
+    "benchmarks/cross_language/owned_update.swift": "1f4cd0a9a3c5cf6f8fe5023f1f245f8bd4ba7d1650142805389d5e90320861ed",
+    "benchmarks/cross_language/scalar.fos": "531ffa4abf40b614ddedf21b000bc90b81928847519cd785035709abf31131a9",
+    "benchmarks/cross_language/scalar.kk": "786f2a457cafc304d47bff06cac9ae0e35647da6b0589c3afcf2fac056d3394d",
+    "benchmarks/cross_language/scalar.rs": "c15f0dfa45d31ea13ffbd6f5bfe6200a0ce1f67e7cd468381589a6a90e23f5db",
+    "benchmarks/cross_language/scalar.swift": "0d3c444f59f742f2926095db0d0183018d202250c698587d993f95f570d8f434",
+    "benchmarks/cross_language/vector-update.kk": "667880a9fd5c8bfe199cfbf104c51e28836dba49087050d21694807adf00f9a0",
+    "benchmarks/cross_language/vector-while.kk": "cf868c66154d45b53eb42e4c83756a1439ba6bbd87f83808ea9f4c41746e4b8e",
+    "benchmarks/cross_language/vector_update.fos": "e45d827e4bf4a22941ffa5d23c19ccc67ac6b5f83c433d56feb880443d4b189a",
+    "benchmarks/cross_language/vector_update.rs": "60f55f3f2990413d6684a017a59887291799510166c16bd5826203084ad805a5",
+    "benchmarks/cross_language/vector_update.swift": "7236e2dab5b63591a51a3a1a57f718094573354095edccf19c8352220823963e",
+    "benchmarks/harnesses/borrowed_callees.cjs": "82b5191935e17f620743a0a8b1d7f46c7232a004c9322a99facfa18fb40b376f",
+    "benchmarks/harnesses/cross_language.py": "20a5cf884bbaf24100a430edad4c5c71e1161398ec4c2e419c6850072ec50528",
+    "benchmarks/harnesses/index_ranges.cjs": "26a20ea0d30ed8b4dd6bb649e67b1ea35b0bb697539b19bdeae025a599a33125",
+    "benchmarks/harnesses/unique_callees.cjs": "4662f02b38108348b18e5e17946a984d62d8d6cb1d1c24cf0d8c288489cbcf55",
+    "benchmarks/harnesses/uniqueness_flow.cjs": "8e962f7acf8fc853e097977ad1c76fce312709874e8882a45eb1eee46e417c80",
+    "benchmarks/native_runtime/borrow_branch.fos": "402953ab24beefe618fc043035125e0f1a36cf42707e7f273157b492ab5276a8",
+    "benchmarks/native_runtime/borrow_call.fos": "7eda8938169982bf5182ea357c3c87b07c85b73c38829d937e10b445e42bd714",
+    "benchmarks/native_runtime/borrow_callback.fos": "7f24a889a82fc66543519f7a268d0a123f7d4911485c13bbaa1ef41f51b6e3e0",
+    "benchmarks/native_runtime/range_alias.fos": "3935242710887cb2c471fd3b2b5265caa84c28d38b4ec8a1639918d3578d6e3f",
+    "benchmarks/native_runtime/range_constant.fos": "4c5d37f35c8abeb87d63a99b5a12d0f400f2017c0fff39963cc7e3f1e1662084",
+    "benchmarks/native_runtime/range_guarded.fos": "ac43b97ea85d2ddde155a435083abc7f31f007a33bdc496226a1c45029157f07",
+    "benchmarks/native_runtime/record_flow_alias.fos": "853a845d5f1398c3a1c1ae25f511f47dfe6e81938b1c3e7626684f0b7b3744eb",
+    "benchmarks/native_runtime/record_flow_branch.fos": "3de93960038ec6e943e49ab593049089fac416c49b7f87169c2ed7e133a181db",
+    "benchmarks/native_runtime/record_flow_call.fos": "f4f28c69b6a719f49114750d9e3608548a33c41542d0fb058cc1ab12fa78fe5c",
+    "benchmarks/native_runtime/record_flow_call_reuse.fos": "bdc54764cf0fed9eecc5c00e3596146ce57f448b26f38420a31ed4c10e367947",
+    "benchmarks/native_runtime/record_flow_loop.fos": "8d56f24cd58468756253e6cea0b759ba7878478898e201e5328a2b1d6d10920d",
+    "benchmarks/native_runtime/record_unique_call.fos": "08f725a9ebd5bc6e1daca84c0e31279c5e50711ed8cb418618c91686902d906d",
+    "benchmarks/native_runtime/record_unique_call_alloc.fos": "a70c23bb3c4d1c562463818a67ab24a3936521279e91ea5327e8798aa674b4f3",
+    "compiler/native/src/native/borrowed_callees.rs": "3f5479bc5728089b809e442b21d653346818d14f4c5f7855108c90ac4ec53e45",
+    "compiler/native/src/native/borrowed_callees_test.rs": "3ab7c0bf561eb727a2f28322739f4c90ed3693d10a56d9c7c408e0ca44f13686",
+    "compiler/native/src/native/index_ranges_test.rs": "c41de7f5c0da7eb3c01fa58c52eb2e62d268b3a878a4f56b674bf9a3bfe3cd46",
+    "compiler/native/src/native/owned_forwarding.rs": "70cb62b96f53b9a264cf6bc74b75610cd0a44a33082cce1e4a80977d52910641",
+    "compiler/native/src/native/owned_forwarding_test.rs": "d71fe06ea3ae3e3fbd8324f560953a722a04c39e90440b71332268104bf5eacb",
+    "compiler/native/src/native/reference_cache/index_ranges.rs": "2cd29263ec2731a586f1aee43b18e352d5f38747b46647d2384166213969b54e",
+    "compiler/native/src/native/stored_scalar.rs": "7f47554b7070cde0a0070c6589d524f023c66c4b83083bf92cc5fbdd38f5edf3",
+    "compiler/native/src/native/unique_callees.rs": "a0a12e197aace10767a6aab2668de0b15b954d6e30b5fffa8a1255ed8ae2bd33",
+    "compiler/native/src/native/unique_callees_test.rs": "6ad2ee2e2c873ab4190a738ca6a5d58f316a8b7d4fb404bdd75fb44d30b5dd59",
+    "research/results/borrowed-callees-2026-11-28.json": "f6fbb1c0f6eba9d5bd28bfeabeef1dc78b66f7ff18af42a9a752c93d25c7319c",
+    "research/results/borrowed-callees-2026-11-28.md": "c6b93fdd72458b559af2a3ec628fba8d5ceed3088f89a604e3033f9da3904d2e",
+    "research/results/cross-language-2026-11-29.json": "310a78c18cbfef6003c0262c20fa12e8f4991da61b8ab25ff661269b63fae5f6",
+    "research/results/cross-language-2026-11-29.md": "191ef867a0171f398176b7136ca7df09d5d943e2c4a5ee90d16843e7e3a69c3e",
+    "research/results/forwarding-fix-2026-11-27.json": "eb68d93b4df4a9f8aed831da4b229727d97d7edcccde170cf58cc6e16abee6ef",
+    "research/results/forwarding-fix-2026-11-27.md": "1222438949df58b2909bb1821e4d81e2c2c309583584a7ec3535beede789cce4",
+    "research/results/index-ranges-2026-11-28.json": "67a889238cefc9fa87dcc09ca599fbf391aaa05a752c8dddd0b8fc7804b72d4d",
+    "research/results/index-ranges-2026-11-28.md": "5643e3982d21b532ad5a019301664a3c26ded4e615944c83dda47dd0cb4466fa",
+    "research/results/unique-callees-2026-11-28.json": "474589236eeb7defc909811171fa6400a1e167f3d136c5b64c3276dced72bdfa",
+    "research/results/unique-callees-2026-11-28.md": "797cefd117ecab9eb30b32aee10e8577ccc90e46463709e441d25a09efbbfa7f",
+    "research/results/uniqueness-flow-2026-11-27.json": "c3c06aba8fb9a77512d229fa86015c7f098b019dd9779504f91daeec24355b32",
+    "research/results/uniqueness-flow-2026-11-27.md": "992a095abbc78bf54d03705353e2d03c65b8e4313c72faf4ed2a3efefeca74f3",
+    "tests/fixtures/programs/native_borrowed_callees.fos": "781a39678e0772ec0c48279a9568f55a566a3b829223cc411ed16110fb356eb9",
+    "tests/fixtures/programs/native_index_ranges.fos": "143cbe446a6209e5de07f7692602d14a4f25a1124ce5afc854bb9e39b387d90f",
+    "tests/fixtures/programs/native_unique_callees.fos": "8df4399c9b4c87336f7b2af41df934a8db45b847920d0835fa203cbf3da1a856",
+    "tests/fixtures/programs/native_uniqueness_flow.fos": "b44f4721c221ad79e8083ba5b3efc4980e6cc4b34d24b9aac59be5eaff9be255",
+    "compiler/native/src/native.rs": "760a1856aecffa84cb8fba870e3ed8e3b8486844ce9f022ff941a74bcc7a4c1c",
+    "compiler/native/src/native/collection_shape_test.rs": "39a6b4bab843adb1445bcde02950219dd397fed3875890b96f247f964c39f674",
+    "compiler/native/src/native/lowering.rs": "d90e6737d844dfa25103a437fea8bfd26b7252969acbdbead78efacc32744a3f",
+    "compiler/native/src/native/physical.rs": "81ad2028fc500c6182ae2cb8117ecbe8318cb0250aaab571ca934533ac70d41a",
+    "compiler/native/src/native/reference_cache.rs": "def97337d1230cda5e6ea313b5b6f3d128466432a8cd513ee5b6f5dcc48905b6",
+    "compiler/native/src/native/reference_cache/shape_calls.rs": "3139a4e3f49c787db7fb410b74fa36eb30228f4f9971b6c664ae53e27d201264",
+    "compiler/native/src/native/runtime.rs": "cc0cc7818537b5277a7f3b9401ee367b53e1eadd648cb5f275d974cf94417487",
+    "compiler/native/src/native/thunks.rs": "ea6c45cc5e8ba0d2afbd12e7c9a03124f2331613db2cea1bbff2601442d26746",
+    "compiler/native/src/native/uniqueness.rs": "bee96cc51ef685f6e04b168fca77b55449a488943c9a974626b5f673e5c746fd",
+    "documentation/native.md": "2802efbcaed994aa4fcb9ec3be6cd775495b1a459a2d503fc04874e861e2873d",
+    "research/README.md": "7d1fd165f92e4614b112c0834f6296bf965b98d573aa1df0293db9864c3fcd80",
+    "tools/profiling/README.md": "38e3c701316d0d5025c1d14b4854451a4109856890db1b1ba0644c8b6c0cb07d"
+  },
+  "changedSourceSha256": {
+    "bytecode/src/codegen/flow/engine.rs": "b60b7046b8942c82e1f526b2a0fb4183973cc582b17fb9f771b9b7a04fbfd247",
+    "compiler/src/codegen/shared.rs": "d2f585c6ab5850cc8d2d00e67077a477535c86308a00ef1e2e0c97f8e55bb1a5",
+    "compiler/src/codegen/shared/publication.rs": "b533e4e91268b2e8156c8139f9a550e6118609924296bcc7024879ed2cc9b88f",
+    "compiler/src/codegen/shared/method_inlining.rs": "34077d44f1045aca95f198e826fc6f378144b526a92aab2afd46079f260c32f3",
+    "compiler/src/codegen/shared/scalar_replacement.rs": "70a6e4ec4a1839d3a3bf25b3b7aadb54ccae0f4fd984ce105ba7e6b717acb756",
+    "compiler/src/codegen/optimizer.rs": "684788ae528e01cf2fd58757c5328556f6792f5b71268e8ddda0ccdbc6e15585",
+    "compiler/src/codegen/optimizer/inlining.rs": "1dab8b50755afa1aa8b33976178bd56a4c6176dde8839080deb2d744d6a53f23",
+    "compiler/src/compiler/mod.rs": "6b11b678596ef8a55481e1988ef4b3e4fb3c35a9e0bd925cf5b3a8d2c708a4b4",
+    "compiler/native/src/native/callable_specialization.rs": "0937c55b3e25293c9af1a9324a50c90dc184efad28df47c443785be0e60e47cb",
+    "compiler/native/src/native/lowering.rs": "689cb82ad950cd1ffc9c566008626e01deab842e9650a41be4d43cd7d1a1144f",
+    "compiler/native/src/native/borrowed_callees.rs": "18fcb0c4e3e1225a3979035ca6c1e3b2fd564bd8bba29e3f06bfc4b035ff37fd",
+    "benchmarks/harnesses/gap_fixes.py": "3c51b475b21341dca2f276d75ee1ad325c4b26cea3b89eb49b777ad82080fb24"
+  },
+  "sourceHead": "37645179fa5c50b3ae9058ba533490a123b104ff",
+  "preservation": {
+    "startingFiles": 73,
+    "missing": [],
+    "integrated": [
+      "compiler/native/src/native/borrowed_callees.rs",
+      "compiler/native/src/native/lowering.rs",
+      "documentation/native.md",
+      "research/README.md",
+      "tools/profiling/README.md"
+    ],
+    "unchanged": [
+      "benchmarks/cross_language/README.md",
+      "benchmarks/cross_language/borrow-branch.kk",
+      "benchmarks/cross_language/borrow_branch.fos",
+      "benchmarks/cross_language/borrow_branch.rs",
+      "benchmarks/cross_language/borrow_branch.swift",
+      "benchmarks/cross_language/owned-update.kk",
+      "benchmarks/cross_language/owned_update.fos",
+      "benchmarks/cross_language/owned_update.rs",
+      "benchmarks/cross_language/owned_update.swift",
+      "benchmarks/cross_language/scalar.fos",
+      "benchmarks/cross_language/scalar.kk",
+      "benchmarks/cross_language/scalar.rs",
+      "benchmarks/cross_language/scalar.swift",
+      "benchmarks/cross_language/vector-update.kk",
+      "benchmarks/cross_language/vector-while.kk",
+      "benchmarks/cross_language/vector_update.fos",
+      "benchmarks/cross_language/vector_update.rs",
+      "benchmarks/cross_language/vector_update.swift",
+      "benchmarks/harnesses/borrowed_callees.cjs",
+      "benchmarks/harnesses/cross_language.py",
+      "benchmarks/harnesses/index_ranges.cjs",
+      "benchmarks/harnesses/unique_callees.cjs",
+      "benchmarks/harnesses/uniqueness_flow.cjs",
+      "benchmarks/native_runtime/borrow_branch.fos",
+      "benchmarks/native_runtime/borrow_call.fos",
+      "benchmarks/native_runtime/borrow_callback.fos",
+      "benchmarks/native_runtime/range_alias.fos",
+      "benchmarks/native_runtime/range_constant.fos",
+      "benchmarks/native_runtime/range_guarded.fos",
+      "benchmarks/native_runtime/record_flow_alias.fos",
+      "benchmarks/native_runtime/record_flow_branch.fos",
+      "benchmarks/native_runtime/record_flow_call.fos",
+      "benchmarks/native_runtime/record_flow_call_reuse.fos",
+      "benchmarks/native_runtime/record_flow_loop.fos",
+      "benchmarks/native_runtime/record_unique_call.fos",
+      "benchmarks/native_runtime/record_unique_call_alloc.fos",
+      "compiler/native/src/native/borrowed_callees_test.rs",
+      "compiler/native/src/native/index_ranges_test.rs",
+      "compiler/native/src/native/owned_forwarding.rs",
+      "compiler/native/src/native/owned_forwarding_test.rs",
+      "compiler/native/src/native/reference_cache/index_ranges.rs",
+      "compiler/native/src/native/stored_scalar.rs",
+      "compiler/native/src/native/unique_callees.rs",
+      "compiler/native/src/native/unique_callees_test.rs",
+      "research/results/borrowed-callees-2026-11-28.json",
+      "research/results/borrowed-callees-2026-11-28.md",
+      "research/results/cross-language-2026-11-29.json",
+      "research/results/cross-language-2026-11-29.md",
+      "research/results/forwarding-fix-2026-11-27.json",
+      "research/results/forwarding-fix-2026-11-27.md",
+      "research/results/index-ranges-2026-11-28.json",
+      "research/results/index-ranges-2026-11-28.md",
+      "research/results/unique-callees-2026-11-28.json",
+      "research/results/unique-callees-2026-11-28.md",
+      "research/results/uniqueness-flow-2026-11-27.json",
+      "research/results/uniqueness-flow-2026-11-27.md",
+      "tests/fixtures/programs/native_borrowed_callees.fos",
+      "tests/fixtures/programs/native_index_ranges.fos",
+      "tests/fixtures/programs/native_unique_callees.fos",
+      "tests/fixtures/programs/native_uniqueness_flow.fos",
+      "compiler/native/src/native.rs",
+      "compiler/native/src/native/collection_shape_test.rs",
+      "compiler/native/src/native/physical.rs",
+      "compiler/native/src/native/reference_cache.rs",
+      "compiler/native/src/native/reference_cache/shape_calls.rs",
+      "compiler/native/src/native/runtime.rs",
+      "compiler/native/src/native/thunks.rs",
+      "compiler/native/src/native/uniqueness.rs"
+    ]
+  },
+  "validation": {
+    "checks": [
+      "57 bytecode library tests passed, including late-predecessor availability through a loop.",
+      "331 core tests passed across the full run and targeted reruns; one manual C binding profile remains ignored. New tests cover retained bodies/evidence, closure dependencies and contract dispatch. The Windows junction test passed outside the sandbox after junction creation was denied inside it.",
+      "258 native library tests passed; five manual profiling/census tests remain ignored. Coverage includes aliases, callbacks, reshape effects, cancellation at every poll, overflow cleanup, allocation census, loop fallback and inline growth limits.",
+      "Both agent_documentation tests passed; all embedded tools, including the C bridge, rebuilt successfully.",
+      "The new scheduling Foster example checked and ran with the checkout CLI, returning 42.",
+      "Targeted rustfmt checks, Python syntax checks and git diff --check passed.",
+      "All four workloads and four variants matched the independent Python oracle for argument counts 0, 1 and 3 before timing; every runtime sample is checked again."
+    ]
+  }
+}

@@ -21,6 +21,7 @@ pub(crate) fn run_shared(
     program: &mut super::program::Program,
     signatures: &HashMap<FunctionId, ir::Signature>,
     writes: &mut HashMap<FunctionId, HashMap<Value, Value>>,
+    selected: Option<&HashSet<FunctionId>>,
 ) -> Result<SharedChanges, crate::error::FosterError> {
     let verify = |body: &ir::Function| {
         body.verify(signatures).map_err(|error| {
@@ -30,13 +31,18 @@ pub(crate) fn run_shared(
             ))
         })
     };
-    let mut changed = inlining::run(program, writes);
+    let mut changed = inlining::run(program, writes, selected);
     let mut verified = changed.iter().copied().collect::<Vec<_>>();
     verified.sort();
     for id in &verified {
         verify(&program.bodies[id])?;
     }
-    let mut ids = program.bodies.keys().copied().collect::<Vec<_>>();
+    let mut ids = program
+        .bodies
+        .keys()
+        .copied()
+        .filter(|id| selected.is_none_or(|s| s.contains(id)))
+        .collect::<Vec<_>>();
     ids.sort();
     let mut pool = HashMap::new();
     for (index, constant) in program.metadata.constants.iter().enumerate() {

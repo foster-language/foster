@@ -1,0 +1,20 @@
+type Item {
+    value: Int, text: String
+}
+func bump(item: Item) -> Item {
+    item.value = item.value + 1
+    move item
+}
+func main() -> Int {
+    let index = 0
+    let total = 0
+    while index < 100000 {
+        let item = Item {
+            value: index, text: "owned"
+        }
+        let next = bump(move item)
+        total = total + next.value
+        index = index + 1
+    }
+    total
+}

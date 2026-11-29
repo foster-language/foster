@@ -1,0 +1,27 @@
+import core.int.*
+import core.list.*
+import std.process.Arguments
+
+type Item {
+    value: Int, text: String
+}
+func observe(item: &Item, flag: Bool) -> Int {
+    branch {
+        flag -> item.value + 1 else -> item.value
+    }
+}
+func main(arguments: &Arguments) -> Int {
+    let seed = 41 + arguments.values.length()
+    let state = seed
+    let item = Item {
+        value: seed, text: "owned"
+    }
+    let index = 0
+    let total = 0
+    while index < 20000000 {
+        state = (state * 48271).modulo(2147483647)
+        total = total + observe(item, state.modulo(2) == 0)
+        index = index + 1
+    }
+    total
+}

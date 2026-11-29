@@ -1,0 +1,16 @@
+import core.int.*
+import core.list.*
+import std.process.Arguments
+
+func main(arguments: &Arguments) -> Int {
+    let seed = 41 + arguments.values.length()
+    let state = seed
+    let index = 0
+    let total = 0
+    while index < 20000000 {
+        state = (state * 48271).modulo(2147483647)
+        total = total + state
+        index = index + 1
+    }
+    total
+}

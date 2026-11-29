@@ -1,0 +1,24 @@
+type Item {
+    value: Int, text: String
+}
+func observe(item: &Item, action: &func() -> () [mut $captures]) -> Int {
+    action()
+    item.value
+}
+func worker(item: Item) -> Int {
+    let action = [& item] () -> {
+        item.value = 42
+    }
+    let index = 0
+    let total = 0
+    while index < 100000 {
+        total = total + observe(item, action)
+        index = index + 1
+    }
+    total + item.value - 42
+}
+func main() -> Int {
+    worker(Item {
+        value: 41, text: "owned"
+    })
+}

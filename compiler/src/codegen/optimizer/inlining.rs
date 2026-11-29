@@ -67,16 +67,24 @@ fn eligible(body: &ir::Function, declaration: &super::super::program::FunctionDe
 pub(super) fn run(
     program: &mut super::super::program::Program,
     writes: &mut HashMap<FunctionId, HashMap<Value, Value>>,
+    selected: Option<&HashSet<FunctionId>>,
 ) -> HashSet<FunctionId> {
     let mut changed = HashSet::new();
     for _ in 0..4 {
         let candidates = program
             .bodies
             .iter()
-            .filter(|(id, body)| eligible(body, &program.functions[id]))
+            .filter(|(id, body)| {
+                selected.is_none_or(|s| s.contains(id)) && eligible(body, &program.functions[id])
+            })
             .map(|(id, body)| (*id, body.clone()))
             .collect::<HashMap<_, _>>();
-        let mut ids = program.bodies.keys().copied().collect::<Vec<_>>();
+        let mut ids = program
+            .bodies
+            .keys()
+            .copied()
+            .filter(|id| selected.is_none_or(|s| s.contains(id)))
+            .collect::<Vec<_>>();
         ids.sort();
         let mut progress = false;
         for id in ids {

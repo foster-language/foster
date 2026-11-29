@@ -1,7 +1,13 @@
 //! SSA caches for explicit reference accesses and immutable Bytes header reads.
 //! Mutable slots use write-through stores and explicit native memory effects.
 //! Unknown calls, overlapping writes and reentry remain barriers.
+mod index_ranges;
 mod shape_calls;
+
+#[cfg(test)]
+pub(super) fn without_index_ranges<T>(action: impl FnOnce() -> T) -> T {
+    index_ranges::without(action)
+}
 use super::*;
 use cranelift_codegen::{
     dominator_tree::DominatorTree,
@@ -26,6 +32,9 @@ pub(super) struct Facts {
     pub disable_reclamation_reuse: bool,
     /// Verified primitive borrowed parameters: storage is valid for the call.
     pub stable_borrows: HashMap<ClifValue, ClifType>,
+    /// Fresh local record lineages with no borrowed or published aliases.
+    /// Used only for scalar cache entries; no managed pointer is cached here.
+    pub private_records: HashSet<ClifValue>,
     private_homes: HashSet<ClifValue>,
 }
 
@@ -54,6 +63,7 @@ impl Facts {
         });
         let live = |v| super::physical_cfg::live_value(function, v);
         self.stable_borrows.retain(|v, _| live(*v));
+        self.private_records.retain(|v| live(*v));
         self.private_homes.retain(|v| live(*v));
         self.verified_seeds.retain(|block, cache| {
             cache.retain(|slot, value| live(slot.base) && live(*value));
@@ -212,6 +222,24 @@ fn available(
             .flatten()
             .unwrap_or(v)
     };
+    let private_records = facts
+        .private_records
+        .iter()
+        .map(|v| canonical(*v))
+        .collect::<HashSet<_>>();
+    // A fresh nonescaping owner cannot be reached by an unrelated call, even
+    // when it schedules or runs callbacks. Passing ANY private record keeps
+    // the normal barrier; this includes outlined updaters and destruction.
+    // Stores remain write-through and retain all their existing alias barriers.
+    let private_call = |inst: Inst, slot: &Slot| {
+        private_records.contains(&slot.base)
+            && function.dfg.insts[inst].opcode().is_call()
+            && function
+                .dfg
+                .inst_args(inst)
+                .iter()
+                .all(|v| !private_records.contains(&canonical(*v)))
+    };
     let shape_slots = facts
         .shape
         .iter()
@@ -361,6 +389,7 @@ fn available(
                         if summary.reference_barrier() {
                             cache.retain(|slot, _| {
                                 slot.immutable
+                                    || private_call(inst, slot)
                                     || (!facts.poll_calls.contains(&inst)
                                         && facts.private_homes.contains(&slot.base))
                                     // A primitive borrow keeps this exact storage
@@ -382,6 +411,7 @@ fn available(
                     None if super::memory_effects::unknown_barrier(function, inst) => {
                         cache.retain(|slot, _| {
                             slot.immutable
+                                || private_call(inst, slot)
                                 || (header_slots.contains(slot) && frame_writes.contains(&inst))
                                 || (!facts.poll_calls.contains(&inst)
                                     && private_write_is_disjoint(

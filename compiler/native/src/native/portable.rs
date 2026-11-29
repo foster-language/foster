@@ -834,6 +834,10 @@ pub(super) fn lower_portable_native(
             } else {
                 objects.allocate(builder, module, layout)?
             };
+            if builder.promote_constructor {
+                builder.promoted_records.insert(object);
+                builder.reference_facts.private_records.insert(object);
+            }
             for (index, field) in fields.iter().enumerate() {
                 let Some((_, source)) =
                     values_to_store.iter().find(|(name, _)| name == &field.name)
@@ -874,6 +878,7 @@ pub(super) fn lower_portable_native(
                     backend,
                 )?;
                 store_physical_value(builder, object, field.offset, value);
+                super::record_promotion::store(builder, object, field.value);
             }
             Ok(Some(object))
         }
@@ -1282,6 +1287,7 @@ pub(super) fn lower_portable_native(
                         backend,
                     )?;
                     store_physical_value(builder, receiver, physical.offset, source_value);
+                    super::record_promotion::store(builder, receiver, physical.value);
                     let initialized = builder.ins().iconst(types::I8, 1);
                     store_physical_value(
                         builder,

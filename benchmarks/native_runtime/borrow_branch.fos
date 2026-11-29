@@ -1,0 +1,25 @@
+import core.int.*
+
+type Item {
+    value: Int, text: String
+}
+func observe(item: &Item, flag: Bool) -> Int {
+    branch {
+        flag -> item.value + 1
+        else -> item.value
+    }
+}
+func worker(item: Item) -> Int {
+    let index = 0
+    let total = 0
+    while index < 100000 {
+        total = total + observe(item, index.modulo(2) == 0)
+        index = index + 1
+    }
+    total + item.value - 41
+}
+func main() -> Int {
+    worker(Item {
+        value: 41, text: "owned"
+    })
+}

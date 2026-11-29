@@ -1,0 +1,1142 @@
+{
+  "runId": "63be93dda9ae",
+  "nativePath": "/home/jason/.cargo/bin:/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin:/home/jason/.cache/foster-cross-20261129:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "cpu": "AMD Ryzen 5 4500 6-Core Processor",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "iterations": 20000000,
+  "arguments": {
+    "source": "/home/jason/.cache/foster-cross-20261129/src",
+    "work": "/home/jason/.cache/foster-cross-20261129/record-promotion-out",
+    "foster": "/home/jason/.cache/foster-cross-20261129/record-promotion-fixed",
+    "baseline": "/home/jason/.cache/foster-cross-20261129/record-promotion-baseline",
+    "swift": "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+    "rust": "/home/jason/.cargo/bin/rustc",
+    "prepare_only": true,
+    "measure_only": false
+  },
+  "versions": {
+    "fosterBuildRust": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "rust": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "swift": "Swift version 6.4.3 (swift-6.4.3-RELEASE)\nTarget: x86_64-unknown-linux-gnu",
+    "gcc": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0\nCopyright (C) 2021 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+  },
+  "sources": {
+    "/home/jason/.cache/foster-cross-20261129/src/scalar.fos": "531ffa4abf40b614ddedf21b000bc90b81928847519cd785035709abf31131a9",
+    "/home/jason/.cache/foster-cross-20261129/src/scalar.rs": "c15f0dfa45d31ea13ffbd6f5bfe6200a0ce1f67e7cd468381589a6a90e23f5db",
+    "/home/jason/.cache/foster-cross-20261129/src/scalar.swift": "0d3c444f59f742f2926095db0d0183018d202250c698587d993f95f570d8f434",
+    "/home/jason/.cache/foster-cross-20261129/src/borrow_branch.fos": "332eed996ad03faba369647e6c06e7be38ed6e67128eef5994f9159157806cb9",
+    "/home/jason/.cache/foster-cross-20261129/src/borrow_branch.rs": "e88074691c0ad4e890874e248dea8311587d50203ac93223dcb42e36a9705688",
+    "/home/jason/.cache/foster-cross-20261129/src/borrow_branch.swift": "8fb598782127ee1edd7744d9c915592ae32fa1da3144f9fdae4d9195de9d3361",
+    "/home/jason/.cache/foster-cross-20261129/src/owned_update.fos": "fa1501096532a4497c13c364fec0e7824922ff924bc3e11e8e2973a465efbd0a",
+    "/home/jason/.cache/foster-cross-20261129/src/owned_update.rs": "590c3516f162dc7f22c26e4bd6ead3d6431f230c80c01ea5f452a4cf5c4ed57d",
+    "/home/jason/.cache/foster-cross-20261129/src/owned_update.swift": "1f4cd0a9a3c5cf6f8fe5023f1f245f8bd4ba7d1650142805389d5e90320861ed",
+    "/home/jason/.cache/foster-cross-20261129/src/vector_update.fos": "e45d827e4bf4a22941ffa5d23c19ccc67ac6b5f83c433d56feb880443d4b189a",
+    "/home/jason/.cache/foster-cross-20261129/src/vector_update.rs": "60f55f3f2990413d6684a017a59887291799510166c16bd5826203084ad805a5",
+    "/home/jason/.cache/foster-cross-20261129/src/vector_update.swift": "7236e2dab5b63591a51a3a1a57f718094573354095edccf19c8352220823963e"
+  },
+  "cases": {
+    "scalar": {
+      "baseline": {
+        "warmBuildMs": 8470.14557,
+        "buildMs": [
+          2818.280933,
+          1868.190826,
+          1822.471733,
+          1903.989009,
+          1833.241461
+        ],
+        "runtimeMs": [
+          85.843452,
+          83.386342,
+          85.76309,
+          83.159604,
+          83.133093,
+          83.802145,
+          85.215932,
+          84.128406,
+          83.590609,
+          84.432241,
+          85.21694,
+          87.215332
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-baseline",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/sources/baseline/scalar-run4c438161e957-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/scalar-baseline"
+        ],
+        "executableSha256": "922828201bf24a24de801e3fb8310f0e2b48e7bbf4fa6fda2f897a21fa905597",
+        "medianBuildMs": 1868.190826,
+        "medianRuntimeMs": 84.28032350000001,
+        "runtimeQuartilesMs": [
+          83.53954225,
+          84.28032350000001,
+          85.3534775
+        ],
+        "buildQuartilesMs": [
+          1833.241461,
+          1868.190826,
+          1903.989009
+        ]
+      },
+      "foster": {
+        "warmBuildMs": 4812.690464,
+        "buildMs": [
+          2267.133513,
+          2137.078929,
+          1889.567469,
+          1872.49495,
+          1886.213057
+        ],
+        "runtimeMs": [
+          83.290889,
+          88.281643,
+          83.599648,
+          83.578138,
+          84.107665,
+          83.510356,
+          84.786177,
+          83.539286,
+          86.269766,
+          83.016889,
+          84.402074,
+          84.18686
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-fixed",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/sources/foster/scalar-run4c438161e957-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/scalar-foster"
+        ],
+        "executableSha256": "922828201bf24a24de801e3fb8310f0e2b48e7bbf4fa6fda2f897a21fa905597",
+        "medianBuildMs": 1889.567469,
+        "medianRuntimeMs": 83.8536565,
+        "runtimeQuartilesMs": [
+          83.5320535,
+          83.8536565,
+          84.49809975
+        ],
+        "buildQuartilesMs": [
+          1886.213057,
+          1889.567469,
+          2137.078929
+        ]
+      },
+      "rust": {
+        "warmBuildMs": 367.162361,
+        "buildMs": [
+          166.732334,
+          103.897023,
+          103.765733,
+          105.730534,
+          102.553848
+        ],
+        "runtimeMs": [
+          75.12923,
+          74.954964,
+          74.972715,
+          75.923426,
+          74.755688,
+          75.052247,
+          74.992846,
+          76.525796,
+          75.465921,
+          75.250603,
+          75.755912,
+          76.961199
+        ],
+        "command": [
+          "/home/jason/.cargo/bin/rustc",
+          "--crate-name",
+          "cross_bench",
+          "--edition=2024",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "overflow-checks=yes",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/sources/rust/scalar-run4c438161e957-sample4.rs",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/scalar-rust"
+        ],
+        "executableSha256": "007a47cd045e825483549c6547475f26101978f66e6a1b193c31390998ea43fa",
+        "medianBuildMs": 103.897023,
+        "medianRuntimeMs": 75.18991650000001,
+        "runtimeQuartilesMs": [
+          74.98781325,
+          75.18991650000001,
+          75.79779049999999
+        ],
+        "buildQuartilesMs": [
+          103.765733,
+          103.897023,
+          105.730534
+        ]
+      },
+      "swift": {
+        "warmBuildMs": 3183.416992,
+        "buildMs": [
+          1270.451674,
+          398.292965,
+          371.819268,
+          367.940454,
+          369.63912
+        ],
+        "runtimeMs": [
+          77.228489,
+          77.313492,
+          77.992094,
+          77.294421,
+          77.605471,
+          77.291972,
+          77.289221,
+          78.377226,
+          77.58421,
+          78.457143,
+          80.626652,
+          77.79713
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+          "-O",
+          "-whole-module-optimization",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/sources/swift/scalar-run4c438161e957-sample4.swift",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/scalar-swift"
+        ],
+        "executableSha256": "ec07b065cab1bbcb0b52515339adcd72ee60a4ea4cdeec6dd18ad6b153422bec",
+        "medianBuildMs": 371.819268,
+        "medianRuntimeMs": 77.5948405,
+        "runtimeQuartilesMs": [
+          77.29380875,
+          77.5948405,
+          78.088377
+        ],
+        "buildQuartilesMs": [
+          369.63912,
+          371.819268,
+          398.292965
+        ]
+      }
+    },
+    "borrow_branch": {
+      "baseline": {
+        "warmBuildMs": 5929.894013,
+        "buildMs": [
+          1895.315062,
+          2009.010259,
+          2060.14768,
+          2027.220969,
+          1883.778763
+        ],
+        "runtimeMs": [
+          176.86683,
+          176.250094,
+          176.092956,
+          177.898298,
+          177.210526,
+          178.238455,
+          181.783313,
+          177.478471,
+          174.967458,
+          177.081731,
+          174.902742,
+          181.581339
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-baseline",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/sources/baseline/borrow-branch-run4c438161e957-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/borrow_branch-baseline"
+        ],
+        "executableSha256": "fa944b6da517886e0902e5a0facafb16c422385e64fbf03ce498efc9d9e3a4ca",
+        "medianBuildMs": 2009.010259,
+        "medianRuntimeMs": 177.14612849999997,
+        "runtimeQuartilesMs": [
+          176.21080949999998,
+          177.14612849999997,
+          177.98333724999998
+        ],
+        "buildQuartilesMs": [
+          1895.315062,
+          2009.010259,
+          2027.220969
+        ]
+      },
+      "foster": {
+        "warmBuildMs": 7860.666807,
+        "buildMs": [
+          1852.043138,
+          2020.337738,
+          2073.494492,
+          1909.752737,
+          1842.933087
+        ],
+        "runtimeMs": [
+          181.111899,
+          175.028301,
+          180.206296,
+          177.270816,
+          176.947558,
+          178.417826,
+          174.902668,
+          177.680108,
+          181.668667,
+          176.404174,
+          179.698957,
+          178.085642
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-fixed",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/sources/foster/borrow-branch-run4c438161e957-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/borrow_branch-foster"
+        ],
+        "executableSha256": "fa944b6da517886e0902e5a0facafb16c422385e64fbf03ce498efc9d9e3a4ca",
+        "medianBuildMs": 1909.752737,
+        "medianRuntimeMs": 177.882875,
+        "runtimeQuartilesMs": [
+          176.811712,
+          177.882875,
+          179.82579175
+        ],
+        "buildQuartilesMs": [
+          1852.043138,
+          1909.752737,
+          2020.337738
+        ]
+      },
+      "rust": {
+        "warmBuildMs": 375.066032,
+        "buildMs": [
+          111.235167,
+          121.137092,
+          120.436602,
+          110.426332,
+          109.17187
+        ],
+        "runtimeMs": [
+          124.660606,
+          126.546777,
+          124.595162,
+          128.581964,
+          125.810436,
+          123.924022,
+          125.282364,
+          127.383206,
+          126.377154,
+          127.938519,
+          124.110306,
+          124.37729
+        ],
+        "command": [
+          "/home/jason/.cargo/bin/rustc",
+          "--crate-name",
+          "cross_bench",
+          "--edition=2024",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "overflow-checks=yes",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/sources/rust/borrow-branch-run4c438161e957-sample4.rs",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/borrow_branch-rust"
+        ],
+        "executableSha256": "bcb2c4d3b072a0989212f27099b3f7a1aa2a1ee4f7b73775f3d9cd683a689235",
+        "medianBuildMs": 111.235167,
+        "medianRuntimeMs": 125.5464,
+        "runtimeQuartilesMs": [
+          124.540694,
+          125.5464,
+          126.75588425000001
+        ],
+        "buildQuartilesMs": [
+          110.426332,
+          111.235167,
+          120.436602
+        ]
+      },
+      "swift": {
+        "warmBuildMs": 957.614919,
+        "buildMs": [
+          380.183861,
+          419.997358,
+          419.376578,
+          375.726152,
+          393.944739
+        ],
+        "runtimeMs": [
+          80.63967,
+          80.523907,
+          81.188695,
+          81.861554,
+          80.758804,
+          80.257783,
+          80.607179,
+          80.824692,
+          82.447002,
+          80.630987,
+          80.505465,
+          80.339328
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+          "-O",
+          "-whole-module-optimization",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/sources/swift/borrow-branch-run4c438161e957-sample4.swift",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/borrow_branch-swift"
+        ],
+        "executableSha256": "4711165a98a7dc8edf709cbe5b031d67ca71d7fea9d3a9570cd56486de9b1b20",
+        "medianBuildMs": 393.944739,
+        "medianRuntimeMs": 80.6353285,
+        "runtimeQuartilesMs": [
+          80.5192965,
+          80.6353285,
+          80.91569275
+        ],
+        "buildQuartilesMs": [
+          380.183861,
+          393.944739,
+          419.376578
+        ]
+      }
+    },
+    "owned_update": {
+      "baseline": {
+        "warmBuildMs": 3584.736549,
+        "buildMs": [
+          1888.1109,
+          1863.27217,
+          1886.878866,
+          1888.163803,
+          1912.299852
+        ],
+        "runtimeMs": [
+          134.308862,
+          131.487691,
+          131.010814,
+          130.661179,
+          130.931913,
+          133.214463,
+          131.114969,
+          132.006177,
+          130.836326,
+          131.039405,
+          131.265785,
+          131.571426
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-baseline",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/sources/baseline/owned-update-run4c438161e957-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/owned_update-baseline"
+        ],
+        "executableSha256": "ba3f10123743aae98c75c276ab662590388c228bb830d1bb2fff28e74a66ed1d",
+        "medianBuildMs": 1888.1109,
+        "medianRuntimeMs": 131.190377,
+        "runtimeQuartilesMs": [
+          130.99108875000002,
+          131.190377,
+          131.68011375
+        ],
+        "buildQuartilesMs": [
+          1886.878866,
+          1888.1109,
+          1888.163803
+        ]
+      },
+      "foster": {
+        "warmBuildMs": 4023.584748,
+        "buildMs": [
+          1856.286292,
+          1925.189158,
+          1870.741663,
+          1883.457996,
+          1962.693249
+        ],
+        "runtimeMs": [
+          96.1408,
+          94.390086,
+          96.909256,
+          94.475748,
+          97.926323,
+          94.92903,
+          95.175485,
+          94.463614,
+          94.508476,
+          95.039707,
+          94.922421,
+          99.715486
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-fixed",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/sources/foster/owned-update-run4c438161e957-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/owned_update-foster"
+        ],
+        "executableSha256": "9561d0accca12968b85d7e298705975cc1f77513b91ee313505998d70447f366",
+        "medianBuildMs": 1883.457996,
+        "medianRuntimeMs": 94.9843685,
+        "runtimeQuartilesMs": [
+          94.50029400000001,
+          94.9843685,
+          96.33291399999999
+        ],
+        "buildQuartilesMs": [
+          1870.741663,
+          1883.457996,
+          1925.189158
+        ]
+      },
+      "rust": {
+        "warmBuildMs": 405.464181,
+        "buildMs": [
+          106.565362,
+          110.776983,
+          112.871403,
+          111.669051,
+          109.102481
+        ],
+        "runtimeMs": [
+          82.174597,
+          85.387989,
+          82.750169,
+          82.078242,
+          82.216122,
+          82.328749,
+          81.916711,
+          82.011983,
+          82.471905,
+          82.101729,
+          82.568499,
+          82.194346
+        ],
+        "command": [
+          "/home/jason/.cargo/bin/rustc",
+          "--crate-name",
+          "cross_bench",
+          "--edition=2024",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "overflow-checks=yes",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/sources/rust/owned-update-run4c438161e957-sample4.rs",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/owned_update-rust"
+        ],
+        "executableSha256": "d35b964465df68020483256858d8e7088be1825fd34c6c72dfee67159a5cb3d1",
+        "medianBuildMs": 110.776983,
+        "medianRuntimeMs": 82.20523399999999,
+        "runtimeQuartilesMs": [
+          82.09585725000001,
+          82.20523399999999,
+          82.49605350000002
+        ],
+        "buildQuartilesMs": [
+          109.102481,
+          110.776983,
+          111.669051
+        ]
+      },
+      "swift": {
+        "warmBuildMs": 1636.84648,
+        "buildMs": [
+          373.4231,
+          377.186848,
+          378.809454,
+          376.767231,
+          374.308186
+        ],
+        "runtimeMs": [
+          84.462597,
+          83.958234,
+          83.73493,
+          84.215772,
+          83.691726,
+          85.489371,
+          83.739079,
+          83.895057,
+          83.991775,
+          84.240495,
+          84.368517,
+          83.062505
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+          "-O",
+          "-whole-module-optimization",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/sources/swift/owned-update-run4c438161e957-sample4.swift",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/owned_update-swift"
+        ],
+        "executableSha256": "1c6b2f4a59506b10dc85ffd7b1dc65ffd67d6869b3d5d0ac45dc03e7a6c83de6",
+        "medianBuildMs": 376.767231,
+        "medianRuntimeMs": 83.97500450000001,
+        "runtimeQuartilesMs": [
+          83.73804175000001,
+          83.97500450000001,
+          84.27250049999999
+        ],
+        "buildQuartilesMs": [
+          374.308186,
+          376.767231,
+          377.186848
+        ]
+      }
+    },
+    "vector_update": {
+      "baseline": {
+        "warmBuildMs": 5092.557751,
+        "buildMs": [
+          1938.582923,
+          1877.833249,
+          2041.385956,
+          2054.676624,
+          1991.08576
+        ],
+        "runtimeMs": [
+          122.090826,
+          121.38552,
+          117.652879,
+          127.066277,
+          117.988712,
+          117.951943,
+          117.878046,
+          125.190422,
+          118.588639,
+          118.491027,
+          125.029748,
+          117.778702
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-baseline",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/sources/baseline/vector-update-run4c438161e957-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/vector_update-baseline"
+        ],
+        "executableSha256": "3b4ef3cab592f0240e8d03973a59eb683117f37b6907a22b8b613104b0e66f1d",
+        "medianBuildMs": 1991.08576,
+        "medianRuntimeMs": 118.539833,
+        "runtimeQuartilesMs": [
+          117.93346874999999,
+          118.539833,
+          122.8255565
+        ],
+        "buildQuartilesMs": [
+          1938.582923,
+          1991.08576,
+          2041.385956
+        ]
+      },
+      "foster": {
+        "warmBuildMs": 7230.433309,
+        "buildMs": [
+          1862.167291,
+          1900.359683,
+          1966.782802,
+          2041.594233,
+          2015.344974
+        ],
+        "runtimeMs": [
+          118.797577,
+          118.331057,
+          117.960079,
+          117.543447,
+          118.512219,
+          117.986526,
+          124.059569,
+          117.783847,
+          117.844451,
+          118.046282,
+          123.571933,
+          126.607091
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-fixed",
+          "build",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/sources/foster/vector-update-run4c438161e957-sample4.fos",
+          "--native",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/vector_update-foster"
+        ],
+        "executableSha256": "3b4ef3cab592f0240e8d03973a59eb683117f37b6907a22b8b613104b0e66f1d",
+        "medianBuildMs": 1966.782802,
+        "medianRuntimeMs": 118.1886695,
+        "runtimeQuartilesMs": [
+          117.93117199999999,
+          118.1886695,
+          119.991166
+        ],
+        "buildQuartilesMs": [
+          1900.359683,
+          1966.782802,
+          2015.344974
+        ]
+      },
+      "rust": {
+        "warmBuildMs": 480.77333,
+        "buildMs": [
+          145.04138,
+          142.1714,
+          152.976597,
+          150.248813,
+          147.913516
+        ],
+        "runtimeMs": [
+          102.858396,
+          106.979447,
+          105.669869,
+          102.914958,
+          102.823933,
+          106.81147,
+          104.459735,
+          102.86469,
+          104.922063,
+          102.874884,
+          106.934313,
+          102.44171
+        ],
+        "command": [
+          "/home/jason/.cargo/bin/rustc",
+          "--crate-name",
+          "cross_bench",
+          "--edition=2024",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "overflow-checks=yes",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/sources/rust/vector-update-run4c438161e957-sample4.rs",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/vector_update-rust"
+        ],
+        "executableSha256": "24547f695bf2a35451db6d2b4b104705691d564cc29ca329fcf1c8a00bb9c8df",
+        "medianBuildMs": 147.913516,
+        "medianRuntimeMs": 103.68734649999999,
+        "runtimeQuartilesMs": [
+          102.86311649999999,
+          103.68734649999999,
+          105.95526925
+        ],
+        "buildQuartilesMs": [
+          145.04138,
+          147.913516,
+          150.248813
+        ]
+      },
+      "swift": {
+        "warmBuildMs": 946.987604,
+        "buildMs": [
+          469.408541,
+          459.916184,
+          498.128646,
+          501.038338,
+          494.128684
+        ],
+        "runtimeMs": [
+          105.514384,
+          105.240324,
+          105.234637,
+          108.446231,
+          109.230569,
+          111.100888,
+          105.021884,
+          105.21389,
+          107.494892,
+          104.862878,
+          105.409233,
+          107.443259
+        ],
+        "command": [
+          "/home/jason/.cache/foster-cross-20261129/tools/swift/usr/bin/swiftc",
+          "-O",
+          "-whole-module-optimization",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/sources/swift/vector-update-run4c438161e957-sample4.swift",
+          "-o",
+          "/home/jason/.cache/foster-cross-20261129/record-promotion-out/vector_update-swift"
+        ],
+        "executableSha256": "835181673a730ea97c1cd44653bcdf8b214285cd7332f69797d9e4e35639eb6a",
+        "medianBuildMs": 494.128684,
+        "medianRuntimeMs": 105.4618085,
+        "runtimeQuartilesMs": [
+          105.22945025,
+          105.4618085,
+          107.73272675
+        ],
+        "buildQuartilesMs": [
+          469.408541,
+          494.128684,
+          498.128646
+        ]
+      }
+    }
+  },
+  "fosterDriverSha256": "a1b617b064c95f064e7e8629f3af104b0e44109ca34c7b3f816b4148288dfafe",
+  "baselineDriverSha256": "2d9c1e4e4fd9dac22a12a982680c1a3739ff9944d6fdaafc10d6d0e348738fc2",
+  "expected": {
+    "0": {
+      "scalar": "21475501130970856",
+      "owned_update": "21475501130970856",
+      "borrow_branch": "829998230",
+      "vector_update": "21476610735171695"
+    },
+    "1": {
+      "scalar": "21478711802705435",
+      "owned_update": "21478711802705435",
+      "borrow_branch": "849997949",
+      "vector_update": "21474523238957425"
+    },
+    "3": {
+      "scalar": "21475995603256608",
+      "owned_update": "21475995603256608",
+      "borrow_branch": "890003630",
+      "vector_update": "21474138618677309"
+    }
+  },
+  "measurementRunId": "4c438161e957",
+  "baselineDefinition": "Current compiler at request start, including the exact quotient-product proof and every pre-existing working change.",
+  "initialSourceSha256": {
+    "benchmarks/cross_language/README.md": "696eba65d4ff93747dc88b321e3ffe5d7f602d40e6826cf2d47235a4ead763ec",
+    "benchmarks/cross_language/borrow-branch.kk": "f4034385fced8ddf3e7558e2c96598b19b837aadf61cc3b191b245484f223096",
+    "benchmarks/cross_language/borrow_branch.fos": "332eed996ad03faba369647e6c06e7be38ed6e67128eef5994f9159157806cb9",
+    "benchmarks/cross_language/borrow_branch.rs": "e88074691c0ad4e890874e248dea8311587d50203ac93223dcb42e36a9705688",
+    "benchmarks/cross_language/borrow_branch.swift": "8fb598782127ee1edd7744d9c915592ae32fa1da3144f9fdae4d9195de9d3361",
+    "benchmarks/cross_language/owned-update.kk": "222b09070edca54cf2f0fb486d034c3548660ad0b602dae747048362450cc7e2",
+    "benchmarks/cross_language/owned_update.fos": "fa1501096532a4497c13c364fec0e7824922ff924bc3e11e8e2973a465efbd0a",
+    "benchmarks/cross_language/owned_update.rs": "590c3516f162dc7f22c26e4bd6ead3d6431f230c80c01ea5f452a4cf5c4ed57d",
+    "benchmarks/cross_language/owned_update.swift": "1f4cd0a9a3c5cf6f8fe5023f1f245f8bd4ba7d1650142805389d5e90320861ed",
+    "benchmarks/cross_language/scalar.fos": "531ffa4abf40b614ddedf21b000bc90b81928847519cd785035709abf31131a9",
+    "benchmarks/cross_language/scalar.kk": "786f2a457cafc304d47bff06cac9ae0e35647da6b0589c3afcf2fac056d3394d",
+    "benchmarks/cross_language/scalar.rs": "c15f0dfa45d31ea13ffbd6f5bfe6200a0ce1f67e7cd468381589a6a90e23f5db",
+    "benchmarks/cross_language/scalar.swift": "0d3c444f59f742f2926095db0d0183018d202250c698587d993f95f570d8f434",
+    "benchmarks/cross_language/vector-update.kk": "667880a9fd5c8bfe199cfbf104c51e28836dba49087050d21694807adf00f9a0",
+    "benchmarks/cross_language/vector-while.kk": "cf868c66154d45b53eb42e4c83756a1439ba6bbd87f83808ea9f4c41746e4b8e",
+    "benchmarks/cross_language/vector_update.fos": "e45d827e4bf4a22941ffa5d23c19ccc67ac6b5f83c433d56feb880443d4b189a",
+    "benchmarks/cross_language/vector_update.rs": "60f55f3f2990413d6684a017a59887291799510166c16bd5826203084ad805a5",
+    "benchmarks/cross_language/vector_update.swift": "7236e2dab5b63591a51a3a1a57f718094573354095edccf19c8352220823963e",
+    "benchmarks/harnesses/borrowed_callees.cjs": "82b5191935e17f620743a0a8b1d7f46c7232a004c9322a99facfa18fb40b376f",
+    "benchmarks/harnesses/cross_language.py": "20a5cf884bbaf24100a430edad4c5c71e1161398ec4c2e419c6850072ec50528",
+    "benchmarks/harnesses/gap_fixes.py": "3c51b475b21341dca2f276d75ee1ad325c4b26cea3b89eb49b777ad82080fb24",
+    "benchmarks/harnesses/index_ranges.cjs": "26a20ea0d30ed8b4dd6bb649e67b1ea35b0bb697539b19bdeae025a599a33125",
+    "benchmarks/harnesses/unique_callees.cjs": "4662f02b38108348b18e5e17946a984d62d8d6cb1d1c24cf0d8c288489cbcf55",
+    "benchmarks/harnesses/uniqueness_flow.cjs": "8e962f7acf8fc853e097977ad1c76fce312709874e8882a45eb1eee46e417c80",
+    "benchmarks/native_runtime/borrow_branch.fos": "402953ab24beefe618fc043035125e0f1a36cf42707e7f273157b492ab5276a8",
+    "benchmarks/native_runtime/borrow_call.fos": "7eda8938169982bf5182ea357c3c87b07c85b73c38829d937e10b445e42bd714",
+    "benchmarks/native_runtime/borrow_callback.fos": "7f24a889a82fc66543519f7a268d0a123f7d4911485c13bbaa1ef41f51b6e3e0",
+    "benchmarks/native_runtime/range_alias.fos": "3935242710887cb2c471fd3b2b5265caa84c28d38b4ec8a1639918d3578d6e3f",
+    "benchmarks/native_runtime/range_constant.fos": "4c5d37f35c8abeb87d63a99b5a12d0f400f2017c0fff39963cc7e3f1e1662084",
+    "benchmarks/native_runtime/range_guarded.fos": "ac43b97ea85d2ddde155a435083abc7f31f007a33bdc496226a1c45029157f07",
+    "benchmarks/native_runtime/record_flow_alias.fos": "853a845d5f1398c3a1c1ae25f511f47dfe6e81938b1c3e7626684f0b7b3744eb",
+    "benchmarks/native_runtime/record_flow_branch.fos": "3de93960038ec6e943e49ab593049089fac416c49b7f87169c2ed7e133a181db",
+    "benchmarks/native_runtime/record_flow_call.fos": "f4f28c69b6a719f49114750d9e3608548a33c41542d0fb058cc1ab12fa78fe5c",
+    "benchmarks/native_runtime/record_flow_call_reuse.fos": "bdc54764cf0fed9eecc5c00e3596146ce57f448b26f38420a31ed4c10e367947",
+    "benchmarks/native_runtime/record_flow_loop.fos": "8d56f24cd58468756253e6cea0b759ba7878478898e201e5328a2b1d6d10920d",
+    "benchmarks/native_runtime/record_unique_call.fos": "08f725a9ebd5bc6e1daca84c0e31279c5e50711ed8cb418618c91686902d906d",
+    "benchmarks/native_runtime/record_unique_call_alloc.fos": "a70c23bb3c4d1c562463818a67ab24a3936521279e91ea5327e8798aa674b4f3",
+    "compiler/native/src/native/borrowed_callees.rs": "18fcb0c4e3e1225a3979035ca6c1e3b2fd564bd8bba29e3f06bfc4b035ff37fd",
+    "compiler/native/src/native/borrowed_callees_test.rs": "3ab7c0bf561eb727a2f28322739f4c90ed3693d10a56d9c7c408e0ca44f13686",
+    "compiler/native/src/native/index_ranges_test.rs": "c41de7f5c0da7eb3c01fa58c52eb2e62d268b3a878a4f56b674bf9a3bfe3cd46",
+    "compiler/native/src/native/owned_forwarding.rs": "70cb62b96f53b9a264cf6bc74b75610cd0a44a33082cce1e4a80977d52910641",
+    "compiler/native/src/native/owned_forwarding_test.rs": "d71fe06ea3ae3e3fbd8324f560953a722a04c39e90440b71332268104bf5eacb",
+    "compiler/native/src/native/quotient_products.rs": "4881c14a3708f554bed690ed1b875ce129697c12865a5ecc933d2c81dc477730",
+    "compiler/native/src/native/quotient_products_runtime_test.rs": "91b497b3adfb591b1d8d3ad3b3cb9626b5e21ad1419efe7c3ac3521b35da5c41",
+    "compiler/native/src/native/quotient_products_test.rs": "8fdf073a0c0678eac20657c8384c871444499c0f2c41fd7bf7dfe5c481b3680f",
+    "compiler/native/src/native/reference_cache/index_ranges.rs": "2cd29263ec2731a586f1aee43b18e352d5f38747b46647d2384166213969b54e",
+    "compiler/native/src/native/stored_scalar.rs": "7f47554b7070cde0a0070c6589d524f023c66c4b83083bf92cc5fbdd38f5edf3",
+    "compiler/native/src/native/unique_callees.rs": "aef8daa9df9afaebdeee1b30d51b5f7a6020e9fe8d0168b34b019817afc69e8b",
+    "compiler/native/src/native/unique_callees_test.rs": "4257efd63180abe1be8aad98771286a2dfd3e41d6be39cd63a6ff0be1a5ca6ec",
+    "compiler/native/src/native/unique_inlining.rs": "844447fbdf34d29d889a81c8e68302d27893a7c9617c4b6e915f4fed014d4f5b",
+    "research/results/borrowed-callees-2026-11-28.json": "f6fbb1c0f6eba9d5bd28bfeabeef1dc78b66f7ff18af42a9a752c93d25c7319c",
+    "research/results/borrowed-callees-2026-11-28.md": "c6b93fdd72458b559af2a3ec628fba8d5ceed3088f89a604e3033f9da3904d2e",
+    "research/results/cross-language-2026-11-29.json": "310a78c18cbfef6003c0262c20fa12e8f4991da61b8ab25ff661269b63fae5f6",
+    "research/results/cross-language-2026-11-29.md": "191ef867a0171f398176b7136ca7df09d5d943e2c4a5ee90d16843e7e3a69c3e",
+    "research/results/forwarding-fix-2026-11-27.json": "eb68d93b4df4a9f8aed831da4b229727d97d7edcccde170cf58cc6e16abee6ef",
+    "research/results/forwarding-fix-2026-11-27.md": "1222438949df58b2909bb1821e4d81e2c2c309583584a7ec3535beede789cce4",
+    "research/results/gap-fixes-2026-11-29.json": "da0cf369caa7ef00e153958802e4143b9789a9e3cb5d5e2a20225dbf50400634",
+    "research/results/gap-fixes-2026-11-29.md": "81bbad609255e14b65ac05798233803b382dd10871a1f01dbbfb4acc88de8548",
+    "research/results/index-ranges-2026-11-28.json": "67a889238cefc9fa87dcc09ca599fbf391aaa05a752c8dddd0b8fc7804b72d4d",
+    "research/results/index-ranges-2026-11-28.md": "5643e3982d21b532ad5a019301664a3c26ded4e615944c83dda47dd0cb4466fa",
+    "research/results/owned-gap-2026-11-29.json": "1b7d8db02705f232e33a1b535f26a4936ae1dcd19f713b96e5f8963ab0cdca3e",
+    "research/results/owned-gap-2026-11-29.md": "47664575bdc9e825febc3219f63a1707433030c9fee8ce3b3d1c0d3f59067628",
+    "research/results/unique-callees-2026-11-28.json": "474589236eeb7defc909811171fa6400a1e167f3d136c5b64c3276dced72bdfa",
+    "research/results/unique-callees-2026-11-28.md": "797cefd117ecab9eb30b32aee10e8577ccc90e46463709e441d25a09efbbfa7f",
+    "research/results/unique-inlining-2026-11-29.json": "a2f21a8872d3222e325805a0d98a1005929262833b20d23e80db10c64d63f83e",
+    "research/results/unique-inlining-2026-11-29.md": "cca79a14bc2fe9db625f214bb54005b5716f7da7ace279432f4871e0f308ff42",
+    "research/results/uniqueness-flow-2026-11-27.json": "c3c06aba8fb9a77512d229fa86015c7f098b019dd9779504f91daeec24355b32",
+    "research/results/uniqueness-flow-2026-11-27.md": "992a095abbc78bf54d03705353e2d03c65b8e4313c72faf4ed2a3efefeca74f3",
+    "tests/fixtures/programs/native_borrowed_callees.fos": "781a39678e0772ec0c48279a9568f55a566a3b829223cc411ed16110fb356eb9",
+    "tests/fixtures/programs/native_index_ranges.fos": "143cbe446a6209e5de07f7692602d14a4f25a1124ce5afc854bb9e39b387d90f",
+    "tests/fixtures/programs/native_quotient_products.fos": "f7b495326b12bdbc27f6a25ae216b3c4b3bc960fe2300730ce22ab70f44a06d0",
+    "tests/fixtures/programs/native_unique_callees.fos": "8df4399c9b4c87336f7b2af41df934a8db45b847920d0835fa203cbf3da1a856",
+    "tests/fixtures/programs/native_unique_inlining.fos": "c3e7a9098885ccef001cbe5a59d934517e3835883959839db558204146639ad6",
+    "tests/fixtures/programs/native_unique_inlining_cleanup.fos": "d6e8d8aa8baddf61a4dd6f4dbab50f71168f8b94615bfe205c00c5ffac21a8ba",
+    "tests/fixtures/programs/native_uniqueness_flow.fos": "b44f4721c221ad79e8083ba5b3efc4980e6cc4b34d24b9aac59be5eaff9be255",
+    "bytecode/src/codegen/flow/engine.rs": "b60b7046b8942c82e1f526b2a0fb4183973cc582b17fb9f771b9b7a04fbfd247",
+    "compiler/native/src/native.rs": "259624159599e3a429a3128f80488202fc72a6d2efb339ecfc6427b6ccf3dc16",
+    "compiler/native/src/native/callable_specialization.rs": "c5dac8293a5b789adf3f8051b720727626d3434c54a723c43525a75207efff31",
+    "compiler/native/src/native/collection_shape_test.rs": "39a6b4bab843adb1445bcde02950219dd397fed3875890b96f247f964c39f674",
+    "compiler/native/src/native/lowering.rs": "ad639eea56d575d49c2c0cdbce374991b4aedfc88e349ea6b9085dbd11df3756",
+    "compiler/native/src/native/physical.rs": "9a0c3bf7b5e3797be075bce59bd58e79f87ad706f1ae37fc7dbd72b5866d297a",
+    "compiler/native/src/native/reference_cache.rs": "def97337d1230cda5e6ea313b5b6f3d128466432a8cd513ee5b6f5dcc48905b6",
+    "compiler/native/src/native/reference_cache/shape_calls.rs": "3139a4e3f49c787db7fb410b74fa36eb30228f4f9971b6c664ae53e27d201264",
+    "compiler/native/src/native/runtime.rs": "402a9f65945305d1b0dce09f170b143fa6f3afd99d52d9255b4a012ae00f15b0",
+    "compiler/native/src/native/thunks.rs": "ea6c45cc5e8ba0d2afbd12e7c9a03124f2331613db2cea1bbff2601442d26746",
+    "compiler/native/src/native/uniqueness.rs": "bee96cc51ef685f6e04b168fca77b55449a488943c9a974626b5f673e5c746fd",
+    "compiler/src/codegen/optimizer.rs": "684788ae528e01cf2fd58757c5328556f6792f5b71268e8ddda0ccdbc6e15585",
+    "compiler/src/codegen/optimizer/inlining.rs": "1dab8b50755afa1aa8b33976178bd56a4c6176dde8839080deb2d744d6a53f23",
+    "compiler/src/codegen/shared.rs": "d2f585c6ab5850cc8d2d00e67077a477535c86308a00ef1e2e0c97f8e55bb1a5",
+    "compiler/src/codegen/shared/method_inlining.rs": "34077d44f1045aca95f198e826fc6f378144b526a92aab2afd46079f260c32f3",
+    "compiler/src/codegen/shared/publication.rs": "b533e4e91268b2e8156c8139f9a550e6118609924296bcc7024879ed2cc9b88f",
+    "compiler/src/codegen/shared/scalar_replacement.rs": "70a6e4ec4a1839d3a3bf25b3b7aadb54ccae0f4fd984ce105ba7e6b717acb756",
+    "compiler/src/compiler/mod.rs": "6b11b678596ef8a55481e1988ef4b3e4fb3c35a9e0bd925cf5b3a8d2c708a4b4",
+    "documentation/native.md": "23e32eaaa1a3ebf160ad7f243b5bedec834fd56c12c0a41dca663ee2ec296ff2",
+    "research/README.md": "09c4f0dd21616089ec9004c164827c83461423f4ffe104f36b0c5f11f8321f4e",
+    "tools/profiling/README.md": "1e8e5426945b66d718d05dc28b51661c6e7e2eace01909278757eb5324d77f76"
+  },
+  "releaseBuildInputsSha256": {
+    "compiler/native/src/native.rs": "3e144c8f0b40a2933ebac99ded4adb27f0bc6465fcfae1011e6a122bae43de8e",
+    "compiler/native/src/native/uniqueness.rs": "ddbdf610bea62624aaccdf58b721b5cff709727f4ba7905507f08150dbca543d",
+    "compiler/native/src/native/record_promotion.rs": "2612023546415cf5e2fd1b465c2b87e0f5b005de974dfa8f2e721f9bba0dfcd4",
+    "compiler/native/src/native/record_promotion_test.rs": "0554c953b0533ec6283bb9cb75af74c5a7da268e56d068f8db2ba2f324ce8f0f",
+    "compiler/native/src/native/record_promotion_runtime_test.rs": "f2f9c1b66474c71ccedb7e39eaa7d2b6508cb9a7f860945b40df4b879f62d388",
+    "compiler/native/src/native/cleanup.rs": "b16f8c9333bff5abd840c38f22fb8620c7b6afc85327982de46b1ff2077af1d2",
+    "compiler/native/src/native/lowering.rs": "a4b88a095d24ad5e964167782bf6a16f796ce15f207ae7ec53284bba0850a6a1",
+    "compiler/native/src/native/reference_cache.rs": "cb844e5b8c9acd21a2817c132a3dba87e4533e7879ffafbc410d667b66a795db",
+    "compiler/native/src/native/fields.rs": "96a078492d1f486d42ab18d3b59adf917260dc6aebec80dc4a775ded3e95177b",
+    "compiler/native/src/native/portable.rs": "7eb1f7f3cf54f1eea06b2fb0eec38f7e0cfe7a64f6e98f65184c8f33f1e57785",
+    "compiler/native/src/native/unique_inlining.rs": "9d3eaa1dc52eed3820aed16abca640225a8ef2bd4ed15b55c8dab20f45b0e17e",
+    "compiler/native/src/native/callable_specialization.rs": "34ffd522a6bdf197a9fa00c98534bbd8bf02cfc54e15fbc84ff8f24739ec5fc2",
+    "compiler/native/src/native/runtime.rs": "ef0bacf224bda1701ded994f682f79f365df0ce4a079246678c59267bd569a57",
+    "tests/fixtures/programs/native_record_promotion.fos": "4b5b73393ea10dcb50c950f3edf1ad3a4a2b327bffb75b06f77a75f63d3bb7a3"
+  },
+  "preservation": {
+    "startingFiles": 96,
+    "byteIdentical": 87,
+    "integratedFiles": [
+      "compiler/native/src/native/unique_inlining.rs",
+      "compiler/native/src/native.rs",
+      "compiler/native/src/native/callable_specialization.rs",
+      "compiler/native/src/native/lowering.rs",
+      "compiler/native/src/native/reference_cache.rs",
+      "compiler/native/src/native/runtime.rs",
+      "compiler/native/src/native/uniqueness.rs",
+      "documentation/native.md",
+      "research/README.md"
+    ],
+    "previouslyCleanFilesEdited": [
+      "compiler/native/src/native/cleanup.rs",
+      "compiler/native/src/native/fields.rs",
+      "compiler/native/src/native/portable.rs"
+    ],
+    "head": "37645179fa5c50b3ae9058ba533490a123b104ff"
+  },
+  "comparisons": {
+    "scalar": {
+      "runtimeReductionPercent": 0.5062474635613046,
+      "buildChangePercent": 1.144243013213475,
+      "sameExecutable": true,
+      "finalToRustRuntimeRatio": 1.1152247588943658,
+      "finalToSwiftRuntimeRatio": 1.0806602083291865
+    },
+    "borrow_branch": {
+      "runtimeReductionPercent": -0.4158976017362148,
+      "buildChangePercent": -4.940617976207151,
+      "sameExecutable": true,
+      "finalToRustRuntimeRatio": 1.416869579693245,
+      "finalToSwiftRuntimeRatio": 2.206016622106277
+    },
+    "owned_update": {
+      "runtimeReductionPercent": 27.598067272876282,
+      "buildChangePercent": -0.24643171118814422,
+      "sameExecutable": false,
+      "finalToRustRuntimeRatio": 1.155454024983373,
+      "finalToSwiftRuntimeRatio": 1.1311028688304505
+    },
+    "vector_update": {
+      "runtimeReductionPercent": 0.29624092687898784,
+      "buildChangePercent": -1.2205882081141484,
+      "sameExecutable": true,
+      "finalToRustRuntimeRatio": 1.139856245622025,
+      "finalToSwiftRuntimeRatio": 1.1206774393594814
+    }
+  },
+  "profiles": {
+    "baseline": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 1K of event 'cpu-clock'\n# Event count (approx.): 1986986985\n#\n# Overhead  Shared Object          Symbol                                IPC   [IPC Coverage]\n# ........  .....................  ....................................  ....................\n#\n    96.93%  owned_update-baseline  [.] foster_body_1411                  -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "fixed": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 1K of event 'cpu-clock'\n# Event count (approx.): 1418418417\n#\n# Overhead  Shared Object         Symbol                                IPC   [IPC Coverage]\n# ........  ....................  ....................................  ....................\n#\n    96.54%  owned_update-foster   [.] foster_body_1411                  -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "rust": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 1K of event 'cpu-clock'\n# Event count (approx.): 1239239238\n#\n# Overhead  Shared Object         Symbol                                         IPC   [IPC Coverage]\n# ........  ....................  .............................................  ....................\n#\n    97.25%  owned_update-rust     [.] cross_bench::main                          -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n",
+    "swift": "# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 1K of event 'cpu-clock'\n# Event count (approx.): 1355355354\n#\n# Overhead  Shared Object         Symbol                                                    IPC   [IPC Coverage]\n# ........  ....................  ........................................................  ....................\n#\n    94.02%  owned_update-swift    [.] main                                                  -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\n"
+  },
+  "profileMainAnnotations": {
+    "baseline": "\tSource code & Disassembly of owned_update-baseline for cpu-clock (1924 samples, percent: local period)\n----------------------------------------------------------------------------------------------------------------------\n         :\n         :\n         :\n         : 3      Disassembly of section .text:\n         :\n         : 5      0000000000130760 <foster_body_1411>:\n         : 6      foster_body_1411():\n    0.00 :   130760: push   %rbp\n    0.00 :   130761: mov    %rsp,%rbp\n    0.00 :   130764: sub    $0x30,%rsp\n    0.00 :   130768: mov    %rbx,(%rsp)\n    0.00 :   13076c: mov    %r12,0x8(%rsp)\n    0.00 :   130771: mov    %r13,0x10(%rsp)\n    0.00 :   130776: mov    %r14,0x18(%rsp)\n    0.00 :   13077b: mov    %r15,0x20(%rsp)\n    0.00 :   130780: mov    %rdi,%r14\n    0.00 :   130783: movzwq (%rsi),%rax\n    0.00 :   130787: test   %ax,%ax\n    0.00 :   13078a: jne    1309a9 <foster_body_1411+0x249>\n    0.00 :   130790: mov    %r14,%rax\n    0.00 :   130793: mov    %rsi,%r13\n    0.00 :   130796: mov    0x28(%rax),%rdi\n    0.00 :   13079a: mov    %rax,%r14\n    0.00 :   13079d: mov    $0x29,%r12d\n    0.00 :   1307a3: add    0x20(%rdi),%r12\n    0.00 :   1307a7: seto   %r8b\n    0.00 :   1307ab: nopl   (%rax)\n    0.00 :   1307ae: jo     130c05 <foster_body_1411+0x4a5>\n    0.00 :   1307b4: xor    %rdi,%rdi\n    0.00 :   1307b7: mov    0xbbc2(%rip),%r9        # 13c380 <_DYNAMIC+0x290>\n    0.00 :   1307be: call   *%r9\n    0.00 :   1307c1: mov    %rax,%rbx\n    0.00 :   1307c4: mov    $0x30,%edi\n    0.00 :   1307c9: mov    $0x8,%esi\n    0.00 :   1307ce: mov    0xbb7b(%rip),%r9        # 13c350 <_DYNAMIC+0x260>\n    0.00 :   1307d5: call   *%r9\n    0.00 :   1307d8: mov    0xd129(%rip),%r9        # 13d908 <_DYNAMIC+0x1818>\n    0.00 :   1307df: mov    %r9,(%rax)\n    0.00 :   1307e2: movq   $0x1,0x8(%rax)\n    0.00 :   1307ea: movl   $0x0,0x10(%rax)\n    0.00 :   1307f1: movb   $0x1,0x18(%rax)\n    0.00 :   1307f5: movb   $0x1,0x19(%rax)\n    0.00 :   1307f9: mov    %rbx,%rdx\n    0.00 :   1307fc: test   %rdx,%rdx\n    0.00 :   1307ff: je     13080f <foster_body_1411+0xaf>\n    0.00 :   130805: mov    $0x1,%ecx\n    0.00 :   13080a: lock add %rcx,0x8(%rdx)\n    0.00 :   13080f: mov    %rdx,0x20(%rax)\n    0.00 :   130813: mov    %r12,0x28(%rax)\n    0.00 :   130817: mov    %rax,%r12\n    0.00 :   13081a: movzbq 0x1(%r13),%rax\n    0.00 :   13081f: test   %al,%al\n    0.00 :   130821: jne    130bc6 <foster_body_1411+0x466>\n    0.00 :   130827: test   %rdx,%rdx\n    0.00 :   13082a: je     130853 <foster_body_1411+0xf3>\n    0.00 :   130830: mov    $0x1,%eax\n    0.00 :   130835: neg    %rax\n    0.00 :   130838: lock xadd %rax,0x8(%rdx)\n    0.00 :   13083e: mov    %rdx,%rbx\n    0.00 :   130841: cmp    $0x1,%rax\n    0.00 :   130845: jne    130853 <foster_body_1411+0xf3>\n    0.00 :   13084b: mov    %rbx,%rdi\n    0.00 :   13084e: call   1283e0 <foster_drop_l30>\n    0.00 :   130853: xor    %rbx,%rbx\n    0.00 :   130856: mov    %rbx,%r15\n    0.00 :   130859: movzwq 0x0(%r13),%rax\n    2.23 :   13085e: test   %ax,%ax\n    0.00 :   130861: jne    1309ee <foster_body_1411+0x28e>\n    0.00 :   130867: cmp    $0x1312d00,%rbx\n    2.44 :   13086e: jge    13090d <foster_body_1411+0x1ad>\n    0.00 :   130874: movzwq 0x0(%r13),%rax\n    0.00 :   130879: test   %ax,%ax\n    0.05 :   13087c: jne    130a0c <foster_body_1411+0x2ac>\n    0.00 :   130882: movzwq 0x0(%r13),%rax\n    0.00 :   130887: test   %ax,%ax\n    0.05 :   13088a: jne    130a2a <foster_body_1411+0x2ca>\n    0.00 :   130890: mov    %r12,%rcx\n    0.00 :   130893: mov    0x28(%rcx),%rax\n   18.97 :   130897: imulq  0x3aa(%rip)        # 130c48 <foster_body_1411+0x4e8>\n    8.68 :   13089e: mov    %rax,%rdx\n    0.00 :   1308a1: nopl   0x0(%rax,%rax,1)\n    0.00 :   1308a6: jo     130ab8 <foster_body_1411+0x358>\n    4.73 :   1308ac: mov    %rdx,%rdi\n    0.00 :   1308af: mov    %rdi,%rax\n    0.00 :   1308b2: imulq  0x397(%rip)        # 130c50 <foster_body_1411+0x4f0>\n   10.29 :   1308b9: lea    (%rdx,%rdi,1),%rax\n    5.30 :   1308bd: sar    $0x1e,%rax\n    5.61 :   1308c1: mov    %rax,%rdx\n    0.00 :   1308c4: shr    $0x3f,%rdx\n    4.99 :   1308c8: add    %rax,%rdx\n    4.11 :   1308cb: imul   $0x7fffffff,%rdx,%rsi\n   10.71 :   1308d2: sub    %rsi,%rdi\n    9.15 :   1308d5: mov    %rdi,0x28(%rcx)\n    3.69 :   1308d9: movb   $0x1,0x19(%rcx)\n    0.05 :   1308dd: mov    %r15,%rax\n    0.00 :   1308e0: add    0x28(%rcx),%rax\n    3.27 :   1308e4: mov    %rcx,%r12\n    0.00 :   1308e7: mov    %rax,%r15\n    0.00 :   1308ea: seto   %dil\n    3.27 :   1308ee: nopl   (%rax)\n    0.05 :   1308f1: jo     130a70 <foster_body_1411+0x310>\n    2.34 :   1308f7: add    $0x1,%rbx\n    0.00 :   1308fb: seto   %r9b\n    0.00 :   1308ff: nopl   (%rax)\n    0.00 :   130902: jo     130a53 <foster_body_1411+0x2f3>\n    0.00 :   130908: jmp    130859 <foster_body_1411+0xf9>\n    0.00 :   13090d: movzwq 0x0(%r13),%rcx\n    0.00 :   130912: test   %cx,%cx\n    0.00 :   130915: jne    130b3a <foster_body_1411+0x3da>\n    0.00 :   13091b: mov    %r12,%rdi\n    0.00 :   13091e: mov    %r12,%r10\n    0.00 :   130921: mov    %r12,%rdi\n    0.00 :   130924: mov    %r12,%r10\n    0.00 :   130927: test   %r10,%rdi\n    0.00 :   13092a: je     130953 <foster_body_1411+0x1f3>\n    0.00 :   130930: mov    $0x1,%ecx\n    0.00 :   130935: neg    %rcx\n    0.00 :   130938: mov    %r12,%rdi\n    0.00 :   13093b: lock xadd %rcx,0x8(%rdi)\n    0.00 :   130941: cmp    $0x1,%rcx\n    0.00 :   130945: jne    130953 <foster_body_1411+0x1f3>\n    0.00 :   13094b: mov    %r12,%rdi\n    0.00 :   13094e: call   128610 <foster_drop_l35>\n    0.00 :   130953: mov    %r14,%rdi\n    0.00 :   130956: mov    %r14,%r10\n    0.00 :   130959: test   %r10,%rdi\n    0.00 :   13095c: je     130985 <foster_body_1411+0x225>\n    0.00 :   130962: mov    $0x1,%ecx\n    0.00 :   130967: neg    %rcx\n    0.00 :   13096a: mov    %r14,%rdi\n    0.00 :   13096d: lock xadd %rcx,0x8(%rdi)\n    0.00 :   130973: cmp    $0x1,%rcx\n    0.00 :   130977: jne    130985 <foster_body_1411+0x225>\n    0.00 :   13097d: mov    %r14,%rdi\n    0.00 :   130980: call   129440 <foster_drop_l120>\n    0.00 :   130985: mov    %r15,%rax\n    0.00 :   130988: mov    (%rsp),%rbx\n    0.00 :   13098c: mov    0x8(%rsp),%r12\n    0.00 :   130991: mov    0x10(%rsp),%r13\n    0.00 :   130996: mov    0x18(%rsp),%r14\n    0.00 :   13099b: mov    0x20(%rsp),%r15\n    0.00 :   1309a0: add    $0x30,%rsp\n    0.00 :   1309a4: mov    %rbp,%rsp\n    0.00 :   1309a7: pop    %rbp\n    0.00 :   1309a8: ret\n    0.00 :   1309a9: movzbq 0x1(%rsi),%rax\n    0.00 :   1309ae: mov    %rsi,%rbx\n    0.00 :   1309b1: test   %al,%al\n    0.00 :   1309b3: je     1309c1 <foster_body_1411+0x261>\n    0.00 :   1309b9: mov    %r14,%rdi\n    0.00 :   1309bc: jmp    130c1c <foster_body_1411+0x4bc>\n    0.00 :   1309c1: mov    0xb9b0(%rip),%rsi        # 13c378 <_DYNAMIC+0x288>\n    0.00 :   1309c8: mov    %rbx,%rdi\n    0.00 :   1309cb: call   *%rsi\n    0.00 :   1309cd: mov    %rbx,%r13\n    0.00 :   1309d0: movzbq 0x1(%r13),%rsi\n    0.00 :   1309d5: test   %sil,%sil\n    0.00 :   1309d8: je     1309e6 <foster_body_1411+0x286>\n    0.00 :   1309de: mov    %r14,%rdi\n    0.00 :   1309e1: jmp    130c1c <foster_body_1411+0x4bc>\n    0.00 :   1309e6: mov    %r14,%rax\n    0.00 :   1309e9: jmp    130796 <foster_body_1411+0x36>\n    0.00 :   1309ee: mov    0xb983(%rip),%rax        # 13c378 <_DYNAMIC+0x288>\n    0.00 :   1309f5: mov    %r13,%rdi\n    0.00 :   1309f8: call   *%rax\n    0.00 :   1309fa: movzbq 0x1(%r13),%rax\n    0.00 :   1309ff: test   %al,%al\n    0.00 :   130a01: jne    130b92 <foster_body_1411+0x432>\n    0.00 :   130a07: jmp    130867 <foster_body_1411+0x107>\n    0.00 :   130a0c: mov    0xb965(%rip),%rax        # 13c378 <_DYNAMIC+0x288>\n    0.00 :   130a13: mov    %r13,%rdi\n    0.00 :   130a16: call   *%rax\n    0.00 :   130a18: movzbq 0x1(%r13),%rax\n    0.00 :   130a1d: test   %al,%al\n    0.00 :   130a1f: jne    130b06 <foster_body_1411+0x3a6>\n    0.00 :   130a25: jmp    130882 <foster_body_1411+0x122>\n    0.00 :   130a2a: mov    0xb947(%rip),%rax        # 13c378 <_DYNAMIC+0x288>\n    0.00 :   130a31: mov    %r13,%rdi\n    0.00 :   130a34: call   *%rax\n    0.00 :   130a36: movzbq 0x1(%r13),%rax\n    0.00 :   130a3b: test   %al,%al\n    0.00 :   130a3d: je     130a4b <foster_body_1411+0x2eb>\n    0.00 :   130a43: mov    %r12,%rdi\n    0.00 :   130a46: jmp    130ad2 <foster_body_1411+0x372>\n    0.00 :   130a4b: mov    %r12,%rcx\n    0.00 :   130a4e: jmp    130893 <foster_body_1411+0x133>\n    0.00 :   130a53: mov    $0x1,%edi\n    0.00 :   130a58: xor    %rdx,%rdx\n    0.00 :   130a5b: mov    0xb90e(%rip),%r11        # 13c370 <_DYNAMIC+0x280>\n    0.00 :   130a62: mov    %rdx,%rsi\n    0.00 :   130a65: call   *%r11\n    0.00 :   130a68: mov    %r12,%rdi\n    0.00 :   130a6b: jmp    130a87 <foster_body_1411+0x327>\n    0.00 :   130a70: mov    $0x1,%edi\n    0.00 :   130a75: xor    %rdx,%rdx\n    0.00 :   130a78: mov    0xb8f1(%rip),%rax        # 13c370 <_DYNAMIC+0x280>\n    0.00 :   130a7f: mov    %rdx,%rsi\n    0.00 :   130a82: call   *%rax\n    0.00 :   130a84: mov    %r12,%rdi\n    0.00 :   130a87: call   12e1e0 <foster_release_l35>\n    0.00 :   130a8c: mov    %r14,%rdi\n    0.00 :   130a8f: call   12eb60 <foster_release_l120>\n    0.00 :   130a94: xor    %rax,%rax\n    0.00 :   130a97: mov    (%rsp),%rbx\n    0.00 :   130a9b: mov    0x8(%rsp),%r12\n    0.00 :   130aa0: mov    0x10(%rsp),%r13\n    0.00 :   130aa5: mov    0x18(%rsp),%r14\n    0.00 :   130aaa: mov    0x20(%rsp),%r15\n    0.00 :   130aaf: add    $0x30,%rsp\n    0.00 :   130ab3: mov    %rbp,%rsp\n    0.00 :   130ab6: pop    %rbp\n    0.00 :   130ab7: ret\n    0.00 :   130ab8: mov    %rcx,%r12\n    0.00 :   130abb: mov    $0x1,%edi\n    0.00 :   130ac0: xor    %rdx,%rdx\n    0.00 :   130ac3: mov    0xb8a6(%rip),%rax        # 13c370 <_DYNAMIC+0x280>\n    0.00 :   130aca: mov    %rdx,%rsi\n    0.00 :   130acd: call   *%rax\n    0.00 :   130acf: mov    %r12,%rdi\n    0.00 :   130ad2: mov    %r12,%rdi\n    0.00 :   130ad5: call   12e1e0 <foster_release_l35>\n    0.00 :   130ada: mov    %r14,%rdi\n    0.00 :   130add: call   12eb60 <foster_release_l120>\n    0.00 :   130ae2: xor    %rax,%rax\n    0.00 :   130ae5: mov    (%rsp),%rbx\n    0.00 :   130ae9: mov    0x8(%rsp),%r12\n    0.00 :   130aee: mov    0x10(%rsp),%r13\n    0.00 :   130af3: mov    0x18(%rsp),%r14\n    0.00 :   130af8: mov    0x20(%rsp),%r15\n    0.00 :   130afd: add    $0x30,%rsp\n    0.00 :   130b01: mov    %rbp,%rsp\n    0.00 :   130b04: pop    %rbp\n    0.00 :   130b05: ret\n    0.00 :   130b06: mov    %r12,%rdi\n    0.00 :   130b09: call   12e1e0 <foster_release_l35>\n    0.00 :   130b0e: mov    %r14,%rdi\n    0.00 :   130b11: call   12eb60 <foster_release_l120>\n    0.00 :   130b16: xor    %rax,%rax\n    0.00 :   130b19: mov    (%rsp),%rbx\n    0.00 :   130b1d: mov    0x8(%rsp),%r12\n    0.00 :   130b22: mov    0x10(%rsp),%r13\n    0.00 :   130b27: mov    0x18(%rsp),%r14\n    0.00 :   130b2c: mov    0x20(%rsp),%r15\n    0.00 :   130b31: add    $0x30,%rsp\n    0.00 :   130b35: mov    %rbp,%rsp\n    0.00 :   130b38: pop    %rbp\n    0.00 :   130b39: ret\n    0.00 :   130b3a: mov    0xb837(%rip),%rcx        # 13c378 <_DYNAMIC+0x288>\n    0.00 :   130b41: mov    %r13,%rdi\n    0.00 :   130b44: call   *%rcx\n    0.00 :   130b46: movzbq 0x1(%r13),%rax\n    0.00 :   130b4b: test   %al,%al\n    0.00 :   130b4d: jne    130b5e <foster_body_1411+0x3fe>\n    0.00 :   130b53: mov    %r12,%rdi\n    0.00 :   130b56: mov    %r12,%r10\n    0.00 :   130b59: jmp    130921 <foster_body_1411+0x1c1>\n    0.00 :   130b5e: mov    %r12,%rdi\n    0.00 :   130b61: call   12e1e0 <foster_release_l35>\n    0.00 :   130b66: mov    %r14,%rdi\n    0.00 :   130b69: call   12eb60 <foster_release_l120>\n    0.00 :   130b6e: xor    %rax,%rax\n    0.00 :   130b71: mov    (%rsp),%rbx\n    0.00 :   130b75: mov    0x8(%rsp),%r12\n    0.00 :   130b7a: mov    0x10(%rsp),%r13\n    0.00 :   130b7f: mov    0x18(%rsp),%r14\n    0.00 :   130b84: mov    0x20(%rsp),%r15\n    0.00 :   130b89: add    $0x30,%rsp\n    0.00 :   130b8d: mov    %rbp,%rsp\n    0.00 :   130b90: pop    %rbp\n    0.00 :   130b91: ret\n    0.00 :   130b92: mov    %r12,%rdi\n    0.00 :   130b95: call   12e1e0 <foster_release_l35>\n    0.00 :   130b9a: mov    %r14,%rdi\n    0.00 :   130b9d: call   12eb60 <foster_release_l120>\n    0.00 :   130ba2: xor    %rax,%rax\n    0.00 :   130ba5: mov    (%rsp),%rbx\n    0.00 :   130ba9: mov    0x8(%rsp),%r12\n    0.00 :   130bae: mov    0x10(%rsp),%r13\n    0.00 :   130bb3: mov    0x18(%rsp),%r14\n    0.00 :   130bb8: mov    0x20(%rsp),%r15\n    0.00 :   130bbd: add    $0x30,%rsp\n    0.00 :   130bc1: mov    %rbp,%rsp\n    0.00 :   130bc4: pop    %rbp\n    0.00 :   130bc5: ret\n    0.00 :   130bc6: mov    %rdx,%rbx\n    0.00 :   130bc9: mov    %r12,%rdi\n    0.00 :   130bcc: call   12e1e0 <foster_release_l35>\n    0.00 :   130bd1: mov    %rbx,%rdi\n    0.00 :   130bd4: call   12e0a0 <foster_release_l30>\n    0.00 :   130bd9: mov    %r14,%rdi\n    0.00 :   130bdc: call   12eb60 <foster_release_l120>\n    0.00 :   130be1: xor    %rax,%rax\n    0.00 :   130be4: mov    (%rsp),%rbx\n    0.00 :   130be8: mov    0x8(%rsp),%r12\n    0.00 :   130bed: mov    0x10(%rsp),%r13\n    0.00 :   130bf2: mov    0x18(%rsp),%r14\n    0.00 :   130bf7: mov    0x20(%rsp),%r15\n    0.00 :   130bfc: add    $0x30,%rsp\n    0.00 :   130c00: mov    %rbp,%rsp\n    0.00 :   130c03: pop    %rbp\n    0.00 :   130c04: ret\n    0.00 :   130c05: mov    $0x1,%edi\n    0.00 :   130c0a: xor    %rdx,%rdx\n    0.00 :   130c0d: mov    0xb75c(%rip),%rax        # 13c370 <_DYNAMIC+0x280>\n    0.00 :   130c14: mov    %rdx,%rsi\n    0.00 :   130c17: call   *%rax\n    0.00 :   130c19: mov    %r14,%rdi\n    0.00 :   130c1c: mov    %r14,%rdi\n    0.00 :   130c1f: call   12eb60 <foster_release_l120>\n    0.00 :   130c24: xor    %rax,%rax\n    0.00 :   130c27: mov    (%rsp),%rbx\n    0.00 :   130c2b: mov    0x8(%rsp),%r12\n    0.00 :   130c30: mov    0x10(%rsp),%r13\n    0.00 :   130c35: mov    0x18(%rsp),%r14\n    0.00 :   130c3a: mov    0x20(%rsp),%r15\n    0.00 :   130c3f: add    $0x30,%rsp\n    0.00 :   130c43: mov    %rbp,%rsp\n    0.00 :   130c46: pop    %rbp\n    0.00 :   130c47: ret\n    0.00 :   130c48: (bad)\n    0.00 :   130c49: mov    $0x0,%esp\n    0.00 :   130c4e: add    %al,(%rax)\n    0.00 :   130c50: add    (%rax),%eax\n    0.00 :   130c52: add    %al,(%rax)\n    0.00 :   130c54: add    %eax,(%rax)\n    0.00 :   130c56: .byte 0x0\n    0.00 :   130c57: .byte 0x80\n",
+    "fixed": "\tSource code & Disassembly of owned_update-foster for cpu-clock (1368 samples, percent: local period)\n--------------------------------------------------------------------------------------------------------------------\n         :\n         :\n         :\n         : 3      Disassembly of section .text:\n         :\n         : 5      0000000000130760 <foster_body_1411>:\n         : 6      foster_body_1411():\n    0.00 :   130760: push   %rbp\n    0.00 :   130761: mov    %rsp,%rbp\n    0.00 :   130764: sub    $0x40,%rsp\n    0.00 :   130768: mov    %rbx,0x10(%rsp)\n    0.00 :   13076d: mov    %r12,0x18(%rsp)\n    0.00 :   130772: mov    %r13,0x20(%rsp)\n    0.00 :   130777: mov    %r14,0x28(%rsp)\n    0.00 :   13077c: mov    %r15,0x30(%rsp)\n    0.00 :   130781: mov    %rdi,%rbx\n    0.00 :   130784: movzwq (%rsi),%rax\n    0.00 :   130788: test   %ax,%ax\n    0.00 :   13078b: jne    1309b2 <foster_body_1411+0x252>\n    0.00 :   130791: mov    %rbx,%rax\n    0.00 :   130794: mov    %rsi,%r13\n    0.00 :   130797: mov    0x28(%rax),%rdi\n    0.00 :   13079b: mov    %rax,%rbx\n    0.00 :   13079e: mov    $0x29,%eax\n    0.00 :   1307a3: add    0x20(%rdi),%rax\n    0.00 :   1307a7: mov    %rax,(%rsp)\n    0.00 :   1307ab: seto   %r8b\n    0.00 :   1307af: nopl   (%rax)\n    0.00 :   1307b2: jo     130c12 <foster_body_1411+0x4b2>\n    0.00 :   1307b8: xor    %rdi,%rdi\n    0.00 :   1307bb: mov    0xbbbe(%rip),%r9        # 13c380 <_DYNAMIC+0x290>\n    0.00 :   1307c2: call   *%r9\n    0.00 :   1307c5: mov    %rax,%r12\n    0.00 :   1307c8: mov    $0x30,%edi\n    0.00 :   1307cd: mov    $0x8,%esi\n    0.00 :   1307d2: mov    0xbb77(%rip),%r9        # 13c350 <_DYNAMIC+0x260>\n    0.00 :   1307d9: call   *%r9\n    0.00 :   1307dc: mov    0xd125(%rip),%r9        # 13d908 <_DYNAMIC+0x1818>\n    0.00 :   1307e3: mov    %r9,(%rax)\n    0.00 :   1307e6: movq   $0x1,0x8(%rax)\n    0.00 :   1307ee: movl   $0x0,0x10(%rax)\n    0.00 :   1307f5: movb   $0x1,0x18(%rax)\n    0.00 :   1307f9: movb   $0x1,0x19(%rax)\n    0.00 :   1307fd: mov    %r12,%rdi\n    0.00 :   130800: test   %rdi,%rdi\n    0.00 :   130803: je     130813 <foster_body_1411+0xb3>\n    0.00 :   130809: mov    $0x1,%ecx\n    0.00 :   13080e: lock add %rcx,0x8(%rdi)\n    0.00 :   130813: mov    %rdi,0x20(%rax)\n    0.00 :   130817: mov    (%rsp),%rcx\n    0.00 :   13081b: mov    %rcx,0x28(%rax)\n    0.00 :   13081f: mov    %rax,%r14\n    0.00 :   130822: movzbq 0x1(%r13),%rax\n    0.00 :   130827: test   %al,%al\n    0.00 :   130829: jne    130bd2 <foster_body_1411+0x472>\n    0.00 :   13082f: test   %rdi,%rdi\n    0.00 :   130832: je     13085b <foster_body_1411+0xfb>\n    0.00 :   130838: mov    $0x1,%eax\n    0.00 :   13083d: neg    %rax\n    0.00 :   130840: lock xadd %rax,0x8(%rdi)\n    0.00 :   130846: mov    %rdi,%r12\n    0.00 :   130849: cmp    $0x1,%rax\n    0.00 :   13084d: jne    13085b <foster_body_1411+0xfb>\n    0.00 :   130853: mov    %r12,%rdi\n    0.00 :   130856: call   1283e0 <foster_drop_l30>\n    0.00 :   13085b: xor    %r12,%r12\n    0.00 :   13085e: mov    %r12,%r15\n    2.78 :   130861: movzwq 0x0(%r13),%rax\n    0.00 :   130866: test   %ax,%ax\n    3.51 :   130869: jne    1309f7 <foster_body_1411+0x297>\n    0.00 :   13086f: cmp    $0x1312d00,%r12\n    0.22 :   130876: jge    130915 <foster_body_1411+0x1b5>\n    0.00 :   13087c: movzwq 0x0(%r13),%rax\n    0.00 :   130881: test   %ax,%ax\n    0.00 :   130884: jne    130a15 <foster_body_1411+0x2b5>\n    0.00 :   13088a: movzwq 0x0(%r13),%rax\n    0.00 :   13088f: test   %ax,%ax\n    0.66 :   130892: jne    130a33 <foster_body_1411+0x2d3>\n    0.00 :   130898: mov    (%rsp),%rax\n    2.70 :   13089c: imulq  0x3b5(%rip)        # 130c58 <foster_body_1411+0x4f8>\n    3.36 :   1308a3: mov    %rax,%rcx\n    0.07 :   1308a6: nopl   0x0(%rax,%rax,1)\n    0.00 :   1308ab: jo     130ac3 <foster_body_1411+0x363>\n    1.97 :   1308b1: mov    %rcx,%rsi\n    0.00 :   1308b4: mov    %rsi,%rax\n    0.73 :   1308b7: imulq  0x3a2(%rip)        # 130c60 <foster_body_1411+0x500>\n   10.09 :   1308be: lea    (%rdx,%rsi,1),%rax\n    7.97 :   1308c2: sar    $0x1e,%rax\n    6.80 :   1308c6: mov    %rax,%rcx\n    0.00 :   1308c9: shr    $0x3f,%rcx\n    9.36 :   1308cd: add    %rax,%rcx\n    7.09 :   1308d0: imul   $0x7fffffff,%rcx,%rcx\n   11.92 :   1308d7: sub    %rcx,%rsi\n   11.99 :   1308da: mov    %r14,%rax\n    0.00 :   1308dd: mov    %rsi,0x28(%rax)\n    6.43 :   1308e1: movb   $0x1,0x19(%rax)\n    0.00 :   1308e5: mov    %r15,%rax\n    0.00 :   1308e8: add    %rsi,%rax\n    1.24 :   1308eb: mov    %rax,%r15\n    0.00 :   1308ee: seto   %dil\n    8.11 :   1308f2: nopl   (%rax)\n    0.00 :   1308f5: jo     130a7a <foster_body_1411+0x31a>\n    2.27 :   1308fb: add    $0x1,%r12\n    0.07 :   1308ff: seto   %r9b\n    0.00 :   130903: nopl   (%rax)\n    0.00 :   130906: jo     130a5d <foster_body_1411+0x2fd>\n    0.00 :   13090c: mov    %rsi,(%rsp)\n    0.66 :   130910: jmp    130861 <foster_body_1411+0x101>\n    0.00 :   130915: movzwq 0x0(%r13),%rcx\n    0.00 :   13091a: test   %cx,%cx\n    0.00 :   13091d: jne    130b44 <foster_body_1411+0x3e4>\n    0.00 :   130923: mov    %r14,%rax\n    0.00 :   130926: mov    %r14,%rdi\n    0.00 :   130929: mov    %r14,%rax\n    0.00 :   13092c: mov    %r14,%rdi\n    0.00 :   13092f: test   %rax,%rdi\n    0.00 :   130932: je     13095b <foster_body_1411+0x1fb>\n    0.00 :   130938: mov    $0x1,%ecx\n    0.00 :   13093d: neg    %rcx\n    0.00 :   130940: mov    %r14,%rdi\n    0.00 :   130943: lock xadd %rcx,0x8(%rdi)\n    0.00 :   130949: cmp    $0x1,%rcx\n    0.00 :   13094d: jne    13095b <foster_body_1411+0x1fb>\n    0.00 :   130953: mov    %r14,%rdi\n    0.00 :   130956: call   128610 <foster_drop_l35>\n    0.00 :   13095b: mov    %rbx,%rdi\n    0.00 :   13095e: mov    %rbx,%r9\n    0.00 :   130961: test   %r9,%rdi\n    0.00 :   130964: je     13098d <foster_body_1411+0x22d>\n    0.00 :   13096a: mov    $0x1,%ecx\n    0.00 :   13096f: neg    %rcx\n    0.00 :   130972: mov    %rbx,%rdi\n    0.00 :   130975: lock xadd %rcx,0x8(%rdi)\n    0.00 :   13097b: cmp    $0x1,%rcx\n    0.00 :   13097f: jne    13098d <foster_body_1411+0x22d>\n    0.00 :   130985: mov    %rbx,%rdi\n    0.00 :   130988: call   129440 <foster_drop_l120>\n    0.00 :   13098d: mov    %r15,%rax\n    0.00 :   130990: mov    0x10(%rsp),%rbx\n    0.00 :   130995: mov    0x18(%rsp),%r12\n    0.00 :   13099a: mov    0x20(%rsp),%r13\n    0.00 :   13099f: mov    0x28(%rsp),%r14\n    0.00 :   1309a4: mov    0x30(%rsp),%r15\n    0.00 :   1309a9: add    $0x40,%rsp\n    0.00 :   1309ad: mov    %rbp,%rsp\n    0.00 :   1309b0: pop    %rbp\n    0.00 :   1309b1: ret\n    0.00 :   1309b2: movzbq 0x1(%rsi),%rax\n    0.00 :   1309b7: mov    %rsi,%r12\n    0.00 :   1309ba: test   %al,%al\n    0.00 :   1309bc: je     1309ca <foster_body_1411+0x26a>\n    0.00 :   1309c2: mov    %rbx,%rdi\n    0.00 :   1309c5: jmp    130c29 <foster_body_1411+0x4c9>\n    0.00 :   1309ca: mov    0xb9a7(%rip),%rsi        # 13c378 <_DYNAMIC+0x288>\n    0.00 :   1309d1: mov    %r12,%rdi\n    0.00 :   1309d4: call   *%rsi\n    0.00 :   1309d6: mov    %r12,%r13\n    0.00 :   1309d9: movzbq 0x1(%r13),%rsi\n    0.00 :   1309de: test   %sil,%sil\n    0.00 :   1309e1: je     1309ef <foster_body_1411+0x28f>\n    0.00 :   1309e7: mov    %rbx,%rdi\n    0.00 :   1309ea: jmp    130c29 <foster_body_1411+0x4c9>\n    0.00 :   1309ef: mov    %rbx,%rax\n    0.00 :   1309f2: jmp    130797 <foster_body_1411+0x37>\n    0.00 :   1309f7: mov    0xb97a(%rip),%rax        # 13c378 <_DYNAMIC+0x288>\n    0.00 :   1309fe: mov    %r13,%rdi\n    0.00 :   130a01: call   *%rax\n    0.00 :   130a03: movzbq 0x1(%r13),%rax\n    0.00 :   130a08: test   %al,%al\n    0.00 :   130a0a: jne    130b9d <foster_body_1411+0x43d>\n    0.00 :   130a10: jmp    13086f <foster_body_1411+0x10f>\n    0.00 :   130a15: mov    0xb95c(%rip),%rax        # 13c378 <_DYNAMIC+0x288>\n    0.00 :   130a1c: mov    %r13,%rdi\n    0.00 :   130a1f: call   *%rax\n    0.00 :   130a21: movzbq 0x1(%r13),%rax\n    0.00 :   130a26: test   %al,%al\n    0.00 :   130a28: jne    130b0f <foster_body_1411+0x3af>\n    0.00 :   130a2e: jmp    13088a <foster_body_1411+0x12a>\n    0.00 :   130a33: mov    0xb93e(%rip),%rax        # 13c378 <_DYNAMIC+0x288>\n    0.00 :   130a3a: mov    %r13,%rdi\n    0.00 :   130a3d: call   *%rax\n    0.00 :   130a3f: movzbq 0x1(%r13),%rax\n    0.00 :   130a44: test   %al,%al\n    0.00 :   130a46: je     130a54 <foster_body_1411+0x2f4>\n    0.00 :   130a4c: mov    %r14,%rdi\n    0.00 :   130a4f: jmp    130ada <foster_body_1411+0x37a>\n    0.00 :   130a54: mov    (%rsp),%rax\n    0.00 :   130a58: jmp    13089c <foster_body_1411+0x13c>\n    0.00 :   130a5d: mov    $0x1,%edi\n    0.00 :   130a62: xor    %rdx,%rdx\n    0.00 :   130a65: mov    0xb904(%rip),%r11        # 13c370 <_DYNAMIC+0x280>\n    0.00 :   130a6c: mov    %rdx,%rsi\n    0.00 :   130a6f: call   *%r11\n    0.00 :   130a72: mov    %r14,%rdi\n    0.00 :   130a75: jmp    130a91 <foster_body_1411+0x331>\n    0.00 :   130a7a: mov    $0x1,%edi\n    0.00 :   130a7f: xor    %rdx,%rdx\n    0.00 :   130a82: mov    0xb8e7(%rip),%rax        # 13c370 <_DYNAMIC+0x280>\n    0.00 :   130a89: mov    %rdx,%rsi\n    0.00 :   130a8c: call   *%rax\n    0.00 :   130a8e: mov    %r14,%rdi\n    0.00 :   130a91: call   12e1e0 <foster_release_l35>\n    0.00 :   130a96: mov    %rbx,%rdi\n    0.00 :   130a99: call   12eb60 <foster_release_l120>\n    0.00 :   130a9e: xor    %rax,%rax\n    0.00 :   130aa1: mov    0x10(%rsp),%rbx\n    0.00 :   130aa6: mov    0x18(%rsp),%r12\n    0.00 :   130aab: mov    0x20(%rsp),%r13\n    0.00 :   130ab0: mov    0x28(%rsp),%r14\n    0.00 :   130ab5: mov    0x30(%rsp),%r15\n    0.00 :   130aba: add    $0x40,%rsp\n    0.00 :   130abe: mov    %rbp,%rsp\n    0.00 :   130ac1: pop    %rbp\n    0.00 :   130ac2: ret\n    0.00 :   130ac3: mov    $0x1,%edi\n    0.00 :   130ac8: xor    %rdx,%rdx\n    0.00 :   130acb: mov    0xb89e(%rip),%rax        # 13c370 <_DYNAMIC+0x280>\n    0.00 :   130ad2: mov    %rdx,%rsi\n    0.00 :   130ad5: call   *%rax\n    0.00 :   130ad7: mov    %r14,%rdi\n    0.00 :   130ada: mov    %r14,%rdi\n    0.00 :   130add: call   12e1e0 <foster_release_l35>\n    0.00 :   130ae2: mov    %rbx,%rdi\n    0.00 :   130ae5: call   12eb60 <foster_release_l120>\n    0.00 :   130aea: xor    %rax,%rax\n    0.00 :   130aed: mov    0x10(%rsp),%rbx\n    0.00 :   130af2: mov    0x18(%rsp),%r12\n    0.00 :   130af7: mov    0x20(%rsp),%r13\n    0.00 :   130afc: mov    0x28(%rsp),%r14\n    0.00 :   130b01: mov    0x30(%rsp),%r15\n    0.00 :   130b06: add    $0x40,%rsp\n    0.00 :   130b0a: mov    %rbp,%rsp\n    0.00 :   130b0d: pop    %rbp\n    0.00 :   130b0e: ret\n    0.00 :   130b0f: mov    %r14,%rdi\n    0.00 :   130b12: call   12e1e0 <foster_release_l35>\n    0.00 :   130b17: mov    %rbx,%rdi\n    0.00 :   130b1a: call   12eb60 <foster_release_l120>\n    0.00 :   130b1f: xor    %rax,%rax\n    0.00 :   130b22: mov    0x10(%rsp),%rbx\n    0.00 :   130b27: mov    0x18(%rsp),%r12\n    0.00 :   130b2c: mov    0x20(%rsp),%r13\n    0.00 :   130b31: mov    0x28(%rsp),%r14\n    0.00 :   130b36: mov    0x30(%rsp),%r15\n    0.00 :   130b3b: add    $0x40,%rsp\n    0.00 :   130b3f: mov    %rbp,%rsp\n    0.00 :   130b42: pop    %rbp\n    0.00 :   130b43: ret\n    0.00 :   130b44: mov    0xb82d(%rip),%rcx        # 13c378 <_DYNAMIC+0x288>\n    0.00 :   130b4b: mov    %r13,%rdi\n    0.00 :   130b4e: call   *%rcx\n    0.00 :   130b50: movzbq 0x1(%r13),%rax\n    0.00 :   130b55: test   %al,%al\n    0.00 :   130b57: jne    130b68 <foster_body_1411+0x408>\n    0.00 :   130b5d: mov    %r14,%rax\n    0.00 :   130b60: mov    %r14,%rdi\n    0.00 :   130b63: jmp    130929 <foster_body_1411+0x1c9>\n    0.00 :   130b68: mov    %r14,%rdi\n    0.00 :   130b6b: call   12e1e0 <foster_release_l35>\n    0.00 :   130b70: mov    %rbx,%rdi\n    0.00 :   130b73: call   12eb60 <foster_release_l120>\n    0.00 :   130b78: xor    %rax,%rax\n    0.00 :   130b7b: mov    0x10(%rsp),%rbx\n    0.00 :   130b80: mov    0x18(%rsp),%r12\n    0.00 :   130b85: mov    0x20(%rsp),%r13\n    0.00 :   130b8a: mov    0x28(%rsp),%r14\n    0.00 :   130b8f: mov    0x30(%rsp),%r15\n    0.00 :   130b94: add    $0x40,%rsp\n    0.00 :   130b98: mov    %rbp,%rsp\n    0.00 :   130b9b: pop    %rbp\n    0.00 :   130b9c: ret\n    0.00 :   130b9d: mov    %r14,%rdi\n    0.00 :   130ba0: call   12e1e0 <foster_release_l35>\n    0.00 :   130ba5: mov    %rbx,%rdi\n    0.00 :   130ba8: call   12eb60 <foster_release_l120>\n    0.00 :   130bad: xor    %rax,%rax\n    0.00 :   130bb0: mov    0x10(%rsp),%rbx\n    0.00 :   130bb5: mov    0x18(%rsp),%r12\n    0.00 :   130bba: mov    0x20(%rsp),%r13\n    0.00 :   130bbf: mov    0x28(%rsp),%r14\n    0.00 :   130bc4: mov    0x30(%rsp),%r15\n    0.00 :   130bc9: add    $0x40,%rsp\n    0.00 :   130bcd: mov    %rbp,%rsp\n    0.00 :   130bd0: pop    %rbp\n    0.00 :   130bd1: ret\n    0.00 :   130bd2: mov    %rdi,%r12\n    0.00 :   130bd5: mov    %r14,%rdi\n    0.00 :   130bd8: call   12e1e0 <foster_release_l35>\n    0.00 :   130bdd: mov    %r12,%rdi\n    0.00 :   130be0: call   12e0a0 <foster_release_l30>\n    0.00 :   130be5: mov    %rbx,%rdi\n    0.00 :   130be8: call   12eb60 <foster_release_l120>\n    0.00 :   130bed: xor    %rax,%rax\n    0.00 :   130bf0: mov    0x10(%rsp),%rbx\n    0.00 :   130bf5: mov    0x18(%rsp),%r12\n    0.00 :   130bfa: mov    0x20(%rsp),%r13\n    0.00 :   130bff: mov    0x28(%rsp),%r14\n    0.00 :   130c04: mov    0x30(%rsp),%r15\n    0.00 :   130c09: add    $0x40,%rsp\n    0.00 :   130c0d: mov    %rbp,%rsp\n    0.00 :   130c10: pop    %rbp\n    0.00 :   130c11: ret\n    0.00 :   130c12: mov    $0x1,%edi\n    0.00 :   130c17: xor    %rdx,%rdx\n    0.00 :   130c1a: mov    0xb74f(%rip),%rax        # 13c370 <_DYNAMIC+0x280>\n    0.00 :   130c21: mov    %rdx,%rsi\n    0.00 :   130c24: call   *%rax\n    0.00 :   130c26: mov    %rbx,%rdi\n    0.00 :   130c29: mov    %rbx,%rdi\n    0.00 :   130c2c: call   12eb60 <foster_release_l120>\n    0.00 :   130c31: xor    %rax,%rax\n    0.00 :   130c34: mov    0x10(%rsp),%rbx\n    0.00 :   130c39: mov    0x18(%rsp),%r12\n    0.00 :   130c3e: mov    0x20(%rsp),%r13\n    0.00 :   130c43: mov    0x28(%rsp),%r14\n    0.00 :   130c48: mov    0x30(%rsp),%r15\n    0.00 :   130c4d: add    $0x40,%rsp\n    0.00 :   130c51: mov    %rbp,%rsp\n    0.00 :   130c54: pop    %rbp\n    0.00 :   130c55: ret\n    0.00 :   130c56: add    %al,(%rax)\n    0.00 :   130c58: (bad)\n    0.00 :   130c59: mov    $0x0,%esp\n    0.00 :   130c5e: add    %al,(%rax)\n    0.00 :   130c60: add    (%rax),%eax\n    0.00 :   130c62: add    %al,(%rax)\n    0.00 :   130c64: add    %eax,(%rax)\n    0.00 :   130c66: .byte 0x0\n    0.00 :   130c67: .byte 0x80\n",
+    "rust": "\tSource code & Disassembly of owned_update-rust for cpu-clock (1204 samples, percent: local period)\n------------------------------------------------------------------------------------------------------------------\n         :\n         :\n         :\n         : 3     Disassembly of section .text:\n         :\n         : 5     00000000000141d0 <cross_bench::main>:\n         : 6     cross_bench::main:\n    0.00 :   141d0:  push   %rbp\n    0.00 :   141d1:  push   %r15\n    0.00 :   141d3:  push   %r14\n    0.00 :   141d5:  push   %r13\n    0.00 :   141d7:  push   %r12\n    0.00 :   141d9:  push   %rbx\n    0.00 :   141da:  sub    $0x28,%rsp\n    0.00 :   141de:  lea    0x8(%rsp),%rdi\n    0.00 :   141e3:  call   *0x4095f(%rip)        # 54b48 <_DYNAMIC+0x230>\n    0.00 :   141e9:  mov    0x10(%rsp),%r14\n    0.00 :   141ee:  mov    0x20(%rsp),%r15\n    0.00 :   141f3:  mov    %r15,%rax\n    0.00 :   141f6:  sub    %r14,%rax\n    0.00 :   141f9:  movabs $0xaaaaaaaaaaaaaaab,%rcx\n    0.00 :   14203:  mul    %rcx\n    0.00 :   14206:  mov    %rdx,%rbx\n    0.00 :   14209:  shr    $0x4,%rbx\n    0.00 :   1420d:  cmp    %r14,%r15\n    0.00 :   14210:  je     14251 <cross_bench::main+0x81>\n    0.00 :   14212:  lea    0x8(%r14),%r12\n    0.00 :   14216:  mov    0x40933(%rip),%r13        # 54b50 <_DYNAMIC+0x238>\n    0.00 :   1421d:  mov    %rbx,%rbp\n    0.00 :   14220:  jmp    14239 <cross_bench::main+0x69>\n    0.00 :   14222:  data16 data16 data16 data16 cs nopw 0x0(%rax,%rax,1)\n    0.00 :   14230:  add    $0x18,%r12\n    0.00 :   14234:  dec    %rbp\n    0.00 :   14237:  je     14251 <cross_bench::main+0x81>\n    0.00 :   14239:  mov    -0x8(%r12),%rsi\n    0.00 :   1423e:  test   %rsi,%rsi\n    0.00 :   14241:  je     14230 <cross_bench::main+0x60>\n    0.00 :   14243:  mov    (%r12),%rdi\n    0.00 :   14247:  mov    $0x1,%edx\n    0.00 :   1424c:  call   *%r13\n    0.00 :   1424f:  jmp    14230 <cross_bench::main+0x60>\n    0.00 :   14251:  mov    0x18(%rsp),%rax\n    0.00 :   14256:  test   %rax,%rax\n    0.00 :   14259:  je     14273 <cross_bench::main+0xa3>\n    0.00 :   1425b:  mov    0x8(%rsp),%rdi\n    0.00 :   14260:  shl    $0x3,%rax\n    0.00 :   14264:  lea    (%rax,%rax,2),%rsi\n    0.00 :   14268:  mov    $0x8,%edx\n    0.00 :   1426d:  call   *0x408dd(%rip)        # 54b50 <_DYNAMIC+0x238>\n    0.00 :   14273:  cmp    %r14,%r15\n    0.00 :   14276:  je     1439f <cross_bench::main+0x1cf>\n    0.00 :   1427c:  call   *0x408d6(%rip)        # 54b58 <_DYNAMIC+0x240>\n    0.00 :   14282:  mov    $0x5,%r14d\n    0.00 :   14288:  mov    $0x5,%edi\n    0.00 :   1428d:  mov    $0x1,%esi\n    0.00 :   14292:  call   *0x408c8(%rip)        # 54b60 <_DYNAMIC+0x248>\n    0.00 :   14298:  xor    %ecx,%ecx\n    0.00 :   1429a:  test   %rax,%rax\n    0.00 :   1429d:  setne  %dl\n    0.00 :   142a0:  cmovne %rax,%r14\n    0.00 :   142a4:  je     1436d <cross_bench::main+0x19d>\n    0.00 :   142aa:  mov    %dl,%cl\n    0.00 :   142ac:  lea    0x1(,%rcx,4),%r15\n    0.00 :   142b4:  add    $0x28,%rbx\n    0.00 :   142b8:  movb   $0x64,0x4(%rax)\n    0.00 :   142bc:  movl   $0x656e776f,(%rax)\n    0.00 :   142c2:  mov    $0x1312d00,%esi\n    0.00 :   142c7:  xor    %r8d,%r8d\n    0.00 :   142ca:  movabs $0x8000000100000003,%rdi\n    0.00 :   142d4:  data16 data16 cs nopw 0x0(%rax,%rax,1)\n    0.00 :   142e0:  imul   $0xbc8f,%rbx,%rcx\n    3.65 :   142e7:  jo     1437d <cross_bench::main+0x1ad>\n   13.21 :   142ed:  mov    %rcx,%rax\n    0.00 :   142f0:  imul   %rdi\n   14.87 :   142f3:  mov    %rdx,%rbx\n    0.00 :   142f6:  add    %rcx,%rbx\n   11.54 :   142f9:  mov    %rbx,%rax\n    0.00 :   142fc:  shr    $0x3f,%rax\n    7.06 :   14300:  sar    $0x1e,%rbx\n    5.40 :   14304:  add    %rax,%rbx\n    4.49 :   14307:  mov    %rbx,%rax\n    0.00 :   1430a:  shl    $0x1f,%rax\n    6.81 :   1430e:  sub    %rax,%rbx\n    5.40 :   14311:  add    %rcx,%rbx\n   11.46 :   14314:  mov    %r8,%rax\n    0.00 :   14317:  add    %rbx,%rax\n    1.83 :   1431a:  jo     1438c <cross_bench::main+0x1bc>\n   14.29 :   1431c:  mov    %rax,%r8\n    0.00 :   1431f:  dec    %esi\n    0.00 :   14321:  jne    142e0 <cross_bench::main+0x110>\n    0.00 :   14323:  mov    %rax,(%rsp)\n    0.00 :   14327:  mov    %rsp,%rax\n    0.00 :   1432a:  mov    %rax,0x8(%rsp)\n    0.00 :   1432f:  mov    0x40832(%rip),%rax        # 54b68 <_DYNAMIC+0x250>\n    0.00 :   14336:  mov    %rax,0x10(%rsp)\n    0.00 :   1433b:  lea    -0xc91a(%rip),%rdi        # 7a28 <GCC_except_table141+0xb4>\n    0.00 :   14342:  lea    0x8(%rsp),%rsi\n    0.00 :   14347:  call   *0x40823(%rip)        # 54b70 <_DYNAMIC+0x258>\n    0.00 :   1434d:  mov    $0x1,%edx\n    0.00 :   14352:  mov    %r14,%rdi\n    0.00 :   14355:  mov    %r15,%rsi\n    0.00 :   14358:  call   *0x407f2(%rip)        # 54b50 <_DYNAMIC+0x238>\n    0.00 :   1435e:  add    $0x28,%rsp\n    0.00 :   14362:  pop    %rbx\n    0.00 :   14363:  pop    %r12\n    0.00 :   14365:  pop    %r13\n    0.00 :   14367:  pop    %r14\n    0.00 :   14369:  pop    %r15\n    0.00 :   1436b:  pop    %rbp\n    0.00 :   1436c:  ret\n    0.00 :   1436d:  mov    $0x1,%edi\n    0.00 :   14372:  mov    $0x5,%esi\n    0.00 :   14377:  call   *0x407fb(%rip)        # 54b78 <_DYNAMIC+0x260>\n    0.00 :   1437d:  lea    0x3e8b4(%rip),%rdi        # 52c38 <__frame_dummy_init_array_entry+0x38>\n    0.00 :   14384:  call   *0x407f6(%rip)        # 54b80 <_DYNAMIC+0x268>\n    0.00 :   1438a:  jmp    1439d <cross_bench::main+0x1cd>\n    0.00 :   1438c:  mov    %r8,(%rsp)\n    0.00 :   14390:  lea    0x3e889(%rip),%rdi        # 52c20 <__frame_dummy_init_array_entry+0x20>\n    0.00 :   14397:  call   *0x407eb(%rip)        # 54b88 <_DYNAMIC+0x270>\n    0.00 :   1439d:  ud2\n    0.00 :   1439f:  lea    0x3e862(%rip),%rdi        # 52c08 <__frame_dummy_init_array_entry+0x8>\n    0.00 :   143a6:  call   *0x407e4(%rip)        # 54b90 <_DYNAMIC+0x278>\n    0.00 :   143ac:  jmp    143ae <cross_bench::main+0x1de>\n    0.00 :   143ae:  mov    %rax,%rbx\n    0.00 :   143b1:  mov    $0x1,%edx\n    0.00 :   143b6:  mov    %r14,%rdi\n    0.00 :   143b9:  mov    %r15,%rsi\n    0.00 :   143bc:  call   *0x4078e(%rip)        # 54b50 <_DYNAMIC+0x238>\n    0.00 :   143c2:  mov    %rbx,%rdi\n    0.00 :   143c5:  call   51bc0 <_Unwind_Resume@plt>\n",
+    "swift": "\tSource code & Disassembly of owned_update-swift for cpu-clock (1273 samples, percent: local period)\n-------------------------------------------------------------------------------------------------------------------\n         :\n         :\n         :\n         : 3   Disassembly of section .text:\n         :\n         : 5   0000000000000da0 <main>:\n         : 6   main():\n    0.00 :   da0:    push   %r14\n    0.00 :   da2:    push   %rbx\n    0.00 :   da3:    push   %rax\n    0.00 :   da4:    lea    0x23c5(%rip),%rdi        # 3170 <$ss23_ContiguousArrayStorageCyypGMd>\n    0.00 :   dab:    lea    0x106(%rip),%rsi        # eb8 <$ss23_ContiguousArrayStorageCyypGMR>\n    0.00 :   db2:    call   d60 <__swift_instantiateConcreteTypeFromMangledNameV2>\n    0.00 :   db7:    mov    $0x40,%esi\n    0.00 :   dbc:    mov    $0x7,%edx\n    0.00 :   dc1:    mov    %rax,%rdi\n    0.00 :   dc4:    call   a00 <swift_allocObject@plt>\n    0.00 :   dc9:    mov    %rax,%rbx\n    0.00 :   dcc:    movq   $0x1,0x10(%rax)\n    0.00 :   dd4:    movq   $0x2,0x18(%rax)\n    0.00 :   ddc:    call   a10 <$ss11CommandLineO9argumentsSaySSGvgZ@plt>\n    0.00 :   de1:    mov    0x10(%rax),%r14\n    0.00 :   de5:    mov    %rax,%rdi\n    0.00 :   de8:    call   a20 <swift_release@plt>\n    0.00 :   ded:    mov    %r14,%rdx\n    0.00 :   df0:    add    $0x28,%rdx\n    0.00 :   df4:    jo     e9a <main+0xfa>\n    0.00 :   dfa:    mov    $0x1312d00,%esi\n    0.00 :   dff:    xor    %r14d,%r14d\n    0.00 :   e02:    movabs $0x8000000100000003,%rdi\n    0.00 :   e0c:    nopl   0x0(%rax)\n    0.00 :   e10:    imul   $0xbc8f,%rdx,%rcx\n    0.94 :   e17:    jo     e96 <main+0xf6>\n   15.16 :   e19:    mov    %rcx,%rax\n    0.00 :   e1c:    imul   %rdi\n   15.32 :   e1f:    add    %rcx,%rdx\n   10.13 :   e22:    mov    %rdx,%rax\n    0.00 :   e25:    shr    $0x3f,%rax\n    7.93 :   e29:    sar    $0x1e,%rdx\n    5.18 :   e2d:    add    %rax,%rdx\n    6.99 :   e30:    mov    %rdx,%rax\n    0.08 :   e33:    shl    $0x1f,%rax\n    6.36 :   e37:    sub    %rax,%rdx\n    3.22 :   e3a:    add    %rcx,%rdx\n   10.53 :   e3d:    add    %rdx,%r14\n    9.51 :   e40:    jo     e98 <main+0xf8>\n    8.64 :   e42:    dec    %rsi\n    0.00 :   e45:    jne    e10 <main+0x70>\n    0.00 :   e47:    movabs $0xe500000000000000,%rdi\n    0.00 :   e51:    call   a30 <swift_bridgeObjectRelease@plt>\n    0.00 :   e56:    mov    0x2183(%rip),%rax        # 2fe0 <$ss5Int64VN>\n    0.00 :   e5d:    mov    %rax,0x38(%rbx)\n    0.00 :   e61:    mov    %r14,0x20(%rbx)\n    0.00 :   e65:    movabs $0xe100000000000000,%rdx\n    0.00 :   e6f:    mov    $0x20,%esi\n    0.00 :   e74:    mov    $0xa,%ecx\n    0.00 :   e79:    mov    %rbx,%rdi\n    0.00 :   e7c:    mov    %rdx,%r8\n    0.00 :   e7f:    call   a40 <$ss5print_9separator10terminatoryypd_S2StF@plt>\n    0.00 :   e84:    mov    %rbx,%rdi\n    0.00 :   e87:    call   a20 <swift_release@plt>\n    0.00 :   e8c:    xor    %eax,%eax\n    0.00 :   e8e:    add    $0x8,%rsp\n    0.00 :   e92:    pop    %rbx\n    0.00 :   e93:    pop    %r14\n    0.00 :   e95:    ret\n    0.00 :   e96:    ud2\n    0.00 :   e98:    ud2\n    0.00 :   e9a:    ud2\n"
+  },
+  "assembly": {
+    "baseline": {
+      "loopStart": "0x130859",
+      "loopEnd": "0x130908",
+      "fieldReads": 2,
+      "fieldStores": 1,
+      "initializationStores": 1,
+      "pollLoads": 3,
+      "overflowBranches": 3,
+      "calls": 0,
+      "instructions": [
+        "movzwq 0x0(%r13),%rax",
+        "test   %ax,%ax",
+        "jne    1309ee <foster_body_1411+0x28e>",
+        "cmp    $0x1312d00,%rbx",
+        "jge    13090d <foster_body_1411+0x1ad>",
+        "movzwq 0x0(%r13),%rax",
+        "test   %ax,%ax",
+        "jne    130a0c <foster_body_1411+0x2ac>",
+        "movzwq 0x0(%r13),%rax",
+        "test   %ax,%ax",
+        "jne    130a2a <foster_body_1411+0x2ca>",
+        "mov    %r12,%rcx",
+        "mov    0x28(%rcx),%rax",
+        "imulq  0x3aa(%rip)        # 130c48 <foster_body_1411+0x4e8>",
+        "mov    %rax,%rdx",
+        "nopl   0x0(%rax,%rax,1)",
+        "jo     130ab8 <foster_body_1411+0x358>",
+        "mov    %rdx,%rdi",
+        "mov    %rdi,%rax",
+        "imulq  0x397(%rip)        # 130c50 <foster_body_1411+0x4f0>",
+        "lea    (%rdx,%rdi,1),%rax",
+        "sar    $0x1e,%rax",
+        "mov    %rax,%rdx",
+        "shr    $0x3f,%rdx",
+        "add    %rax,%rdx",
+        "imul   $0x7fffffff,%rdx,%rsi",
+        "sub    %rsi,%rdi",
+        "mov    %rdi,0x28(%rcx)",
+        "movb   $0x1,0x19(%rcx)",
+        "mov    %r15,%rax",
+        "add    0x28(%rcx),%rax",
+        "mov    %rcx,%r12",
+        "mov    %rax,%r15",
+        "seto   %dil",
+        "nopl   (%rax)",
+        "jo     130a70 <foster_body_1411+0x310>",
+        "add    $0x1,%rbx",
+        "seto   %r9b",
+        "nopl   (%rax)",
+        "jo     130a53 <foster_body_1411+0x2f3>",
+        "jmp    130859 <foster_body_1411+0xf9>"
+      ]
+    },
+    "fixed": {
+      "loopStart": "0x130861",
+      "loopEnd": "0x130910",
+      "fieldReads": 0,
+      "fieldStores": 1,
+      "initializationStores": 1,
+      "pollLoads": 3,
+      "overflowBranches": 3,
+      "calls": 0,
+      "instructions": [
+        "movzwq 0x0(%r13),%rax",
+        "test   %ax,%ax",
+        "jne    1309f7 <foster_body_1411+0x297>",
+        "cmp    $0x1312d00,%r12",
+        "jge    130915 <foster_body_1411+0x1b5>",
+        "movzwq 0x0(%r13),%rax",
+        "test   %ax,%ax",
+        "jne    130a15 <foster_body_1411+0x2b5>",
+        "movzwq 0x0(%r13),%rax",
+        "test   %ax,%ax",
+        "jne    130a33 <foster_body_1411+0x2d3>",
+        "mov    (%rsp),%rax",
+        "imulq  0x3b5(%rip)        # 130c58 <foster_body_1411+0x4f8>",
+        "mov    %rax,%rcx",
+        "nopl   0x0(%rax,%rax,1)",
+        "jo     130ac3 <foster_body_1411+0x363>",
+        "mov    %rcx,%rsi",
+        "mov    %rsi,%rax",
+        "imulq  0x3a2(%rip)        # 130c60 <foster_body_1411+0x500>",
+        "lea    (%rdx,%rsi,1),%rax",
+        "sar    $0x1e,%rax",
+        "mov    %rax,%rcx",
+        "shr    $0x3f,%rcx",
+        "add    %rax,%rcx",
+        "imul   $0x7fffffff,%rcx,%rcx",
+        "sub    %rcx,%rsi",
+        "mov    %r14,%rax",
+        "mov    %rsi,0x28(%rax)",
+        "movb   $0x1,0x19(%rax)",
+        "mov    %r15,%rax",
+        "add    %rsi,%rax",
+        "mov    %rax,%r15",
+        "seto   %dil",
+        "nopl   (%rax)",
+        "jo     130a7a <foster_body_1411+0x31a>",
+        "add    $0x1,%r12",
+        "seto   %r9b",
+        "nopl   (%rax)",
+        "jo     130a5d <foster_body_1411+0x2fd>",
+        "mov    %rsi,(%rsp)",
+        "jmp    130861 <foster_body_1411+0x101>"
+      ]
+    }
+  },
+  "assemblyMain": {
+    "baseline": "\n/home/jason/.cache/foster-cross-20261129/record-promotion-out/owned_update-baseline:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000130760 <foster_body_1411>:\n  130760:\t55                   \tpush   %rbp\n  130761:\t48 89 e5             \tmov    %rsp,%rbp\n  130764:\t48 83 ec 30          \tsub    $0x30,%rsp\n  130768:\t48 89 1c 24          \tmov    %rbx,(%rsp)\n  13076c:\t4c 89 64 24 08       \tmov    %r12,0x8(%rsp)\n  130771:\t4c 89 6c 24 10       \tmov    %r13,0x10(%rsp)\n  130776:\t4c 89 74 24 18       \tmov    %r14,0x18(%rsp)\n  13077b:\t4c 89 7c 24 20       \tmov    %r15,0x20(%rsp)\n  130780:\t49 89 fe             \tmov    %rdi,%r14\n  130783:\t48 0f b7 06          \tmovzwq (%rsi),%rax\n  130787:\t66 85 c0             \ttest   %ax,%ax\n  13078a:\t0f 85 19 02 00 00    \tjne    1309a9 <foster_body_1411+0x249>\n  130790:\t4c 89 f0             \tmov    %r14,%rax\n  130793:\t49 89 f5             \tmov    %rsi,%r13\n  130796:\t48 8b 78 28          \tmov    0x28(%rax),%rdi\n  13079a:\t49 89 c6             \tmov    %rax,%r14\n  13079d:\t41 bc 29 00 00 00    \tmov    $0x29,%r12d\n  1307a3:\t4c 03 67 20          \tadd    0x20(%rdi),%r12\n  1307a7:\t41 0f 90 c0          \tseto   %r8b\n  1307ab:\t0f 1f 00             \tnopl   (%rax)\n  1307ae:\t0f 80 51 04 00 00    \tjo     130c05 <foster_body_1411+0x4a5>\n  1307b4:\t48 33 ff             \txor    %rdi,%rdi\n  1307b7:\t4c 8b 0d c2 bb 00 00 \tmov    0xbbc2(%rip),%r9        # 13c380 <_DYNAMIC+0x290>\n  1307be:\t41 ff d1             \tcall   *%r9\n  1307c1:\t48 89 c3             \tmov    %rax,%rbx\n  1307c4:\tbf 30 00 00 00       \tmov    $0x30,%edi\n  1307c9:\tbe 08 00 00 00       \tmov    $0x8,%esi\n  1307ce:\t4c 8b 0d 7b bb 00 00 \tmov    0xbb7b(%rip),%r9        # 13c350 <_DYNAMIC+0x260>\n  1307d5:\t41 ff d1             \tcall   *%r9\n  1307d8:\t4c 8b 0d 29 d1 00 00 \tmov    0xd129(%rip),%r9        # 13d908 <_DYNAMIC+0x1818>\n  1307df:\t4c 89 08             \tmov    %r9,(%rax)\n  1307e2:\t48 c7 40 08 01 00 00 \tmovq   $0x1,0x8(%rax)\n  1307e9:\t00 \n  1307ea:\tc7 40 10 00 00 00 00 \tmovl   $0x0,0x10(%rax)\n  1307f1:\tc6 40 18 01          \tmovb   $0x1,0x18(%rax)\n  1307f5:\tc6 40 19 01          \tmovb   $0x1,0x19(%rax)\n  1307f9:\t48 89 da             \tmov    %rbx,%rdx\n  1307fc:\t48 85 d2             \ttest   %rdx,%rdx\n  1307ff:\t0f 84 0a 00 00 00    \tje     13080f <foster_body_1411+0xaf>\n  130805:\tb9 01 00 00 00       \tmov    $0x1,%ecx\n  13080a:\tf0 48 01 4a 08       \tlock add %rcx,0x8(%rdx)\n  13080f:\t48 89 50 20          \tmov    %rdx,0x20(%rax)\n  130813:\t4c 89 60 28          \tmov    %r12,0x28(%rax)\n  130817:\t49 89 c4             \tmov    %rax,%r12\n  13081a:\t49 0f b6 45 01       \tmovzbq 0x1(%r13),%rax\n  13081f:\t84 c0                \ttest   %al,%al\n  130821:\t0f 85 9f 03 00 00    \tjne    130bc6 <foster_body_1411+0x466>\n  130827:\t48 85 d2             \ttest   %rdx,%rdx\n  13082a:\t0f 84 23 00 00 00    \tje     130853 <foster_body_1411+0xf3>\n  130830:\tb8 01 00 00 00       \tmov    $0x1,%eax\n  130835:\t48 f7 d8             \tneg    %rax\n  130838:\tf0 48 0f c1 42 08    \tlock xadd %rax,0x8(%rdx)\n  13083e:\t48 89 d3             \tmov    %rdx,%rbx\n  130841:\t48 83 f8 01          \tcmp    $0x1,%rax\n  130845:\t0f 85 08 00 00 00    \tjne    130853 <foster_body_1411+0xf3>\n  13084b:\t48 89 df             \tmov    %rbx,%rdi\n  13084e:\te8 8d 7b ff ff       \tcall   1283e0 <foster_drop_l30>\n  130853:\t48 33 db             \txor    %rbx,%rbx\n  130856:\t49 89 df             \tmov    %rbx,%r15\n  130859:\t49 0f b7 45 00       \tmovzwq 0x0(%r13),%rax\n  13085e:\t66 85 c0             \ttest   %ax,%ax\n  130861:\t0f 85 87 01 00 00    \tjne    1309ee <foster_body_1411+0x28e>\n  130867:\t48 81 fb 00 2d 31 01 \tcmp    $0x1312d00,%rbx\n  13086e:\t0f 8d 99 00 00 00    \tjge    13090d <foster_body_1411+0x1ad>\n  130874:\t49 0f b7 45 00       \tmovzwq 0x0(%r13),%rax\n  130879:\t66 85 c0             \ttest   %ax,%ax\n  13087c:\t0f 85 8a 01 00 00    \tjne    130a0c <foster_body_1411+0x2ac>\n  130882:\t49 0f b7 45 00       \tmovzwq 0x0(%r13),%rax\n  130887:\t66 85 c0             \ttest   %ax,%ax\n  13088a:\t0f 85 9a 01 00 00    \tjne    130a2a <foster_body_1411+0x2ca>\n  130890:\t4c 89 e1             \tmov    %r12,%rcx\n  130893:\t48 8b 41 28          \tmov    0x28(%rcx),%rax\n  130897:\t48 f7 2d aa 03 00 00 \timulq  0x3aa(%rip)        # 130c48 <foster_body_1411+0x4e8>\n  13089e:\t48 89 c2             \tmov    %rax,%rdx\n  1308a1:\t0f 1f 44 00 00       \tnopl   0x0(%rax,%rax,1)\n  1308a6:\t0f 80 0c 02 00 00    \tjo     130ab8 <foster_body_1411+0x358>\n  1308ac:\t48 89 d7             \tmov    %rdx,%rdi\n  1308af:\t48 89 f8             \tmov    %rdi,%rax\n  1308b2:\t48 f7 2d 97 03 00 00 \timulq  0x397(%rip)        # 130c50 <foster_body_1411+0x4f0>\n  1308b9:\t48 8d 04 3a          \tlea    (%rdx,%rdi,1),%rax\n  1308bd:\t48 c1 f8 1e          \tsar    $0x1e,%rax\n  1308c1:\t48 89 c2             \tmov    %rax,%rdx\n  1308c4:\t48 c1 ea 3f          \tshr    $0x3f,%rdx\n  1308c8:\t48 03 d0             \tadd    %rax,%rdx\n  1308cb:\t48 69 f2 ff ff ff 7f \timul   $0x7fffffff,%rdx,%rsi\n  1308d2:\t48 2b fe             \tsub    %rsi,%rdi\n  1308d5:\t48 89 79 28          \tmov    %rdi,0x28(%rcx)\n  1308d9:\tc6 41 19 01          \tmovb   $0x1,0x19(%rcx)\n  1308dd:\t4c 89 f8             \tmov    %r15,%rax\n  1308e0:\t48 03 41 28          \tadd    0x28(%rcx),%rax\n  1308e4:\t49 89 cc             \tmov    %rcx,%r12\n  1308e7:\t49 89 c7             \tmov    %rax,%r15\n  1308ea:\t40 0f 90 c7          \tseto   %dil\n  1308ee:\t0f 1f 00             \tnopl   (%rax)\n  1308f1:\t0f 80 79 01 00 00    \tjo     130a70 <foster_body_1411+0x310>\n  1308f7:\t48 83 c3 01          \tadd    $0x1,%rbx\n  1308fb:\t41 0f 90 c1          \tseto   %r9b\n  1308ff:\t0f 1f 00             \tnopl   (%rax)\n  130902:\t0f 80 4b 01 00 00    \tjo     130a53 <foster_body_1411+0x2f3>\n  130908:\te9 4c ff ff ff       \tjmp    130859 <foster_body_1411+0xf9>\n  13090d:\t49 0f b7 4d 00       \tmovzwq 0x0(%r13),%rcx\n  130912:\t66 85 c9             \ttest   %cx,%cx\n  130915:\t0f 85 1f 02 00 00    \tjne    130b3a <foster_body_1411+0x3da>\n  13091b:\t4c 89 e7             \tmov    %r12,%rdi\n  13091e:\t4d 89 e2             \tmov    %r12,%r10\n  130921:\t4c 89 e7             \tmov    %r12,%rdi\n  130924:\t4d 89 e2             \tmov    %r12,%r10\n  130927:\t4c 85 d7             \ttest   %r10,%rdi\n  13092a:\t0f 84 23 00 00 00    \tje     130953 <foster_body_1411+0x1f3>\n  130930:\tb9 01 00 00 00       \tmov    $0x1,%ecx\n  130935:\t48 f7 d9             \tneg    %rcx\n  130938:\t4c 89 e7             \tmov    %r12,%rdi\n  13093b:\tf0 48 0f c1 4f 08    \tlock xadd %rcx,0x8(%rdi)\n  130941:\t48 83 f9 01          \tcmp    $0x1,%rcx\n  130945:\t0f 85 08 00 00 00    \tjne    130953 <foster_body_1411+0x1f3>\n  13094b:\t4c 89 e7             \tmov    %r12,%rdi\n  13094e:\te8 bd 7c ff ff       \tcall   128610 <foster_drop_l35>\n  130953:\t4c 89 f7             \tmov    %r14,%rdi\n  130956:\t4d 89 f2             \tmov    %r14,%r10\n  130959:\t4c 85 d7             \ttest   %r10,%rdi\n  13095c:\t0f 84 23 00 00 00    \tje     130985 <foster_body_1411+0x225>\n  130962:\tb9 01 00 00 00       \tmov    $0x1,%ecx\n  130967:\t48 f7 d9             \tneg    %rcx\n  13096a:\t4c 89 f7             \tmov    %r14,%rdi\n  13096d:\tf0 48 0f c1 4f 08    \tlock xadd %rcx,0x8(%rdi)\n  130973:\t48 83 f9 01          \tcmp    $0x1,%rcx\n  130977:\t0f 85 08 00 00 00    \tjne    130985 <foster_body_1411+0x225>\n  13097d:\t4c 89 f7             \tmov    %r14,%rdi\n  130980:\te8 bb 8a ff ff       \tcall   129440 <foster_drop_l120>\n  130985:\t4c 89 f8             \tmov    %r15,%rax\n  130988:\t48 8b 1c 24          \tmov    (%rsp),%rbx\n  13098c:\t4c 8b 64 24 08       \tmov    0x8(%rsp),%r12\n  130991:\t4c 8b 6c 24 10       \tmov    0x10(%rsp),%r13\n  130996:\t4c 8b 74 24 18       \tmov    0x18(%rsp),%r14\n  13099b:\t4c 8b 7c 24 20       \tmov    0x20(%rsp),%r15\n  1309a0:\t48 83 c4 30          \tadd    $0x30,%rsp\n  1309a4:\t48 89 ec             \tmov    %rbp,%rsp\n  1309a7:\t5d                   \tpop    %rbp\n  1309a8:\tc3                   \tret    \n  1309a9:\t48 0f b6 46 01       \tmovzbq 0x1(%rsi),%rax\n  1309ae:\t48 89 f3             \tmov    %rsi,%rbx\n  1309b1:\t84 c0                \ttest   %al,%al\n  1309b3:\t0f 84 08 00 00 00    \tje     1309c1 <foster_body_1411+0x261>\n  1309b9:\t4c 89 f7             \tmov    %r14,%rdi\n  1309bc:\te9 5b 02 00 00       \tjmp    130c1c <foster_body_1411+0x4bc>\n  1309c1:\t48 8b 35 b0 b9 00 00 \tmov    0xb9b0(%rip),%rsi        # 13c378 <_DYNAMIC+0x288>\n  1309c8:\t48 89 df             \tmov    %rbx,%rdi\n  1309cb:\tff d6                \tcall   *%rsi\n  1309cd:\t49 89 dd             \tmov    %rbx,%r13\n  1309d0:\t49 0f b6 75 01       \tmovzbq 0x1(%r13),%rsi\n  1309d5:\t40 84 f6             \ttest   %sil,%sil\n  1309d8:\t0f 84 08 00 00 00    \tje     1309e6 <foster_body_1411+0x286>\n  1309de:\t4c 89 f7             \tmov    %r14,%rdi\n  1309e1:\te9 36 02 00 00       \tjmp    130c1c <foster_body_1411+0x4bc>\n  1309e6:\t4c 89 f0             \tmov    %r14,%rax\n  1309e9:\te9 a8 fd ff ff       \tjmp    130796 <foster_body_1411+0x36>\n  1309ee:\t48 8b 05 83 b9 00 00 \tmov    0xb983(%rip),%rax        # 13c378 <_DYNAMIC+0x288>\n  1309f5:\t4c 89 ef             \tmov    %r13,%rdi\n  1309f8:\tff d0                \tcall   *%rax\n  1309fa:\t49 0f b6 45 01       \tmovzbq 0x1(%r13),%rax\n  1309ff:\t84 c0                \ttest   %al,%al\n  130a01:\t0f 85 8b 01 00 00    \tjne    130b92 <foster_body_1411+0x432>\n  130a07:\te9 5b fe ff ff       \tjmp    130867 <foster_body_1411+0x107>\n  130a0c:\t48 8b 05 65 b9 00 00 \tmov    0xb965(%rip),%rax        # 13c378 <_DYNAMIC+0x288>\n  130a13:\t4c 89 ef             \tmov    %r13,%rdi\n  130a16:\tff d0                \tcall   *%rax\n  130a18:\t49 0f b6 45 01       \tmovzbq 0x1(%r13),%rax\n  130a1d:\t84 c0                \ttest   %al,%al\n  130a1f:\t0f 85 e1 00 00 00    \tjne    130b06 <foster_body_1411+0x3a6>\n  130a25:\te9 58 fe ff ff       \tjmp    130882 <foster_body_1411+0x122>\n  130a2a:\t48 8b 05 47 b9 00 00 \tmov    0xb947(%rip),%rax        # 13c378 <_DYNAMIC+0x288>\n  130a31:\t4c 89 ef             \tmov    %r13,%rdi\n  130a34:\tff d0                \tcall   *%rax\n  130a36:\t49 0f b6 45 01       \tmovzbq 0x1(%r13),%rax\n  130a3b:\t84 c0                \ttest   %al,%al\n  130a3d:\t0f 84 08 00 00 00    \tje     130a4b <foster_body_1411+0x2eb>\n  130a43:\t4c 89 e7             \tmov    %r12,%rdi\n  130a46:\te9 87 00 00 00       \tjmp    130ad2 <foster_body_1411+0x372>\n  130a4b:\t4c 89 e1             \tmov    %r12,%rcx\n  130a4e:\te9 40 fe ff ff       \tjmp    130893 <foster_body_1411+0x133>\n  130a53:\tbf 01 00 00 00       \tmov    $0x1,%edi\n  130a58:\t48 33 d2             \txor    %rdx,%rdx\n  130a5b:\t4c 8b 1d 0e b9 00 00 \tmov    0xb90e(%rip),%r11        # 13c370 <_DYNAMIC+0x280>\n  130a62:\t48 89 d6             \tmov    %rdx,%rsi\n  130a65:\t41 ff d3             \tcall   *%r11\n  130a68:\t4c 89 e7             \tmov    %r12,%rdi\n  130a6b:\te9 17 00 00 00       \tjmp    130a87 <foster_body_1411+0x327>\n  130a70:\tbf 01 00 00 00       \tmov    $0x1,%edi\n  130a75:\t48 33 d2             \txor    %rdx,%rdx\n  130a78:\t48 8b 05 f1 b8 00 00 \tmov    0xb8f1(%rip),%rax        # 13c370 <_DYNAMIC+0x280>\n  130a7f:\t48 89 d6             \tmov    %rdx,%rsi\n  130a82:\tff d0                \tcall   *%rax\n  130a84:\t4c 89 e7             \tmov    %r12,%rdi\n  130a87:\te8 54 d7 ff ff       \tcall   12e1e0 <foster_release_l35>\n  130a8c:\t4c 89 f7             \tmov    %r14,%rdi\n  130a8f:\te8 cc e0 ff ff       \tcall   12eb60 <foster_release_l120>\n  130a94:\t48 33 c0             \txor    %rax,%rax\n  130a97:\t48 8b 1c 24          \tmov    (%rsp),%rbx\n  130a9b:\t4c 8b 64 24 08       \tmov    0x8(%rsp),%r12\n  130aa0:\t4c 8b 6c 24 10       \tmov    0x10(%rsp),%r13\n  130aa5:\t4c 8b 74 24 18       \tmov    0x18(%rsp),%r14\n  130aaa:\t4c 8b 7c 24 20       \tmov    0x20(%rsp),%r15\n  130aaf:\t48 83 c4 30          \tadd    $0x30,%rsp\n  130ab3:\t48 89 ec             \tmov    %rbp,%rsp\n  130ab6:\t5d                   \tpop    %rbp\n  130ab7:\tc3                   \tret    \n  130ab8:\t49 89 cc             \tmov    %rcx,%r12\n  130abb:\tbf 01 00 00 00       \tmov    $0x1,%edi\n  130ac0:\t48 33 d2             \txor    %rdx,%rdx\n  130ac3:\t48 8b 05 a6 b8 00 00 \tmov    0xb8a6(%rip),%rax        # 13c370 <_DYNAMIC+0x280>\n  130aca:\t48 89 d6             \tmov    %rdx,%rsi\n  130acd:\tff d0                \tcall   *%rax\n  130acf:\t4c 89 e7             \tmov    %r12,%rdi\n  130ad2:\t4c 89 e7             \tmov    %r12,%rdi\n  130ad5:\te8 06 d7 ff ff       \tcall   12e1e0 <foster_release_l35>\n  130ada:\t4c 89 f7             \tmov    %r14,%rdi\n  130add:\te8 7e e0 ff ff       \tcall   12eb60 <foster_release_l120>\n  130ae2:\t48 33 c0             \txor    %rax,%rax\n  130ae5:\t48 8b 1c 24          \tmov    (%rsp),%rbx\n  130ae9:\t4c 8b 64 24 08       \tmov    0x8(%rsp),%r12\n  130aee:\t4c 8b 6c 24 10       \tmov    0x10(%rsp),%r13\n  130af3:\t4c 8b 74 24 18       \tmov    0x18(%rsp),%r14\n  130af8:\t4c 8b 7c 24 20       \tmov    0x20(%rsp),%r15\n  130afd:\t48 83 c4 30          \tadd    $0x30,%rsp\n  130b01:\t48 89 ec             \tmov    %rbp,%rsp\n  130b04:\t5d                   \tpop    %rbp\n  130b05:\tc3                   \tret    \n  130b06:\t4c 89 e7             \tmov    %r12,%rdi\n  130b09:\te8 d2 d6 ff ff       \tcall   12e1e0 <foster_release_l35>\n  130b0e:\t4c 89 f7             \tmov    %r14,%rdi\n  130b11:\te8 4a e0 ff ff       \tcall   12eb60 <foster_release_l120>\n  130b16:\t48 33 c0             \txor    %rax,%rax\n  130b19:\t48 8b 1c 24          \tmov    (%rsp),%rbx\n  130b1d:\t4c 8b 64 24 08       \tmov    0x8(%rsp),%r12\n  130b22:\t4c 8b 6c 24 10       \tmov    0x10(%rsp),%r13\n  130b27:\t4c 8b 74 24 18       \tmov    0x18(%rsp),%r14\n  130b2c:\t4c 8b 7c 24 20       \tmov    0x20(%rsp),%r15\n  130b31:\t48 83 c4 30          \tadd    $0x30,%rsp\n  130b35:\t48 89 ec             \tmov    %rbp,%rsp\n  130b38:\t5d                   \tpop    %rbp\n  130b39:\tc3                   \tret    \n  130b3a:\t48 8b 0d 37 b8 00 00 \tmov    0xb837(%rip),%rcx        # 13c378 <_DYNAMIC+0x288>\n  130b41:\t4c 89 ef             \tmov    %r13,%rdi\n  130b44:\tff d1                \tcall   *%rcx\n  130b46:\t49 0f b6 45 01       \tmovzbq 0x1(%r13),%rax\n  130b4b:\t84 c0                \ttest   %al,%al\n  130b4d:\t0f 85 0b 00 00 00    \tjne    130b5e <foster_body_1411+0x3fe>\n  130b53:\t4c 89 e7             \tmov    %r12,%rdi\n  130b56:\t4d 89 e2             \tmov    %r12,%r10\n  130b59:\te9 c3 fd ff ff       \tjmp    130921 <foster_body_1411+0x1c1>\n  130b5e:\t4c 89 e7             \tmov    %r12,%rdi\n  130b61:\te8 7a d6 ff ff       \tcall   12e1e0 <foster_release_l35>\n  130b66:\t4c 89 f7             \tmov    %r14,%rdi\n  130b69:\te8 f2 df ff ff       \tcall   12eb60 <foster_release_l120>\n  130b6e:\t48 33 c0             \txor    %rax,%rax\n  130b71:\t48 8b 1c 24          \tmov    (%rsp),%rbx\n  130b75:\t4c 8b 64 24 08       \tmov    0x8(%rsp),%r12\n  130b7a:\t4c 8b 6c 24 10       \tmov    0x10(%rsp),%r13\n  130b7f:\t4c 8b 74 24 18       \tmov    0x18(%rsp),%r14\n  130b84:\t4c 8b 7c 24 20       \tmov    0x20(%rsp),%r15\n  130b89:\t48 83 c4 30          \tadd    $0x30,%rsp\n  130b8d:\t48 89 ec             \tmov    %rbp,%rsp\n  130b90:\t5d                   \tpop    %rbp\n  130b91:\tc3                   \tret    \n  130b92:\t4c 89 e7             \tmov    %r12,%rdi\n  130b95:\te8 46 d6 ff ff       \tcall   12e1e0 <foster_release_l35>\n  130b9a:\t4c 89 f7             \tmov    %r14,%rdi\n  130b9d:\te8 be df ff ff       \tcall   12eb60 <foster_release_l120>\n  130ba2:\t48 33 c0             \txor    %rax,%rax\n  130ba5:\t48 8b 1c 24          \tmov    (%rsp),%rbx\n  130ba9:\t4c 8b 64 24 08       \tmov    0x8(%rsp),%r12\n  130bae:\t4c 8b 6c 24 10       \tmov    0x10(%rsp),%r13\n  130bb3:\t4c 8b 74 24 18       \tmov    0x18(%rsp),%r14\n  130bb8:\t4c 8b 7c 24 20       \tmov    0x20(%rsp),%r15\n  130bbd:\t48 83 c4 30          \tadd    $0x30,%rsp\n  130bc1:\t48 89 ec             \tmov    %rbp,%rsp\n  130bc4:\t5d                   \tpop    %rbp\n  130bc5:\tc3                   \tret    \n  130bc6:\t48 89 d3             \tmov    %rdx,%rbx\n  130bc9:\t4c 89 e7             \tmov    %r12,%rdi\n  130bcc:\te8 0f d6 ff ff       \tcall   12e1e0 <foster_release_l35>\n  130bd1:\t48 89 df             \tmov    %rbx,%rdi\n  130bd4:\te8 c7 d4 ff ff       \tcall   12e0a0 <foster_release_l30>\n  130bd9:\t4c 89 f7             \tmov    %r14,%rdi\n  130bdc:\te8 7f df ff ff       \tcall   12eb60 <foster_release_l120>\n  130be1:\t48 33 c0             \txor    %rax,%rax\n  130be4:\t48 8b 1c 24          \tmov    (%rsp),%rbx\n  130be8:\t4c 8b 64 24 08       \tmov    0x8(%rsp),%r12\n  130bed:\t4c 8b 6c 24 10       \tmov    0x10(%rsp),%r13\n  130bf2:\t4c 8b 74 24 18       \tmov    0x18(%rsp),%r14\n  130bf7:\t4c 8b 7c 24 20       \tmov    0x20(%rsp),%r15\n  130bfc:\t48 83 c4 30          \tadd    $0x30,%rsp\n  130c00:\t48 89 ec             \tmov    %rbp,%rsp\n  130c03:\t5d                   \tpop    %rbp\n  130c04:\tc3                   \tret    \n  130c05:\tbf 01 00 00 00       \tmov    $0x1,%edi\n  130c0a:\t48 33 d2             \txor    %rdx,%rdx\n  130c0d:\t48 8b 05 5c b7 00 00 \tmov    0xb75c(%rip),%rax        # 13c370 <_DYNAMIC+0x280>\n  130c14:\t48 89 d6             \tmov    %rdx,%rsi\n  130c17:\tff d0                \tcall   *%rax\n  130c19:\t4c 89 f7             \tmov    %r14,%rdi\n  130c1c:\t4c 89 f7             \tmov    %r14,%rdi\n  130c1f:\te8 3c df ff ff       \tcall   12eb60 <foster_release_l120>\n  130c24:\t48 33 c0             \txor    %rax,%rax\n  130c27:\t48 8b 1c 24          \tmov    (%rsp),%rbx\n  130c2b:\t4c 8b 64 24 08       \tmov    0x8(%rsp),%r12\n  130c30:\t4c 8b 6c 24 10       \tmov    0x10(%rsp),%r13\n  130c35:\t4c 8b 74 24 18       \tmov    0x18(%rsp),%r14\n  130c3a:\t4c 8b 7c 24 20       \tmov    0x20(%rsp),%r15\n  130c3f:\t48 83 c4 30          \tadd    $0x30,%rsp\n  130c43:\t48 89 ec             \tmov    %rbp,%rsp\n  130c46:\t5d                   \tpop    %rbp\n  130c47:\tc3                   \tret    \n  130c48:\t8f                   \t(bad)  \n  130c49:\tbc 00 00 00 00       \tmov    $0x0,%esp\n  130c4e:\t00 00                \tadd    %al,(%rax)\n  130c50:\t03 00                \tadd    (%rax),%eax\n  130c52:\t00 00                \tadd    %al,(%rax)\n  130c54:\t01 00                \tadd    %eax,(%rax)\n  130c56:\t00                   \t.byte 0x0\n  130c57:\t80                   \t.byte 0x80\n\nDisassembly of section .init:\n\nDisassembly of section .fini:\n\nDisassembly of section .plt:\n",
+    "fixed": "\n/home/jason/.cache/foster-cross-20261129/record-promotion-out/owned_update-foster:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000130760 <foster_body_1411>:\n  130760:\t55                   \tpush   %rbp\n  130761:\t48 89 e5             \tmov    %rsp,%rbp\n  130764:\t48 83 ec 40          \tsub    $0x40,%rsp\n  130768:\t48 89 5c 24 10       \tmov    %rbx,0x10(%rsp)\n  13076d:\t4c 89 64 24 18       \tmov    %r12,0x18(%rsp)\n  130772:\t4c 89 6c 24 20       \tmov    %r13,0x20(%rsp)\n  130777:\t4c 89 74 24 28       \tmov    %r14,0x28(%rsp)\n  13077c:\t4c 89 7c 24 30       \tmov    %r15,0x30(%rsp)\n  130781:\t48 89 fb             \tmov    %rdi,%rbx\n  130784:\t48 0f b7 06          \tmovzwq (%rsi),%rax\n  130788:\t66 85 c0             \ttest   %ax,%ax\n  13078b:\t0f 85 21 02 00 00    \tjne    1309b2 <foster_body_1411+0x252>\n  130791:\t48 89 d8             \tmov    %rbx,%rax\n  130794:\t49 89 f5             \tmov    %rsi,%r13\n  130797:\t48 8b 78 28          \tmov    0x28(%rax),%rdi\n  13079b:\t48 89 c3             \tmov    %rax,%rbx\n  13079e:\tb8 29 00 00 00       \tmov    $0x29,%eax\n  1307a3:\t48 03 47 20          \tadd    0x20(%rdi),%rax\n  1307a7:\t48 89 04 24          \tmov    %rax,(%rsp)\n  1307ab:\t41 0f 90 c0          \tseto   %r8b\n  1307af:\t0f 1f 00             \tnopl   (%rax)\n  1307b2:\t0f 80 5a 04 00 00    \tjo     130c12 <foster_body_1411+0x4b2>\n  1307b8:\t48 33 ff             \txor    %rdi,%rdi\n  1307bb:\t4c 8b 0d be bb 00 00 \tmov    0xbbbe(%rip),%r9        # 13c380 <_DYNAMIC+0x290>\n  1307c2:\t41 ff d1             \tcall   *%r9\n  1307c5:\t49 89 c4             \tmov    %rax,%r12\n  1307c8:\tbf 30 00 00 00       \tmov    $0x30,%edi\n  1307cd:\tbe 08 00 00 00       \tmov    $0x8,%esi\n  1307d2:\t4c 8b 0d 77 bb 00 00 \tmov    0xbb77(%rip),%r9        # 13c350 <_DYNAMIC+0x260>\n  1307d9:\t41 ff d1             \tcall   *%r9\n  1307dc:\t4c 8b 0d 25 d1 00 00 \tmov    0xd125(%rip),%r9        # 13d908 <_DYNAMIC+0x1818>\n  1307e3:\t4c 89 08             \tmov    %r9,(%rax)\n  1307e6:\t48 c7 40 08 01 00 00 \tmovq   $0x1,0x8(%rax)\n  1307ed:\t00 \n  1307ee:\tc7 40 10 00 00 00 00 \tmovl   $0x0,0x10(%rax)\n  1307f5:\tc6 40 18 01          \tmovb   $0x1,0x18(%rax)\n  1307f9:\tc6 40 19 01          \tmovb   $0x1,0x19(%rax)\n  1307fd:\t4c 89 e7             \tmov    %r12,%rdi\n  130800:\t48 85 ff             \ttest   %rdi,%rdi\n  130803:\t0f 84 0a 00 00 00    \tje     130813 <foster_body_1411+0xb3>\n  130809:\tb9 01 00 00 00       \tmov    $0x1,%ecx\n  13080e:\tf0 48 01 4f 08       \tlock add %rcx,0x8(%rdi)\n  130813:\t48 89 78 20          \tmov    %rdi,0x20(%rax)\n  130817:\t48 8b 0c 24          \tmov    (%rsp),%rcx\n  13081b:\t48 89 48 28          \tmov    %rcx,0x28(%rax)\n  13081f:\t49 89 c6             \tmov    %rax,%r14\n  130822:\t49 0f b6 45 01       \tmovzbq 0x1(%r13),%rax\n  130827:\t84 c0                \ttest   %al,%al\n  130829:\t0f 85 a3 03 00 00    \tjne    130bd2 <foster_body_1411+0x472>\n  13082f:\t48 85 ff             \ttest   %rdi,%rdi\n  130832:\t0f 84 23 00 00 00    \tje     13085b <foster_body_1411+0xfb>\n  130838:\tb8 01 00 00 00       \tmov    $0x1,%eax\n  13083d:\t48 f7 d8             \tneg    %rax\n  130840:\tf0 48 0f c1 47 08    \tlock xadd %rax,0x8(%rdi)\n  130846:\t49 89 fc             \tmov    %rdi,%r12\n  130849:\t48 83 f8 01          \tcmp    $0x1,%rax\n  13084d:\t0f 85 08 00 00 00    \tjne    13085b <foster_body_1411+0xfb>\n  130853:\t4c 89 e7             \tmov    %r12,%rdi\n  130856:\te8 85 7b ff ff       \tcall   1283e0 <foster_drop_l30>\n  13085b:\t4d 33 e4             \txor    %r12,%r12\n  13085e:\t4d 89 e7             \tmov    %r12,%r15\n  130861:\t49 0f b7 45 00       \tmovzwq 0x0(%r13),%rax\n  130866:\t66 85 c0             \ttest   %ax,%ax\n  130869:\t0f 85 88 01 00 00    \tjne    1309f7 <foster_body_1411+0x297>\n  13086f:\t49 81 fc 00 2d 31 01 \tcmp    $0x1312d00,%r12\n  130876:\t0f 8d 99 00 00 00    \tjge    130915 <foster_body_1411+0x1b5>\n  13087c:\t49 0f b7 45 00       \tmovzwq 0x0(%r13),%rax\n  130881:\t66 85 c0             \ttest   %ax,%ax\n  130884:\t0f 85 8b 01 00 00    \tjne    130a15 <foster_body_1411+0x2b5>\n  13088a:\t49 0f b7 45 00       \tmovzwq 0x0(%r13),%rax\n  13088f:\t66 85 c0             \ttest   %ax,%ax\n  130892:\t0f 85 9b 01 00 00    \tjne    130a33 <foster_body_1411+0x2d3>\n  130898:\t48 8b 04 24          \tmov    (%rsp),%rax\n  13089c:\t48 f7 2d b5 03 00 00 \timulq  0x3b5(%rip)        # 130c58 <foster_body_1411+0x4f8>\n  1308a3:\t48 89 c1             \tmov    %rax,%rcx\n  1308a6:\t0f 1f 44 00 00       \tnopl   0x0(%rax,%rax,1)\n  1308ab:\t0f 80 12 02 00 00    \tjo     130ac3 <foster_body_1411+0x363>\n  1308b1:\t48 89 ce             \tmov    %rcx,%rsi\n  1308b4:\t48 89 f0             \tmov    %rsi,%rax\n  1308b7:\t48 f7 2d a2 03 00 00 \timulq  0x3a2(%rip)        # 130c60 <foster_body_1411+0x500>\n  1308be:\t48 8d 04 32          \tlea    (%rdx,%rsi,1),%rax\n  1308c2:\t48 c1 f8 1e          \tsar    $0x1e,%rax\n  1308c6:\t48 89 c1             \tmov    %rax,%rcx\n  1308c9:\t48 c1 e9 3f          \tshr    $0x3f,%rcx\n  1308cd:\t48 03 c8             \tadd    %rax,%rcx\n  1308d0:\t48 69 c9 ff ff ff 7f \timul   $0x7fffffff,%rcx,%rcx\n  1308d7:\t48 2b f1             \tsub    %rcx,%rsi\n  1308da:\t4c 89 f0             \tmov    %r14,%rax\n  1308dd:\t48 89 70 28          \tmov    %rsi,0x28(%rax)\n  1308e1:\tc6 40 19 01          \tmovb   $0x1,0x19(%rax)\n  1308e5:\t4c 89 f8             \tmov    %r15,%rax\n  1308e8:\t48 03 c6             \tadd    %rsi,%rax\n  1308eb:\t49 89 c7             \tmov    %rax,%r15\n  1308ee:\t40 0f 90 c7          \tseto   %dil\n  1308f2:\t0f 1f 00             \tnopl   (%rax)\n  1308f5:\t0f 80 7f 01 00 00    \tjo     130a7a <foster_body_1411+0x31a>\n  1308fb:\t49 83 c4 01          \tadd    $0x1,%r12\n  1308ff:\t41 0f 90 c1          \tseto   %r9b\n  130903:\t0f 1f 00             \tnopl   (%rax)\n  130906:\t0f 80 51 01 00 00    \tjo     130a5d <foster_body_1411+0x2fd>\n  13090c:\t48 89 34 24          \tmov    %rsi,(%rsp)\n  130910:\te9 4c ff ff ff       \tjmp    130861 <foster_body_1411+0x101>\n  130915:\t49 0f b7 4d 00       \tmovzwq 0x0(%r13),%rcx\n  13091a:\t66 85 c9             \ttest   %cx,%cx\n  13091d:\t0f 85 21 02 00 00    \tjne    130b44 <foster_body_1411+0x3e4>\n  130923:\t4c 89 f0             \tmov    %r14,%rax\n  130926:\t4c 89 f7             \tmov    %r14,%rdi\n  130929:\t4c 89 f0             \tmov    %r14,%rax\n  13092c:\t4c 89 f7             \tmov    %r14,%rdi\n  13092f:\t48 85 c7             \ttest   %rax,%rdi\n  130932:\t0f 84 23 00 00 00    \tje     13095b <foster_body_1411+0x1fb>\n  130938:\tb9 01 00 00 00       \tmov    $0x1,%ecx\n  13093d:\t48 f7 d9             \tneg    %rcx\n  130940:\t4c 89 f7             \tmov    %r14,%rdi\n  130943:\tf0 48 0f c1 4f 08    \tlock xadd %rcx,0x8(%rdi)\n  130949:\t48 83 f9 01          \tcmp    $0x1,%rcx\n  13094d:\t0f 85 08 00 00 00    \tjne    13095b <foster_body_1411+0x1fb>\n  130953:\t4c 89 f7             \tmov    %r14,%rdi\n  130956:\te8 b5 7c ff ff       \tcall   128610 <foster_drop_l35>\n  13095b:\t48 89 df             \tmov    %rbx,%rdi\n  13095e:\t49 89 d9             \tmov    %rbx,%r9\n  130961:\t4c 85 cf             \ttest   %r9,%rdi\n  130964:\t0f 84 23 00 00 00    \tje     13098d <foster_body_1411+0x22d>\n  13096a:\tb9 01 00 00 00       \tmov    $0x1,%ecx\n  13096f:\t48 f7 d9             \tneg    %rcx\n  130972:\t48 89 df             \tmov    %rbx,%rdi\n  130975:\tf0 48 0f c1 4f 08    \tlock xadd %rcx,0x8(%rdi)\n  13097b:\t48 83 f9 01          \tcmp    $0x1,%rcx\n  13097f:\t0f 85 08 00 00 00    \tjne    13098d <foster_body_1411+0x22d>\n  130985:\t48 89 df             \tmov    %rbx,%rdi\n  130988:\te8 b3 8a ff ff       \tcall   129440 <foster_drop_l120>\n  13098d:\t4c 89 f8             \tmov    %r15,%rax\n  130990:\t48 8b 5c 24 10       \tmov    0x10(%rsp),%rbx\n  130995:\t4c 8b 64 24 18       \tmov    0x18(%rsp),%r12\n  13099a:\t4c 8b 6c 24 20       \tmov    0x20(%rsp),%r13\n  13099f:\t4c 8b 74 24 28       \tmov    0x28(%rsp),%r14\n  1309a4:\t4c 8b 7c 24 30       \tmov    0x30(%rsp),%r15\n  1309a9:\t48 83 c4 40          \tadd    $0x40,%rsp\n  1309ad:\t48 89 ec             \tmov    %rbp,%rsp\n  1309b0:\t5d                   \tpop    %rbp\n  1309b1:\tc3                   \tret    \n  1309b2:\t48 0f b6 46 01       \tmovzbq 0x1(%rsi),%rax\n  1309b7:\t49 89 f4             \tmov    %rsi,%r12\n  1309ba:\t84 c0                \ttest   %al,%al\n  1309bc:\t0f 84 08 00 00 00    \tje     1309ca <foster_body_1411+0x26a>\n  1309c2:\t48 89 df             \tmov    %rbx,%rdi\n  1309c5:\te9 5f 02 00 00       \tjmp    130c29 <foster_body_1411+0x4c9>\n  1309ca:\t48 8b 35 a7 b9 00 00 \tmov    0xb9a7(%rip),%rsi        # 13c378 <_DYNAMIC+0x288>\n  1309d1:\t4c 89 e7             \tmov    %r12,%rdi\n  1309d4:\tff d6                \tcall   *%rsi\n  1309d6:\t4d 89 e5             \tmov    %r12,%r13\n  1309d9:\t49 0f b6 75 01       \tmovzbq 0x1(%r13),%rsi\n  1309de:\t40 84 f6             \ttest   %sil,%sil\n  1309e1:\t0f 84 08 00 00 00    \tje     1309ef <foster_body_1411+0x28f>\n  1309e7:\t48 89 df             \tmov    %rbx,%rdi\n  1309ea:\te9 3a 02 00 00       \tjmp    130c29 <foster_body_1411+0x4c9>\n  1309ef:\t48 89 d8             \tmov    %rbx,%rax\n  1309f2:\te9 a0 fd ff ff       \tjmp    130797 <foster_body_1411+0x37>\n  1309f7:\t48 8b 05 7a b9 00 00 \tmov    0xb97a(%rip),%rax        # 13c378 <_DYNAMIC+0x288>\n  1309fe:\t4c 89 ef             \tmov    %r13,%rdi\n  130a01:\tff d0                \tcall   *%rax\n  130a03:\t49 0f b6 45 01       \tmovzbq 0x1(%r13),%rax\n  130a08:\t84 c0                \ttest   %al,%al\n  130a0a:\t0f 85 8d 01 00 00    \tjne    130b9d <foster_body_1411+0x43d>\n  130a10:\te9 5a fe ff ff       \tjmp    13086f <foster_body_1411+0x10f>\n  130a15:\t48 8b 05 5c b9 00 00 \tmov    0xb95c(%rip),%rax        # 13c378 <_DYNAMIC+0x288>\n  130a1c:\t4c 89 ef             \tmov    %r13,%rdi\n  130a1f:\tff d0                \tcall   *%rax\n  130a21:\t49 0f b6 45 01       \tmovzbq 0x1(%r13),%rax\n  130a26:\t84 c0                \ttest   %al,%al\n  130a28:\t0f 85 e1 00 00 00    \tjne    130b0f <foster_body_1411+0x3af>\n  130a2e:\te9 57 fe ff ff       \tjmp    13088a <foster_body_1411+0x12a>\n  130a33:\t48 8b 05 3e b9 00 00 \tmov    0xb93e(%rip),%rax        # 13c378 <_DYNAMIC+0x288>\n  130a3a:\t4c 89 ef             \tmov    %r13,%rdi\n  130a3d:\tff d0                \tcall   *%rax\n  130a3f:\t49 0f b6 45 01       \tmovzbq 0x1(%r13),%rax\n  130a44:\t84 c0                \ttest   %al,%al\n  130a46:\t0f 84 08 00 00 00    \tje     130a54 <foster_body_1411+0x2f4>\n  130a4c:\t4c 89 f7             \tmov    %r14,%rdi\n  130a4f:\te9 86 00 00 00       \tjmp    130ada <foster_body_1411+0x37a>\n  130a54:\t48 8b 04 24          \tmov    (%rsp),%rax\n  130a58:\te9 3f fe ff ff       \tjmp    13089c <foster_body_1411+0x13c>\n  130a5d:\tbf 01 00 00 00       \tmov    $0x1,%edi\n  130a62:\t48 33 d2             \txor    %rdx,%rdx\n  130a65:\t4c 8b 1d 04 b9 00 00 \tmov    0xb904(%rip),%r11        # 13c370 <_DYNAMIC+0x280>\n  130a6c:\t48 89 d6             \tmov    %rdx,%rsi\n  130a6f:\t41 ff d3             \tcall   *%r11\n  130a72:\t4c 89 f7             \tmov    %r14,%rdi\n  130a75:\te9 17 00 00 00       \tjmp    130a91 <foster_body_1411+0x331>\n  130a7a:\tbf 01 00 00 00       \tmov    $0x1,%edi\n  130a7f:\t48 33 d2             \txor    %rdx,%rdx\n  130a82:\t48 8b 05 e7 b8 00 00 \tmov    0xb8e7(%rip),%rax        # 13c370 <_DYNAMIC+0x280>\n  130a89:\t48 89 d6             \tmov    %rdx,%rsi\n  130a8c:\tff d0                \tcall   *%rax\n  130a8e:\t4c 89 f7             \tmov    %r14,%rdi\n  130a91:\te8 4a d7 ff ff       \tcall   12e1e0 <foster_release_l35>\n  130a96:\t48 89 df             \tmov    %rbx,%rdi\n  130a99:\te8 c2 e0 ff ff       \tcall   12eb60 <foster_release_l120>\n  130a9e:\t48 33 c0             \txor    %rax,%rax\n  130aa1:\t48 8b 5c 24 10       \tmov    0x10(%rsp),%rbx\n  130aa6:\t4c 8b 64 24 18       \tmov    0x18(%rsp),%r12\n  130aab:\t4c 8b 6c 24 20       \tmov    0x20(%rsp),%r13\n  130ab0:\t4c 8b 74 24 28       \tmov    0x28(%rsp),%r14\n  130ab5:\t4c 8b 7c 24 30       \tmov    0x30(%rsp),%r15\n  130aba:\t48 83 c4 40          \tadd    $0x40,%rsp\n  130abe:\t48 89 ec             \tmov    %rbp,%rsp\n  130ac1:\t5d                   \tpop    %rbp\n  130ac2:\tc3                   \tret    \n  130ac3:\tbf 01 00 00 00       \tmov    $0x1,%edi\n  130ac8:\t48 33 d2             \txor    %rdx,%rdx\n  130acb:\t48 8b 05 9e b8 00 00 \tmov    0xb89e(%rip),%rax        # 13c370 <_DYNAMIC+0x280>\n  130ad2:\t48 89 d6             \tmov    %rdx,%rsi\n  130ad5:\tff d0                \tcall   *%rax\n  130ad7:\t4c 89 f7             \tmov    %r14,%rdi\n  130ada:\t4c 89 f7             \tmov    %r14,%rdi\n  130add:\te8 fe d6 ff ff       \tcall   12e1e0 <foster_release_l35>\n  130ae2:\t48 89 df             \tmov    %rbx,%rdi\n  130ae5:\te8 76 e0 ff ff       \tcall   12eb60 <foster_release_l120>\n  130aea:\t48 33 c0             \txor    %rax,%rax\n  130aed:\t48 8b 5c 24 10       \tmov    0x10(%rsp),%rbx\n  130af2:\t4c 8b 64 24 18       \tmov    0x18(%rsp),%r12\n  130af7:\t4c 8b 6c 24 20       \tmov    0x20(%rsp),%r13\n  130afc:\t4c 8b 74 24 28       \tmov    0x28(%rsp),%r14\n  130b01:\t4c 8b 7c 24 30       \tmov    0x30(%rsp),%r15\n  130b06:\t48 83 c4 40          \tadd    $0x40,%rsp\n  130b0a:\t48 89 ec             \tmov    %rbp,%rsp\n  130b0d:\t5d                   \tpop    %rbp\n  130b0e:\tc3                   \tret    \n  130b0f:\t4c 89 f7             \tmov    %r14,%rdi\n  130b12:\te8 c9 d6 ff ff       \tcall   12e1e0 <foster_release_l35>\n  130b17:\t48 89 df             \tmov    %rbx,%rdi\n  130b1a:\te8 41 e0 ff ff       \tcall   12eb60 <foster_release_l120>\n  130b1f:\t48 33 c0             \txor    %rax,%rax\n  130b22:\t48 8b 5c 24 10       \tmov    0x10(%rsp),%rbx\n  130b27:\t4c 8b 64 24 18       \tmov    0x18(%rsp),%r12\n  130b2c:\t4c 8b 6c 24 20       \tmov    0x20(%rsp),%r13\n  130b31:\t4c 8b 74 24 28       \tmov    0x28(%rsp),%r14\n  130b36:\t4c 8b 7c 24 30       \tmov    0x30(%rsp),%r15\n  130b3b:\t48 83 c4 40          \tadd    $0x40,%rsp\n  130b3f:\t48 89 ec             \tmov    %rbp,%rsp\n  130b42:\t5d                   \tpop    %rbp\n  130b43:\tc3                   \tret    \n  130b44:\t48 8b 0d 2d b8 00 00 \tmov    0xb82d(%rip),%rcx        # 13c378 <_DYNAMIC+0x288>\n  130b4b:\t4c 89 ef             \tmov    %r13,%rdi\n  130b4e:\tff d1                \tcall   *%rcx\n  130b50:\t49 0f b6 45 01       \tmovzbq 0x1(%r13),%rax\n  130b55:\t84 c0                \ttest   %al,%al\n  130b57:\t0f 85 0b 00 00 00    \tjne    130b68 <foster_body_1411+0x408>\n  130b5d:\t4c 89 f0             \tmov    %r14,%rax\n  130b60:\t4c 89 f7             \tmov    %r14,%rdi\n  130b63:\te9 c1 fd ff ff       \tjmp    130929 <foster_body_1411+0x1c9>\n  130b68:\t4c 89 f7             \tmov    %r14,%rdi\n  130b6b:\te8 70 d6 ff ff       \tcall   12e1e0 <foster_release_l35>\n  130b70:\t48 89 df             \tmov    %rbx,%rdi\n  130b73:\te8 e8 df ff ff       \tcall   12eb60 <foster_release_l120>\n  130b78:\t48 33 c0             \txor    %rax,%rax\n  130b7b:\t48 8b 5c 24 10       \tmov    0x10(%rsp),%rbx\n  130b80:\t4c 8b 64 24 18       \tmov    0x18(%rsp),%r12\n  130b85:\t4c 8b 6c 24 20       \tmov    0x20(%rsp),%r13\n  130b8a:\t4c 8b 74 24 28       \tmov    0x28(%rsp),%r14\n  130b8f:\t4c 8b 7c 24 30       \tmov    0x30(%rsp),%r15\n  130b94:\t48 83 c4 40          \tadd    $0x40,%rsp\n  130b98:\t48 89 ec             \tmov    %rbp,%rsp\n  130b9b:\t5d                   \tpop    %rbp\n  130b9c:\tc3                   \tret    \n  130b9d:\t4c 89 f7             \tmov    %r14,%rdi\n  130ba0:\te8 3b d6 ff ff       \tcall   12e1e0 <foster_release_l35>\n  130ba5:\t48 89 df             \tmov    %rbx,%rdi\n  130ba8:\te8 b3 df ff ff       \tcall   12eb60 <foster_release_l120>\n  130bad:\t48 33 c0             \txor    %rax,%rax\n  130bb0:\t48 8b 5c 24 10       \tmov    0x10(%rsp),%rbx\n  130bb5:\t4c 8b 64 24 18       \tmov    0x18(%rsp),%r12\n  130bba:\t4c 8b 6c 24 20       \tmov    0x20(%rsp),%r13\n  130bbf:\t4c 8b 74 24 28       \tmov    0x28(%rsp),%r14\n  130bc4:\t4c 8b 7c 24 30       \tmov    0x30(%rsp),%r15\n  130bc9:\t48 83 c4 40          \tadd    $0x40,%rsp\n  130bcd:\t48 89 ec             \tmov    %rbp,%rsp\n  130bd0:\t5d                   \tpop    %rbp\n  130bd1:\tc3                   \tret    \n  130bd2:\t49 89 fc             \tmov    %rdi,%r12\n  130bd5:\t4c 89 f7             \tmov    %r14,%rdi\n  130bd8:\te8 03 d6 ff ff       \tcall   12e1e0 <foster_release_l35>\n  130bdd:\t4c 89 e7             \tmov    %r12,%rdi\n  130be0:\te8 bb d4 ff ff       \tcall   12e0a0 <foster_release_l30>\n  130be5:\t48 89 df             \tmov    %rbx,%rdi\n  130be8:\te8 73 df ff ff       \tcall   12eb60 <foster_release_l120>\n  130bed:\t48 33 c0             \txor    %rax,%rax\n  130bf0:\t48 8b 5c 24 10       \tmov    0x10(%rsp),%rbx\n  130bf5:\t4c 8b 64 24 18       \tmov    0x18(%rsp),%r12\n  130bfa:\t4c 8b 6c 24 20       \tmov    0x20(%rsp),%r13\n  130bff:\t4c 8b 74 24 28       \tmov    0x28(%rsp),%r14\n  130c04:\t4c 8b 7c 24 30       \tmov    0x30(%rsp),%r15\n  130c09:\t48 83 c4 40          \tadd    $0x40,%rsp\n  130c0d:\t48 89 ec             \tmov    %rbp,%rsp\n  130c10:\t5d                   \tpop    %rbp\n  130c11:\tc3                   \tret    \n  130c12:\tbf 01 00 00 00       \tmov    $0x1,%edi\n  130c17:\t48 33 d2             \txor    %rdx,%rdx\n  130c1a:\t48 8b 05 4f b7 00 00 \tmov    0xb74f(%rip),%rax        # 13c370 <_DYNAMIC+0x280>\n  130c21:\t48 89 d6             \tmov    %rdx,%rsi\n  130c24:\tff d0                \tcall   *%rax\n  130c26:\t48 89 df             \tmov    %rbx,%rdi\n  130c29:\t48 89 df             \tmov    %rbx,%rdi\n  130c2c:\te8 2f df ff ff       \tcall   12eb60 <foster_release_l120>\n  130c31:\t48 33 c0             \txor    %rax,%rax\n  130c34:\t48 8b 5c 24 10       \tmov    0x10(%rsp),%rbx\n  130c39:\t4c 8b 64 24 18       \tmov    0x18(%rsp),%r12\n  130c3e:\t4c 8b 6c 24 20       \tmov    0x20(%rsp),%r13\n  130c43:\t4c 8b 74 24 28       \tmov    0x28(%rsp),%r14\n  130c48:\t4c 8b 7c 24 30       \tmov    0x30(%rsp),%r15\n  130c4d:\t48 83 c4 40          \tadd    $0x40,%rsp\n  130c51:\t48 89 ec             \tmov    %rbp,%rsp\n  130c54:\t5d                   \tpop    %rbp\n  130c55:\tc3                   \tret    \n  130c56:\t00 00                \tadd    %al,(%rax)\n  130c58:\t8f                   \t(bad)  \n  130c59:\tbc 00 00 00 00       \tmov    $0x0,%esp\n  130c5e:\t00 00                \tadd    %al,(%rax)\n  130c60:\t03 00                \tadd    (%rax),%eax\n  130c62:\t00 00                \tadd    %al,(%rax)\n  130c64:\t01 00                \tadd    %eax,(%rax)\n  130c66:\t00                   \t.byte 0x0\n  130c67:\t80                   \t.byte 0x80\n\nDisassembly of section .init:\n\nDisassembly of section .fini:\n\nDisassembly of section .plt:\n"
+  },
+  "validation": {
+    "nativePassed": 275,
+    "nativeFailed": 0,
+    "nativeManualIgnored": 5,
+    "nativeSeconds": 1098.99,
+    "agentDocumentationPassed": 2,
+    "agentDocumentationFailed": 0,
+    "agentDocumentationSeconds": 127.24,
+    "newTestsIncluded": 7,
+    "fixture": "checkout compiler check, run (42), fmt --check passed",
+    "other": "native lib cargo check; targeted Rust formatting; whitespace checks passed",
+    "commands": [
+      "cargo test -p foster-compiler-native --lib -- --test-threads=3",
+      "cargo test --test agent_documentation"
+    ]
+  },
+  "measurementProtocol": {
+    "buildSamples": 5,
+    "runtimeWarmups": 2,
+    "runtimeSamples": 12,
+    "order": "rotating compiler order",
+    "phases": [
+      "bench.py --prepare-only",
+      "bench.py --measure-only"
+    ],
+    "allBuildsBeforeRuntime": true,
+    "noValidationBuildsOrProfilingOverlapTiming": true
+  }
+}
